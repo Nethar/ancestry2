@@ -43,7 +43,31 @@
       "nsis": {
         "installMode": "currentUser"
       }
-    }
+    },
+    "fileAssociations": [
+      {
+        "ext": [
+          "ancestry"
+        ],
+        "name": "Rodokmen Ancestry",
+        "description": "Rodokmen Ancestry 2",
+        "role": "Editor",
+        "mimeType": "application/x-ancestry",
+        "rank": "Owner"
+      },
+      {
+        "ext": [
+          "rodz",
+          "rodx",
+          "rod"
+        ],
+        "name": "Rodokmen Ancestry 1",
+        "description": "Rodokmen ze starší verze Ancestry",
+        "role": "Editor",
+        "mimeType": "application/x-ancestry-legacy",
+        "rank": "Default"
+      }
+    ]
   },
   "plugins": {
     "updater": {

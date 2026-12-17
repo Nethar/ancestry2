@@ -169,7 +169,7 @@ impl Store {
              FROM event e LEFT JOIN place pl ON pl.id = e.place_id
              WHERE e.{column} = ?1
              ORDER BY CASE e.kind WHEN 'birth' THEN 0 WHEN 'baptism' THEN 1 WHEN 'death' THEN 8 WHEN 'burial' THEN 9 ELSE 5 END,
-                      e.sort_key IS NULL, e.sort_key, e.id"
+                      e.position IS NULL, e.position, e.sort_key IS NULL, e.sort_key, e.id"
         );
         let mut stmt = self.conn.prepare(&sql)?;
         let mut events = stmt
