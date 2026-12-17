@@ -1139,6 +1139,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Une union sans conjoints a été ignorée.",
     ),
     ("backup.before_restore", "avant restauration"),
+    (
+        "backup.media_missing",
+        "Il manque des photos ou des documents dans cette sauvegarde ; elle ne peut pas être restaurée.",
+    ),
     ("suggest.death_cause.1", "inconnue"),
     ("suggest.death_cause.2", "mort naturelle"),
     ("suggest.death_cause.3", "vieillesse"),

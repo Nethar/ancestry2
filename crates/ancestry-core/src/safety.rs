@@ -9,6 +9,18 @@ use rusqlite::{Connection, OpenFlags};
 
 use crate::store::{APPLICATION_ID, Store, StoreError};
 
+/// Podsložka záloh se společným obsahem fotek a dokumentů.
+const MEDIA_DIR: &str = "media";
+
+/// Otisk SHA-256 jako šestnáctkový text.
+fn sha256_hex(data: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    Sha256::digest(data)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
+
 /// Hlavička nezašifrovaného souboru SQLite.
 const SQLITE_HEADER: &[u8; 16] = b"SQLite format 3\0";
 
@@ -394,6 +406,223 @@ impl Backups {
         Ok(path)
     }
 
+    /// Pořídí zálohu přímo ze souboru rodokmenu vlastním spojením, takže může běžet
+    /// na pozadí, zatímco se v programu dál pracuje. Fotky a dokumenty uložené
+    /// v rodokmenu se do zálohy nekopírují pokaždé znovu: každý obsah se uloží jednou
+    /// do společné složky podle otisku SHA-256 a záloha na něj jen odkazuje
+    /// (tabulka `backup_media`). Obnovení ze zálohy obsah zase vloží zpět.
+    ///
+    /// Rodokmen chráněný heslem se zálohuje celý zašifrovaný (obsah médií by ve
+    /// společné složce nebyl chráněný).
+    pub fn create_from_file(
+        &self,
+        tree_path: &Path,
+        password: Option<&str>,
+        recent: usize,
+        daily: usize,
+    ) -> Result<PathBuf, StoreError> {
+        std::fs::create_dir_all(&self.dir)?;
+        let now = crate::edit::now_iso();
+        let stamp = format!("{} {}", &now[..10], now[11..19].replace(':', "-"));
+        let path = self.dir.join(format!("{} {stamp}.ancestry", self.stem));
+        let encrypted = is_encrypted(tree_path);
+        if encrypted {
+            let pw = password.ok_or(StoreError::PasswordRequired)?;
+            write_atomic(&path, |tmp| {
+                // ATTACH převezme příznaky spojení, cílový soubor musí jít vytvořit
+                let conn = Connection::open(tree_path)?;
+                conn.busy_timeout(std::time::Duration::from_secs(10))?;
+                apply_key(&conn, pw)?;
+                export_conn(&conn, tmp, Some(pw), true)?;
+                drop(conn);
+                verify_file_with(tmp, Some(pw))
+            })?;
+        } else {
+            write_atomic(&path, |tmp| {
+                self.snapshot_without_media(tree_path, tmp)?;
+                verify_file(tmp)
+            })?;
+        }
+        self.rotate(recent, daily);
+        self.collect_media();
+        Ok(path)
+    }
+
+    /// Složka s obsahem médií záloh (podle otisku).
+    pub fn media_dir(&self) -> PathBuf {
+        self.dir.join(MEDIA_DIR)
+    }
+
+    fn media_file(&self, sha: &str) -> PathBuf {
+        self.media_dir().join(&sha[..2]).join(sha)
+    }
+
+    /// Kopie rodokmenu `tree_path` do `target`, obsah médií jen jako odkazy.
+    fn snapshot_without_media(&self, tree_path: &Path, target: &Path) -> Result<(), StoreError> {
+        let src = Connection::open_with_flags(tree_path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+        src.busy_timeout(std::time::Duration::from_secs(10))?;
+        let mut dst = Connection::open(target)?;
+        {
+            // po krocích: mezi nimi může program dál zapisovat (krok se pak zopakuje)
+            let backup = rusqlite::backup::Backup::new(&src, &mut dst)?;
+            backup.run_to_completion(512, std::time::Duration::from_millis(2), None)?;
+        }
+        drop(src);
+        dst.execute_batch(
+            "CREATE TABLE backup_media (
+                 media_id INTEGER PRIMARY KEY,
+                 sha256   TEXT NOT NULL,
+                 size     INTEGER NOT NULL
+             )",
+        )?;
+        let ids: Vec<i64> = {
+            let mut stmt = dst.prepare("SELECT id FROM media WHERE data IS NOT NULL")?;
+            stmt.query_map([], |r| r.get(0))?
+                .collect::<Result<_, _>>()?
+        };
+        for id in ids {
+            let data: Vec<u8> =
+                dst.query_row("SELECT data FROM media WHERE id = ?1", [id], |r| r.get(0))?;
+            let sha = sha256_hex(&data);
+            let file = self.media_file(&sha);
+            let stored = std::fs::metadata(&file).is_ok_and(|m| m.len() == data.len() as u64);
+            if !stored {
+                if let Some(parent) = file.parent() {
+                    std::fs::create_dir_all(parent)?;
+                }
+                write_bytes_atomic(&file, &data)?;
+            }
+            dst.execute(
+                "INSERT INTO backup_media (media_id, sha256, size) VALUES (?1, ?2, ?3)",
+                rusqlite::params![id, sha, data.len() as i64],
+            )?;
+            dst.execute("UPDATE media SET data = NULL WHERE id = ?1", [id])?;
+        }
+        dst.execute_batch("VACUUM")?;
+        Ok(())
+    }
+
+    /// Vloží do kopie zálohy `db` obsah médií ze společné složky (ověří otisky)
+    /// a odstraní tabulku odkazů. Chybí-li obsah, skončí chybou a kopie se nepoužije.
+    fn restore_media(&self, db: &Path) -> Result<(), StoreError> {
+        let conn = Connection::open(db)?;
+        let has: bool = conn.query_row(
+            "SELECT count(*) > 0 FROM sqlite_master WHERE name = 'backup_media'",
+            [],
+            |r| r.get(0),
+        )?;
+        if !has {
+            return Ok(());
+        }
+        let rows: Vec<(i64, String, i64)> = {
+            let mut stmt = conn.prepare("SELECT media_id, sha256, size FROM backup_media")?;
+            stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+                .collect::<Result<_, _>>()?
+        };
+        conn.execute_batch("BEGIN")?;
+        for (id, sha, size) in rows {
+            let data = std::fs::read(self.media_file(&sha))
+                .map_err(|_| StoreError::Damaged(tr!("backup.media_missing")))?;
+            if data.len() as i64 != size || sha256_hex(&data) != sha {
+                return Err(StoreError::Damaged(tr!("backup.media_missing")));
+            }
+            conn.execute(
+                "UPDATE media SET data = ?2 WHERE id = ?1",
+                rusqlite::params![id, data],
+            )?;
+        }
+        conn.execute_batch("DROP TABLE backup_media; COMMIT")?;
+        Ok(())
+    }
+
+    /// Lze zálohu obnovit (je čitelná a má všechen obsah médií)?
+    pub fn verify_backup(&self, backup: &Path, password: Option<&str>) -> Result<(), StoreError> {
+        verify_file_with(backup, password)?;
+        let tmp = temp_beside(backup);
+        let result = (|| {
+            std::fs::copy(backup, &tmp)?;
+            if !is_encrypted(&tmp) {
+                self.restore_media(&tmp)?;
+            }
+            Ok(())
+        })();
+        std::fs::remove_file(&tmp).ok();
+        result
+    }
+
+    /// Smaže obsah médií, na který už žádná záloha neodkazuje. Nepodaří-li se
+    /// přečíst kteroukoli zálohu, nemaže nic.
+    fn collect_media(&self) {
+        self.collect_media_older(std::time::Duration::from_secs(600));
+    }
+
+    /// Úklid obsahu médií; soubory mladší než `young` (právě zapisované) nechá být.
+    fn collect_media_older(&self, young: std::time::Duration) {
+        // dočasné soubory po zálohách přerušených ukončením programu
+        for entry in std::fs::read_dir(&self.dir).into_iter().flatten().flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let old = entry
+                .metadata()
+                .and_then(|m| m.modified())
+                .ok()
+                .and_then(|t| t.elapsed().ok())
+                .is_some_and(|age| age > std::time::Duration::from_secs(3600));
+            if name.starts_with('.') && name.ends_with(".tmp") && old {
+                std::fs::remove_file(entry.path()).ok();
+            }
+        }
+        let dir = self.media_dir();
+        if !dir.is_dir() {
+            return;
+        }
+        let mut used = std::collections::HashSet::new();
+        for entry in std::fs::read_dir(&self.dir).into_iter().flatten().flatten() {
+            let path = entry.path();
+            if path.extension().is_none_or(|e| e != "ancestry") || is_encrypted(&path) {
+                continue;
+            }
+            let read = (|| -> Result<Vec<String>, StoreError> {
+                let conn = Connection::open_with_flags(&path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+                let has: bool = conn.query_row(
+                    "SELECT count(*) > 0 FROM sqlite_master WHERE name = 'backup_media'",
+                    [],
+                    |r| r.get(0),
+                )?;
+                if !has {
+                    return Ok(Vec::new());
+                }
+                let mut stmt = conn.prepare("SELECT sha256 FROM backup_media")?;
+                let list = stmt
+                    .query_map([], |r| r.get(0))?
+                    .collect::<Result<_, _>>()?;
+                Ok(list)
+            })();
+            match read {
+                Ok(list) => used.extend(list),
+                Err(_) => return,
+            }
+        }
+        for sub in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
+            for file in std::fs::read_dir(sub.path())
+                .into_iter()
+                .flatten()
+                .flatten()
+            {
+                let name = file.file_name().to_string_lossy().into_owned();
+                // rozepsaný nebo právě zapsaný soubor nechat být
+                let recent = file
+                    .metadata()
+                    .and_then(|m| m.modified())
+                    .ok()
+                    .and_then(|t| t.elapsed().ok())
+                    .is_none_or(|age| age < young);
+                if !used.contains(&name) && !recent {
+                    std::fs::remove_file(file.path()).ok();
+                }
+            }
+        }
+    }
+
     fn rotate(&self, recent: usize, daily: usize) {
         // stav odložený před obnovením se nemaže sám (může to být jediná kopie poškozeného souboru)
         let list: Vec<BackupInfo> = self
@@ -423,7 +652,7 @@ impl Backups {
         tree_path: &Path,
         password: Option<&str>,
     ) -> Result<(), StoreError> {
-        verify_file_with(backup, password)?;
+        self.verify_backup(backup, password)?;
         if tree_path.exists() {
             std::fs::create_dir_all(&self.dir)?;
             let now = crate::edit::now_iso();
@@ -438,6 +667,9 @@ impl Backups {
         }
         write_atomic(tree_path, |tmp| {
             std::fs::copy(backup, tmp)?;
+            if !is_encrypted(tmp) {
+                self.restore_media(tmp)?;
+            }
             verify_file_with(tmp, password)
         })
     }
@@ -468,18 +700,38 @@ impl Backups {
             if verify_file_with(&path, current).is_err() {
                 continue;
             }
-            write_atomic(&path, |tmp| {
+            // záloha s odkazy na společný obsah médií: před zašifrováním se obsah
+            // vloží zpět, aby zašifrovaná záloha byla úplná (nechráněný obsah pak
+            // smaže úklid, až na něj nebude nic odkazovat)
+            let full = path.with_extension("full.tmp");
+            let source = if encrypted {
+                path.clone()
+            } else {
+                std::fs::copy(&path, &full)?;
+                if self.restore_media(&full).is_ok() {
+                    full.clone()
+                } else {
+                    // neúplná záloha (chybí obsah): zašifruje se, jak je
+                    path.clone()
+                }
+            };
+            let written = write_atomic(&path, |tmp| {
                 // ATTACH převezme režim spojení, proto ne jen pro čtení
-                let conn = Connection::open(&path)?;
+                let conn = Connection::open(&source)?;
                 if let Some(pw) = current {
                     apply_key(&conn, pw)?;
                 }
                 export_conn(&conn, tmp, new, encrypted)?;
                 drop(conn);
                 verify_file_with(tmp, new)
-            })?;
+            });
+            if !encrypted {
+                std::fs::remove_file(&full).ok();
+            }
+            written?;
             changed += 1;
         }
+        self.collect_media();
         Ok(changed)
     }
 }
@@ -606,5 +858,243 @@ mod tests {
         let left: Vec<_> = std::fs::read_dir(&dir).unwrap().flatten().collect();
         assert_eq!(left.len(), 1, "zůstal dočasný soubor");
         std::fs::remove_dir_all(&dir).ok();
+    }
+}
+
+#[cfg(test)]
+mod backup_media_tests {
+    //! Zálohy bez opakovaného kopírování fotek: obsah médií jednou podle otisku,
+    //! úplné obnovení, chybějící obsah, úklid, heslo a zálohování za běhu.
+    use super::*;
+    use crate::model::{Name, NameKind, Sex};
+
+    fn dir(name: &str) -> PathBuf {
+        let d =
+            std::env::temp_dir().join(format!("ancestry-bkmedia-{name}-{}", std::process::id()));
+        std::fs::remove_dir_all(&d).ok();
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    fn person(s: &mut Store, given: &str) {
+        let name = Name {
+            given: given.into(),
+            surname: "Zálohová".into(),
+            kind: NameKind::Primary,
+            ..Default::default()
+        };
+        s.add_person(Sex::Female, &[name], true).unwrap();
+    }
+
+    fn media(s: &Store, data: &[u8]) -> i64 {
+        s.conn
+            .execute(
+                "INSERT INTO media (kind, title, file_type, data) VALUES ('photo', 'foto', 'JPEG', ?1)",
+                [data],
+            )
+            .unwrap();
+        s.conn.last_insert_rowid()
+    }
+
+    fn media_files(b: &Backups) -> usize {
+        std::fs::read_dir(b.media_dir())
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|d| std::fs::read_dir(d.path()).unwrap().count())
+            .sum()
+    }
+
+    fn blob(path: &Path, id: i64) -> Option<Vec<u8>> {
+        let s = Store::open(path).unwrap();
+        s.conn
+            .query_row("SELECT data FROM media WHERE id = ?1", [id], |r| r.get(0))
+            .unwrap()
+    }
+
+    #[test]
+    fn media_stored_once_and_restored() {
+        let d = dir("once");
+        let tree = d.join("rodokmen.ancestry");
+        let big = vec![7u8; 200_000];
+        let (a, b) = {
+            let mut s = Store::open(&tree).unwrap();
+            person(&mut s, "Alena");
+            (media(&s, &big), media(&s, b"jina fotka"))
+        };
+        let backups = Backups::new(&d.join("zalohy"), &tree);
+        let first = backups.create_from_file(&tree, None, 10, 30).unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(1100));
+        let second = backups.create_from_file(&tree, None, 10, 30).unwrap();
+        assert_ne!(first, second);
+        assert_eq!(media_files(&backups), 2, "každý obsah jen jednou");
+        // záloha sama obsah fotek nenese
+        // záloha je o obsah fotky menší než rodokmen
+        let len = std::fs::metadata(&second).unwrap().len();
+        let full = std::fs::metadata(&tree).unwrap().len();
+        assert!(len + 150_000 < full, "{len} / {full}");
+        verify_file(&second).unwrap();
+        backups.verify_backup(&second, None).unwrap();
+
+        // obnovení vloží obsah zpět
+        {
+            let mut s = Store::open(&tree).unwrap();
+            s.conn.execute("DELETE FROM media", []).unwrap();
+            person(&mut s, "Bohdana");
+        }
+        backups.restore(&first, &tree, None).unwrap();
+        assert_eq!(blob(&tree, a).unwrap(), big);
+        assert_eq!(blob(&tree, b).unwrap(), b"jina fotka");
+        let s = Store::open(&tree).unwrap();
+        let has: bool = s
+            .conn
+            .query_row(
+                "SELECT count(*) > 0 FROM sqlite_master WHERE name = 'backup_media'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert!(
+            !has,
+            "pomocná tabulka zálohy v obnoveném rodokmenu nezůstane"
+        );
+        drop(s);
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    #[test]
+    fn missing_media_refuses_restore_and_keeps_tree() {
+        let d = dir("missing");
+        let tree = d.join("rodokmen.ancestry");
+        {
+            let mut s = Store::open(&tree).unwrap();
+            person(&mut s, "Alena");
+            media(&s, b"obsah");
+        }
+        let backups = Backups::new(&d.join("zalohy"), &tree);
+        let backup = backups.create_from_file(&tree, None, 10, 30).unwrap();
+        std::fs::remove_dir_all(backups.media_dir()).unwrap();
+        {
+            let mut s = Store::open(&tree).unwrap();
+            person(&mut s, "Bohdana");
+        }
+        let before = std::fs::read(&tree).unwrap();
+        assert!(backups.verify_backup(&backup, None).is_err());
+        assert!(backups.restore(&backup, &tree, None).is_err());
+        assert_eq!(
+            std::fs::read(&tree).unwrap(),
+            before,
+            "rodokmen se nezměnil"
+        );
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    #[test]
+    fn unused_media_collected_after_rotation() {
+        let d = dir("gc");
+        let tree = d.join("rodokmen.ancestry");
+        let id = {
+            let mut s = Store::open(&tree).unwrap();
+            person(&mut s, "Alena");
+            media(&s, b"stara fotka")
+        };
+        let backups = Backups::new(&d.join("zalohy"), &tree);
+        backups.create_from_file(&tree, None, 1, 0).unwrap();
+        {
+            let s = Store::open(&tree).unwrap();
+            s.conn
+                .execute("UPDATE media SET data = x'0102' WHERE id = ?1", [id])
+                .unwrap();
+        }
+        std::thread::sleep(std::time::Duration::from_millis(1100));
+        // jen jedna záloha zůstává: obsah staré fotky už nic nepotřebuje
+        backups.create_from_file(&tree, None, 1, 0).unwrap();
+        assert_eq!(backups.list().len(), 1);
+        backups.collect_media_older(std::time::Duration::ZERO);
+        assert_eq!(media_files(&backups), 1);
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    #[test]
+    fn password_change_makes_backups_complete_and_encrypted() {
+        let d = dir("password");
+        let tree = d.join("rodokmen.ancestry");
+        let id = {
+            let mut s = Store::open(&tree).unwrap();
+            person(&mut s, "Alena");
+            media(&s, b"tajna fotka")
+        };
+        let backups = Backups::new(&d.join("zalohy"), &tree);
+        let backup = backups.create_from_file(&tree, None, 10, 30).unwrap();
+        assert_eq!(backups.change_password(None, Some("heslo")).unwrap(), 1);
+        assert!(is_encrypted(&backup));
+        backups.collect_media_older(std::time::Duration::ZERO);
+        assert_eq!(media_files(&backups), 0, "nechráněný obsah smazán");
+        let s = Store::open_with_password(&backup, Some("heslo")).unwrap();
+        let data: Vec<u8> = s
+            .conn
+            .query_row("SELECT data FROM media WHERE id = ?1", [id], |r| r.get(0))
+            .unwrap();
+        assert_eq!(data, b"tajna fotka");
+        drop(s);
+        // zašifrovaný rodokmen se zálohuje celý zašifrovaný
+        {
+            let mut s = Store::open(&tree).unwrap();
+            s.set_password(Some(&tree), Some("heslo")).unwrap();
+        }
+        let enc = {
+            std::thread::sleep(std::time::Duration::from_millis(1100));
+            backups
+                .create_from_file(&tree, Some("heslo"), 10, 30)
+                .unwrap()
+        };
+        assert!(is_encrypted(&enc));
+        assert_eq!(media_files(&backups), 0);
+        backups.verify_backup(&enc, Some("heslo")).unwrap();
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    #[test]
+    fn failed_backup_leaves_nothing_behind() {
+        let d = dir("failed");
+        let backups = Backups::new(&d.join("zalohy"), &d.join("neni.ancestry"));
+        assert!(
+            backups
+                .create_from_file(&d.join("neni.ancestry"), None, 10, 30)
+                .is_err()
+        );
+        assert!(backups.list().is_empty());
+        let left: Vec<_> = std::fs::read_dir(backups.dir())
+            .unwrap()
+            .flatten()
+            .collect();
+        assert!(left.is_empty(), "žádné dočasné soubory: {left:?}");
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    /// Záloha na pozadí, zatímco se v rodokmenu dál upravuje: úpravy projdou
+    /// a záloha je čitelný ucelený stav.
+    #[test]
+    fn backup_while_editing() {
+        let d = dir("concurrent");
+        let tree = d.join("rodokmen.ancestry");
+        let mut s = Store::open(&tree).unwrap();
+        for i in 0..300 {
+            person(&mut s, &format!("Osoba {i}"));
+        }
+        media(&s, &vec![3u8; 500_000]);
+        let backups = Backups::new(&d.join("zalohy"), &tree);
+        let t = tree.clone();
+        let worker = std::thread::spawn(move || backups.create_from_file(&t, None, 10, 30));
+        for i in 0..50 {
+            person(&mut s, &format!("Nová {i}"));
+        }
+        let backup = worker.join().unwrap().unwrap();
+        verify_file(&backup).unwrap();
+        let n = Store::open(&backup).unwrap().person_ids().unwrap().len();
+        assert!((300..=350).contains(&n), "{n}");
+        assert_eq!(s.person_ids().unwrap().len(), 350);
+        drop(s);
+        std::fs::remove_dir_all(&d).ok();
     }
 }

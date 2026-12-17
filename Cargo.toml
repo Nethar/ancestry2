@@ -16,6 +16,8 @@ rusqlite = { version = "0.44", features = ["backup", "bundled-sqlcipher-vendored
 quick-xml = "0.42"
 zip = "9"
 encoding_rs = "0.8"
+# zálohy: fotky a dokumenty se ukládají jednou podle otisku SHA-256
+sha2 = "0.11"
 unicode-normalization = "0.1"
 # tisk a export stromů (SVG -> PDF, PNG)
 krilla = "0.8"

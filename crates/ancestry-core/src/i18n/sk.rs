@@ -1120,6 +1120,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Partnerstvo bez partnerov bolo preskočené.",
     ),
     ("backup.before_restore", "pred obnovením"),
+    (
+        "backup.media_missing",
+        "Zálohe chýba obsah niektorých fotiek alebo dokumentov, nemožno ju obnoviť.",
+    ),
     // ── príčiny úmrtia ──
     ("suggest.death_cause.1", "neznáma"),
     ("suggest.death_cause.2", "prirodzená"),

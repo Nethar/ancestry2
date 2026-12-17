@@ -1031,6 +1031,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "A partnership without partners was skipped.",
     ),
     ("backup.before_restore", "before restore"),
+    (
+        "backup.media_missing",
+        "Some photos or documents of this backup are missing; it cannot be restored.",
+    ),
     // ── causes of death ──
     ("suggest.death_cause.1", "unknown"),
     ("suggest.death_cause.2", "natural causes"),
