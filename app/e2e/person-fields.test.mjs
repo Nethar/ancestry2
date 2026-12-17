@@ -99,8 +99,13 @@ test("bydliště: pořadí a hlavní položka", async () => {
 test("název vlastního údaje", async () => {
   await edit();
   const select = await inModal(By.xpath(".//select[option[.='+ Přidat údaj…']]"));
-  await select.findElement(By.xpath("./option[.='Vlastní údaj 1']")).click();
+  // výběr položky přes skript: klik na <option> WebKitWebDriver neumí spolehlivě
+  await driver.executeScript(
+    "arguments[0].value = 'custom1'; arguments[0].dispatchEvent(new Event('change', { bubbles: true }));",
+    select,
+  );
   const row = await inModal(By.xpath(".//div[contains(@class,'attr')][.//span[contains(., 'Vlastní údaj 1')]]"));
+  await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' })", row);
   await (await row.findElement(By.css("input"))).sendKeys("172 cm");
   await (await row.findElement(By.css('button[title="Pojmenovat vlastní údaj"]'))).click();
   const name = await el(By.css("#custom-label-1"));
