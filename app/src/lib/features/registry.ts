@@ -5,13 +5,18 @@
 import type { Component } from "svelte";
 import type { AppApi, BackgroundProps, Feature, FeatureMenu } from "./types";
 
-const modules = import.meta.glob<{ feature?: Feature; background?: Component<BackgroundProps> }>(
+const modules = import.meta.glob<{
+  feature?: Feature;
+  /** Další položky nabídek téže funkce. */
+  moreFeatures?: Feature[];
+  background?: Component<BackgroundProps>;
+}>(
   "./*/index.ts",
   { eager: true },
 );
 
 export const features: Feature[] = Object.values(modules)
-  .flatMap((m) => (m.feature ? [m.feature] : []))
+  .flatMap((m) => [...(m.feature ? [m.feature] : []), ...(m.moreFeatures ?? [])])
   .sort((a, b) => (a.order ?? 100) - (b.order ?? 100) || a.label.localeCompare(b.label, "cs"));
 
 export function featuresIn(menu: FeatureMenu, hasTree: boolean): Feature[] {
