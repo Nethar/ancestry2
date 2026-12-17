@@ -3,34 +3,34 @@
   import { untrack } from "svelte";
   import Modal from "$lib/Modal.svelte";
   import { nextTipIndex, openHelp, setTipsAtStart, tipsAtStart } from "./help";
-  import { texts, tips } from "./texts";
+  import { tips, tx } from "./texts";
 
   let { onclose }: { onclose: () => void } = $props();
 
-  let index = $state(untrack(() => nextTipIndex(tips.length)));
+  let index = $state(untrack(() => nextTipIndex(tips().length)));
   let atStart = $state(tipsAtStart());
 
   function move(step: number) {
-    index = (index + step + tips.length) % tips.length;
+    index = (index + step + tips().length) % tips().length;
     localStorage.setItem("tipIndex", String(index));
   }
 </script>
 
-<Modal title={texts.tipTitle} {onclose}>
+<Modal title={tx().tipTitle} {onclose}>
   <div class="tip">
     <span class="bulb" aria-hidden="true">💡</span>
-    <p>{tips[index]}</p>
+    <p>{tips()[index]}</p>
   </div>
-  <p class="muted small">{texts.tipCounter(index + 1, tips.length)}</p>
+  <p class="muted small">{tx().tipCounter(index + 1, tips().length)}</p>
   <label class="small">
     <input type="checkbox" bind:checked={atStart} onchange={() => setTipsAtStart(atStart)} />
-    {texts.showAtStart}
+    {tx().showAtStart}
   </label>
   {#snippet footer()}
-    <button class="link" onclick={() => openHelp("")}>{texts.moreHelp}</button>
-    <button onclick={() => move(-1)}>{texts.previous}</button>
-    <button onclick={() => move(1)}>{texts.next}</button>
-    <button class="primary" onclick={onclose}>{texts.close}</button>
+    <button class="link" onclick={() => openHelp("")}>{tx().moreHelp}</button>
+    <button onclick={() => move(-1)}>{tx().previous}</button>
+    <button onclick={() => move(1)}>{tx().next}</button>
+    <button class="primary" onclick={onclose}>{tx().close}</button>
   {/snippet}
 </Modal>
 
