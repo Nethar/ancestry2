@@ -1,0 +1,60 @@
+name: Diagnostika WebDriver (Windows)
+
+# Dočasné: zjišťuje, proč se na Windows nevytvoří relace WebDriveru. Před spojením se smaže.
+on:
+  push:
+    branches: [claude/project-thread-3cn7f6]
+    paths: [".github/workflows/e2e-windows-diag.yml"]
+
+jobs:
+  diag:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: e2e
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: msedgedriver
+        shell: pwsh
+        run: |
+          cargo install --git https://github.com/chippers/msedgedriver-tool
+          & "$HOME/.cargo/bin/msedgedriver-tool.exe"
+      - name: Sestavení aplikace
+        working-directory: app
+        run: |
+          npm ci
+          npm run e2e:build
+      - name: Aplikace s ladicím portem
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $exe = "$PWD\target\debug\ancestry2.exe"
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=9222"
+          $p = Start-Process $exe -PassThru -RedirectStandardError "$PWD\app-err.log" -RedirectStandardOutput "$PWD\app-out.log"
+          Start-Sleep 20
+          "proces běží: $(-not $p.HasExited) kód: $($p.ExitCode)"; Get-Content app-err.log, app-out.log -ErrorAction SilentlyContinue | Select-Object -Last 40
+          try { (Invoke-WebRequest http://127.0.0.1:9222/json/version -UseBasicParsing).Content } catch { "port 9222: $_" }
+          Get-Process | Where-Object { $_.ProcessName -match "ancestry|msedgewebview" } | Format-Table Id, ProcessName, StartTime
+          Get-ChildItem -Recurse -Depth 2 "$env:LOCALAPPDATA\cz.nethar.ancestry" -ErrorAction SilentlyContinue | Select-Object FullName
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Stop-Process -Force
+      - name: msedgedriver přímo
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $exe = "$PWD\target\debug\ancestry2.exe"
+          $d = Start-Process "$PWD\msedgedriver.exe" -ArgumentList "--port=9515","--verbose","--log-path=$PWD\msedge.log" -PassThru
+          Start-Sleep 3
+          $body = @{ capabilities = @{ alwaysMatch = @{ browserName = "webview2"; "ms:edgeOptions" = @{ binary = $exe; args = @(); webviewOptions = @{} } } } } | ConvertTo-Json -Depth 6
+          try { (Invoke-WebRequest http://127.0.0.1:9515/session -Method Post -Body $body -ContentType "application/json" -UseBasicParsing -TimeoutSec 90).Content } catch { "relace: $_" }
+          Stop-Process -Id $d.Id -Force -ErrorAction SilentlyContinue
+          Get-Process | Where-Object { $_.ProcessName -match "ancestry|msedgewebview" } | Format-Table Id, ProcessName
+          "---- msedge.log ----"
+          Get-Content msedge.log -Tail 120
