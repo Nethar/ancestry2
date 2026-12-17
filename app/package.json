@@ -10,7 +10,9 @@
     "prepare": "svelte-kit sync || echo ''",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "e2e:build": "tauri build --debug --no-bundle",
+    "e2e": "node --test --test-concurrency=1 --test-timeout=120000 e2e/app.test.mjs"
   },
   "license": "GPL-3.0-or-later",
   "dependencies": {
@@ -25,6 +27,7 @@
     "@sveltejs/kit": "^2.65.1",
     "@sveltejs/vite-plugin-svelte": "^7.1.2",
     "@tauri-apps/cli": "^2",
+    "selenium-webdriver": "^4.55.0",
     "svelte": "^5.56.3",
     "svelte-check": "^4.6.0",
     "typescript": "~6.0.3",
