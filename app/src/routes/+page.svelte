@@ -594,7 +594,7 @@
               <button data-id={p.id} class:active={p.id === selected} style={kinStyle(kin, p.id)} title={kinTitle(kin, p.id)} onclick={() => { showInfo = false; go(p.id); }} use:personDrag={p.id}>
                 <span class="sex {p.sex}"></span>
                 <span class="name">
-                  {fullName(p)}{#if showBirthSurname && p.birth_surname && p.surname && p.birth_surname !== p.surname}<span class="muted small"> {t().list.born} {p.birth_surname}</span>{/if}
+                  {fullName(p)}{#if showBirthSurname && p.birth_surname && p.surname && p.birth_surname !== p.surname}{" "}<span class="muted small">{t().list.born} {p.birth_surname}</span>{/if}
                 </span>
                 {#if showId}<span class="muted small id">{p.ident}</span>{/if}
                 {#if showFilled}<span class="filled small" class:low={p.filled < 50} title={t().list.filledTitle(p.filled)}>{p.filled} %</span>{/if}

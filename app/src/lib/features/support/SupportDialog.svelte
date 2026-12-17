@@ -10,7 +10,7 @@
 
   // adresa poskládaná až tady, aby ji nesbíraly roboty z kódu na webu
   const email = ["ancestry", "nethar.cz"].join("@");
-  const WEB = "https://ancestry.nethar.cz/#testovani";
+  const WEB = "https://ancestry.nethar.cz/stazeni.html#testovani";
 </script>
 
 <Modal title={tx().title} {onclose}>
