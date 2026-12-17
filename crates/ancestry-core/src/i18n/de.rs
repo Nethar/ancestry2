@@ -50,6 +50,28 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Entfernen des Kindes aus der Familie",
     ),
     ("history.remove_link", "Entfernen der Verbindung"),
+    ("history.place_edit", "Bearbeiten des Ortes {name}"),
+    ("history.place_add", "Anlegen des Ortes {name}"),
+    ("history.place_merge", "Zusammenführen von Orten zu {name}"),
+    ("history.place_delete", "Löschen des Ortes {name}"),
+    ("places.no_place", "Der Ort existiert nicht."),
+    ("places.empty_name", "Der Ortsname darf nicht leer sein."),
+    (
+        "places.name_taken",
+        "Ein Ort mit diesem Namen existiert bereits. Varianten desselben Ortes führen Sie mit „Zusammenführen“ zusammen.",
+    ),
+    (
+        "places.cycle",
+        "Ein Ort kann nicht in sich selbst oder in einem untergeordneten Ort liegen.",
+    ),
+    (
+        "places.in_use",
+        "Der Ort kommt bei Ereignissen vor; löschen lässt sich nur ein unbenutzter Ort.",
+    ),
+    (
+        "places.bad_coords",
+        "Die Breite muss zwischen −90 und 90, die Länge zwischen −180 und 180 liegen.",
+    ),
     ("history.change_ident", "Neue Kennung für"),
     (
         "history.reorder_partners",

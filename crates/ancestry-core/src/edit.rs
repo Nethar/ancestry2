@@ -375,7 +375,10 @@ fn insert_person(conn: &Connection, data: &PersonData) -> Result<PersonId, Store
 pub(crate) fn prune_places(conn: &Connection) -> Result<(), StoreError> {
     conn.execute(
         "DELETE FROM place WHERE id NOT IN (SELECT place_id FROM event WHERE place_id IS NOT NULL)
-           AND id NOT IN (SELECT parent FROM place WHERE parent IS NOT NULL)",
+           AND id NOT IN (SELECT parent FROM place WHERE parent IS NOT NULL)
+           -- místo s doplněnými údaji (Správa míst) zůstává, i když už není u události
+           AND kind IS NULL AND lat IS NULL AND coalesce(note, '') = ''
+           AND id NOT IN (SELECT place_id FROM place_name)",
         [],
     )?;
     Ok(())
@@ -383,12 +386,31 @@ pub(crate) fn prune_places(conn: &Connection) -> Result<(), StoreError> {
 
 /// Odstraní rodiny, které už nic nespojují (nejvýš jeden partner a žádné děti).
 pub(crate) fn prune_families(conn: &Connection) -> Result<(), StoreError> {
+    // Svazek s neznámým partnerem, který má události (sňatek z Ancestry 1 nebo
+    // GEDCOM), zůstane: nesmí zmizet při úpravě jiné osoby.
     conn.execute(
         "DELETE FROM family WHERE (partner1 IS NULL OR partner2 IS NULL)
-           AND NOT EXISTS (SELECT 1 FROM family_child WHERE family_id = family.id)",
+           AND NOT EXISTS (SELECT 1 FROM family_child WHERE family_id = family.id)
+           AND NOT ((partner1 IS NOT NULL OR partner2 IS NOT NULL)
+                    AND EXISTS (SELECT 1 FROM event WHERE family_id = family.id))",
         [],
     )?;
     prune_places(conn)
+}
+
+/// Bezdětné svazky osoby, která z nich odchází (smazání, odpojení partnera),
+/// zaniknou i s událostmi; `family` omezí úklid na jeden svazek.
+fn drop_childless_unions(
+    conn: &Connection,
+    person: PersonId,
+    family: Option<FamilyId>,
+) -> Result<(), StoreError> {
+    conn.execute(
+        "DELETE FROM family WHERE (partner1 = ?1 OR partner2 = ?1) AND (?2 IS NULL OR id = ?2)
+           AND NOT EXISTS (SELECT 1 FROM family_child WHERE family_id = family.id)",
+        params![person, family],
+    )?;
+    Ok(())
 }
 
 fn sex_of(conn: &Connection, id: PersonId) -> Result<Sex, StoreError> {
@@ -585,6 +607,7 @@ impl Store {
         match result {
             Ok(value) => {
                 conn.execute_batch("RELEASE edit")?;
+                self.record_changes(&changes);
                 if !changes.is_empty() {
                     let history = &mut self.history;
                     history.redo.clear();
@@ -655,6 +678,7 @@ impl Store {
             self.history.undo.push(step);
             return Err(e);
         }
+        self.record_changes(&inverted);
         let label = step.label.clone();
         self.history.redo.push(step);
         Ok(Some(label))
@@ -669,6 +693,7 @@ impl Store {
             self.history.redo.push(step);
             return Err(e);
         }
+        self.record_changes(&step.changes);
         let label = step.label.clone();
         self.history.undo.push(step);
         Ok(Some(label))
@@ -746,7 +771,9 @@ impl Store {
         let label = with_name(&tr!("history.delete_person"), &self.stored_name(id));
         self.edit(&label, |c| {
             sex_of(c, id)?;
+            drop_childless_unions(c, id, None)?;
             c.execute("DELETE FROM person WHERE id = ?1", [id])?;
+            crate::views::forget_person(c, id)?;
             prune_families(c)
         })
     }
@@ -889,6 +916,7 @@ impl Store {
     /// Odebere osobu z rodiny jako partnera či rodiče (osoba zůstane v rodokmenu).
     pub fn remove_partner(&mut self, family: FamilyId, person: PersonId) -> Result<(), StoreError> {
         self.edit(&tr!("history.remove_link"), |c| {
+            drop_childless_unions(c, person, Some(family))?;
             c.execute(
                 "UPDATE family SET partner1 = NULL WHERE id = ?1 AND partner1 = ?2",
                 [family, person],
