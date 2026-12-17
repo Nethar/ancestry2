@@ -79,10 +79,13 @@
 
   onMount(() => {
     invoke<AppInfo>("app_info").then((i) => (info = i)).catch(() => null);
-    // Kontrola nové verze (v režimu vývoje a bez připojení tiše selže)
-    check()
-      .then((u) => (update = u))
-      .catch(() => null);
+    // Kontrola nové verze; při vývoji (`tauri dev`) ne, verze tam nemá číslo sestavení.
+    // Bez připojení tiše selže.
+    if (!import.meta.env.DEV) {
+      check()
+        .then((u) => (update = u))
+        .catch(() => null);
+    }
     const unlisten = getCurrentWindow().onCloseRequested(async (event) => {
       if (!(await confirmDiscard())) event.preventDefault();
     });

@@ -2,7 +2,7 @@
   // Interaktivní strom: posun tažením nebo dvěma prsty, zoom kolečkem s Ctrl/⌘
   // nebo gestem, klik na osobu ji vybere, dvojklik otevře její kartu.
   import { invoke } from "@tauri-apps/api/core";
-  import { BOX_H, BOX_W, layoutTree, type NodeBox } from "./treeLayout";
+  import { BOX_H, BOX_W, layoutTree, type NodeBox, type TreeLine } from "./treeLayout";
   import { mediaUrl } from "./labels";
   import type { TreeGraph } from "./types";
 
@@ -19,8 +19,20 @@
     onopen: (id: number) => void;
   } = $props();
 
-  type Mode = "both" | "ancestors" | "descendants";
-  let mode = $state<Mode>("both");
+  /** Druhy stromů z Ancestry 1. */
+  type Mode = "relatives" | "ancestors" | "agnatic" | "cognatic" | "descendants";
+  const MODES: { id: Mode; label: string; title: string }[] = [
+    { id: "relatives", label: "Příbuzenstvo", title: "Strom příbuzenstva: předci, sourozenci a potomci" },
+    { id: "ancestors", label: "Vývod", title: "Rodový vývod: všichni předci" },
+    { id: "agnatic", label: "Agnátní", title: "Agnátní vývod: jen otcové, mužská linie" },
+    { id: "cognatic", label: "Kognátní", title: "Kognátní vývod: jen matky, ženská linie" },
+    { id: "descendants", label: "Rozrod", title: "Rozrod: všichni potomci" },
+  ];
+  let mode = $state<Mode>("relatives");
+  let siblings = $state(true);
+  const showUp = $derived(mode !== "descendants");
+  const showDown = $derived(mode === "relatives" || mode === "descendants");
+  const line = $derived<TreeLine>(mode === "agnatic" ? "agnatic" : mode === "cognatic" ? "cognatic" : "all");
   let up = $state(4);
   let down = $state(3);
   let graph = $state<TreeGraph | null>(null);
@@ -30,8 +42,9 @@
   $effect(() => {
     const args = {
       root,
-      up: mode === "descendants" ? 0 : up,
-      down: mode === "ancestors" ? 0 : down,
+      up: showUp ? up : 0,
+      down: showDown ? down : 0,
+      options: { siblings: mode === "relatives" && siblings, line },
     };
     void version;
     invoke<TreeGraph | null>("tree_graph", args).then((g) => {
@@ -43,8 +56,10 @@
   const layout = $derived(
     graph
       ? layoutTree(graph, {
-          ancestors: mode !== "descendants",
-          descendants: mode !== "ancestors",
+          ancestors: showUp,
+          descendants: showDown,
+          siblings: mode === "relatives" && siblings,
+          line,
           collapsedUp,
           collapsedDown,
         })
@@ -171,15 +186,18 @@
 <div class="tree">
   <div class="toolbar">
     <div class="seg">
-      <button class:on={mode === "both"} onclick={() => (mode = "both")}>Předci i potomci</button>
-      <button class:on={mode === "ancestors"} onclick={() => (mode = "ancestors")}>Vývod</button>
-      <button class:on={mode === "descendants"} onclick={() => (mode = "descendants")}>Rozrod</button>
+      {#each MODES as m (m.id)}
+        <button class:on={mode === m.id} title={m.title} onclick={() => (mode = m.id)}>{m.label}</button>
+      {/each}
     </div>
-    {#if mode !== "descendants"}
-      <label>Generace předků <input type="number" min="1" max="12" bind:value={up} /></label>
+    {#if showUp}
+      <label>Generace předků <input type="number" min="1" max="30" bind:value={up} /></label>
     {/if}
-    {#if mode !== "ancestors"}
-      <label>Generace potomků <input type="number" min="1" max="12" bind:value={down} /></label>
+    {#if showDown}
+      <label>Generace potomků <input type="number" min="1" max="30" bind:value={down} /></label>
+    {/if}
+    {#if mode === "relatives"}
+      <label class="check"><input type="checkbox" bind:checked={siblings} /> Sourozenci</label>
     {/if}
     <span class="spacer"></span>
     <button onclick={() => { const r = svg!.getBoundingClientRect(); zoomAt(1 / 1.25, r.width / 2, r.height / 2); }} title="Zmenšit">−</button>
@@ -226,14 +244,14 @@
             <text x={n.person.portrait ? 58 : 14} y="50" class="dates">{years(n.person)}</text>
             <title>{n.person.name}{n.person.birth ? `\n* ${n.person.birth}` : ""}{n.person.death ? `\n† ${n.person.death}` : ""}</title>
           </g>
-          {#if n.hasParents && mode !== "descendants"}
+          {#if n.hasParents && showUp}
             <!-- svelte-ignore a11y_click_events_have_key_events -->
             <g class="toggle" transform="translate({n.x + BOX_W / 2} {n.y})" role="button" tabindex="-1" onclick={() => toggleUp(n)}>
               <circle r="8" /><text y="4">{n.parentsShown ? "−" : "+"}</text>
               <title>{n.parentsShown ? "Sbalit předky" : "Zobrazit předky"}</title>
             </g>
           {/if}
-          {#if n.hasChildren && mode !== "ancestors" && (n.childrenShown || !n.parentsShown || n.root)}
+          {#if n.hasChildren && showDown && (n.childrenShown || !n.parentsShown || n.root)}
             <!-- svelte-ignore a11y_click_events_have_key_events -->
             <g class="toggle" transform="translate({n.x + BOX_W / 2} {n.y + BOX_H})" role="button" tabindex="-1" onclick={() => toggleDown(n)}>
               <circle r="8" /><text y="4">{n.childrenShown ? "−" : "+"}</text>
@@ -257,6 +275,7 @@
   .seg button.on { background: color-mix(in srgb, var(--accent) 18%, var(--panel)); border-color: var(--accent); position: relative; }
   label { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: var(--muted); }
   label input { width: 3.5rem; }
+  label.check input { width: auto; }
   .spacer { flex: 1; }
   svg { flex: 1; width: 100%; min-height: 0; cursor: grab; touch-action: none; user-select: none; background: var(--bg, transparent); }
   svg.dragging { cursor: grabbing; }

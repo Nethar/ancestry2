@@ -4,7 +4,7 @@ use std::sync::Mutex;
 use ancestry_core::legacy::LegacyError;
 use ancestry_core::{
     EventData, HistoryState, ImportError, ImportReport, PersonCard, PersonData, PersonSummary,
-    Relative, RelativeSource, Store, TreeGraph, TreeStats, UnionKind, Warning,
+    Relative, RelativeSource, Store, TreeGraph, TreeOptions, TreeStats, UnionKind, Warning,
 };
 use serde::Serialize;
 use tauri::http::{Response, StatusCode};
@@ -340,11 +340,14 @@ fn tree_graph(
     root: i64,
     up: u32,
     down: u32,
+    options: TreeOptions,
     state: State<AppState>,
 ) -> Result<Option<TreeGraph>, UiError> {
     let guard = state.tree.lock().expect("zámek stavu");
     let tree = guard.as_ref().ok_or_else(no_tree)?;
-    Ok(tree.store.tree_graph(root, up.min(30), down.min(30))?)
+    Ok(tree
+        .store
+        .tree_graph(root, up.min(30), down.min(30), &options)?)
 }
 
 /// Upozornění k údajům osoby ve formuláři (data a časové rozpory).

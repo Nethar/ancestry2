@@ -21,7 +21,7 @@ pub use edit::{AttributeData, EventData, HistoryState, PersonData, Relative, Rel
 pub use import::ImportReport;
 pub use model::*;
 pub use store::{Store, StoreError};
-pub use tree::{TreeFamily, TreeGraph};
+pub use tree::{TreeFamily, TreeGraph, TreeLine, TreeOptions};
 
 /// Verze jádra (shodná s verzí workspace).
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
