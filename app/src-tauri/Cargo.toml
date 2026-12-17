@@ -26,5 +26,6 @@ serde_json = "1"
 ancestry-core = { path = "../../crates/ancestry-core" }
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
+tauri-plugin-single-instance = "2"
 
 

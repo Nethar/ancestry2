@@ -224,3 +224,117 @@ pub(crate) fn file_preview(path: String) -> Result<tauri::ipc::Response, UiError
         .map(tauri::ipc::Response::new)
         .map_err(|e| ui_error(format!("Soubor nejde přečíst: {e}")))
 }
+
+// ───────────────────────── spojování rodokmenů ─────────────────────────
+
+use ancestry_core::media::merge::{
+    MatchOptions, MergeChoices, MergeConflict, MergePairs, MergeProposal, MergeReport, OtherTree,
+    load_other,
+};
+use std::sync::Mutex;
+
+/// Druhý rodokmen otevřený v průvodci spojením.
+struct MergeSession {
+    other: OtherTree,
+    name: String,
+}
+
+static MERGE: Mutex<Option<MergeSession>> = Mutex::new(None);
+
+fn with_session<T>(f: impl FnOnce(&MergeSession) -> Result<T, UiError>) -> Result<T, UiError> {
+    let guard = MERGE.lock().expect("zámek spojování");
+    let session = guard
+        .as_ref()
+        .ok_or_else(|| ui_error("Druhý rodokmen už není otevřený, vyberte ho znovu."))?;
+    f(session)
+}
+
+#[derive(Serialize)]
+pub(crate) struct MergeStart {
+    name: String,
+    proposal: MergeProposal,
+}
+
+/// Otevře druhý rodokmen a navrhne shodné osoby.
+#[tauri::command]
+pub(crate) fn merge_open(
+    path: String,
+    password: Option<String>,
+    options: MatchOptions,
+    state: State<AppState>,
+) -> Result<MergeStart, UiError> {
+    let file = Path::new(&path);
+    let open_path = {
+        let guard = state.tree.lock().expect("zámek stavu");
+        guard.as_ref().and_then(|t| t.path.clone())
+    };
+    if open_path.as_deref().is_some_and(|p| p == file) {
+        return Err(ui_error("Tento rodokmen je právě otevřený, vyberte jiný."));
+    }
+    let other = load_other(file, password.as_deref().filter(|p| !p.is_empty()))?;
+    let name = file
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let proposal = read_tree(&state, |s| s.merge_proposal(&other.store, options))?;
+    *MERGE.lock().expect("zámek spojování") = Some(MergeSession {
+        other,
+        name: name.clone(),
+    });
+    Ok(MergeStart { name, proposal })
+}
+
+/// Znovu navrhne shodné osoby (po změně voleb).
+#[tauri::command]
+pub(crate) fn merge_proposal(
+    options: MatchOptions,
+    state: State<AppState>,
+) -> Result<MergeProposal, UiError> {
+    with_session(|m| read_tree(&state, |s| s.merge_proposal(&m.other.store, options)))
+}
+
+fn pairs_of(pairs: Vec<(i64, i64)>) -> MergePairs {
+    pairs.into_iter().collect()
+}
+
+#[tauri::command]
+pub(crate) fn merge_conflicts(
+    pairs: Vec<(i64, i64)>,
+    state: State<AppState>,
+) -> Result<Vec<MergeConflict>, UiError> {
+    let pairs = pairs_of(pairs);
+    with_session(|m| read_tree(&state, |s| s.merge_conflicts(&m.other.store, &pairs)))
+}
+
+/// Obrázek z druhého rodokmenu (pro porovnání portrétů).
+#[tauri::command]
+pub(crate) fn merge_media(id: i64) -> Result<tauri::ipc::Response, UiError> {
+    with_session(|m| {
+        let (data, _) = content(&m.other.store, id)?;
+        Ok(tauri::ipc::Response::new(data))
+    })
+}
+
+/// Spojí rodokmeny podle dvojic a voleb; jeden krok historie (Zpět ho vrátí celý).
+#[tauri::command]
+pub(crate) fn merge_apply(
+    pairs: Vec<(i64, i64)>,
+    choices: MergeChoices,
+    state: State<AppState>,
+) -> Result<Edited<MergeReport>, UiError> {
+    let pairs = pairs_of(pairs);
+    let mut guard = MERGE.lock().expect("zámek spojování");
+    let session = guard
+        .as_ref()
+        .ok_or_else(|| ui_error("Druhý rodokmen už není otevřený, vyberte ho znovu."))?;
+    let result = mutate(&state, |s| {
+        s.merge_from(&session.other.store, &pairs, &choices, &session.name)
+    })?;
+    *guard = None;
+    Ok(result)
+}
+
+#[tauri::command]
+pub(crate) fn merge_close() {
+    *MERGE.lock().expect("zámek spojování") = None;
+}

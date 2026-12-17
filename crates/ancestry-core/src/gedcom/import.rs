@@ -122,6 +122,14 @@ fn split_name(value: &str) -> (String, String, String) {
 }
 
 /// Události osoby podle značky GEDCOM.
+/// Událost označená jako hlavní svého druhu (`2 _PRIM Y`).
+fn marked_primary(n: &Node) -> bool {
+    matches!(
+        n.value_of("_PRIM").trim().to_uppercase().as_str(),
+        "Y" | "YES"
+    )
+}
+
 fn person_event_kind(tag: &str) -> Option<EventKind> {
     Some(match tag {
         "BIRT" => EventKind::Birth,
@@ -493,6 +501,7 @@ impl Store {
             tx: self.conn.transaction()?,
             places: HashMap::new(),
             events: 0,
+            positions: HashMap::new(),
         };
         let year_now = current_year();
         let from_ancestry = head
@@ -847,7 +856,7 @@ impl Store {
                             &date_text,
                             &place,
                             &desc.join("\n"),
-                            false,
+                            marked_primary(c),
                         )?;
                         w.detail(ev, "cause", c.value_of("CAUS"))?;
                         for s in c.children_with("SOUR") {
@@ -1006,7 +1015,7 @@ impl Store {
                             &date_text,
                             &Ctx::place_of(c),
                             &desc.join("\n"),
-                            false,
+                            marked_primary(c),
                         )?;
                         w.detail(ev, "officiant", c.value_of("_OFFI"))?;
                         let mut witnesses: Vec<String> = c
@@ -1147,9 +1156,12 @@ impl Store {
                 "Některé údaje nemají v Ancestry obdobu a nebyly převzaty: {list}."
             ));
         }
-        // první událost každého druhu je hlavní (jako při úpravách)
+        // hlavní je událost označená _PRIM, jinak první svého druhu (jako při úpravách)
         w.tx.execute_batch(
-            "UPDATE event SET is_primary = (id IN (SELECT min(id) FROM event GROUP BY person_id, family_id, kind))",
+            "UPDATE event SET is_primary = 0 WHERE is_primary AND id NOT IN
+                 (SELECT min(id) FROM event WHERE is_primary GROUP BY person_id, family_id, kind);
+             UPDATE event SET is_primary = 1 WHERE id IN
+                 (SELECT min(id) FROM event GROUP BY person_id, family_id, kind HAVING max(is_primary) = 0);",
         )?;
         ctx.report.events = w.events;
         let report = ctx.report;

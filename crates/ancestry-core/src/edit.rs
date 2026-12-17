@@ -98,6 +98,10 @@ pub struct EventData {
     pub place: String,
     pub description: String,
     pub details: Vec<EventDetail>,
+    /// Hlavní položka svého druhu (např. hlavní bydliště). Není-li u druhu
+    /// označena žádná, je hlavní první v pořadí.
+    #[serde(default)]
+    pub primary: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -195,23 +199,32 @@ fn write_events(
         conn.execute("DELETE FROM event WHERE id = ?1", [id])?;
     }
     let mut seen_kinds: Vec<&str> = Vec::new();
-    for e in events {
+    // druhy, u kterých uživatel výslovně označil hlavní položku
+    let marked: Vec<&str> = events
+        .iter()
+        .filter(|e| e.primary && !is_blank(e))
+        .map(|e| e.kind.trim())
+        .collect();
+    for (position, e) in events.iter().enumerate() {
         let kind = e.kind.trim();
         if kind.is_empty() {
             continue;
         }
-        let empty = e.date.trim().is_empty()
-            && e.place.trim().is_empty()
-            && e.description.trim().is_empty()
-            && e.details.iter().all(|d| d.value.trim().is_empty());
-        if empty {
+        if is_blank(e) {
             if let Some(id) = e.id.filter(|id| kept.contains(id)) {
                 conn.execute("DELETE FROM event WHERE id = ?1", [id])?;
             }
             continue;
         }
-        let primary = !seen_kinds.contains(&kind);
-        seen_kinds.push(kind);
+        let primary = if marked.contains(&kind) {
+            e.primary && !seen_kinds.contains(&kind)
+        } else {
+            !seen_kinds.contains(&kind)
+        };
+        if primary {
+            seen_kinds.push(kind);
+        }
+        let position = position as i64;
         let date = GenDate::parse_legacy(&e.date);
         let json = date
             .as_ref()
@@ -222,7 +235,7 @@ fn write_events(
             Some(id) => {
                 conn.execute(
                     "UPDATE event SET kind = ?2, date_text = ?3, date_json = ?4, sort_key = ?5,
-                        place_id = ?6, description = ?7, is_primary = ?8 WHERE id = ?1",
+                        place_id = ?6, description = ?7, is_primary = ?8, position = ?9 WHERE id = ?1",
                     params![
                         id,
                         kind,
@@ -231,7 +244,8 @@ fn write_events(
                         sort_key,
                         place,
                         e.description.trim(),
-                        primary
+                        primary,
+                        position
                     ],
                 )?;
                 conn.execute("DELETE FROM event_detail WHERE event_id = ?1", [id])?;
@@ -240,8 +254,8 @@ fn write_events(
             None => {
                 conn.execute(
                     &format!(
-                        "INSERT INTO event (kind, {owner}, date_text, date_json, sort_key, place_id, description, is_primary)
-                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)"
+                        "INSERT INTO event (kind, {owner}, date_text, date_json, sort_key, place_id, description, is_primary, position)
+                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"
                     ),
                     params![
                         kind,
@@ -251,7 +265,8 @@ fn write_events(
                         sort_key,
                         place,
                         e.description.trim(),
-                        primary
+                        primary,
+                        position
                     ],
                 )?;
                 conn.last_insert_rowid()
@@ -265,6 +280,14 @@ fn write_events(
         }
     }
     Ok(())
+}
+
+/// Událost bez jakéhokoli údaje se neukládá.
+fn is_blank(e: &EventData) -> bool {
+    e.date.trim().is_empty()
+        && e.place.trim().is_empty()
+        && e.description.trim().is_empty()
+        && e.details.iter().all(|d| d.value.trim().is_empty())
 }
 
 fn write_person(conn: &Connection, id: PersonId, data: &PersonData) -> Result<(), StoreError> {

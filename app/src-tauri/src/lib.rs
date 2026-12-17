@@ -801,9 +801,12 @@ fn close_tree(state: State<AppState>) {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // jedno okno programu: musí být první zapojený doplněk
+        .plugin(features::system::single_instance())
         .manage(AppState::default())
         .setup(|app| {
             let _ = APP.set(app.handle().clone());
+            features::system::setup(app.handle());
             Ok(())
         })
         .plugin(tauri_plugin_opener::init())
@@ -890,6 +893,12 @@ pub fn run() {
             features::media::media_save,
             features::media::media_open,
             features::media::file_preview,
+            features::media::merge_open,
+            features::media::merge_proposal,
+            features::media::merge_conflicts,
+            features::media::merge_media,
+            features::media::merge_apply,
+            features::media::merge_close,
             // ── Stromy a zobrazení (features/trees.rs) ──
             features::trees::family_tree,
             features::trees::box_details,
@@ -897,9 +906,11 @@ pub fn run() {
             features::trees::person_forms_count,
             features::trees::person_forms_pdf,
             // ── Soubor a systém: heslo, otevírání souborů, nápověda (features/system.rs) ──
-
+            features::system::take_open_files,
+            features::system::has_open_files,
             // ── konec funkcí ──
         ])
-        .run(tauri::generate_context!())
-        .expect("chyba při spuštění aplikace");
+        .build(tauri::generate_context!())
+        .expect("chyba při spuštění aplikace")
+        .run(|app, event| features::system::on_run_event(app, &event));
 }
