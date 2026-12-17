@@ -32,6 +32,7 @@ pub mod gedcom;
 pub mod media;
 pub mod person_fields;
 pub mod search;
+pub mod sources;
 pub mod web;
 
 pub use card::{MediaContent, PersonCard, PersonRef};
