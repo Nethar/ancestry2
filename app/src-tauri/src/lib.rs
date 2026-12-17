@@ -847,7 +847,17 @@ pub fn run() {
             // ── Webové stránky (features/web.rs) ──
 
             // ── Výročí, kalendář, statistika (features/calendar.rs) ──
-
+            features::calendar::calendar_anniversaries,
+            features::calendar::calendar_upcoming,
+            features::calendar::calendar_save_ics,
+            features::calendar::calendar_statistics,
+            features::calendar::calendar_name_frequencies,
+            features::calendar::calendar_person_list,
+            features::calendar::calendar_save_pdf,
+            features::calendar::calendar_print_pdf,
+            features::calendar::date_info,
+            features::calendar::date_difference,
+            features::calendar::date_add,
             // ── Hledání, skupiny, hromadné úpravy, kontrola (features/search.rs) ──
 
             // ── Fotky, dokumenty, soubory a spojování rodokmenů (features/media.rs) ──

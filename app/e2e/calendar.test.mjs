@@ -1,0 +1,75 @@
+// Výročí, statistika, seznam osob po generacích a kalkulačka dat (nabídka Nástroje).
+import { test } from "node:test";
+import { assert, By, byText, click, containing, driver, el, gone, inModal, modal, type, useApp } from "./helpers.mjs";
+
+useApp();
+
+const now = new Date();
+const birth = `${now.getDate()}.${now.getMonth() + 1}.${now.getFullYear() - 40}`;
+
+async function tool(label) {
+  await click(byText("Nástroje ▾", "button"));
+  await click(byText(label, "button"));
+  await modal();
+}
+
+async function close() {
+  await (await inModal(byText("Zavřít", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+}
+
+test("kalkulačka dat bez rodokmenu", async () => {
+  await tool("Kalkulačka dat");
+  await type(By.css("#dc-from"), "1.1.2000");
+  await type(By.css("#dc-to"), "31.12.2000");
+  await el(containing("sobota, 1. den roku, přestupný rok"));
+  const diff = await el(By.css('[data-testid="difference"]'));
+  await driver.wait(async () => (await diff.getText()).includes("11 měsíců a 30 dní"), 5000);
+  assert.match(await diff.getText(), /celkem 365 dní/);
+  await (await inModal(By.css('input[aria-label="Dny"]'))).sendKeys("60");
+  const added = await el(By.css('[data-testid="added"]'));
+  await driver.wait(async () => (await added.getText()).includes("1. 3. 2000"), 5000);
+  await close();
+});
+
+test("rodokmen s osobou, která má dnes narozeniny", async () => {
+  await click(byText("Nový", "button"));
+  await modal();
+  await (await inModal(By.css('input[placeholder="Jméno"]'))).sendKeys("Alois");
+  await (await inModal(By.css('input[placeholder="Příjmení"]'))).sendKeys("Kalendářní");
+  await (await inModal(By.xpath(".//label[contains(., 'muž')]/input"))).click();
+  await (await inModal(By.css("input.date"))).sendKeys(birth);
+  await (await inModal(byText("Přidat", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  await el(containing("Alois Kalendářní", "h1"));
+});
+
+test("výročí dnes a kalendář", async () => {
+  await tool("Výročí a kalendář");
+  await el(containing("40. narozeniny"));
+  await el(containing("kulaté"));
+  await (await inModal(byText("Kalendář do PDF a .ics", "button"))).click();
+  await el(byText("Uložit .ics…", "button"));
+  await (await inModal(byText("Názvy svateb", "button"))).click();
+  await el(containing("zlatá svatba"));
+  await close();
+});
+
+test("statistika a četnosti jmen", async () => {
+  await tool("Statistika");
+  // okno si pamatuje poslední záložku
+  await (await inModal(byText("Přehled", "button"))).click();
+  await el(containing("osob (1 žijících)"));
+  await (await inModal(byText("Jména a příjmení", "button"))).click();
+  await el(byText("Alois", "td"));
+  await close();
+});
+
+test("seznam osob po generacích", async () => {
+  await tool("Seznam osob po generacích");
+  await el(containing("Generace hlavní osoby"));
+  await el(byText(birth, "td"));
+  // klik na jméno přejde na kartu osoby a zavře okno
+  await (await inModal(byText("Alois Kalendářní", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+});
