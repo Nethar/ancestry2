@@ -95,8 +95,11 @@
   let extras: Extra[] = [];
   let lastKey = "";
 
+  /** Počet generací z pole: prázdné pole (null), desetinné číslo či záporné číslo jádro nepřijme. */
+  const generations = (v: number) => Math.min(30, Math.max(0, Math.round(Number(v) || 0)));
+
   function fetchGraph(id: number, gUp: number, gDown: number, sib: boolean) {
-    return invoke<TreeGraph | null>("tree_graph", { root: id, up: gUp, down: gDown, options: { siblings: sib, line } });
+    return invoke<TreeGraph | null>("tree_graph", { root: id, up: generations(gUp), down: generations(gDown), options: { siblings: sib, line } });
   }
   function fetchExtra(e: Extra) {
     return fetchGraph(e.id, e.dir === "up" ? Math.max(up, 1) : 0, e.dir === "down" ? Math.max(down, 1) : 0, false);
