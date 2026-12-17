@@ -947,6 +947,7 @@ pub fn run() {
             features::system::has_open_files,
             features::system::password_state,
             features::system::set_tree_password,
+            features::system::automated_test,
             // ── Karta osoby a ovládání (features/person.rs) ──
             features::person::set_custom_label,
             // ── konec funkcí ──

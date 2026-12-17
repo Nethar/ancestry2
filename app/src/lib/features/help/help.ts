@@ -1,0 +1,67 @@
+// Nápověda na webu a výběr kapitoly podle toho, co je právě otevřené.
+import { invoke } from "@tauri-apps/api/core";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { helpAnchors } from "./texts";
+
+export const HELP_URL = "https://ancestry.nethar.cz/napoveda.html";
+
+/** Kapitola nápovědy k otevřenému oknu, záložce nebo úvodní obrazovce. */
+export function helpAnchor(doc: Document = document): string {
+  const dialogs = doc.querySelectorAll<HTMLElement>("[aria-modal]");
+  const top = dialogs[dialogs.length - 1];
+  if (top) {
+    const title = top.getAttribute("aria-label") ?? "";
+    return helpAnchors.find(([prefix]) => title.startsWith(prefix))?.[1] ?? "";
+  }
+  if (!doc.querySelector(".main")) return "otevreni";
+  const tab = doc.querySelector<HTMLElement>('[role="tab"][aria-selected="true"], .tabs .active');
+  const name = tab?.textContent?.trim() ?? "";
+  if (name.startsWith("Strom")) return "stromy";
+  if (name.startsWith("Zobrazení")) return "zobrazeni";
+  return "karta";
+}
+
+export function helpUrl(anchor: string): string {
+  return anchor ? `${HELP_URL}#${anchor}` : HELP_URL;
+}
+
+/** Otevře nápovědu v prohlížeči (k aktuálnímu oknu, není-li kapitola zadaná). */
+export function openHelp(anchor = helpAnchor()) {
+  const url = helpUrl(anchor);
+  // testy ovládání si adresu jen poznamenají, prohlížeč neotevírají
+  const w = window as unknown as { __helpOpened?: string[] };
+  if (w.__helpOpened) {
+    w.__helpOpened.push(url);
+    return;
+  }
+  openUrl(url).catch(() => null);
+}
+
+const TIPS_KEY = "tipsAtStart";
+const TIP_INDEX_KEY = "tipIndex";
+const TIP_DAY_KEY = "tipShownOn";
+
+export function tipsAtStart(): boolean {
+  return localStorage.getItem(TIPS_KEY) !== "false";
+}
+
+export function setTipsAtStart(on: boolean) {
+  localStorage.setItem(TIPS_KEY, on ? "true" : "false");
+}
+
+/** Další tip v pořadí (každý tip jednou, pak znovu od začátku). */
+export function nextTipIndex(count: number): number {
+  const last = Number(localStorage.getItem(TIP_INDEX_KEY) ?? "-1");
+  const next = Number.isFinite(last) ? (last + 1) % count : 0;
+  localStorage.setItem(TIP_INDEX_KEY, String(next));
+  return next;
+}
+
+/** Ukázat tip při spuštění? Jen jednou za den, je-li zapnutý, a ne v testech ovládání. */
+export async function shouldShowTipAtStart(): Promise<boolean> {
+  if (!tipsAtStart() || (await invoke<boolean>("automated_test").catch(() => false))) return false;
+  const today = new Date().toISOString().slice(0, 10);
+  if (localStorage.getItem(TIP_DAY_KEY) === today) return false;
+  localStorage.setItem(TIP_DAY_KEY, today);
+  return true;
+}
