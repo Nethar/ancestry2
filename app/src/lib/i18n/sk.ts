@@ -1,4 +1,4 @@
-// Slovenčina.
+// Slovenčina. Terminológia podľa i18n/GLOSSARY.md (vychádza zo slovenského prekladu Ancestry 1).
 import type { Translation } from "./index.svelte";
 import { pluralCs } from "./plural";
 
@@ -54,7 +54,7 @@ const messages: Translation = {
     backToTree: "Späť k rodokmeňu",
     undone: (step) => `Vrátené: ${step}`,
     redone: (step) => `Znova vykonané: ${step}`,
-    savedAsView: "Strom je uložený ako zobrazenie. Políčka teraz môžete presúvať.",
+    savedAsView: "Strom je uložený ako zobrazenie. Boxy teraz môžete presúvať.",
     savedNotice: "Uložené. Každá ďalšia zmena sa do súboru uloží sama.",
     updateFailed: (e) => `Aktualizácia sa nepodarila: ${e}`,
     filterTrees: "Rodokmene Ancestry",
@@ -70,8 +70,8 @@ const messages: Translation = {
     searchPlaceholder: "Hľadať osobu…",
     addPerson: "+ Osoba",
     addPersonTitle: "Pridať osobu bez väzieb",
-    count: (shown, total) => `${shown} z ${total} osôb`,
-    sortTitle: "Radenie zoznamu",
+    count: (shown, total) => `${shown} z ${total} ${pluralCs(total, "osoby", "osôb", "osôb")}`,
+    sortTitle: "Zoradenie zoznamu",
     sortName: "podľa mena",
     sortBirth: "podľa narodenia",
     sortId: "podľa ID",
@@ -97,7 +97,7 @@ const messages: Translation = {
     people: "Osoby",
     families: "Rodiny",
     events: "Udalosti",
-    media: "Fotky, dokumenty a portréty",
+    media: "Fotografie, dokumenty a portréty",
     groups: "Skupiny",
     file: "Súbor",
     saveCopy: "Uložiť kópiu ako…",
@@ -114,10 +114,10 @@ const messages: Translation = {
     addFirst: "Pridať prvú osobu",
   },
   start: {
-    intro: "Otvorte rodokmeň. Program vie otvoriť aj súbory zo starej verzie Ancestry (.rodz, .rodx, .rod).",
+    intro: "Otvorte rodokmeň. Program načíta aj súbory zo starej verzie Ancestry (.rodz, .rodx, .rod).",
     openTree: "Otvoriť rodokmeň…",
     recent: "Naposledy otvorené",
-    forget: "Odobrať zo zoznamu",
+    forget: "Odstrániť zo zoznamu",
     openLast: "Po spustení otvoriť posledný rodokmeň",
   },
   settings: {
@@ -151,7 +151,7 @@ const messages: Translation = {
       naturalization: "Udelenie občianstva",
       emigration: "Vysťahovanie",
       immigration: "Prisťahovanie",
-      census: "Sčítanie obyvateľov",
+      census: "Sčítanie ľudu",
       probate: "Dedičské konanie",
       will: "Závet",
       graduation: "Ukončenie štúdia",
@@ -189,6 +189,7 @@ const messages: Translation = {
       divorced: "Rozvedené manželstvo",
     },
     relations: {
+      birth: "",
       adopted: "Adoptívna rodina",
       step: "Nevlastná rodina",
       foster: "Pestúnska rodina",

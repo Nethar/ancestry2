@@ -31,7 +31,7 @@ pub mod search;
 pub mod web;
 
 pub use card::{MediaContent, PersonCard, PersonRef};
-pub use check::{Warning, check_date};
+pub use check::{CheckLimits, Warning, check_date, check_limits, set_check_limits};
 pub use date::{DateQualifier, GenDate};
 pub use edit::{
     AttributeData, EventData, HistoryEntry, HistoryList, HistoryState, PersonData, Relative,

@@ -232,3 +232,9 @@ pub fn set_tree_password(
 pub fn automated_test() -> bool {
     std::env::var_os("ANCESTRY_E2E").is_some()
 }
+
+/// Meze kontrol údajů z nastavení (platí pro celý program až do ukončení).
+#[tauri::command]
+pub fn set_check_limits(limits: ancestry_core::CheckLimits) {
+    ancestry_core::set_check_limits(limits);
+}

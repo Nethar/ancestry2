@@ -14,14 +14,13 @@
   import PersonEditor from "./PersonEditor.svelte";
   import PersonMedia from "./features/media/PersonMedia.svelte";
   import RelativeDialog from "./RelativeDialog.svelte";
+  import { surnamePrefill } from "./features/surname-rules/rules";
   import { cardToData, newPersonData } from "./edit";
   import {
     attributeLabel,
     bySex,
     detailLabel,
     eventLabel,
-    femaleSurname,
-    maleSurname,
     mediaUrl,
     relationLabel,
     unionLabel,
@@ -129,21 +128,27 @@
   }
 
   function startAdd(relative: Relative, title: string, sex: Sex | null, surname = "") {
-    adding = { relative, title, initial: newPersonData(sex, surname) };
+    // pravidla předvyplnění příjmení z nastavení (features/surname-rules)
+    const who = relative === "parent" ? "parent" : relative === "partner" ? "partner" : "child";
+    adding = { relative, title, initial: newPersonData(sex, surnamePrefill(surname, sex, who)) };
   }
 
-  /** Příjmení po otci pro děti a sourozence. */
+  /** Příjmení, se kterým se osoba narodila (rodné, jinak hlavní). */
+  function ownBirthSurname(): string {
+    return card.names.find((n) => n.kind === "Birth" && n.surname)?.surname ?? primary?.surname ?? "";
+  }
+
+  /** Příjmení po otci pro rodiče a sourozence (tvar podle pohlaví doplní surnamePrefill). */
   function familySurname(): string {
     const father = card.parents[0]?.father;
-    const own = primary?.surname ?? "";
-    if (p.sex === "Male") return own;
-    return father?.name.split(" ").slice(1).join(" ") || maleSurname(own);
+    if (p.sex === "Male") return ownBirthSurname();
+    return father?.name.split(" ").slice(1).join(" ") || ownBirthSurname();
   }
 
   function childSurname(u: Union | null): string {
     if (p.sex === "Male") return primary?.surname ?? "";
     const partnerName = u?.partner?.sex === "Male" ? u.partner.name.split(" ").slice(1).join(" ") : "";
-    return partnerName || maleSurname(primary?.surname ?? "");
+    return partnerName || primary?.surname || "";
   }
 
   async function saveRelative(source: RelativeSource) {
@@ -213,8 +218,8 @@
   <section class="parents">
     {#if card.parents.length === 0}
       <div class="pair">
-        <button class="placeholder add" onclick={() => startAdd("parent", "Přidat otce", "Male", maleSurname(familySurname()))}>+ Přidat otce</button>
-        <button class="placeholder add" onclick={() => startAdd("parent", "Přidat matku", "Female", femaleSurname(familySurname()))}>+ Přidat matku</button>
+        <button class="placeholder add" onclick={() => startAdd("parent", "Přidat otce", "Male", familySurname())}>+ Přidat otce</button>
+        <button class="placeholder add" onclick={() => startAdd("parent", "Přidat matku", "Female", familySurname())}>+ Přidat matku</button>
       </div>
     {/if}
     {#each card.parents as fam (fam.family_id)}
@@ -233,7 +238,7 @@
               removeTitle="Odpojit otce (osoba zůstane v rodokmenu)"
             />
           {:else}
-            <button class="placeholder add" onclick={() => startAdd("parent", "Přidat otce", "Male", maleSurname(familySurname()))}>+ Přidat otce</button>
+            <button class="placeholder add" onclick={() => startAdd("parent", "Přidat otce", "Male", familySurname())}>+ Přidat otce</button>
           {/if}
           {#if fam.mother}
             <PersonChip
@@ -245,7 +250,7 @@
               removeTitle="Odpojit matku (osoba zůstane v rodokmenu)"
             />
           {:else}
-            <button class="placeholder add" onclick={() => startAdd("parent", "Přidat matku", "Female", femaleSurname(familySurname()))}>+ Přidat matku</button>
+            <button class="placeholder add" onclick={() => startAdd("parent", "Přidat matku", "Female", familySurname())}>+ Přidat matku</button>
           {/if}
         </div>
         {#if fam.siblings.length}
@@ -360,7 +365,7 @@
       </div>
     {/each}
     <div class="actions">
-      <button class="link" onclick={() => startAdd("partner", "Přidat partnera", p.sex === "Male" ? "Female" : p.sex === "Female" ? "Male" : null)}>+ Přidat partnera</button>
+      <button class="link" onclick={() => startAdd("partner", "Přidat partnera", p.sex === "Male" ? "Female" : p.sex === "Female" ? "Male" : null, primary?.surname ?? "")}>+ Přidat partnera</button>
       {#if card.unions.length === 0}
         <button class="link" onclick={() => startAdd({ child: { family: null } }, "Přidat dítě", null, childSurname(null))}>+ Přidat dítě</button>
       {/if}

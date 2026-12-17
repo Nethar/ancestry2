@@ -68,7 +68,8 @@ export const UNION_KINDS = ["married", "partners", "divorced"];
 /** Ženská podoba příjmení pro předvyplnění (Novák → Nováková, Novotný → Novotná). */
 export function femaleSurname(surname: string): string {
   const s = surname.trim();
-  if (!s || /ová$|á$/i.test(s)) return s;
+  // přídavná jména na -í (Krejčí, Jarní) mají stejný tvar pro muže i ženy
+  if (!s || /ová$|á$|í$/i.test(s)) return s;
   if (/ý$/.test(s)) return s.slice(0, -1) + "á";
   if (/[aeě]$/i.test(s)) return s.slice(0, -1) + "ová";
   return s + "ová";
