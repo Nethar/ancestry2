@@ -31,8 +31,10 @@ pub(crate) fn check_integrity(conn: &Connection) -> Result<(), StoreError> {
 }
 
 fn sync_file(path: &Path) -> std::io::Result<()> {
+    // Zápis na disk (FlushFileBuffers) chce na Windows právo zápisu; jen pro čtení
+    // skončí „přístup odepřen“ a uložení by se nepovedlo. Obsah se tím nemění.
     std::fs::OpenOptions::new()
-        .read(true)
+        .write(true)
         .open(path)?
         .sync_all()
 }
