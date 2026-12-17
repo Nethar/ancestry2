@@ -203,7 +203,7 @@ impl<'c> Analysis<'c> {
                         }
                     }
                 }
-                "place" => self.touched.places = true,
+                "place" | "place_name" => self.touched.places = true,
                 _ => {}
             }
 

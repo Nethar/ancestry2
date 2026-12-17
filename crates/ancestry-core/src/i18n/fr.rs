@@ -47,6 +47,28 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.to_person", "{step} pour {name}"),
     ("history.remove_child", "retrait de l’enfant de la famille"),
     ("history.remove_link", "suppression du lien"),
+    ("history.place_edit", "modification du lieu {name}"),
+    ("history.place_add", "ajout du lieu {name}"),
+    ("history.place_merge", "fusion de lieux dans {name}"),
+    ("history.place_delete", "suppression du lieu {name}"),
+    ("places.no_place", "Ce lieu n’existe pas."),
+    ("places.empty_name", "Le nom du lieu ne peut pas être vide."),
+    (
+        "places.name_taken",
+        "Un lieu portant ce nom existe déjà. Utilisez Fusionner pour réunir les variantes d’un même lieu.",
+    ),
+    (
+        "places.cycle",
+        "Un lieu ne peut pas se trouver dans lui-même ni dans l’un de ses lieux subordonnés.",
+    ),
+    (
+        "places.in_use",
+        "Ce lieu est utilisé dans des événements ; seul un lieu inutilisé peut être supprimé.",
+    ),
+    (
+        "places.bad_coords",
+        "La latitude doit être comprise entre −90 et 90 et la longitude entre −180 et 180.",
+    ),
     ("history.change_ident", "modification du numéro de"),
     (
         "history.reorder_partners",
