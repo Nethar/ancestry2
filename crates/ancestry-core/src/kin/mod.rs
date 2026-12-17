@@ -52,6 +52,8 @@ pub struct PathStep {
     pub person: PersonRef,
     /// Vztah k předchozí osobě na cestě („otec“, „dcera“, „manželka“); u první prázdný.
     pub link: String,
+    /// Druh kroku nezávislý na jazyce: `parent` (o generaci výš), `child`, `partner`; u první prázdný.
+    pub edge: String,
 }
 
 /// Vztah osoby `to` k osobě `from`.
@@ -379,155 +381,82 @@ impl Graph {
 }
 
 // ---- pojmenování vztahů ----
+//
+// Vztah se nejdřív popíše strukturou (generace, pohlaví, strana, svazek) a teprve
+// pak se pojmenuje v jazyce programu (`cs.rs`, `en.rs` …), protože každý jazyk
+// tvoří názvy jinak (prastrýc, great-uncle, Großonkel …).
 
-fn pra(n: u32) -> String {
-    "pra".repeat(n as usize)
+mod cs;
+mod en;
+
+/// Pokrevní vztah: osoba `to` je o `gb` generací pod společným předkem, osoba `from` o `ga`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BloodRel {
+    pub ga: u32,
+    pub gb: u32,
+    /// Pohlaví osoby `to`.
+    pub sex: Sex,
+    /// Sourozenci jen s jedním společným rodičem.
+    pub half: bool,
+    /// Přes kterého rodiče osoby `from` vztah vede (otcova / matčina strana), je-li jednoznačné.
+    pub side: Option<Sex>,
 }
 
-fn pick(sex: Sex, male: &str, female: &str, unknown: &str) -> String {
-    match sex {
-        Sex::Male => male,
-        Sex::Female => female,
-        Sex::Unknown => unknown,
-    }
-    .to_string()
+/// Popis vztahu osoby `to` k osobě `from` nezávislý na jazyce.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RelName {
+    Blood(BloodRel),
+    /// Přímo partneři; `kind` je druh svazku („married“, „divorced“, „partners“).
+    Partner {
+        kind: String,
+        sex: Sex,
+    },
+    /// `to` je pokrevní příbuzný (`rel`) partnera osoby `from` (tchán, švagr, sestřenice manželky).
+    PartnersRelative {
+        rel: BloodRel,
+        partner_kind: String,
+        partner_sex: Sex,
+    },
+    /// `to` (pohlaví `sex`) je partnerem pokrevního příbuzného `rel` osoby `from` (zeť, manželka strýce).
+    RelativesPartner {
+        rel: BloodRel,
+        kind: String,
+        sex: Sex,
+    },
+    /// Spojení přes více sňatků.
+    Distant,
 }
 
-/// Pokrevní vztah: osoba `to` je o `gb` generací pod společným předkem,
-/// osoba `from` o `ga`.
-fn blood_name(ga: u32, gb: u32, sex: Sex, half: bool) -> String {
-    match (ga, gb) {
-        (0, 0) => "táž osoba".into(),
-        (0, 1) => pick(sex, "syn", "dcera", "dítě"),
-        (0, 2) => pick(sex, "vnuk", "vnučka", "vnouče"),
-        (0, g) => {
-            let p = pra(g - 2);
-            pick(
-                sex,
-                &format!("{p}vnuk"),
-                &format!("{p}vnučka"),
-                &format!("{p}vnouče"),
-            )
-        }
-        (1, 0) => pick(sex, "otec", "matka", "rodič"),
-        (2, 0) => pick(sex, "děd", "babička", "prarodič"),
-        (g, 0) => {
-            let p = pra(g - 2);
-            pick(
-                sex,
-                &format!("{p}děd"),
-                &format!("{p}babička"),
-                &format!("{p}rodič"),
-            )
-        }
-        (1, 1) => {
-            let base = pick(sex, "bratr", "sestra", "sourozenec");
-            if half {
-                format!("nevlastní {base}")
-            } else {
-                base
-            }
-        }
-        (1, g) => {
-            let p = pra(g - 2);
-            pick(
-                sex,
-                &format!("{p}synovec"),
-                &format!("{p}neteř"),
-                &format!("{p}synovec/{p}neteř"),
-            )
-        }
-        (g, 1) => {
-            let p = pra(g - 2);
-            pick(
-                sex,
-                &format!("{p}strýc"),
-                &format!("{p}teta"),
-                &format!("{p}strýc/{p}teta"),
-            )
-        }
-        (2, 2) => pick(sex, "bratranec", "sestřenice", "bratranec/sestřenice"),
-        (a, b) if a == b => {
-            let base = pick(sex, "bratranec", "sestřenice", "bratranec/sestřenice");
-            format!("{base} {}. stupně", a - 1)
-        }
-        (a, b) => {
-            let cousin = pick(sex, "bratranec", "sestřenice", "bratranec/sestřenice");
-            let n = a.min(b) - 1;
-            let degree = if n == 1 {
-                String::new()
-            } else {
-                format!(" {n}. stupně")
-            };
-            let diff = a.abs_diff(b);
-            let dir = if a > b { "starší" } else { "mladší" };
-            let by = match diff {
-                1 => "o generaci".to_string(),
-                2..=4 => format!("o {diff} generace"),
-                _ => format!("o {diff} generací"),
-            };
-            format!("{cousin}{degree} {by} {dir}")
-        }
+/// Krok na cestě (otec, dcera, manželka …).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Link<'a> {
+    Parent(Sex),
+    Child(Sex),
+    Partner(&'a str, Sex),
+}
+
+/// Pojmenování vztahu v jazyce programu. Jazyky bez vlastních pravidel zatím
+/// používají nejbližší hotový (slovenština češtinu, ostatní angličtinu).
+pub fn relationship_name(rel: &RelName) -> String {
+    use crate::i18n::Lang;
+    match crate::i18n::language() {
+        Lang::Cs | Lang::Sk => cs::name(rel),
+        _ => en::name(rel),
     }
 }
 
-/// 2. pád nejběžnějších pojmenování („manželka bratrance“).
-fn genitive(name: &str) -> Option<String> {
-    let table = [
-        ("otec", "otce"),
-        ("matka", "matky"),
-        ("rodič", "rodiče"),
-        ("bratr", "bratra"),
-        ("sestra", "sestry"),
-        ("sourozenec", "sourozence"),
-        ("syn", "syna"),
-        ("dcera", "dcery"),
-        ("dítě", "dítěte"),
-        ("vnuk", "vnuka"),
-        ("vnučka", "vnučky"),
-        ("děd", "děda"),
-        ("babička", "babičky"),
-        ("strýc", "strýce"),
-        ("teta", "tety"),
-        ("bratranec", "bratrance"),
-        ("sestřenice", "sestřenice"),
-        ("synovec", "synovce"),
-        ("neteř", "neteře"),
-        ("manžel", "manžela"),
-        ("manželka", "manželky"),
-        ("partner", "partnera"),
-        ("partnerka", "partnerky"),
-    ];
-    // „nevlastní bratr“ → „nevlastního bratra“, „prastrýc“ → „prastrýce“
-    let (prefix, word) = match name.strip_prefix("nevlastní ") {
-        Some(rest) => ("nevlastního ", rest),
-        None => ("", name),
-    };
-    let stem = word.trim_start_matches("pra");
-    let pras = &word[..word.len() - stem.len()];
-    table
-        .iter()
-        .find(|(n, _)| *n == stem)
-        .map(|(_, g)| format!("{prefix}{pras}{g}"))
-}
-
-fn partner_name(kind: &str, sex: Sex) -> String {
-    match kind {
-        "married" => pick(sex, "manžel", "manželka", "manžel/manželka"),
-        "divorced" => pick(
-            sex,
-            "bývalý manžel",
-            "bývalá manželka",
-            "bývalý manžel/manželka",
-        ),
-        _ => pick(sex, "partner", "partnerka", "partner/partnerka"),
+/// Pojmenování kroku na cestě v jazyce programu.
+pub fn link_label(link: Link) -> String {
+    use crate::i18n::Lang;
+    match crate::i18n::language() {
+        Lang::Cs | Lang::Sk => cs::link(link),
+        _ => en::link(link),
     }
 }
 
-/// Pojmenování pokrevního vztahu `to` k `from`, je-li.
+/// Pokrevní vztah `to` k `from`, je-li, se společnými předky.
 struct Blood {
-    name: String,
-    ga: u32,
+    rel: BloodRel,
     common: Vec<PersonId>,
 }
 
@@ -546,10 +475,10 @@ fn blood(g: &Graph, from: PersonId, to: PersonId) -> Option<Blood> {
         .collect();
     // sourozenci se jen jedním společným rodičem jsou nevlastní
     let half = ga == 1 && gb == 1 && common.len() == 1;
-    let mut name = blood_name(ga, gb, g.sex(to), half);
+    let mut side = None;
     if ga >= 2 {
         // z otcovy nebo matčiny strany: podle rodiče osoby `from`, přes kterého vede cesta
-        let mut side: Vec<Sex> = g
+        let mut sides: Vec<Sex> = g
             .parents(from)
             .iter()
             .filter(|&&p| {
@@ -558,86 +487,69 @@ fn blood(g: &Graph, from: PersonId, to: PersonId) -> Option<Blood> {
             })
             .map(|&p| g.sex(p))
             .collect();
-        side.dedup();
-        if side.len() == 1 {
-            match side.first() {
-                Some(Sex::Male) => name.push_str(" z otcovy strany"),
-                Some(Sex::Female) => name.push_str(" z matčiny strany"),
-                _ => {}
-            }
+        sides.dedup();
+        if let [s @ (Sex::Male | Sex::Female)] = sides[..] {
+            side = Some(s);
         }
     }
-    Some(Blood { name, ga, common })
+    Some(Blood {
+        rel: BloodRel {
+            ga,
+            gb,
+            sex: g.sex(to),
+            half,
+            side,
+        },
+        common,
+    })
 }
 
-fn affinal(g: &Graph, from: PersonId, to: PersonId) -> Option<String> {
+fn affinal(g: &Graph, from: PersonId, to: PersonId) -> Option<RelName> {
     // přímo partneři
     if g.partners(from).any(|p| p == to) {
-        return Some(partner_name(g.union_kind(from, to), g.sex(to)));
+        return Some(RelName::Partner {
+            kind: g.union_kind(from, to).to_string(),
+            sex: g.sex(to),
+        });
     }
-    let sex = g.sex(to);
-    let mut options: Vec<(u32, String)> = Vec::new();
+    let mut options: Vec<(u32, RelName)> = Vec::new();
     // `to` je pokrevní příbuzný partnera osoby `from`
     for p in g.partners(from) {
         if let Some(b) = blood(g, p, to) {
-            let partner = partner_name(g.union_kind(from, p), g.sex(p));
-            let base = b.name.split(" z ").next().unwrap_or(&b.name).to_string();
-            let name = match base.as_str() {
-                "otec" => "tchán".to_string(),
-                "matka" => "tchyně".to_string(),
-                "bratr" | "nevlastní bratr" => "švagr".to_string(),
-                "sestra" | "nevlastní sestra" => "švagrová".to_string(),
-                "syn" => "nevlastní syn".to_string(),
-                "dcera" => "nevlastní dcera".to_string(),
-                _ => match genitive(&partner) {
-                    Some(gp) => format!("{} {gp}", b.name),
-                    None => format!("{} (příbuzný partnera)", b.name),
+            options.push((
+                b.rel.ga + 1,
+                RelName::PartnersRelative {
+                    rel: b.rel,
+                    partner_kind: g.union_kind(from, p).to_string(),
+                    partner_sex: g.sex(p),
                 },
-            };
-            options.push((b.ga + 1, name));
+            ));
         }
     }
     // `to` je partner pokrevního příbuzného osoby `from`
     for q in g.partners(to) {
         if let Some(b) = blood(g, from, q) {
-            let base = b.name.split(" z ").next().unwrap_or(&b.name).to_string();
-            let name = match base.as_str() {
-                "syn" | "dcera" | "dítě" if sex == Sex::Male => "zeť".to_string(),
-                "syn" | "dcera" | "dítě" if sex == Sex::Female => "snacha".to_string(),
-                "bratr" | "sestra" | "nevlastní bratr" | "nevlastní sestra" if sex == Sex::Male => {
-                    "švagr".to_string()
-                }
-                "bratr" | "sestra" | "nevlastní bratr" | "nevlastní sestra"
-                    if sex == Sex::Female =>
-                {
-                    "švagrová".to_string()
-                }
-                "otec" | "matka" if sex == Sex::Male => "nevlastní otec".to_string(),
-                "otec" | "matka" if sex == Sex::Female => "nevlastní matka".to_string(),
-                _ => {
-                    let partner = partner_name(g.union_kind(to, q), sex);
-                    match genitive(&base) {
-                        Some(gb) => {
-                            let side = b.name.strip_prefix(&base).unwrap_or("");
-                            format!("{partner} {gb}{side}")
-                        }
-                        None => format!("{partner} příbuzného ({})", b.name),
-                    }
-                }
-            };
-            options.push((b.ga + 1, name));
+            options.push((
+                b.rel.ga + 1,
+                RelName::RelativesPartner {
+                    rel: b.rel,
+                    kind: g.union_kind(to, q).to_string(),
+                    sex: g.sex(to),
+                },
+            ));
         }
     }
-    options.sort();
+    // při shodě vzdálenosti rozhoduje pořadí jako dřív (podle názvu v češtině)
+    options.sort_by_key(|(d, r)| (*d, cs::name(r)));
     options.into_iter().next().map(|(_, n)| n)
 }
 
-fn link_name(g: &Graph, prev: PersonId, cur: PersonId, edge: Edge) -> String {
+fn link_of(g: &Graph, prev: PersonId, cur: PersonId, edge: Edge) -> Link<'_> {
     let sex = g.sex(cur);
     match edge {
-        Edge::Parent => pick(sex, "otec", "matka", "rodič"),
-        Edge::Child => pick(sex, "syn", "dcera", "dítě"),
-        Edge::Partner => partner_name(g.union_kind(prev, cur), sex),
+        Edge::Parent => Link::Parent(sex),
+        Edge::Child => Link::Child(sex),
+        Edge::Partner => Link::Partner(g.union_kind(prev, cur), sex),
     }
 }
 
@@ -656,14 +568,14 @@ impl Store {
         to: PersonId,
     ) -> Result<Option<Relationship>, StoreError> {
         let g = Graph::load(self)?;
-        let blood_rel = blood(&g, from, to);
-        let (name, is_blood, common) = match blood_rel {
-            Some(b) => (b.name, true, b.common),
+        let (rel, is_blood, common) = match blood(&g, from, to) {
+            Some(b) => (RelName::Blood(b.rel), true, b.common),
             None => match affinal(&g, from, to) {
                 Some(n) => (n, false, Vec::new()),
-                None => ("vzdálený příbuzný přes sňatky".into(), false, Vec::new()),
+                None => (RelName::Distant, false, Vec::new()),
             },
         };
+        let name = relationship_name(&rel);
         // cesta: u pokrevních jen přes rodiče a děti, jinak i přes partnery
         let path = if is_blood {
             g.path(from, to, false)
@@ -679,6 +591,7 @@ impl Store {
             steps.push(PathStep {
                 person: r,
                 link: String::new(),
+                edge: String::new(),
             });
         }
         let mut prev = from;
@@ -686,7 +599,13 @@ impl Store {
             if let Some(r) = self.person_ref(p)? {
                 steps.push(PathStep {
                     person: r,
-                    link: link_name(&g, prev, p, e),
+                    link: link_label(link_of(&g, prev, p, e)),
+                    edge: match e {
+                        Edge::Parent => "parent",
+                        Edge::Child => "child",
+                        Edge::Partner => "partner",
+                    }
+                    .into(),
                 });
             }
             prev = p;
@@ -697,29 +616,5 @@ impl Store {
             path: steps,
             common_ancestors: self.refs(common)?,
         }))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn names() {
-        assert_eq!(blood_name(2, 2, Sex::Male, false), "bratranec");
-        assert_eq!(blood_name(3, 3, Sex::Female, false), "sestřenice 2. stupně");
-        assert_eq!(blood_name(0, 4, Sex::Male, false), "prapravnuk");
-        assert_eq!(blood_name(3, 0, Sex::Female, false), "prababička");
-        assert_eq!(blood_name(3, 1, Sex::Male, false), "prastrýc");
-        assert_eq!(blood_name(1, 1, Sex::Male, true), "nevlastní bratr");
-        assert_eq!(
-            blood_name(2, 3, Sex::Male, false),
-            "bratranec o generaci mladší"
-        );
-        assert_eq!(genitive("prastrýc").as_deref(), Some("prastrýce"));
-        assert_eq!(
-            genitive("nevlastní bratr").as_deref(),
-            Some("nevlastního bratra")
-        );
     }
 }
