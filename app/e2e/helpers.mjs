@@ -78,9 +78,11 @@ before(async () => {
   const args = process.env.NATIVE_DRIVER ? ["--native-driver", process.env.NATIVE_DRIVER] : [];
   // Na Linuxu vlastní skupina procesů: na konci se ukončí i aplikace, která by
   // jinak mohla zůstat viset a držet výstup testů otevřený (běh by se nezastavil).
+  // ANCESTRY_E2E: program nevyskakuje s oknem Tip dne při spuštění.
   driverProc = spawn(process.env.TAURI_DRIVER ?? driverBin, args, {
     stdio: ["ignore", "inherit", "inherit"],
     detached: process.platform !== "win32",
+    env: { ...process.env, ANCESTRY_E2E: "1" },
   });
   await new Promise((r) => setTimeout(r, 1500));
   const caps = new Capabilities();
