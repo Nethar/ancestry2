@@ -32,6 +32,7 @@ pub mod calendar;
 pub mod gedcom;
 pub mod media;
 pub mod person_fields;
+pub mod places;
 pub mod search;
 pub mod sources;
 pub mod web;
