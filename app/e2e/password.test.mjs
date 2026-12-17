@@ -2,7 +2,7 @@
 // rodokmenu a jeho otevření jen se správným heslem.
 import { test } from "node:test";
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { assert, byText, click, containing, driver, el, exe, gone, inModal, newTreeWithPerson, By, useApp } from "./helpers.mjs";
@@ -78,4 +78,7 @@ test("Nastavení hesla a otevření jen s heslem", async () => {
   await click(byText("Otevřít", "button"));
   await el(containing("Jan Testovací", "h1"));
   second.kill();
+  // Zašifrovaný soubor je teď naposledy otevřený rodokmen; po smazání ho další
+  // testy při spuštění neotevírají (jinak by nad oknem zůstala výzva k heslu).
+  rmSync(dir, { recursive: true, force: true });
 });

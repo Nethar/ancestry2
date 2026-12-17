@@ -92,7 +92,7 @@ test("bydliště: pořadí a hlavní položka", async () => {
   rows = await (await inModal(By.css('.periods[data-kind="residence"]'))).findElements(By.css(".row:not(.second)"));
   assert.equal(await (await rows[0].findElement(By.css('input[aria-label="Od"]'))).getAttribute("value"), "1990");
   assert.equal(await (await rows[1].findElement(By.css('input[aria-label="Hlavní"]'))).isSelected(), true);
-  await (await inModal(byText("Zrušit", "button"))).click();
+  await (await inModal(By.xpath('.//button[normalize-space(.)="Zrušit"]'))).click();
   await gone(By.css("[aria-modal]"));
 });
 
