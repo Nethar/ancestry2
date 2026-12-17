@@ -1,7 +1,23 @@
+// Dřívější odkazy na části úvodní stránky (používají je i starší verze programu)
+// vedou na podstránky, kam se ty části přestěhovaly.
+{
+  const moved = { "#stazeni": "stazeni.html", "#testovani": "stazeni.html#testovani", "#ancestry1": "ancestry1.html" };
+  if (/(^|\/)(index\.html)?$/.test(location.pathname) && moved[location.hash]) location.replace(moved[location.hash]);
+}
+
+// Tlačítko na úvodní stránce nabídne systém návštěvníka.
+{
+  const ua = navigator.userAgent;
+  const os = /Windows/i.test(ua) ? "Windows" : /Mac/i.test(ua) && !/iPhone|iPad/i.test(ua) ? "macOS" : /Linux/i.test(ua) && !/Android/i.test(ua) ? "Linux" : null;
+  const button = document.querySelector("[data-os-button]");
+  if (os && button) button.lastChild.textContent = ` Stáhnout pro ${os}`;
+}
+
 // Odkazy ke stažení z GitHub Releases: poslední vydaná verze a testovací verze (nightly).
 (async function () {
   const box = document.getElementById("downloads");
   const info = document.getElementById("release-info");
+  if (!box) return;
   const releasesPage = "https://github.com/nethar/ancestry2/releases";
 
   const KINDS = [

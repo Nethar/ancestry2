@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Ancestry 2 – rodokmen pro Windows, macOS a Linux</title>
   <meta name="description" content="Ancestry 2 je program pro tvorbu a správu rodokmenu. Zdarma pro Windows, macOS a Linux, otevře i rodokmeny z Ancestry 1." />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=3" />
   <link rel="icon" href="favicon.ico?v=2" sizes="32x32" />
   <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2" />
@@ -13,117 +13,117 @@
 <body>
   <header class="top">
     <div class="wrap">
-      <a class="brand" href="./"><img src="logo.svg" alt="" width="28" height="28" /> Ancestry 2</a>
+      <a class="brand" href="./"><img src="logo.svg" alt="" width="30" height="30" /> Ancestry 2</a>
       <nav>
-        <a href="#ancestry1">Pro uživatele Ancestry 1</a>
-        <a href="#stazeni">Stažení</a>
-        <a href="#testovani">Testování</a>
+        <a href="funkce.html">Funkce</a>
+        <a href="ancestry1.html">Pro uživatele Ancestry 1</a>
         <a href="napoveda.html">Nápověda</a>
+        <a class="button" href="stazeni.html"><svg class="icon" aria-hidden="true"><use href="icons.svg#download"/></svg> Stáhnout</a>
       </nav>
     </div>
   </header>
 
-  <main class="wrap">
-    <div class="hero">
-      <div>
-      <h1>Rodokmen vaší rodiny,<br />přehledně a zdarma</h1>
-      <p>Ancestry 2 je program pro zápis a procházení rodokmenu. Je to nová verze programu
-        Ancestry, která běží na Windows, macOS i Linuxu a otevře rodokmeny uložené v Ancestry 1.</p>
-      <a class="button" href="#stazeni">Stáhnout</a>
-      <a class="button secondary" href="napoveda.html">Nápověda</a>
+  <div class="hero-band">
+    <div class="wrap hero">
+      <img class="hero-logo" src="logo.svg" alt="" width="80" height="80" />
+      <h1>Rodokmen vaší rodiny,<br /><span>přehledně a zdarma</span></h1>
+      <p>Zapisujte předky i potomky, procházejte živý strom a tiskněte krásné rodokmeny.
+        Ancestry 2 běží na Windows, macOS i Linuxu a otevře i rodokmeny z Ancestry 1.</p>
+      <div class="buttons">
+        <a class="button" href="stazeni.html" data-os-button><svg class="icon" aria-hidden="true"><use href="icons.svg#download"/></svg> Stáhnout zdarma</a>
+        <a class="button secondary" href="funkce.html">Co všechno umí</a>
       </div>
-      <img class="hero-logo" src="logo.svg" alt="Logo Ancestry 2" width="200" height="200" />
-    </div>
-
-    <div class="grid">
-      <div class="card"><h3>Karta osoby</h3><p>Rodiče, sourozenci, partneři a děti na jednom místě. Kliknutím na příbuzného přejdete na jeho kartu.</p></div>
-      <div class="card"><h3>Události a údaje</h3><p>Narození, křest, sňatek, úmrtí, pohřeb, bydliště, povolání, vzdělání, kmotři, svědci, poznámky i matriky.</p></div>
-      <div class="card"><h3>Kontrola údajů</h3><p>Program upozorní na nesmyslná data a rozpory, třeba úmrtí před narozením nebo rodiče mladší než dítě.</p></div>
-      <div class="card"><h3>Zpět a znovu</h3><p>Každou úpravu jde vrátit, i smazání osoby. Rodokmen se ukládá průběžně, nic se neztratí.</p></div>
-      <div class="card"><h3>Starší rodokmeny</h3><p>Otevře rodokmeny z Ancestry 1 (.rodz) včetně fotek, dokumentů a portrétů, i ze starších verzí (.rodx, .rod).</p></div>
-      <div class="card"><h3>Zdarma</h3><p>Bez reklam a bez registrace.</p></div>
-    </div>
-
-    <section id="ancestry1">
-      <h2>Pro uživatele Ancestry 1</h2>
-      <p class="lead">Ancestry 2 je nová generace programu, který znáte. Ovládání zůstává povědomé,
-        ale všechno je postavené znovu: rychleji, přehledněji a pro všechny počítače.
-        Své rodokmeny otevřete přímo, nic nepřevádíte ručně a původní soubor zůstane beze změny.</p>
-      <div class="cols">
-        <div class="card">
-          <h3>Na co jste zvyklí</h3>
-          <ul>
-            <li>Karta osoby s rodiči, sourozenci, partnery a dětmi, jedním kliknutím na příbuzného</li>
-            <li>Přesná i přibližná data: okolo, před, po, mezi, odhadem</li>
-            <li>Křest s kmotry, svatba se svědky a oddávajícím, bydliště, vzdělání, povolání, matriky</li>
-            <li>Napovídání titulů, jmen, příjmení, míst a příčin úmrtí podle vašeho rodokmenu</li>
-            <li>Upozornění na nesmyslné údaje, třeba rodiče mladší než dítě</li>
-            <li>Vývod, rozrod, strom příbuzenstva, agnátní a kognátní vývod</li>
-            <li>Uložená zobrazení stromů s vlastním rozmístěním a komentáři, převedou se i ta stará</li>
-            <li>Celý rodokmen v jednom souboru, včetně fotek, dokumentů a portrétů</li>
-            <li>Výročí, kalendář a statistiky rodokmenu</li>
-            <li>Skupiny, hledání, příbuzní a vztah mezi dvěma osobami</li>
-            <li>Spojování a kontrola rodokmenů, import a export GEDCOM</li>
-          </ul>
-        </div>
-        <div class="card">
-          <h3>Co je nového</h3>
-          <ul>
-            <li><strong>Windows, macOS i Linux</strong>, všude stejné funkce</li>
-            <li><strong>Živý strom</strong>: posun myší, přiblížení, rozbalování větví, přechod na osobu kliknutím. V uložených zobrazeních se spojnice kreslí samy, boxy jdou obarvit a přesouvat po skupinách</li>
-            <li><strong>Spolehlivý tisk a PDF</strong>: strom na jednu stránku, na více listů ke slepení nebo jako plakát, i obrázek PNG a SVG</li>
-            <li><strong>Nic se neztratí</strong>: každá změna se hned bezpečně uloží, rodokmen nepoškodí ani pád počítače či výpadek proudu, automatické zálohy a neomezené Zpět</li>
-            <li><strong>Rychlý i u velkých rodokmenů</strong>: tisíce osob se otevřou a prohledají okamžitě</li>
-            <li><strong>Aktualizace samy</strong>: nová verze se nabídne a nainstaluje jedním tlačítkem</li>
-            <li><strong>Sedm jazyků</strong>: čeština, slovenština, angličtina, němčina, polština, francouzština a portugalština, s rodopisnými termíny každého jazyka; přibližná data jde psát i v nich („um 1890“, „vers 1890“)</li>
-            <li><strong>Světlý i tmavý vzhled</strong> podle nastavení systému</li>
-            <li><strong>GEDCOM 5.5.1 i 7.0</strong>: přenos rodokmenu do jiných programů a zpět i s fotkami a dokumenty (GEDZIP), čte i starší soubory v kódování ANSEL nebo Windows‑1250</li>
-            <li><strong>Výročí, kalendář a statistika</strong>: upozornění na výročí při otevření, kalendář k tisku i do telefonu (.ics), zajímavosti a četnosti jmen v grafech, kalkulačka dat</li>
-            <li><strong>Životopis a kniha rodu</strong>: z údajů se sestaví souvislý text o životě osoby s časovou osou a prameny; kniha rodu spojí životopisy potomků po generacích s fotkami do jednoho PDF</li>
-            <li><strong>Heslo k rodokmenu</strong>: celý soubor včetně fotek a záloh se zašifruje; rodokmeny se otevírají dvojklikem</li>
-            <li><strong>Webové stránky a tabulky</strong>: místo Ancestry2HTML vytvoří moderní web z rodokmenu přímo program, bez Javy, s hledáním a ochranou údajů žijících; seznam osob jde uložit i jako tabulku CSV nebo Excel</li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <section id="stazeni">
-      <h2>Stažení</h2>
-      <div class="alpha">
-        <strong>Vývojová verze.</strong> Ancestry 2 je zatím ve vývoji a ještě se může měnit.
-        Pracujte prosím na kopii svého rodokmenu.
-      </div>
-      <div id="download-main"></div>
-      <p class="note" id="release-info"></p>
-      <p class="note">Instalační soubory zatím nejsou digitálně podepsané. Windows proto může zobrazit
-        upozornění SmartScreen („Další informace“ → „Přesto spustit“). Upozornění se objeví jen při první
-        instalaci: nové verze si aplikace sama nabídne, stáhne a nainstaluje. Postup pro macOS je
-        v <a href="napoveda.html#instalace">nápovědě</a>.</p>
-      <div class="downloads" id="downloads">
-        <p class="note">Načítám odkazy ke stažení…</p>
-      </div>
-    </section>
-
-    <section id="testovani">
-      <h2>Testování a zpětná vazba</h2>
-      <p>Ancestry 2 je v raném stadiu vývoje. Postupně přenášíme všechny funkce z Ancestry 1
-        a rovnou je vylepšujeme, takže se vzhled i ovládání mohou ještě hodně změnit, někdy i od základu.
-        Nové verze vycházejí často a program si je sám nabídne.</p>
-      <p>Proto je pro nás testování velmi cenné. Vyzkoušejte, co potřebujete, a napište nám, co nefunguje,
-        co vám chybí z Ancestry 1 nebo co by šlo udělat lépe. Budeme rádi za každou zpětnou vazbu.</p>
-      <ul class="tips">
-        <li>Pracujte prosím na kopii rodokmenu, původní soubor si nechte stranou.</li>
-        <li>U chyby pomůže popis postupu, verze programu (je v okně programu) a systém (Windows, macOS, Linux).</li>
-        <li>Snímek obrazovky často řekne víc než dlouhý popis.</li>
+      <ul class="facts">
+        <li><svg class="icon" aria-hidden="true"><use href="icons.svg#check"/></svg> Zdarma a bez reklam</li>
+        <li><svg class="icon" aria-hidden="true"><use href="icons.svg#check"/></svg> Windows, macOS, Linux</li>
+        <li><svg class="icon" aria-hidden="true"><use href="icons.svg#check"/></svg> 7 jazyků</li>
+        <li><svg class="icon" aria-hidden="true"><use href="icons.svg#check"/></svg> Otevře soubory Ancestry 1</li>
       </ul>
-      <p class="contact">Napište nám: <span class="mail" data-u="yrtsecna" data-d="zc.rahten">ancestry [zavináč] nethar [tečka] cz</span></p>
+    </div>
+    <div class="wrap">
+      <div class="shot hero-shot"><img src="img/strom.webp" width="2560" height="1600" alt="Ancestry 2: strom příbuzenstva s předky a potomky vybrané osoby" /></div>
+    </div>
+  </div>
+
+  <main>
+    <section class="after-hero">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">Funkce</span>
+          <h2>Všechno, co rodopisec potřebuje</h2>
+          <p>Od prvního zápisu dědečka až po knihu rodu s fotkami pro celou rodinu.</p>
+        </div>
+        <div class="grid">
+        <div class="card feature"><span class="badge"><svg class="icon" aria-hidden="true"><use href="icons.svg#person"/></svg></span><h3>Karta osoby</h3><p>Rodiče, sourozenci, partneři a děti na jednom místě. Kliknutím na příbuzného přejdete na jeho kartu.</p></div>
+        <div class="card feature"><span class="badge"><svg class="icon" aria-hidden="true"><use href="icons.svg#tree"/></svg></span><h3>Živé stromy</h3><p>Vývod, rozrod, strom příbuzenstva i rodina. Přibližujte, posouvejte a rozbalujte větve myší.</p></div>
+        <div class="card feature"><span class="badge"><svg class="icon" aria-hidden="true"><use href="icons.svg#printer"/></svg></span><h3>Tisk a PDF</h3><p>Strom na jednu stránku, na více listů ke slepení nebo jako plakát. Vždy stejně na každém počítači.</p></div>
+        <div class="card feature"><span class="badge"><svg class="icon" aria-hidden="true"><use href="icons.svg#book"/></svg></span><h3>Životopis a kniha rodu</h3><p>Z údajů se sestaví souvislý text o životě předka. Kniha rodu spojí celé generace do jednoho PDF.</p></div>
+        <div class="card feature"><span class="badge"><svg class="icon" aria-hidden="true"><use href="icons.svg#quote"/></svg></span><h3>Prameny a citace</h3><p>U každé události uvedete matriku, stranu i odkaz. Kmotři a svědci jsou propojení s osobami.</p></div>
+        <div class="card feature"><span class="badge"><svg class="icon" aria-hidden="true"><use href="icons.svg#map"/></svg></span><h3>Místa a mapa</h3><p>Obce s polohou i bez internetu, mapa míst a stěhování rodiny v čase.</p></div>
+        </div>
+        <p style="text-align:center;margin-top:1.8rem"><a href="funkce.html">Přehled všech funkcí <svg class="icon" aria-hidden="true"><use href="icons.svg#arrow"/></svg></a></p>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <div class="showcase">
+          <div class="text">
+            <span class="eyebrow">Karta osoby</span>
+            <h3>Celá rodina jedním pohledem</h3>
+            <p>Karta osoby ukazuje rodiče, sourozence, partnery a děti. Na příbuzného stačí kliknout.</p>
+            <ul class="checks"><li><svg class="icon" aria-hidden="true"><use href="icons.svg#check"/></svg><span>Přesná i přibližná data: okolo, před, po, mezi</span></li><li><svg class="icon" aria-hidden="true"><use href="icons.svg#check"/></svg><span>Napovídání jmen, titulů a míst podle vašeho rodokmenu</span></li><li><svg class="icon" aria-hidden="true"><use href="icons.svg#check"/></svg><span>Upozornění na nesmyslné údaje, třeba rodiče mladší než dítě</span></li></ul>
+          </div>
+          <div class="shot"><img src="img/karta.webp" width="1854" height="1360" loading="lazy" alt="Karta osoby s rodiči, sourozenci, událostmi a dětmi" /></div>
+        </div>
+        <div class="showcase flip">
+          <div class="text">
+            <span class="eyebrow">Životopis</span>
+            <h3>Příběh předka, ne jen data</h3>
+            <p>Z narození, sňatků, povolání a dětí sestaví program čtivý text s časovou osou a odkazy na prameny.</p>
+            <ul class="checks"><li><svg class="icon" aria-hidden="true"><use href="icons.svg#check"/></svg><span>Kniha rodu s fotkami po generacích</span></li><li><svg class="icon" aria-hidden="true"><use href="icons.svg#check"/></svg><span>Uložení do PDF, k tisku i jako text</span></li><li><svg class="icon" aria-hidden="true"><use href="icons.svg#check"/></svg><span>Ve všech sedmi jazycích programu</span></li></ul>
+          </div>
+          <div class="shot"><img src="img/zivotopis.webp" width="1668" height="1354" loading="lazy" alt="Okno životopisu s textem o životě osoby a časovou osou" /></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">Bezpečí</span>
+          <h2>Na vašich datech záleží</h2>
+          <p>Rodokmen je práce mnoha let. Ancestry 2 ji chrání na každém kroku.</p>
+        </div>
+        <div class="trio">
+          <div><svg class="icon" aria-hidden="true"><use href="icons.svg#shield"/></svg><h3>Nic se neztratí</h3><p>Každá změna se hned bezpečně uloží. Rodokmen nepoškodí ani pád počítače či výpadek proudu.</p></div>
+          <div><svg class="icon" aria-hidden="true"><use href="icons.svg#undo"/></svg><h3>Zpět a automatické zálohy</h3><p>Každou úpravu jde vrátit, i smazání osoby. Zálohy se dělají samy a obnoví se jedním klikem.</p></div>
+          <div><svg class="icon" aria-hidden="true"><use href="icons.svg#lock"/></svg><h3>Heslo k rodokmenu</h3><p>Celý soubor včetně fotek a záloh se může zašifrovat. Data zůstávají jen u vás v počítači.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <div class="cta">
+          <img src="logo.svg" alt="" width="56" height="56" />
+          <div>
+            <h3>Používáte Ancestry 1?</h3>
+            <p>Své rodokmeny otevřete přímo, včetně fotek a uložených zobrazení. Ovládání zůstává povědomé.</p>
+          </div>
+          <a class="button secondary" href="ancestry1.html">Co se změnilo <svg class="icon" aria-hidden="true"><use href="icons.svg#arrow"/></svg></a>
+        </div>
+      </div>
     </section>
   </main>
 
   <footer>
-    <div class="wrap">© Martin „Nethar“ Doležal · <a href="https://github.com/nethar/ancestry2">licence GPL-3.0</a></div>
+    <div class="wrap">
+      <div>© Martin „Nethar“ Doležal · <a href="https://github.com/nethar/ancestry2">zdrojový kód (GPL-3.0)</a></div>
+      <div class="contact"><svg class="icon" aria-hidden="true"><use href="icons.svg#mail"/></svg> <span class="mail" data-u="yrtsecna" data-d="zc.rahten">ancestry [zavináč] nethar [tečka] cz</span></div>
+    </div>
   </footer>
 
-  <script src="downloads.js"></script>
+  <script src="downloads.js?v=3"></script>
 </body>
 </html>
