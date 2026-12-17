@@ -83,6 +83,7 @@ fn builds_family_and_undoes_everything() {
             details: vec![EventDetail {
                 kind: "witnesses".into(),
                 value: "Josef".into(),
+                person: None,
             }],
             ..Default::default()
         }],
@@ -466,6 +467,7 @@ fn suggestions_rank_used_values_first() {
                 details: vec![ancestry_core::card::EventDetail {
                     kind: "cause".into(),
                     value: "tuberkulóza".into(),
+                    person: None,
                 }],
                 ..Default::default()
             },

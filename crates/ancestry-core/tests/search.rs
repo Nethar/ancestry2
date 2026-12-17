@@ -56,6 +56,7 @@ fn family() -> Family {
         details: vec![EventDetail {
             kind: "cause".into(),
             value: "zápal plic".into(),
+            person: None,
         }],
         ..Default::default()
     });
@@ -86,6 +87,7 @@ fn family() -> Family {
             details: vec![EventDetail {
                 kind: "witnesses".into(),
                 value: "Josef Dvořák".into(),
+                person: None,
             }],
             ..Default::default()
         }],

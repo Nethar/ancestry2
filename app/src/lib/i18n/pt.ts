@@ -619,6 +619,7 @@ const messages: Translation = {
       cause: "causa",
       officiant: "celebrante",
       witnesses: "testemunhas",
+      witness: "testemunha",
       godparent: "padrinho",
       source: "fonte",
     },

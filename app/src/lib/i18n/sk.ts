@@ -618,6 +618,7 @@ const messages: Translation = {
       cause: "príčina",
       officiant: "sobášiaci",
       witnesses: "svedkovia",
+      witness: "svedok",
       godparent: "krstný rodič",
       source: "prameň",
     },

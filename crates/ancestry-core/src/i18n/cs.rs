@@ -1289,6 +1289,17 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("app.selection_name", "{name} – výběr"),
     // název PDF s formuláři
     ("app.person_forms", "Formuláře osob"),
+    // ── prameny a citace ──
+    ("sources.title_required", "Vyplňte název pramene."),
+    ("sources.no_source", "Pramen neexistuje."),
+    // kroky historie; {name} je název pramene (např. „Matrika N 1784–1830“)
+    ("history.source_create", "nový pramen {name}"),
+    ("history.source_edit", "úprava pramene {name}"),
+    ("history.source_delete", "smazání pramene {name}"),
+    (
+        "history.source_merge",
+        "sloučení pramene {name} do pramene {into}",
+    ),
     // sloučení osob a možné duplicity
     ("duplicates.reason.name_variant", "varianta jména {a} = {b}"),
     ("duplicates.reason.similar_surname", "podobné příjmení"),
