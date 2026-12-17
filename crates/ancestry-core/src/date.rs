@@ -245,8 +245,9 @@ impl GenDate {
                 Some(DateQualifier::After)
             }
             Some(
-                &("okolo" | "asi" | "cca" | "cca." | "kolem" | "abt" | "about" | "um" | "etwa"
-                | "ca" | "ca." | "ok." | "vers" | "env." | "environ" | "cerca" | "c."),
+                &("okolo" | "asi" | "cca" | "cca." | "kolem" | "priblizne" | "abt" | "about"
+                | "um" | "etwa" | "ca" | "ca." | "ok." | "vers" | "env." | "environ" | "cerca"
+                | "c."),
             ) => Some(DateQualifier::About),
             Some(&("odhadem" | "est" | "geschatzt" | "estime" | "estimado")) => {
                 Some(DateQualifier::Estimated)
@@ -385,10 +386,23 @@ mod legacy_tests {
             (PartialDate::year(1890), DateQualifier::About)
         );
         assert_eq!(single("ABT 1850").1, DateQualifier::About);
+        assert_eq!(single("about 1850").1, DateQualifier::About);
+        assert_eq!(single("približne 1850").1, DateQualifier::About);
+        assert_eq!(single("before 1850").1, DateQualifier::Before);
     }
 
     #[test]
     fn parses_ranges_and_text() {
+        for text in ["medzi 1850 a 1860", "between 1850 and 1860"] {
+            assert_eq!(
+                GenDate::parse_legacy(text),
+                Some(GenDate::Between {
+                    from: PartialDate::year(1850),
+                    to: PartialDate::year(1860)
+                }),
+                "{text}"
+            );
+        }
         assert_eq!(
             GenDate::parse_legacy("mezi 1850 a 1860"),
             Some(GenDate::Between {
