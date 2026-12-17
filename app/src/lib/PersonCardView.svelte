@@ -33,6 +33,7 @@
     Sex,
     UiError,
     Union,
+    Warning,
   } from "./types";
 
   let {
@@ -66,6 +67,16 @@
       onerror((e as UiError).message ?? String(e));
       return false;
     }
+  }
+
+  function checkFor(id: number | null, relative: Relative | null) {
+    return (data: PersonData) =>
+      invoke<Warning[]>("check_person", {
+        id,
+        data,
+        anchor: relative ? p.id : null,
+        relative,
+      });
   }
 
   async function saveEdit() {
@@ -366,7 +377,7 @@
 
 {#if editing}
   <Modal title="Upravit osobu" onclose={() => (editing = null)} wide>
-    <PersonEditor bind:data={editing} {customLabels} />
+    <PersonEditor bind:data={editing} {customLabels} check={checkFor(p.id, null)} />
     {#snippet footer()}
       <button class="danger" onclick={deletePerson}>Smazat osobu</button>
       <span style="flex: 1"></span>
@@ -383,6 +394,7 @@
     {people}
     {exclude}
     {customLabels}
+    check={checkFor(null, adding.relative)}
     onsave={saveRelative}
     onclose={() => (adding = null)}
   />

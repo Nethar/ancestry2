@@ -2,9 +2,13 @@
   // Seznam událostí ve formuláři: druh, datum, místo, popis a doplňující údaje.
   import { emptyEvent } from "./edit";
   import { EVENT_DETAILS, detailLabel, eventLabel } from "./labels";
-  import type { EventData } from "./types";
+  import type { EventData, Warning } from "./types";
 
-  let { events = $bindable(), kinds }: { events: EventData[]; kinds: string[] } = $props();
+  let {
+    events = $bindable(),
+    kinds,
+    warnings = [],
+  }: { events: EventData[]; kinds: string[]; warnings?: Warning[] } = $props();
 
   let adding = $state("");
 
@@ -28,13 +32,16 @@
         {:else}
           <input class="kind" bind:value={e.kind} placeholder="Druh události" />
         {/if}
-        <input class="date" bind:value={e.date} placeholder="Datum (např. 12.3.1890, okolo 1900)" />
+        <input class="date" class:bad={warnings.some((w) => w.event === i)} bind:value={e.date} placeholder="Datum (např. 12.3.1890, okolo 1900)" />
         <button class="icon" title="Odebrat událost" onclick={() => events.splice(i, 1)}>✕</button>
       </div>
       <div class="row indent">
-        <input bind:value={e.place} placeholder="Místo" />
+        <input bind:value={e.place} placeholder="Místo" list="places" />
         <input bind:value={e.description} placeholder={e.kind === "occupation" ? "Povolání" : e.kind === "education" ? "Škola, obor" : "Popis"} />
       </div>
+      {#each warnings.filter((w) => w.event === i) as w}
+        <div class="row indent warning">⚠ {w.message}</div>
+      {/each}
       {#each e.details as d, j (j)}
         <div class="row indent">
           <span class="detail-label">{detailLabel(d.kind)}</span>
@@ -70,4 +77,6 @@
   .icon { border: none; background: transparent; color: var(--muted); padding: 0.2rem 0.4rem; }
   .link { border: none; background: transparent; color: var(--accent); padding: 0; font-size: 0.85rem; }
   select { align-self: flex-start; }
+  .warning { color: #9a6700; font-size: 0.85rem; }
+  .bad { border-color: #d4a72c !important; }
 </style>
