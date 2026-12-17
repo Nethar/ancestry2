@@ -157,4 +157,64 @@ export const tx = localized({
     confirmRemove:
       "Supprimer vraiment le mot de passe ? L’arbre et ses sauvegardes pourront alors être ouverts par quiconque possède le fichier.",
   },
+  pl: {
+    menu: "Hasło do drzewa…",
+    menuTitle: "Ochrona drzewa hasłem: ustawienie, zmiana lub usunięcie hasła",
+    title: "Hasło do drzewa",
+    intro:
+      "Drzewo chronione hasłem jest w pliku w całości zaszyfrowane, łącznie ze zdjęciami i dokumentami. " +
+      "Bez hasła nikt go nie otworzy. Zaszyfrowane są także jego automatyczne kopie zapasowe.",
+    warning:
+      "Zapomnianego hasła nie da się w żaden sposób odzyskać, nawet przez autora programu. Bez hasła " +
+      "nie dostaniesz się już do drzewa. Dlatego zapisz je w bezpiecznym miejscu.",
+    protectedNow: "Drzewo jest chronione hasłem.",
+    unprotectedNow: "Drzewo nie jest jeszcze chronione hasłem.",
+    unsavedNote: "Drzewo nie jest jeszcze zapisane; hasło zostanie użyte przy zapisie (Zapisz jako).",
+    current: "Obecne hasło",
+    newPassword: "Nowe hasło",
+    repeat: "Powtórz nowe hasło",
+    set: "Ustaw hasło",
+    change: "Zmień hasło",
+    remove: "Usuń hasło",
+    close: "Zamknij",
+    cancel: "Anuluj",
+    mismatch: "Hasła nie są zgodne.",
+    empty: "Wpisz nowe hasło.",
+    short: "Hasło jest bardzo krótkie. Zalecamy co najmniej 8 znaków.",
+    wrongCurrent: "Obecne hasło jest nieprawidłowe.",
+    doneSet: "Drzewo jest teraz chronione hasłem.",
+    doneChanged: "Hasło do drzewa zostało zmienione.",
+    doneRemoved: "Hasło do drzewa zostało usunięte.",
+    confirmRemove: "Czy na pewno usunąć hasło? Drzewo i jego kopie zapasowe będzie mógł wtedy otworzyć każdy, kto ma plik.",
+  },
+  pt: {
+    menu: "Palavra-passe da árvore…",
+    menuTitle: "Proteção da árvore com palavra-passe: definir, alterar ou remover",
+    title: "Palavra-passe da árvore",
+    intro:
+      "Uma árvore protegida por palavra-passe fica totalmente cifrada no ficheiro, incluindo fotografias e documentos. " +
+      "Ninguém a abre sem a palavra-passe. As cópias de segurança automáticas também ficam cifradas.",
+    warning:
+      "Uma palavra-passe esquecida não pode ser recuperada de forma nenhuma, nem pelo autor do programa. Sem ela " +
+      "deixa de ter acesso à árvore. Guarde-a num local seguro.",
+    protectedNow: "A árvore está protegida por palavra-passe.",
+    unprotectedNow: "A árvore ainda não está protegida por palavra-passe.",
+    unsavedNote: "A árvore ainda não foi guardada; a palavra-passe será usada ao guardar (Guardar como).",
+    current: "Palavra-passe atual",
+    newPassword: "Nova palavra-passe",
+    repeat: "Repetir a nova palavra-passe",
+    set: "Definir palavra-passe",
+    change: "Alterar palavra-passe",
+    remove: "Remover palavra-passe",
+    close: "Fechar",
+    cancel: "Cancelar",
+    mismatch: "As palavras-passe não coincidem.",
+    empty: "Introduza a nova palavra-passe.",
+    short: "A palavra-passe é muito curta. Recomendamos pelo menos 8 caracteres.",
+    wrongCurrent: "A palavra-passe atual está incorreta.",
+    doneSet: "A árvore está agora protegida por palavra-passe.",
+    doneChanged: "A palavra-passe da árvore foi alterada.",
+    doneRemoved: "A palavra-passe da árvore foi removida.",
+    confirmRemove: "Remover mesmo a palavra-passe? Qualquer pessoa que tenha o ficheiro poderá então abrir a árvore e as suas cópias.",
+  },
 });
