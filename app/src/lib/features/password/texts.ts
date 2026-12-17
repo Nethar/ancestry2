@@ -95,4 +95,66 @@ export const tx = localized({
     confirmRemove:
       "Really remove the password? Anyone who has the file will then be able to open the family tree and its backups.",
   },
+  de: {
+    menu: "Passwort für den Stammbaum…",
+    menuTitle: "Stammbaum mit Passwort schützen: Passwort festlegen, ändern oder aufheben",
+    title: "Passwort für den Stammbaum",
+    intro:
+      "Ein passwortgeschützter Stammbaum ist in der Datei vollständig verschlüsselt, einschließlich Fotos und Dokumenten. " +
+      "Ohne Passwort kann ihn niemand öffnen. Auch seine automatischen Sicherungen sind verschlüsselt.",
+    warning:
+      "Ein vergessenes Passwort lässt sich auf keine Weise wiederherstellen, auch nicht durch den Autor des Programms. Ohne Passwort " +
+      "kommen Sie nicht mehr an den Stammbaum. Notieren Sie sich das Passwort daher sicher.",
+    protectedNow: "Der Stammbaum ist durch ein Passwort geschützt.",
+    unprotectedNow: "Der Stammbaum ist noch nicht durch ein Passwort geschützt.",
+    unsavedNote: "Der Stammbaum ist noch nicht gespeichert; das Passwort wird beim Speichern verwendet (Speichern unter).",
+    current: "Aktuelles Passwort",
+    newPassword: "Neues Passwort",
+    repeat: "Neues Passwort wiederholen",
+    set: "Passwort festlegen",
+    change: "Passwort ändern",
+    remove: "Passwort aufheben",
+    close: "Schließen",
+    cancel: "Abbrechen",
+    mismatch: "Die Passwörter stimmen nicht überein.",
+    empty: "Geben Sie ein neues Passwort ein.",
+    short: "Das Passwort ist sehr kurz. Wir empfehlen mindestens 8 Zeichen.",
+    wrongCurrent: "Das aktuelle Passwort ist falsch.",
+    doneSet: "Der Stammbaum ist jetzt durch ein Passwort geschützt.",
+    doneChanged: "Das Passwort für den Stammbaum wurde geändert.",
+    doneRemoved: "Das Passwort für den Stammbaum wurde aufgehoben.",
+    confirmRemove:
+      "Passwort wirklich aufheben? Den Stammbaum und seine Sicherungen kann dann jeder öffnen, der die Datei hat.",
+  },
+  fr: {
+    menu: "Mot de passe de l’arbre…",
+    menuTitle: "Protéger l’arbre par un mot de passe : définir, modifier ou supprimer le mot de passe",
+    title: "Mot de passe de l’arbre",
+    intro:
+      "Un arbre protégé par mot de passe est entièrement chiffré dans le fichier, photos et documents compris. " +
+      "Personne ne peut l’ouvrir sans le mot de passe. Ses sauvegardes automatiques sont chiffrées elles aussi.",
+    warning:
+      "Un mot de passe oublié ne peut être récupéré d’aucune façon, pas même par l’auteur du programme. Sans lui, " +
+      "vous n’aurez plus accès à l’arbre. Notez-le donc en lieu sûr.",
+    protectedNow: "L’arbre est protégé par un mot de passe.",
+    unprotectedNow: "L’arbre n’est pas encore protégé par un mot de passe.",
+    unsavedNote: "L’arbre n’est pas encore enregistré ; le mot de passe sera appliqué à l’enregistrement (Enregistrer sous).",
+    current: "Mot de passe actuel",
+    newPassword: "Nouveau mot de passe",
+    repeat: "Confirmer le nouveau mot de passe",
+    set: "Définir le mot de passe",
+    change: "Modifier le mot de passe",
+    remove: "Supprimer le mot de passe",
+    close: "Fermer",
+    cancel: "Annuler",
+    mismatch: "Les mots de passe ne correspondent pas.",
+    empty: "Saisissez un nouveau mot de passe.",
+    short: "Le mot de passe est très court. Nous recommandons au moins 8 caractères.",
+    wrongCurrent: "Le mot de passe actuel est incorrect.",
+    doneSet: "L’arbre est maintenant protégé par un mot de passe.",
+    doneChanged: "Le mot de passe de l’arbre a été modifié.",
+    doneRemoved: "Le mot de passe de l’arbre a été supprimé.",
+    confirmRemove:
+      "Supprimer vraiment le mot de passe ? L’arbre et ses sauvegardes pourront alors être ouverts par quiconque possède le fichier.",
+  },
 });
