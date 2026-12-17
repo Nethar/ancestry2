@@ -871,7 +871,17 @@ pub fn run() {
             features::web::web_export_preview,
             features::web::web_export_open,
             // ── Výročí, kalendář, statistika (features/calendar.rs) ──
-
+            features::calendar::calendar_anniversaries,
+            features::calendar::calendar_upcoming,
+            features::calendar::calendar_save_ics,
+            features::calendar::calendar_statistics,
+            features::calendar::calendar_name_frequencies,
+            features::calendar::calendar_person_list,
+            features::calendar::calendar_save_pdf,
+            features::calendar::calendar_print_pdf,
+            features::calendar::date_info,
+            features::calendar::date_difference,
+            features::calendar::date_add,
             // ── Hledání, skupiny, hromadné úpravy, kontrola (features/search.rs) ──
 
             // ── Fotky, dokumenty, soubory a spojování rodokmenů (features/media.rs) ──
@@ -890,6 +900,12 @@ pub fn run() {
             features::media::media_save,
             features::media::media_open,
             features::media::file_preview,
+            features::media::merge_open,
+            features::media::merge_proposal,
+            features::media::merge_conflicts,
+            features::media::merge_media,
+            features::media::merge_apply,
+            features::media::merge_close,
             // ── Stromy a zobrazení (features/trees.rs) ──
 
             // ── Soubor a systém: heslo, otevírání souborů, nápověda (features/system.rs) ──

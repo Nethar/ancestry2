@@ -1,1 +1,30 @@
 //! Výročí, kalendář, statistika, tabulky četností a kalkulačka dat.
+//!
+//! - [`anniversaries`]: výročí narození, úmrtí a svatby (s názvy výročí svatby),
+//!   nejbližší výročí pro připomenutí po otevření rodokmenu,
+//! - [`ics`]: kalendář výročí pro kalendářové aplikace,
+//! - [`stats`]: statistika rodokmenu a zajímavosti,
+//! - [`names`]: četnosti jmen a příjmení,
+//! - [`person_list`]: seznam osob po generacích,
+//! - [`gregorian`]: počítání s daty (kalkulačka dat),
+//! - [`doc`]: vícestránkové PDF (seznamy, tabulky, grafy).
+
+pub mod anniversaries;
+mod data;
+pub mod doc;
+pub mod gregorian;
+pub mod ics;
+mod metrics;
+pub mod names;
+pub mod person_list;
+pub mod stats;
+
+pub use anniversaries::{
+    Anniversary, AnniversaryFilter, AnniversaryKind, AnniversaryScope, wedding_name,
+};
+pub use doc::{PdfDocument, document_pdf};
+pub use gregorian::{DateDifference, DateInfo, Ymd, add_span, difference};
+pub use ics::IcsOptions;
+pub use names::{FrequencyOptions, NameFrequencies};
+pub use person_list::{ListOrder, PersonList};
+pub use stats::TreeStatistics;

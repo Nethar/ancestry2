@@ -1,6 +1,16 @@
 // Nástroje → Podpořte Ancestry a Zkontrolovat aktualizace.
 import { test } from "node:test";
-import { By, byText, click, containing, el, gone, inModal, useApp } from "./helpers.mjs";
+import {
+  By,
+  byText,
+  click,
+  containing,
+  driver,
+  el,
+  gone,
+  inModal,
+  useApp,
+} from "./helpers.mjs";
 
 useApp();
 
@@ -18,6 +28,22 @@ test("ruční kontrola aktualizací ukáže výsledek", async () => {
   await click(byText("Zkontrolovat aktualizace…", "button"));
   await el(containing("Nainstalovaná verze"));
   // bez připojení nebo s nejnovější verzí se objeví Zavřít, s novou verzí Později
-  await (await inModal(By.xpath(".//button[normalize-space(.)='Zavřít' or normalize-space(.)='Později']"))).click();
+  // okno se po dokončení kontroly překreslí, takže tlačítko může mezitím zastarat
+  const close = By.xpath(
+    ".//button[normalize-space(.)='Zavřít' or normalize-space(.)='Později']",
+  );
+  await driver.wait(async () => {
+    try {
+      await (await inModal(close)).click();
+      return true;
+    } catch (e) {
+      if (
+        e.name === "StaleElementReferenceError" ||
+        e.name === "NoSuchElementError"
+      )
+        return false;
+      throw e;
+    }
+  }, 15000);
   await gone(By.css("[aria-modal]"));
 });
