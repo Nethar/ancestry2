@@ -117,3 +117,37 @@ fn views_survive_save_as() {
     assert_eq!(s2.views().unwrap()[0].name, "Pohled");
     std::fs::remove_dir_all(&dir).ok();
 }
+
+#[test]
+fn deleted_person_leaves_views_and_new_person_does_not_appear() {
+    let mut s = Store::in_memory().unwrap();
+    let jan = s.create_person(&person("Jan", Sex::Male)).unwrap();
+    let petr = s.create_person(&person("Petr", Sex::Male)).unwrap();
+    let data = json!({"version": 1, "boxes": [
+        {"key": "b1", "person": jan, "x": 0, "y": 0},
+        {"key": "b2", "person": petr, "x": 200, "y": 0}
+    ], "comments": [{"key": "c1", "text": "Poznámka", "x": 0, "y": 100}]});
+    let id = s.save_view(None, "Bratři", &data).unwrap();
+
+    s.delete_person(petr).unwrap();
+    let after = s.view(id).unwrap().unwrap().data;
+    assert_eq!(after["boxes"].as_array().unwrap().len(), 1);
+    assert_eq!(after["comments"], data["comments"]);
+    assert_eq!(s.views().unwrap()[0].people, 1);
+
+    // nová osoba může dostat číslo smazané, do zobrazení se ale nedostane
+    let novy = s.create_person(&person("Nový", Sex::Male)).unwrap();
+    let after = s.view(id).unwrap().unwrap().data;
+    assert!(
+        after["boxes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|b| b["person"] != json!(novy))
+    );
+
+    // Zpět vrátí osobu i do zobrazení
+    s.undo().unwrap();
+    s.undo().unwrap();
+    assert_eq!(s.view(id).unwrap().unwrap().data, data);
+}

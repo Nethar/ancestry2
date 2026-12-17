@@ -199,3 +199,82 @@ fn odd_persons_everything_works_and_roundtrips() {
     s.undo().unwrap();
     assert_eq!(s.person_ids().unwrap(), all);
 }
+
+/// Soubor Ancestry 1 s chybami, jaké se v poškozených souborech objevují.
+fn damaged_v1(people: &str, partnerships: &str) -> ancestry_core::legacy::LegacyTree {
+    let xml = format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Ancestry><Version><MajorVersion>1</MajorVersion>\
+         <MinorVersion>0</MinorVersion><Release>21</Release><Build>86</Build></Version>\
+         <General><Name>Poškozený</Name><ActivePerson>1</ActivePerson></General><Photos/><Documents/><Files/><Groups/>\
+         <People>{people}</People><Partnerships>{partnerships}</Partnerships><Trees/></Ancestry>"
+    );
+    let dir = std::env::temp_dir().join(format!("ancestry-damaged-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join(format!("{}.rodx", people.len() + partnerships.len()));
+    std::fs::write(&path, xml).unwrap();
+    let tree = ancestry_core::legacy::load(&path, None).unwrap();
+    std::fs::remove_file(&path).ok();
+    tree
+}
+
+fn v1_person(n: i64, extra: &str) -> String {
+    format!(
+        "<Person><Number>{n}</Number><ID>{n}</ID><FirstName>Osoba{n}</FirstName><LastName>Testovací</LastName>\
+         <Gender>{}</Gender><Locked>false</Locked><IsLiving>true</IsLiving><Head>false</Head>{extra}\
+         <InsertDate/><LastChange/></Person>",
+        if n % 2 == 1 { "M" } else { "F" }
+    )
+}
+
+fn v1_union(a: i64, b: i64, wedding: &str) -> String {
+    format!(
+        "<Partnership><Partner1>{a}</Partner1><Partner2>{b}</Partner2><Tag1>0</Tag1><Tag2>0</Tag2>\
+         <Type>1</Type><WeddingDate>{wedding}</WeddingDate></Partnership>"
+    )
+}
+
+#[test]
+fn damaged_v1_links_are_skipped_with_warnings() {
+    let tree = damaged_v1(
+        &(v1_person(1, "<Father>1</Father><Mother>50</Mother>") + &v1_person(2, "")),
+        &(v1_union(1, 1, "") + &v1_union(1, 2, "1.6.1900")),
+    );
+    let mut s = Store::in_memory().unwrap();
+    let report = s.import_legacy(&tree).unwrap();
+    assert_eq!(report.warnings.len(), 3, "{:?}", report.warnings);
+    let ids: Vec<_> = s.person_summaries().unwrap().iter().map(|p| p.id).collect();
+    let card = s.person_card(ids[0]).unwrap().unwrap();
+    assert!(card.parents.is_empty(), "vlastní ani chybějící rodič");
+    assert_eq!(card.unions.len(), 1, "svazek se sebou samým vynechán");
+    assert_eq!(card.unions[0].partner.as_ref().unwrap().id, ids[1]);
+    assert!(s.check_tree().unwrap().is_empty());
+}
+
+#[test]
+fn union_with_unknown_partner_survives_other_edits() {
+    // sňatek s neznámým partnerem (-2) bez dětí, jen s datem a místem
+    let tree = damaged_v1(
+        &(v1_person(1, "") + &v1_person(3, "") + &v1_person(5, "") + &v1_person(6, "")),
+        &(v1_union(1, -2, "1.6.1900") + &v1_union(5, 6, "2.7.1920")),
+    );
+    let mut s = Store::in_memory().unwrap();
+    s.import_legacy(&tree).unwrap();
+    let ids: Vec<_> = s.person_summaries().unwrap().iter().map(|p| p.id).collect();
+    let unions = |s: &Store, id| s.person_card(id).unwrap().unwrap().unions.len();
+    assert_eq!(unions(&s, ids[0]), 1);
+
+    // úprava jiné osoby svazek nesmaže
+    s.delete_person(ids[1]).unwrap();
+    assert_eq!(unions(&s, ids[0]), 1);
+    let family = s.person_card(ids[2]).unwrap().unwrap().unions[0].family_id;
+    // odpojení partnera bezdětného sňatku svazek zruší (jako dřív)
+    s.remove_partner(family, ids[3]).unwrap();
+    assert_eq!(unions(&s, ids[2]), 0);
+    assert_eq!(unions(&s, ids[3]), 0);
+    assert_eq!(unions(&s, ids[0]), 1);
+    // smazání jediného partnera zruší i jeho svazek
+    s.delete_person(ids[0]).unwrap();
+    assert_eq!(s.stats().unwrap().families, 0);
+    s.undo().unwrap();
+    assert_eq!(unions(&s, ids[0]), 1);
+}
