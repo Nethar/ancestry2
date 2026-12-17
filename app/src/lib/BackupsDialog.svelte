@@ -26,6 +26,9 @@
   let loaded = $state(false);
   let error = $state("");
   let confirming = $state<BackupInfo | null>(null);
+  /** Záloha chráněná heslem čeká na zadání hesla. */
+  let askPassword = $state<BackupInfo | null>(null);
+  let password = $state("");
 
   $effect(() => {
     invoke<BackupInfo[]>("list_backups", { path }).then((b) => {
@@ -39,12 +42,20 @@
     return new Date(created.replace(" ", "T") + "Z").toLocaleString("cs-CZ");
   }
 
-  async function restore(b: BackupInfo) {
+  async function restore(b: BackupInfo, pw: string | null = null) {
+    error = "";
     try {
-      await invoke("restore_backup", { backup: b.path, path });
+      await invoke("restore_backup", { backup: b.path, path, password: pw });
       onrestored(path);
     } catch (e) {
-      error = (e as { message?: string }).message ?? String(e);
+      const err = e as { code?: string; message?: string };
+      if (err.code === "password_required" || err.code === "wrong_password") {
+        confirming = null;
+        askPassword = b;
+        if (err.code === "wrong_password") error = "Heslo k záloze není správné.";
+      } else {
+        error = err.message ?? String(e);
+      }
     }
   }
 </script>
@@ -70,6 +81,21 @@
         </li>
       {/each}
     </ul>
+  {/if}
+  {#if askPassword}
+    <form
+      class="confirm"
+      onsubmit={(e) => {
+        e.preventDefault();
+        restore(askPassword!, password);
+      }}
+    >
+      <p>Záloha z {local(askPassword.created)} je chráněná heslem. Zadejte heslo, které rodokmen měl v době zálohy.</p>
+      <!-- svelte-ignore a11y_autofocus -->
+      <input type="password" name="backup-password" bind:value={password} placeholder="Heslo" autofocus />
+      <button type="button" onclick={() => (askPassword = null)}>Zrušit</button>
+      <button type="submit" class="primary">Obnovit</button>
+    </form>
   {/if}
   {#if confirming}
     <div class="confirm">

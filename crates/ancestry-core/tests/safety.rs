@@ -141,7 +141,9 @@ fn damaged_file_is_detected_and_restored_from_backup() {
 
     let list = backups.list();
     assert_eq!(list.len(), 1);
-    backups.restore(Path::new(&list[0].path), &path).unwrap();
+    backups
+        .restore(Path::new(&list[0].path), &path, None)
+        .unwrap();
     assert_eq!(count(&path), 40);
     // poškozený soubor je odložený mezi zálohami, nic se nemaže
     let aside = std::fs::read_dir(backups.dir())

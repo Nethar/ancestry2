@@ -30,12 +30,21 @@ pub enum StoreError {
     /// Soubor je poškozený (kontrola integrity selhala).
     #[error("soubor rodokmenu je poškozený ({0})")]
     Damaged(String),
+    /// Rodokmen je chráněný heslem a heslo nebylo zadáno.
+    #[error("rodokmen je chráněný heslem")]
+    PasswordRequired,
+    /// Zadané heslo k rodokmenu nesouhlasí.
+    #[error("heslo k rodokmenu není správné")]
+    WrongPassword,
 }
 
 pub struct Store {
     pub(crate) conn: Connection,
     /// Historie úprav pro Zpět a Znovu (sady změn SQLite session).
     pub(crate) history: crate::edit::History,
+    /// Heslo, kterým je rodokmen zašifrovaný (SQLCipher); `None` = bez hesla.
+    /// U neuloženého rodokmenu se použije až při uložení.
+    pub(crate) password: Option<String>,
 }
 
 const SCHEMA: &str = r#"
@@ -198,13 +207,29 @@ impl Store {
     /// složkách jako iCloud Drive) a plná synchronizace s diskem po každé úpravě.
     /// Nedokončená úprava po pádu se při dalším otevření sama vrátí.
     pub fn open(path: impl AsRef<Path>) -> Result<Self, StoreError> {
+        Self::open_with_password(path, None)
+    }
+
+    /// Otevře rodokmen, případně chráněný heslem. U souboru bez hesla se heslo nepoužije.
+    pub fn open_with_password(
+        path: impl AsRef<Path>,
+        password: Option<&str>,
+    ) -> Result<Self, StoreError> {
+        let path = path.as_ref();
+        let encrypted = crate::safety::is_encrypted(path);
         let damaged = |e: rusqlite::Error| match e.sqlite_error_code() {
+            // u šifrovaného souboru se špatné heslo projeví jako „není databáze“
+            Some(rusqlite::ErrorCode::NotADatabase) if encrypted => StoreError::WrongPassword,
             Some(rusqlite::ErrorCode::DatabaseCorrupt | rusqlite::ErrorCode::NotADatabase) => {
                 StoreError::Damaged(e.to_string())
             }
             _ => StoreError::Sqlite(e),
         };
         let conn = Connection::open(path)?;
+        if encrypted {
+            let password = password.ok_or(StoreError::PasswordRequired)?;
+            crate::safety::apply_key(&conn, password)?;
+        }
         conn.pragma_update(None, "journal_mode", "DELETE")
             .map_err(damaged)?;
         conn.pragma_update(None, "synchronous", "FULL")
@@ -215,7 +240,26 @@ impl Store {
         if existing > 0 {
             crate::safety::check_integrity(&conn)?;
         }
-        Self::init(conn)
+        let mut store = Self::init(conn)?;
+        if encrypted {
+            store.password = password.map(str::to_string);
+        }
+        Ok(store)
+    }
+
+    /// Je rodokmen chráněný heslem (u neuloženého: bude po uložení)?
+    pub fn has_password(&self) -> bool {
+        self.password.is_some()
+    }
+
+    /// Heslo rodokmenu (pro znovuotevření po „Uložit jako“).
+    pub fn password(&self) -> Option<&str> {
+        self.password.as_deref()
+    }
+
+    /// Souhlasí heslo s heslem rodokmenu? Bez hesla souhlasí jen žádné.
+    pub fn password_matches(&self, password: Option<&str>) -> bool {
+        self.password.as_deref() == password.filter(|p| !p.is_empty())
     }
 
     fn init(conn: Connection) -> Result<Self, StoreError> {
@@ -247,6 +291,7 @@ impl Store {
         Ok(Self {
             conn,
             history: Default::default(),
+            password: None,
         })
     }
 

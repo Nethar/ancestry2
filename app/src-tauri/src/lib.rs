@@ -102,10 +102,11 @@ impl From<ImportError> for UiError {
 impl From<ancestry_core::StoreError> for UiError {
     fn from(e: ancestry_core::StoreError) -> Self {
         UiError {
-            code: if matches!(e, ancestry_core::StoreError::Damaged(_)) {
-                "damaged"
-            } else {
-                "error"
+            code: match e {
+                ancestry_core::StoreError::Damaged(_) => "damaged",
+                ancestry_core::StoreError::PasswordRequired => "password_required",
+                ancestry_core::StoreError::WrongPassword => "wrong_password",
+                _ => "error",
             },
             message: e.to_string(),
         }
@@ -179,14 +180,18 @@ fn open_tree(
     let (tree, report) = if is_new {
         (
             OpenTree {
-                store: Store::open(&path)?,
+                store: Store::open_with_password(&path, password.as_deref())?,
                 path: Some(path),
                 last_backup: None,
             },
             None,
         )
     } else {
-        let (store, report) = ancestry_core::import_legacy_file(&path, password.as_deref())?;
+        let (mut store, report) = ancestry_core::import_legacy_file(&path, password.as_deref())?;
+        // rodokmen chráněný heslem v Ancestry 1 zůstane chráněný i po uložení
+        if let Some(pw) = password.as_deref().filter(|p| !p.is_empty()) {
+            store.set_password(None, Some(pw))?;
+        }
         (
             OpenTree {
                 store,
@@ -217,6 +222,7 @@ fn list_backups(path: String, app: tauri::AppHandle) -> Vec<ancestry_core::safet
 fn restore_backup(
     backup: String,
     path: String,
+    password: Option<String>,
     app: tauri::AppHandle,
     state: State<AppState>,
 ) -> Result<TreeOverview, UiError> {
@@ -227,9 +233,14 @@ fn restore_backup(
     if guard.as_ref().and_then(|t| t.path.as_ref()) == Some(&target) {
         *guard = None;
     }
-    ancestry_core::safety::Backups::new(&root, &target).restore(Path::new(&backup), &target)?;
+    let password = password.as_deref().filter(|p| !p.is_empty());
+    ancestry_core::safety::Backups::new(&root, &target).restore(
+        Path::new(&backup),
+        &target,
+        password,
+    )?;
     let tree = OpenTree {
-        store: Store::open(&target)?,
+        store: Store::open_with_password(&target, password)?,
         path: Some(target),
         last_backup: None,
     };
@@ -271,7 +282,7 @@ fn save_tree_as(
     let mut guard = state.tree.lock().expect("zámek stavu");
     let current = guard.as_mut().ok_or_else(no_tree)?;
     current.store.save_as(&path)?;
-    let mut store = Store::open(&path)?;
+    let mut store = Store::open_with_password(&path, current.store.password())?;
     store.take_history_from(&mut current.store);
     let mut tree = OpenTree {
         store,
@@ -898,6 +909,8 @@ pub fn run() {
             // ── Soubor a systém: heslo, otevírání souborů, nápověda (features/system.rs) ──
             features::system::take_open_files,
             features::system::has_open_files,
+            features::system::password_state,
+            features::system::set_tree_password,
             // ── konec funkcí ──
         ])
         .build(tauri::generate_context!())

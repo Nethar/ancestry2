@@ -9,14 +9,79 @@ use rusqlite::{Connection, OpenFlags};
 
 use crate::store::{APPLICATION_ID, Store, StoreError};
 
-/// Ověří, že soubor je nepoškozený rodokmen Ancestry 2.
+/// Hlavička nezašifrovaného souboru SQLite.
+const SQLITE_HEADER: &[u8; 16] = b"SQLite format 3\0";
+
+/// Je soubor zašifrovaný heslem? Zašifrovaný soubor SQLCipher nemá čitelnou
+/// hlavičku SQLite. Prázdný nebo neexistující soubor zašifrovaný není.
+pub fn is_encrypted(path: &Path) -> bool {
+    use std::io::Read;
+    let mut head = [0u8; 16];
+    match std::fs::File::open(path).and_then(|mut f| f.read_exact(&mut head)) {
+        Ok(()) => &head != SQLITE_HEADER,
+        Err(_) => false,
+    }
+}
+
+/// Nastaví heslo spojení se zašifrovaným souborem (musí být první příkaz).
+pub(crate) fn apply_key(conn: &Connection, password: &str) -> Result<(), StoreError> {
+    conn.pragma_update(None, "key", password)?;
+    Ok(())
+}
+
+/// Ověří, že soubor je nepoškozený rodokmen Ancestry 2 bez hesla.
 pub fn verify_file(path: &Path) -> Result<(), StoreError> {
+    verify_file_with(path, None)
+}
+
+/// Ověří, že soubor je nepoškozený rodokmen Ancestry 2; zašifrovaný se otevře heslem.
+pub fn verify_file_with(path: &Path, password: Option<&str>) -> Result<(), StoreError> {
+    let encrypted = is_encrypted(path);
     let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
-    let app_id: i32 = conn.pragma_query_value(None, "application_id", |r| r.get(0))?;
+    if encrypted {
+        apply_key(&conn, password.ok_or(StoreError::PasswordRequired)?)?;
+    }
+    let app_id: i32 = conn
+        .pragma_query_value(None, "application_id", |r| r.get(0))
+        .map_err(|e| match e.sqlite_error_code() {
+            Some(rusqlite::ErrorCode::NotADatabase) if encrypted => StoreError::WrongPassword,
+            _ => StoreError::Sqlite(e),
+        })?;
     if app_id != APPLICATION_ID {
         return Err(StoreError::NotAncestry);
     }
     check_integrity(&conn)
+}
+
+/// Zkopíruje celou databázi spojení do nového souboru `target`, zašifrovaného
+/// heslem `password` (nebo bez hesla). Soubor `target` nesmí existovat.
+fn export_conn(
+    conn: &Connection,
+    target: &Path,
+    password: Option<&str>,
+    source_encrypted: bool,
+) -> Result<(), StoreError> {
+    if password.is_none() && !source_encrypted {
+        conn.execute("VACUUM INTO ?1", [target.to_string_lossy()])?;
+        return Ok(());
+    }
+    conn.execute(
+        "ATTACH DATABASE ?1 AS export KEY ?2",
+        rusqlite::params![target.to_string_lossy(), password.unwrap_or("")],
+    )?;
+    let result = (|| -> Result<(), StoreError> {
+        conn.query_row("SELECT sqlcipher_export('export')", [], |_| Ok(()))?;
+        // verzi a značku formátu sqlcipher_export nepřenáší vždy, proto výslovně
+        let version: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
+        let app_id: i32 = conn.pragma_query_value(None, "application_id", |r| r.get(0))?;
+        conn.pragma_update(Some("export"), "user_version", version)?;
+        conn.pragma_update(Some("export"), "application_id", app_id)?;
+        Ok(())
+    })();
+    let detached = conn.execute("DETACH DATABASE export", []);
+    result?;
+    detached?;
+    Ok(())
 }
 
 pub(crate) fn check_integrity(conn: &Connection) -> Result<(), StoreError> {
@@ -90,13 +155,96 @@ pub fn write_bytes_atomic(target: &Path, data: &[u8]) -> Result<(), StoreError> 
 impl Store {
     /// Kopie celého rodokmenu do souboru: přes dočasný soubor, ověřená,
     /// teprve potom nahradí cíl. Původní soubor v cíli se při chybě nezmění.
+    /// Je-li rodokmen chráněný heslem, je zašifrovaná i kopie.
     pub fn save_as(&self, path: impl AsRef<Path>) -> Result<(), StoreError> {
         let path = path.as_ref();
+        let password = self.password.as_deref();
         write_atomic(path, |tmp| {
-            self.conn
-                .execute("VACUUM INTO ?1", [tmp.to_string_lossy()])?;
-            verify_file(tmp)
+            self.export_to(tmp, password)?;
+            verify_file_with(tmp, password)
         })
+    }
+
+    /// Celá databáze do nového souboru s daným heslem.
+    fn export_to(&self, target: &Path, password: Option<&str>) -> Result<(), StoreError> {
+        // s heslem se vždy kopíruje přes sqlcipher_export (VACUUM INTO by kopii
+        // nezašifroval jinak); u neuloženého rodokmenu to funguje stejně
+        export_conn(&self.conn, target, password, self.password.is_some())
+    }
+
+    /// Nastaví, změní nebo zruší (`None`) heslo rodokmenu uloženého v `path`.
+    ///
+    /// Postup je bezpečný proti pádu: rodokmen se s novým heslem zapíše do
+    /// dočasného souboru, ten se ověří a teprve potom atomicky nahradí původní.
+    /// Do té chvíle zůstává původní soubor beze změny a čitelný starým heslem.
+    /// Neuložený rodokmen (`path` = `None`) si heslo jen zapamatuje pro uložení.
+    pub fn set_password(
+        &mut self,
+        path: Option<&Path>,
+        password: Option<&str>,
+    ) -> Result<(), StoreError> {
+        if password.is_some_and(|p| p.is_empty()) {
+            return Err(StoreError::Invalid("Heslo nesmí být prázdné.".into()));
+        }
+        let Some(path) = path else {
+            self.password = password.map(str::to_string);
+            return Ok(());
+        };
+        let tmp = self.prepare_password_change(path, password)?;
+        self.commit_password_change(path, &tmp, password)
+    }
+
+    /// První krok změny hesla: ověřená kopie s novým heslem vedle souboru.
+    pub(crate) fn prepare_password_change(
+        &self,
+        path: &Path,
+        password: Option<&str>,
+    ) -> Result<PathBuf, StoreError> {
+        let tmp = temp_beside(path);
+        let result = (|| {
+            self.export_to(&tmp, password)?;
+            sync_file(&tmp)?;
+            verify_file_with(&tmp, password)
+        })();
+        match result {
+            Ok(()) => Ok(tmp),
+            Err(e) => {
+                std::fs::remove_file(&tmp).ok();
+                Err(e)
+            }
+        }
+    }
+
+    /// Druhý krok změny hesla: zavřít soubor, nahradit ho kopií a znovu otevřít.
+    /// (Na Windows nejde nahradit soubor, který je otevřený.)
+    pub(crate) fn commit_password_change(
+        &mut self,
+        path: &Path,
+        tmp: &Path,
+        password: Option<&str>,
+    ) -> Result<(), StoreError> {
+        let old_password = self.password.clone();
+        let placeholder = Connection::open_in_memory()?;
+        let conn = std::mem::replace(&mut self.conn, placeholder);
+        if let Err((conn, e)) = conn.close() {
+            self.conn = conn;
+            std::fs::remove_file(tmp).ok();
+            return Err(e.into());
+        }
+        if let Err(e) = std::fs::rename(tmp, path) {
+            std::fs::remove_file(tmp).ok();
+            // původní soubor zůstal, otevře se znovu se starým heslem
+            let reopened = Store::open_with_password(path, old_password.as_deref())?;
+            self.conn = reopened.conn;
+            return Err(e.into());
+        }
+        if let Some(dir) = path.parent() {
+            sync_dir(dir);
+        }
+        let reopened = Store::open_with_password(path, password)?;
+        self.conn = reopened.conn;
+        self.password = password.map(str::to_string);
+        Ok(())
     }
 }
 
@@ -203,8 +351,14 @@ impl Backups {
 
     /// Obnoví rodokmen ze zálohy: současný soubor (i poškozený) se nejdřív
     /// odloží mezi zálohy, potom ho atomicky nahradí ověřená záloha.
-    pub fn restore(&self, backup: &Path, tree_path: &Path) -> Result<(), StoreError> {
-        verify_file(backup)?;
+    /// Zálohu chráněnou heslem lze obnovit jen s heslem, které platilo v době zálohy.
+    pub fn restore(
+        &self,
+        backup: &Path,
+        tree_path: &Path,
+        password: Option<&str>,
+    ) -> Result<(), StoreError> {
+        verify_file_with(backup, password)?;
         if tree_path.exists() {
             std::fs::create_dir_all(&self.dir)?;
             let now = crate::edit::now_iso();
@@ -218,7 +372,152 @@ impl Backups {
         }
         write_atomic(tree_path, |tmp| {
             std::fs::copy(backup, tmp)?;
-            verify_file(tmp)
+            verify_file_with(tmp, password)
         })
+    }
+
+    /// Po změně hesla rodokmenu převede i jeho zálohy na nové heslo, aby
+    /// v zálohách nezůstala nechráněná data. Každá záloha se přepíše atomicky;
+    /// zálohu, kterou staré heslo neotevře (ještě starší heslo), nechá být.
+    /// Vrací počet převedených záloh.
+    pub fn change_password(
+        &self,
+        old: Option<&str>,
+        new: Option<&str>,
+    ) -> Result<usize, StoreError> {
+        let mut changed = 0;
+        let entries: Vec<PathBuf> = std::fs::read_dir(&self.dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.extension().is_some_and(|e| e == "ancestry"))
+            .collect();
+        for path in entries {
+            let encrypted = is_encrypted(&path);
+            let current = if encrypted { old } else { None };
+            if encrypted == new.is_some() && current == new {
+                continue;
+            }
+            if verify_file_with(&path, current).is_err() {
+                continue;
+            }
+            write_atomic(&path, |tmp| {
+                // ATTACH převezme režim spojení, proto ne jen pro čtení
+                let conn = Connection::open(&path)?;
+                if let Some(pw) = current {
+                    apply_key(&conn, pw)?;
+                }
+                export_conn(&conn, tmp, new, encrypted)?;
+                drop(conn);
+                verify_file_with(tmp, new)
+            })?;
+            changed += 1;
+        }
+        Ok(changed)
+    }
+}
+
+#[cfg(test)]
+mod password_crash_tests {
+    //! Pád uprostřed nastavení nebo změny hesla: původní soubor musí zůstat
+    //! nezměněný a čitelný původním heslem.
+    use super::*;
+    use crate::model::{Name, NameKind, Sex};
+
+    fn dir(name: &str) -> PathBuf {
+        let d =
+            std::env::temp_dir().join(format!("ancestry-pwcrash-{name}-{}", std::process::id()));
+        std::fs::remove_dir_all(&d).ok();
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    fn sample(path: &Path) -> Store {
+        let mut s = Store::open(path).unwrap();
+        let name = Name {
+            given: "Jarmila".into(),
+            surname: "Pádová".into(),
+            kind: NameKind::Primary,
+            ..Default::default()
+        };
+        s.add_person(Sex::Female, &[name], true).unwrap();
+        s
+    }
+
+    fn count(path: &Path, pw: Option<&str>) -> usize {
+        Store::open_with_password(path, pw)
+            .unwrap()
+            .person_ids()
+            .unwrap()
+            .len()
+    }
+
+    #[test]
+    fn crash_after_copy_before_replace_keeps_original() {
+        for (old, new) in [
+            (None, Some("nové")),
+            (Some("staré"), Some("nové")),
+            (Some("staré"), None),
+        ] {
+            let d = dir("prepared");
+            let path = d.join("r.ancestry");
+            let mut store = sample(&path);
+            if old.is_some() {
+                store.set_password(Some(&path), old).unwrap();
+            }
+            let before = std::fs::read(&path).unwrap();
+            let tmp = store.prepare_password_change(&path, new).unwrap();
+            // „pád“: program skončí před nahrazením souboru
+            drop(store);
+            assert_eq!(
+                std::fs::read(&path).unwrap(),
+                before,
+                "původní soubor se nesmí změnit"
+            );
+            assert_eq!(count(&path, old), 1);
+            verify_file_with(&path, old).unwrap();
+            // připravená kopie je úplná s novým heslem, jen nebyla použita
+            verify_file_with(&tmp, new).unwrap();
+            std::fs::remove_dir_all(&d).ok();
+        }
+    }
+
+    #[test]
+    fn crash_while_writing_copy_keeps_original() {
+        let d = dir("partial");
+        let path = d.join("r.ancestry");
+        let mut store = sample(&path);
+        store.set_password(Some(&path), Some("staré")).unwrap();
+        let tmp = store.prepare_password_change(&path, Some("nové")).unwrap();
+        // „pád“ uprostřed zápisu kopie: zbude jen její začátek
+        let bytes = std::fs::read(&tmp).unwrap();
+        std::fs::write(&tmp, &bytes[..bytes.len() / 2]).unwrap();
+        drop(store);
+        assert_eq!(count(&path, Some("staré")), 1);
+        assert!(verify_file_with(&tmp, Some("nové")).is_err());
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    #[test]
+    fn failed_copy_leaves_original_and_no_temp() {
+        let d = dir("failed");
+        let path = d.join("r.ancestry");
+        let mut store = sample(&path);
+        store.set_password(Some(&path), Some("staré")).unwrap();
+        // cíl ve složce, která neexistuje: zápis kopie selže
+        let missing = d.join("neni").join("r.ancestry");
+        assert!(
+            store
+                .prepare_password_change(&missing, Some("nové"))
+                .is_err()
+        );
+        // rodokmen dál funguje se starým heslem
+        assert_eq!(store.person_ids().unwrap().len(), 1);
+        drop(store);
+        assert_eq!(count(&path, Some("staré")), 1);
+        let leftovers = std::fs::read_dir(&d).unwrap().count();
+        assert_eq!(leftovers, 1, "žádné dočasné soubory");
+        std::fs::remove_dir_all(&d).ok();
     }
 }
