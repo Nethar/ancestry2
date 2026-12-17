@@ -9,6 +9,7 @@
   import PersonCardView from "$lib/PersonCardView.svelte";
   import PersonEditor from "$lib/PersonEditor.svelte";
   import SettingsDialog from "$lib/SettingsDialog.svelte";
+  import BackupsDialog from "$lib/BackupsDialog.svelte";
   import { insertSnippet } from "$lib/snippets";
   import TreeView from "$lib/TreeView.svelte";
   import { fileName, forgetFile, openLastOnStart, recentFiles, rememberFile, setOpenLastOnStart } from "$lib/recent";
@@ -237,6 +238,7 @@
   }
 
   let settingsOpen = $state(false);
+  let backupsFor = $state<{ path: string; damaged: boolean } | null>(null);
 
   function onKey(e: KeyboardEvent) {
     if (insertSnippet(e)) return;
@@ -283,7 +285,9 @@
       passwordError = "";
     } catch (e) {
       const err = e as UiError;
-      if (err.code === "password_required" || err.code === "wrong_password") {
+      if (err.code === "damaged") {
+        backupsFor = { path, damaged: true };
+      } else if (err.code === "password_required" || err.code === "wrong_password") {
         passwordFor = path;
         passwordError = err.code === "wrong_password" ? "Heslo není správné." : "";
       } else if (quiet) {
@@ -374,6 +378,17 @@
     {#if info}<span class="muted small">verze {info.app_version}</span>{/if}
   </header>
   {#if settingsOpen}<SettingsDialog onclose={() => (settingsOpen = false)} />{/if}
+  {#if backupsFor}
+    <BackupsDialog
+      path={backupsFor.path}
+      damaged={backupsFor.damaged}
+      onclose={() => (backupsFor = null)}
+      onrestored={(p) => {
+        backupsFor = null;
+        load(p, null);
+      }}
+    />
+  {/if}
 
   {#if error}
     <div class="error">{error} <button class="link" onclick={() => (error = "")}>zavřít</button></div>
@@ -471,7 +486,8 @@
             {#if tree.path}
               <tr>
                 <td>Soubor</td>
-                <td class="small">{tree.path}<br /><button class="copy" onclick={saveAs} disabled={busy}>Uložit kopii jako…</button></td>
+                <td class="small">{tree.path}<br /><button class="copy" onclick={saveAs} disabled={busy}>Uložit kopii jako…</button>
+                  <button class="copy" onclick={() => (backupsFor = { path: tree!.path!, damaged: false })}>Zálohy…</button></td>
               </tr>
             {/if}
           </tbody>

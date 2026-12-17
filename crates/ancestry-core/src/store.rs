@@ -25,6 +25,11 @@ pub enum StoreError {
     /// Úprava, kterou nelze provést (text je určen uživateli).
     #[error("{0}")]
     Invalid(String),
+    #[error("chyba souboru: {0}")]
+    Io(#[from] std::io::Error),
+    /// Soubor je poškozený (kontrola integrity selhala).
+    #[error("soubor rodokmenu je poškozený ({0})")]
+    Damaged(String),
 }
 
 pub struct Store {
@@ -188,8 +193,29 @@ impl Store {
     }
 
     /// Otevře existující soubor, nebo založí nový.
+    ///
+    /// Zápis je co nejbezpečnější: klasický žurnál (spolehlivý i v synchronizovaných
+    /// složkách jako iCloud Drive) a plná synchronizace s diskem po každé úpravě.
+    /// Nedokončená úprava po pádu se při dalším otevření sama vrátí.
     pub fn open(path: impl AsRef<Path>) -> Result<Self, StoreError> {
-        Self::init(Connection::open(path)?)
+        let damaged = |e: rusqlite::Error| match e.sqlite_error_code() {
+            Some(rusqlite::ErrorCode::DatabaseCorrupt | rusqlite::ErrorCode::NotADatabase) => {
+                StoreError::Damaged(e.to_string())
+            }
+            _ => StoreError::Sqlite(e),
+        };
+        let conn = Connection::open(path)?;
+        conn.pragma_update(None, "journal_mode", "DELETE")
+            .map_err(damaged)?;
+        conn.pragma_update(None, "synchronous", "FULL")
+            .map_err(damaged)?;
+        let existing: i64 = conn
+            .query_row("SELECT count(*) FROM sqlite_master", [], |r| r.get(0))
+            .map_err(damaged)?;
+        if existing > 0 {
+            crate::safety::check_integrity(&conn)?;
+        }
+        Self::init(conn)
     }
 
     fn init(conn: Connection) -> Result<Self, StoreError> {
@@ -215,18 +241,6 @@ impl Store {
             conn,
             history: Default::default(),
         })
-    }
-
-    /// Uloží kopii celého rodokmenu do souboru (např. „Uložit jako“ pro rodokmen v paměti).
-    pub fn save_as(&self, path: impl AsRef<Path>) -> Result<(), StoreError> {
-        let path = path.as_ref();
-        if path.exists() {
-            std::fs::remove_file(path)
-                .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
-        }
-        self.conn
-            .execute("VACUUM INTO ?1", [path.to_string_lossy()])?;
-        Ok(())
     }
 
     pub fn meta(&self, key: &str) -> Result<Option<String>, StoreError> {
