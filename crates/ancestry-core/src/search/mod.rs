@@ -5,14 +5,18 @@
 //! - [`selection`]: výběr osob (předci, potomci …), nepřipojené osoby,
 //!   hromadné mazání a nový rodokmen z vybraných osob.
 
+pub mod duplicates;
 pub mod find;
 pub mod groups;
+pub mod merge_persons;
 pub mod selection;
 
+pub use duplicates::DuplicatePair;
 pub use find::{
     DateField, DateMode, DateQuery, HitMatch, SearchHit, SearchResult, TextField, TextQuery,
 };
 pub use groups::{FillField, GroupFill, GroupId, GroupInfo};
+pub use merge_persons::{MergeFact, MergeSide, PersonMergePreview};
 pub use selection::Expand;
 
 /// Převede text na malá písmena bez diakritiky (pro hledání nezávislé na háčcích a čárkách).

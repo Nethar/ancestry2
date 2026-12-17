@@ -94,8 +94,10 @@
   let working = $state(false);
 
   async function calendarDoc(): Promise<PdfDocument> {
+    // prázdné nebo desetinné pole roku
+    const y = Math.min(9999, Math.max(1, Math.trunc(Number(year) || now.year)));
     const all = await invoke<Anniversary[]>("calendar_anniversaries", {
-      date: { year, month: 1, day: 1 },
+      date: { year: y, month: 1, day: 1 },
       scope: "year",
       filter: $state.snapshot(settings.calendarFilter),
     });
@@ -103,7 +105,7 @@
     for (let m = 1; m <= 12; m++) {
       const items = all.filter((a) => a.month === m && a.on);
       if (m > 1 && pagePerMonth) blocks.push({ type: "page_break" });
-      blocks.push({ type: "heading", text: `${months()[m - 1][0].toUpperCase()}${months()[m - 1].slice(1)} ${year}` });
+      blocks.push({ type: "heading", text: `${months()[m - 1][0].toUpperCase()}${months()[m - 1].slice(1)} ${y}` });
       if (!items.length) {
         blocks.push({ type: "note", text: tx().none });
         continue;
@@ -127,7 +129,7 @@
     }
     blocks.push({ type: "note", text: tx().legend });
     return {
-      title: tx().calendarTitle(year),
+      title: tx().calendarTitle(y),
       subtitle: app.tree?.name ?? "",
       blocks,
     };
@@ -138,7 +140,7 @@
     try {
       const doc = await calendarDoc();
       if (print) await printPdf(app, doc);
-      else await savePdf(app, doc, tx().calendarTitle(year));
+      else await savePdf(app, doc, doc.title);
     } catch (e) {
       error = errorText(e);
     } finally {
