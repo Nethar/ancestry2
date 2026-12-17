@@ -1207,6 +1207,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     ("app.file_read_failed", "Soubor nejde přečíst: {detail}"),
     ("app.no_tree", "Není otevřený žádný rodokmen."),
+    (
+        "app.file_missing",
+        "Soubor {path} neexistuje. Byl přesunut nebo smazán?",
+    ),
     ("app.invalid_date", "Neplatné datum."),
     // kalkulačka dat
     ("app.out_of_calendar", "Výsledek je mimo rozsah kalendáře."),

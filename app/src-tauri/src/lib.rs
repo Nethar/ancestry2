@@ -181,10 +181,7 @@ fn open_tree(
     if !path.is_file() {
         return Err(UiError {
             code: "not_found",
-            message: format!(
-                "Soubor {} neexistuje. Byl přesunut nebo smazán?",
-                path.display()
-            ),
+            message: ancestry_core::tr!("app.file_missing", path = path.display()),
         });
     }
     let is_new = path
