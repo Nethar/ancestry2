@@ -5,6 +5,8 @@ name: Testovací verze
 on:
   push:
     branches: [main]
+    # Změny jen webu nebo dokumentace aplikaci nemění.
+    paths-ignore: ["site/**", "**.md"]
   workflow_dispatch:
 
 concurrency:
