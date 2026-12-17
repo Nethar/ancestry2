@@ -808,6 +808,25 @@ fn close_tree(state: State<AppState>) {
     *state.tree.lock().expect("zámek stavu") = None;
 }
 
+/// Konfigurace aplikace. Ve vývojovém sestavení na Windows předá WebView2 argumenty
+/// z `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`: Tauri nastavuje vlastní argumenty
+/// prohlížeče, a WebView2 pak proměnnou prostředí nepoužije. Bez toho by msedgedriver
+/// (testy ovládání) nedostal ladicí port.
+fn context() -> tauri::Context<tauri::Wry> {
+    #[allow(unused_mut)]
+    let mut ctx = tauri::generate_context!();
+    #[cfg(all(windows, debug_assertions))]
+    if let Ok(extra) = std::env::var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS") {
+        // výchozí argumenty Tauri (wry) zůstávají, přidají se ty z proměnné
+        const DEFAULT: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection";
+        for w in &mut ctx.config_mut().app.windows {
+            let base = w.additional_browser_args.as_deref().unwrap_or(DEFAULT);
+            w.additional_browser_args = Some(format!("{base} {extra}"));
+        }
+    }
+    ctx
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -952,7 +971,7 @@ pub fn run() {
             features::person::set_custom_label,
             // ── konec funkcí ──
         ])
-        .build(tauri::generate_context!())
+        .build(context())
         .expect("chyba při spuštění aplikace")
         .run(|app, event| features::system::on_run_event(app, &event));
 }
