@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
+  import { tx } from "./texts";
+  import { tx as stx } from "../search/texts";
   // Správce skupin (v Ancestry 1 „Správce skupin“, „Naplnit skupinu“ a „Hromadné vyplňování“).
   // Každá změna je krok historie, jde tedy vrátit tlačítkem Zpět.
   import { invoke } from "@tauri-apps/api/core";
@@ -91,13 +94,13 @@
   async function fill(how: GroupFill) {
     if (current === null) return;
     const count = await run<number>("fill_group", { id: current, how });
-    if (count !== undefined) info = `Počet členů skupiny: ${count}.`;
+    if (count !== undefined) info = tx().memberCount(count);
   }
 
   async function setLocked(locked: boolean) {
     if (current === null) return;
     const n = await run<number>("set_group_locked", { id: current, locked });
-    if (n !== undefined) info = locked ? `Uzamčeno osob: ${n}.` : `Odemčeno osob: ${n}.`;
+    if (n !== undefined) info = locked ? tx().lockedCount(n) : tx().unlockedCount(n);
   }
 
   async function fillFieldNow() {
@@ -107,9 +110,9 @@
       value: fillValue,
     });
     if (!r) return;
-    const parts = [`Změněno osob: ${r.changed}.`];
-    if (r.skipped_locked) parts.push(`Uzamčené osoby beze změny: ${r.skipped_locked}.`);
-    if (r.skipped_living) parts.push(`Žijícím osobám se místo úmrtí a pohřbení nevyplňuje: ${r.skipped_living}.`);
+    const parts = [tx().changed(r.changed)];
+    if (r.skipped_locked) parts.push(tx().skippedLocked(r.skipped_locked));
+    if (r.skipped_living) parts.push(tx().skippedLiving(r.skipped_living));
     info = parts.join(" ");
   }
 
@@ -118,7 +121,7 @@
     await run("set_group_member", { id: current, person, member });
   }
 
-  const name = (p: PersonSummary) => [p.surname || p.birth_surname, p.given].filter(Boolean).join(" ") || "(bez jména)";
+  const name = (p: PersonSummary) => [p.surname || p.birth_surname, p.given].filter(Boolean).join(" ") || t().common.noName;
 
   const people = $derived.by(() => {
     const q = fold(query.trim());
@@ -127,13 +130,13 @@
       .filter((p) => !q || fold(`${p.given} ${p.surname} ${p.birth_surname} ${p.birth ?? ""}`).includes(q))
       .slice(0, 500);
   });
-  const fillLabel = $derived(FILL_FIELDS.find(([f]) => f === fillField)?.[1].replace(" (přidat)", "").toLowerCase() ?? "");
+  const fillLabel = $derived(stx().fillLower[fillField] ?? fillField);
 </script>
 
-<Modal title="Skupiny" {onclose} wide>
+<Modal title={tx().title} {onclose} wide>
   <div class="layout">
     <div class="groups">
-      <ul aria-label="Skupiny">
+      <ul aria-label={tx().groups}>
         {#each groups as g (g.id)}
           <li>
             <button class:active={g.id === current} onclick={() => ((current = g.id), (naming = null), reload())}>
@@ -142,7 +145,7 @@
             </button>
           </li>
         {:else}
-          <li class="muted small empty">Zatím žádné skupiny.</li>
+          <li class="muted small empty">{tx().noGroups}</li>
         {/each}
       </ul>
       <form
@@ -152,8 +155,8 @@
           create();
         }}
       >
-        <input bind:value={newName} placeholder="Název nové skupiny" aria-label="Název nové skupiny" />
-        <button type="submit" disabled={!newName.trim()}>Vytvořit</button>
+        <input bind:value={newName} placeholder={tx().newName} aria-label={tx().newName} />
+        <button type="submit" disabled={!newName.trim()}>{tx().create}</button>
       </form>
     </div>
 
@@ -168,27 +171,27 @@
             }}
           >
             <!-- svelte-ignore a11y_autofocus -->
-            <input bind:value={nameInput} aria-label={naming === "rename" ? "Nový název" : "Název kopie"} autofocus />
-            <button type="submit" class="primary">{naming === "rename" ? "Přejmenovat" : "Zkopírovat"}</button>
-            <button type="button" onclick={() => (naming = null)}>Zrušit</button>
+            <input bind:value={nameInput} aria-label={naming === "rename" ? tx().renameLabel : tx().copyLabel} autofocus />
+            <button type="submit" class="primary">{naming === "rename" ? tx().rename : tx().copyConfirm}</button>
+            <button type="button" onclick={() => (naming = null)}>{t().common.cancel}</button>
           </form>
         {:else}
           <div class="row">
             <h3>{group.name}</h3>
-            <span class="muted small">členů: {group.members}</span>
+            <span class="muted small">{tx().members(group.members)}</span>
             <span class="spacer"></span>
-            <button onclick={() => ((naming = "rename"), (nameInput = group.name))}>Přejmenovat</button>
-            <button onclick={() => ((naming = "copy"), (nameInput = `${group.name} (kopie)`))}>Kopie</button>
-            <ConfirmButton label="Vyprázdnit" question="Vyprázdnit skupinu?" disabled={!group.members} onconfirm={() => run("clear_group", { id: group.id })} />
-            <ConfirmButton label="Smazat" question="Smazat skupinu?" onconfirm={() => run("delete_group", { id: group.id })} />
+            <button onclick={() => ((naming = "rename"), (nameInput = group.name))}>{tx().rename}</button>
+            <button onclick={() => ((naming = "copy"), (nameInput = tx().copyName(group.name)))}>{tx().copy}</button>
+            <ConfirmButton label={tx().clear} question={tx().clearQuestion} disabled={!group.members} onconfirm={() => run("clear_group", { id: group.id })} />
+            <ConfirmButton label={tx().delete} question={tx().deleteQuestion} onconfirm={() => run("delete_group", { id: group.id })} />
           </div>
         {/if}
 
         <details open>
-          <summary>Naplnit skupinu</summary>
+          <summary>{tx().fillTitle}</summary>
           <div class="row wrap">
-            <button onclick={() => fill("men")}>+ všichni muži</button>
-            <button onclick={() => fill("women")}>+ všechny ženy</button>
+            <button onclick={() => fill("men")}>{tx().allMen}</button>
+            <button onclick={() => fill("women")}>{tx().allWomen}</button>
             <form
               class="inline"
               onsubmit={(e) => {
@@ -196,21 +199,21 @@
                 fill({ surname_starts: surnameStart });
               }}
             >
-              <input bind:value={surnameStart} placeholder="Příjmení začíná na…" aria-label="Začátek příjmení" />
-              <button type="submit" disabled={!surnameStart.trim()}>+ přidat</button>
+              <input bind:value={surnameStart} placeholder={tx().surnameStarts} aria-label={tx().surnameStartsLabel} />
+              <button type="submit" disabled={!surnameStart.trim()}>{tx().addSurname}</button>
             </form>
           </div>
           <div class="row wrap">
-            <span class="muted small">Ke členům přidat jejich</span>
-            {#each EXPANDS as [how, label]}
-              <button disabled={!group.members} onclick={() => fill({ relatives: how })}>{label}</button>
+            <span class="muted small">{tx().addRelatives}</span>
+            {#each EXPANDS as how}
+              <button disabled={!group.members} onclick={() => fill({ relatives: how })}>{stx().expands[how]}</button>
             {/each}
-            <button onclick={() => fill("invert")} title="Členy se stanou všichni, kdo dosud nebyli, a dosavadní členové vypadnou">Obrátit výběr</button>
+            <button onclick={() => fill("invert")} title={tx().invertTitle}>{tx().invert}</button>
           </div>
         </details>
 
         <details>
-          <summary>Hromadně vyplnit údaj</summary>
+          <summary>{tx().fieldTitle}</summary>
           <form
             class="row wrap"
             onsubmit={(e) => {
@@ -218,27 +221,26 @@
               fillFieldNow();
             }}
           >
-            <select bind:value={fillField} aria-label="Údaj">
-              {#each FILL_FIELDS as [f, label]}<option value={f}>{label}</option>{/each}
+            <select bind:value={fillField} aria-label={tx().field}>
+              {#each FILL_FIELDS as f}<option value={f}>{stx().fill[f]}</option>{/each}
             </select>
-            <input bind:value={fillValue} placeholder="Text" aria-label="Vyplnit text" list={fillField.endsWith("place") || fillField === "residence" ? "places" : `sg-attr-${fillField}`} />
-            <select bind:value={fillTarget} aria-label="Komu">
-              <option value="group">členům skupiny</option>
-              <option value="all">všem osobám</option>
+            <input bind:value={fillValue} placeholder={tx().fieldText} aria-label={tx().fieldTextLabel} list={fillField.endsWith("place") || fillField === "residence" ? "places" : `sg-attr-${fillField}`} />
+            <select bind:value={fillTarget} aria-label={tx().target}>
+              <option value="group">{tx().targetGroup}</option>
+              <option value="all">{tx().targetAll}</option>
             </select>
-            <button type="submit" disabled={!fillValue.trim()}>Vyplnit</button>
+            <button type="submit" disabled={!fillValue.trim()}>{tx().fillButton}</button>
           </form>
           <p class="muted small">
-            Vyplní {fillLabel} „{fillValue || "…"}“ {fillTarget === "all" ? "všem osobám" : "všem členům skupiny"}. Bydliště, vzdělání a povolání se přidají jako další záznam.
-            Uzamčené osoby se nezmění. Jde vrátit tlačítkem Zpět.
+            {tx().fillHint(fillLabel, fillValue, fillTarget === "all")}
           </p>
         </details>
 
         <details>
-          <summary>Uzamknout</summary>
+          <summary>{tx().lockTitle}</summary>
           <div class="row">
-            <button onclick={() => setLocked(true)} disabled={!group.members}>Uzamknout všechny členy</button>
-            <button onclick={() => setLocked(false)} disabled={!group.locked}>Odemknout všechny členy</button>
+            <button onclick={() => setLocked(true)} disabled={!group.members}>{tx().lockAll}</button>
+            <button onclick={() => setLocked(false)} disabled={!group.locked}>{tx().unlockAll}</button>
           </div>
         </details>
 
@@ -246,10 +248,10 @@
         {#if info}<p class="info">{info}</p>{/if}
 
         <div class="row">
-          <input class="grow" type="search" bind:value={query} placeholder="Hledat osobu…" aria-label="Hledat osobu" />
-          <label class="small"><input type="checkbox" bind:checked={onlyMembers} /> jen členové</label>
+          <input class="grow" type="search" bind:value={query} placeholder={tx().searchPerson} aria-label={tx().searchPersonLabel} />
+          <label class="small"><input type="checkbox" bind:checked={onlyMembers} /> {tx().onlyMembers}</label>
         </div>
-        <ul class="people" aria-label="Osoby">
+        <ul class="people" aria-label={tx().people}>
           {#each people as p (p.id)}
             <li>
               <label>
@@ -260,17 +262,17 @@
               </label>
             </li>
           {:else}
-            <li class="muted small empty">Nikdo.</li>
+            <li class="muted small empty">{tx().nobody}</li>
           {/each}
         </ul>
       {:else}
-        <p class="muted">Vytvořte skupinu. Skupiny slouží k výběru osob pro filtr seznamu, hromadné úpravy a mazání.</p>
+        <p class="muted">{tx().intro}</p>
         {#if error}<p class="error">{error}</p>{/if}
       {/if}
     </div>
   </div>
   {#snippet footer()}
-    <button onclick={onclose}>Zavřít</button>
+    <button onclick={onclose}>{t().common.close}</button>
   {/snippet}
 </Modal>
 

@@ -1,9 +1,10 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
   // Tlačítko s potvrzením přímo na místě (bez systémového dotazu): první klik se zeptá.
   let {
     label,
     question,
-    yes = "Ano",
+    yes,
     disabled = false,
     onconfirm,
   }: { label: string; question: string; yes?: string; disabled?: boolean; onconfirm: () => void } = $props();
@@ -13,8 +14,8 @@
 {#if asking}
   <span class="ask">
     {question}
-    <button class="danger" onclick={() => ((asking = false), onconfirm())}>{yes}</button>
-    <button onclick={() => (asking = false)}>Ne</button>
+    <button class="danger" onclick={() => ((asking = false), onconfirm())}>{yes ?? t().common.yes}</button>
+    <button onclick={() => (asking = false)}>{t().common.no}</button>
   </span>
 {:else}
   <button {disabled} onclick={() => (asking = true)}>{label}</button>

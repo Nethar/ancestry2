@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
   // Rozšířené hledání (v Ancestry 1 „Hledat“): slova ve zvolených polích nebo data událostí.
   import { invoke } from "@tauri-apps/api/core";
   import { untrack } from "svelte";
@@ -6,6 +7,7 @@
   import { displayName, lifespan } from "$lib/labels";
   import type { FeatureProps } from "../types";
   import { DATE_FIELDS, TEXT_FIELDS, errorText, fieldLabel, type SearchResult } from "./api";
+  import { tx } from "./texts";
   import { last } from "./state.svelte";
 
   let { app, onclose }: FeatureProps = $props();
@@ -17,7 +19,7 @@
     if (last.version !== app.version) last.result = null;
   });
 
-  const allText = TEXT_FIELDS.flatMap((g) => g.fields.map(([f]) => f));
+  const allText = TEXT_FIELDS.flatMap((g) => g.fields);
 
   async function run() {
     error = "";
@@ -44,10 +46,10 @@
   }
 </script>
 
-<Modal title="Hledat" {onclose} wide>
+<Modal title={tx().title} {onclose} wide>
   <div class="tabs">
-    <button class:on={last.tab === "text"} onclick={() => ((last.tab = "text"), (last.result = null))}>Slova</button>
-    <button class:on={last.tab === "date"} onclick={() => ((last.tab = "date"), (last.result = null))}>Data</button>
+    <button class:on={last.tab === "text"} onclick={() => ((last.tab = "text"), (last.result = null))}>{tx().tabText}</button>
+    <button class:on={last.tab === "date"} onclick={() => ((last.tab = "date"), (last.result = null))}>{tx().tabDate}</button>
   </div>
   <form
     onsubmit={(e) => {
@@ -58,46 +60,46 @@
     {#if last.tab === "text"}
       <div class="row">
         <!-- svelte-ignore a11y_autofocus -->
-        <input class="grow" type="search" bind:value={last.text} placeholder="Hledaná slova (např. kovář Třebíč)" aria-label="Hledaná slova" autofocus />
-        <button class="primary" type="submit" disabled={busy}>Hledat</button>
+        <input class="grow" type="search" bind:value={last.text} placeholder={tx().textPlaceholder} aria-label={tx().textLabel} autofocus />
+        <button class="primary" type="submit" disabled={busy}>{tx().search}</button>
       </div>
       <div class="fields">
         {#each TEXT_FIELDS as g}
           <fieldset>
-            <legend>{g.title}</legend>
-            {#each g.fields as [f, label]}
-              <label><input type="checkbox" bind:group={last.fields} value={f} /> {label}</label>
+            <legend>{tx().groups[g.group]}</legend>
+            {#each g.fields as f}
+              <label><input type="checkbox" bind:group={last.fields} value={f} /> {fieldLabel(f)}</label>
             {/each}
           </fieldset>
         {/each}
       </div>
       <p class="muted small">
-        Hledá se bez ohledu na velká písmena a diakritiku. Při více slovech musí osoba obsahovat všechna.
-        <button type="button" class="link" onclick={() => (last.fields = [...allText])}>Vybrat vše</button>
-        <button type="button" class="link" onclick={() => (last.fields = [])}>Zrušit výběr</button>
+        {tx().textHint}
+        <button type="button" class="link" onclick={() => (last.fields = [...allText])}>{tx().selectAll}</button>
+        <button type="button" class="link" onclick={() => (last.fields = [])}>{tx().selectNone}</button>
       </p>
     {:else}
       <div class="row">
-        <select bind:value={last.mode} aria-label="Jak hledat">
-          <option value="exact">přesně</option>
-          <option value="between">od – do</option>
-          <option value="after">po (včetně)</option>
-          <option value="before">před (včetně)</option>
+        <select bind:value={last.mode} aria-label={tx().modeLabel}>
+          <option value="exact">{tx().exact}</option>
+          <option value="between">{tx().between}</option>
+          <option value="after">{tx().after}</option>
+          <option value="before">{tx().before}</option>
         </select>
         <!-- svelte-ignore a11y_autofocus -->
-        <input bind:value={last.from} placeholder="např. 12.3.1890, 3.1890, 1890" aria-label="Datum" autofocus />
+        <input bind:value={last.from} placeholder={tx().datePlaceholder} aria-label={tx().date} autofocus />
         {#if last.mode === "between"}
           <span>–</span>
-          <input bind:value={last.to} placeholder="do" aria-label="Datum do" />
+          <input bind:value={last.to} placeholder={tx().to} aria-label={tx().dateTo} />
         {/if}
-        <button class="primary" type="submit" disabled={busy}>Hledat</button>
+        <button class="primary" type="submit" disabled={busy}>{tx().search}</button>
       </div>
       <div class="row wrap">
-        {#each DATE_FIELDS as [f, label]}
-          <label><input type="checkbox" bind:group={last.dateFields} value={f} /> {label}</label>
+        {#each DATE_FIELDS as f}
+          <label><input type="checkbox" bind:group={last.dateFields} value={f} /> {fieldLabel(f)}</label>
         {/each}
       </div>
-      <p class="muted small">Neúplná a přibližná data (jen rok, „okolo 1890“) vyhovují, když se mohou s hledaným datem překrývat.</p>
+      <p class="muted small">{tx().dateHint}</p>
     {/if}
   </form>
 
@@ -105,13 +107,13 @@
 
   {#if last.result}
     <h3>
-      Nalezeno: {last.result.total}
-      {#if last.result.total > last.result.hits.length}<span class="muted small">(zobrazeno prvních {last.result.hits.length})</span>{/if}
+      {tx().found(last.result.total)}
+      {#if last.result.total > last.result.hits.length}<span class="muted small">{tx().shownFirst(last.result.hits.length)}</span>{/if}
     </h3>
     <ul class="hits">
       {#each last.result.hits as h (h.person.id)}
         <li>
-          <button onclick={() => open(h.person.id)} title="Zobrazit kartu osoby">
+          <button onclick={() => open(h.person.id)} title={tx().showCard}>
             <span class="sex {h.person.sex}"></span>
             <span class="name">{displayName(h.person)}</span>
             <span class="muted small">{lifespan(h.person)}</span>
@@ -121,12 +123,12 @@
           </button>
         </li>
       {:else}
-        <li class="muted">Nikdo nevyhovuje.</li>
+        <li class="muted">{tx().noMatch}</li>
       {/each}
     </ul>
   {/if}
   {#snippet footer()}
-    <button onclick={onclose}>Zavřít</button>
+    <button onclick={onclose}>{t().common.close}</button>
   {/snippet}
 </Modal>
 
