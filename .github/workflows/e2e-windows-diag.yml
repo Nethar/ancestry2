@@ -31,30 +31,39 @@ jobs:
         run: |
           npm ci
           npm run e2e:build
-      - name: Aplikace s ladicím portem
+      - name: Pokusy s ladicím portem
         shell: pwsh
         continue-on-error: true
         run: |
           $exe = "$PWD\target\debug\ancestry2.exe"
-          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=9222"
-          $p = Start-Process $exe -PassThru -RedirectStandardError "$PWD\app-err.log" -RedirectStandardOutput "$PWD\app-out.log"
-          Start-Sleep 20
-          "proces běží: $(-not $p.HasExited) kód: $($p.ExitCode)"; Get-Content app-err.log, app-out.log -ErrorAction SilentlyContinue | Select-Object -Last 40
-          try { (Invoke-WebRequest http://127.0.0.1:9222/json/version -UseBasicParsing).Content } catch { "port 9222: $_" }
-          Get-Process | Where-Object { $_.ProcessName -match "ancestry|msedgewebview" } | Format-Table Id, ProcessName, StartTime
-          Get-ChildItem -Recurse -Depth 2 "$env:LOCALAPPDATA\cz.nethar.ancestry" -ErrorAction SilentlyContinue | Select-Object FullName
-          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
-          Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Stop-Process -Force
-      - name: msedgedriver přímo
+          function Try-Run($name, $vars) {
+            "======== $name"
+            foreach ($k in $vars.Keys) { Set-Item "env:$k" $vars[$k] }
+            $p = Start-Process $exe -PassThru
+            Start-Sleep 15
+            "proces běží: $(-not $p.HasExited)"
+            try { (Invoke-WebRequest http://127.0.0.1:9222/json/version -UseBasicParsing -TimeoutSec 5).Content } catch { "port 9222: $_" }
+            Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -notmatch "--type=" } | ForEach-Object { "CMD: " + $_.CommandLine }
+            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+            Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Stop-Process -Force
+            foreach ($k in $vars.Keys) { Remove-Item "env:$k" -ErrorAction SilentlyContinue }
+            Start-Sleep 3
+          }
+          Try-Run "jen port" @{ WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=9222" }
+          Try-Run "port + user-data-dir" @{ WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=9222 --user-data-dir=C:\wv2a" }
+          Try-Run "port + WEBVIEW2_USER_DATA_FOLDER" @{ WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=9222"; WEBVIEW2_USER_DATA_FOLDER = "C:\wv2b" }
+          "DevToolsActivePort soubory:"
+          Get-ChildItem -Recurse -Filter DevToolsActivePort C:\wv2a, C:\wv2b, "$env:LOCALAPPDATA\cz.nethar.ancestry" -ErrorAction SilentlyContinue | Select-Object FullName
+      - name: msedgedriver s vlastní složkou dat
         shell: pwsh
         continue-on-error: true
         run: |
           $exe = "$PWD\target\debug\ancestry2.exe"
-          $d = Start-Process "$PWD\msedgedriver.exe" -ArgumentList "--port=9515","--verbose","--log-path=$PWD\msedge.log" -PassThru
+          $d = Start-Process "$PWD\msedgedriver.exe" -ArgumentList "--port=9515","--verbose","--log-path=$PWD\msedge2.log" -PassThru
           Start-Sleep 3
-          $body = @{ capabilities = @{ alwaysMatch = @{ browserName = "webview2"; "ms:edgeOptions" = @{ binary = $exe; args = @(); webviewOptions = @{} } } } } | ConvertTo-Json -Depth 6
+          $body = @{ capabilities = @{ alwaysMatch = @{ browserName = "webview2"; "ms:edgeOptions" = @{ binary = $exe; args = @("--user-data-dir=C:\wv2c"); webviewOptions = @{} } } } } | ConvertTo-Json -Depth 6
           try { (Invoke-WebRequest http://127.0.0.1:9515/session -Method Post -Body $body -ContentType "application/json" -UseBasicParsing -TimeoutSec 90).Content } catch { "relace: $_" }
+          Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -notmatch "--type=" } | ForEach-Object { "CMD: " + $_.CommandLine }
           Stop-Process -Id $d.Id -Force -ErrorAction SilentlyContinue
-          Get-Process | Where-Object { $_.ProcessName -match "ancestry|msedgewebview" } | Format-Table Id, ProcessName
-          "---- msedge.log ----"
-          Get-Content msedge.log -Tail 120
+          Get-Process ancestry2, msedgewebview2 -ErrorAction SilentlyContinue | Stop-Process -Force
+          Get-Content msedge2.log | Select-String "WEBVIEW2|Launching|RESPONSE InitSession"
