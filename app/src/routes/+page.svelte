@@ -13,6 +13,7 @@
   import HistoryDialog from "$lib/HistoryDialog.svelte";
   import { insertSnippet } from "$lib/snippets";
   import FeatureMenu from "$lib/features/FeatureMenu.svelte";
+  import { featureAfterOpen } from "$lib/features/registry";
   import type { AppApi, Feature } from "$lib/features/types";
   import TreeView from "$lib/TreeView.svelte";
   import ViewEditor from "$lib/ViewEditor.svelte";
@@ -305,6 +306,9 @@
       passwordFor = null;
       password = "";
       passwordError = "";
+      featureAfterOpen(app).then((f) => {
+        if (f && !openFeature) openFeature = f;
+      });
     } catch (e) {
       const err = e as UiError;
       if (err.code === "damaged") {
