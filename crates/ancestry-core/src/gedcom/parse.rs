@@ -144,9 +144,8 @@ fn decode(bytes: &[u8], warnings: &mut Vec<String>) -> (String, String) {
         "ANSEL" => {
             // Některé programy píšou ANSEL, ale ve skutečnosti ukládají UTF-8.
             if let Some(s) = utf8 {
-                warnings.push(
-                    "Soubor uvádí kódování ANSEL, ale je v UTF-8; načten jako UTF-8.".into(),
-                );
+                warnings
+                    .push("Soubor uvádí kódování ANSEL, ale je v UTF-8; načten jako UTF-8.".into());
                 return (s.to_string(), "UTF-8".into());
             }
             return (decode_ansel(bytes), "ANSEL".into());
@@ -324,11 +323,8 @@ fn split_line(line: &str) -> Option<(usize, Option<String>, String, String)> {
         return None;
     }
     let value = value.strip_suffix('\r').unwrap_or(value);
-    // `@@` na začátku hodnoty je zdvojený zavináč
-    let value = match value.strip_prefix("@@") {
-        Some(v) => format!("@{v}"),
-        None => value.to_string(),
-    };
+    // `@@` je zdvojený zavináč (GEDCOM 5.5.1 kdekoli v textu, 7.0 na začátku)
+    let value = value.replace("@@", "@");
     Some((level, xref, tag.to_uppercase(), value))
 }
 
@@ -358,12 +354,9 @@ fn parse_lines(text: &str, warnings: &mut Vec<String>) -> Vec<Node> {
         }
         let Some((mut level, xref, tag, value)) = split_line(raw) else {
             // Řádek bez úrovně: pokračování předchozího textu (zalomený poznámkový řádek)
-            match stack.last_mut() {
-                Some((_, node)) => {
-                    node.value.push('\n');
-                    node.value.push_str(raw.trim_end());
-                }
-                None => {}
+            if let Some((_, node)) = stack.last_mut() {
+                node.value.push('\n');
+                node.value.push_str(raw.trim_end());
             }
             bad_lines += 1;
             continue;
@@ -440,14 +433,15 @@ mod tests {
     #[test]
     fn decodes_ansel() {
         // "Dvořák" v ANSEL: ř = 0xE9 + r, á = 0xE2 + a
-        let g = parse(b"0 HEAD\n1 CHAR ANSEL\n0 @I1@ INDI\n1 NAME Anton\xc3n /Dvo\xe9r\xe2ak/\n");
+        let g = parse(b"0 HEAD\n1 CHAR ANSEL\n0 @I1@ INDI\n1 NAME Anton\xe2in /Dvo\xe9r\xe2ak/\n");
         assert_eq!(g.encoding, "ANSEL");
         assert_eq!(g.records[1].value_of("NAME"), "Antonín /Dvořák/");
     }
 
     #[test]
     fn guesses_czech_ansi() {
-        let (bytes, _, _) = WINDOWS_1250.encode("0 HEAD\n1 CHAR ANSI\n0 @I1@ INDI\n1 NAME Jiří /Šťastný/\n");
+        let (bytes, _, _) =
+            WINDOWS_1250.encode("0 HEAD\n1 CHAR ANSI\n0 @I1@ INDI\n1 NAME Jiří /Šťastný/\n");
         let g = parse(&bytes);
         assert_eq!(g.encoding, "windows-1250");
         assert_eq!(g.records[1].value_of("NAME"), "Jiří /Šťastný/");

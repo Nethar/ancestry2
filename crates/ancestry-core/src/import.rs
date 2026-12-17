@@ -128,7 +128,12 @@ impl Writer<'_> {
         Ok(())
     }
 
-    pub(crate) fn note(&self, person: PersonId, kind: &str, lines: &[String]) -> Result<(), StoreError> {
+    pub(crate) fn note(
+        &self,
+        person: PersonId,
+        kind: &str,
+        lines: &[String],
+    ) -> Result<(), StoreError> {
         let text = lines.join("\n");
         if !text.trim().is_empty() {
             self.tx.execute(

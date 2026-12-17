@@ -178,7 +178,9 @@ pub fn from_gedcom(value: &str, phrase: &str) -> Option<(GenDate, String)> {
         }
         first => {
             let (qualifier, rest) = match first {
-                Some("ABT" | "ABOUT" | "CA" | "CA." | "CIRCA") => (DateQualifier::About, &words[1..]),
+                Some("ABT" | "ABOUT" | "CA" | "CA." | "CIRCA") => {
+                    (DateQualifier::About, &words[1..])
+                }
                 Some("EST") => (DateQualifier::Estimated, &words[1..]),
                 Some("CAL") => (DateQualifier::Calculated, &words[1..]),
                 Some("BEF" | "BEFORE") => (DateQualifier::Before, &words[1..]),
@@ -192,10 +194,21 @@ pub fn from_gedcom(value: &str, phrase: &str) -> Option<(GenDate, String)> {
             }
         }
     };
-    if matches!(&date, GenDate::Period { from: None, to: None }) {
+    if matches!(
+        &date,
+        GenDate::Period {
+            from: None,
+            to: None
+        }
+    ) {
         return text_fallback();
     }
-    let text = czech_text(&date);
+    // vlastní podoba data (např. „pred r.1911“) má přednost před vytvořeným textem
+    let text = if phrase.is_empty() {
+        czech_text(&date)
+    } else {
+        phrase.to_string()
+    };
     Some((date, text))
 }
 
@@ -287,7 +300,10 @@ mod tests {
         assert_eq!(conv("(za Rakouska)").0, GenDate::Text("za Rakouska".into()));
         assert_eq!(conv("12.3.1890").1, "12.3.1890");
         assert_eq!(conv("1. března 1890").1, "1.3.1890");
-        assert_eq!(conv("nějak"), (GenDate::Text("nějak".into()), "nějak".into()));
+        assert_eq!(
+            conv("nějak"),
+            (GenDate::Text("nějak".into()), "nějak".into())
+        );
         assert_eq!(from_gedcom("", "jaro 1900").unwrap().1, "jaro 1900");
         assert_eq!(from_gedcom("", ""), None);
     }
