@@ -19,7 +19,8 @@ základu.
 crates/ancestry-core/   jádro (knihovna v Rustu) a jeho testy
 app/                    uživatelské rozhraní (SvelteKit)
 app/src-tauri/          desktopová aplikace (Tauri), propojuje UI s jádrem
-.github/workflows/      CI (testy při každém pushi) a vydání (build při tagu v*)
+.github/workflows/      CI (testy při každém pushi), testovací verze (build po každé
+                        změně v main) a vydání (build při tagu v*)
 ```
 
 ## Spuštění na Macu
@@ -39,6 +40,11 @@ npm run tauri dev
 ```
 
 Testy jádra: `cargo test --workspace` v kořeni repozitáře.
+
+## Testovací verze
+
+Po každé změně ve větvi `main` se aplikace sestaví pro všechny systémy a nahraje
+do předběžného vydání `nightly` (Testovací verze) v GitHub Releases.
 
 ## Vydání
 

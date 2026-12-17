@@ -1,7 +1,7 @@
 name: Vydání
 
-# Plný build pro Windows, macOS a Linux. Spouští se jen při tagu verze
-# (např. v2.0.0) nebo ručně, aby se šetřily minuty GitHub Actions.
+# Plný build pro Windows, macOS a Linux při tagu verze (např. v2.0.0)
+# nebo ručně. Verze s pomlčkou (2.0.0-alpha.1) se vydají jako předběžné.
 on:
   push:
     tags: ["v*"]
@@ -56,7 +56,7 @@ jobs:
           tagName: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
           releaseName: "Ancestry ${{ github.ref_name }}"
           releaseDraft: true
-          prerelease: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
           args: ${{ matrix.args }}
       - name: Uložit instalačky (ruční spuštění bez tagu)
         if: github.ref_type != 'tag'
