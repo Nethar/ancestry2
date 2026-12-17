@@ -58,5 +58,12 @@ Program je v jazycích cs, sk, en, de, pl, fr, pt (`app/src/lib/i18n`). Zdrojem 
 - Nepřekládat doslova: text má znít jako v rodopisném programu daného jazyka
   (biřmování = confirmation, oddávající = officiant …). U víceznačných klíčů
   napsat do `cs.ts` komentář, kde se text zobrazuje.
+- **Texty z jádra** (hlášky, kroky historie, shrnutí, PDF, exporty) jsou v
+  `crates/ancestry-core/src/i18n/cs.rs` jako dvojice `("oblast.klíč", "šablona {parametr}")`,
+  ostatní jazyky ve stejně stavěných `sk.rs`, `en.rs` … (chybějící klíč se vezme z češtiny).
+  V kódu `tr!("klíč", parametr = hodnota)`, s množným číslem `trn!("klíč", n)`
+  (tvary `klíč#one`, `#few`, `#many`, `#other`), podle pohlaví `trs!("klíč", Some(sex))`
+  (tvary `klíč@m`, `@f`, `@u`). Jazyk jádru nastavuje rozhraní (`set_language`).
+  Test `keys_exist` hlídá, že každý použitý klíč je v `cs.rs`.
 - Chybějící překlad se doplní z češtiny, takže nový text stačí napsat česky;
   ostatní jazyky se doplní zvlášť.

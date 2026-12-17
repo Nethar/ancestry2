@@ -67,6 +67,12 @@ struct AppInfo {
     file_extension: &'static str,
 }
 
+/// Jazyk textů, které vytváří jádro (hlášky, historie, shrnutí, PDF, export).
+#[tauri::command]
+fn set_language(lang: String) {
+    ancestry_core::i18n::set_language(ancestry_core::i18n::Lang::from_code(&lang));
+}
+
 /// Základní informace o programu pro okno „O programu“.
 #[tauri::command]
 fn app_info(app: tauri::AppHandle) -> AppInfo {
@@ -847,6 +853,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             app_info,
+            set_language,
             open_tree,
             save_tree_as,
             person_card,

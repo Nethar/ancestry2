@@ -291,7 +291,7 @@ fn warns_about_conflicting_dates() {
     let w = s.check_person(Some(petr), &data, None).unwrap();
     assert!(
         w.iter()
-            .any(|w| w.message.contains("zemřel(a) před narozením")),
+            .any(|w| w.message.contains("Otec Jan Novák zemřel před narozením")),
         "{w:?}"
     );
 

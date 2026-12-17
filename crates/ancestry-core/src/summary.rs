@@ -4,7 +4,7 @@
 use crate::card::{CardEvent, PersonCard, PersonRef, Union};
 use crate::date::{GenDate, PartialDate};
 use crate::edit::now_iso;
-use crate::model::{FamilyId, NameKind, PersonId, Sex};
+use crate::model::{FamilyId, NameKind, PersonId};
 use crate::store::{Store, StoreError};
 
 /// Bod v čase z textu data: jednoduché datum (i přibližné), u rozmezí začátek.
@@ -25,15 +25,6 @@ fn today() -> PartialDate {
         month: n(5, 7).map(|m| m as u8),
         day: n(8, 10).map(|d| d as u8),
     }
-}
-
-fn plural(n: i64, one: &str, few: &str, many: &str) -> String {
-    let w = match n {
-        1 => one,
-        2..=4 => few,
-        _ => many,
-    };
-    format!("{n} {w}")
 }
 
 fn days_in_month(year: i32, month: u8) -> i64 {
@@ -68,49 +59,47 @@ pub fn duration(from: PartialDate, to: PartialDate) -> Option<String> {
                 years -= 1;
                 months += 12;
             }
-            let mut parts = vec![plural(years, "rok", "roky", "let")];
+            let mut parts = vec![trn!("time.years", years)];
             if months > 0 {
-                parts.push(plural(months, "měsíc", "měsíce", "měsíců"));
+                parts.push(trn!("time.months", months));
             }
             if days > 0 {
-                parts.push(plural(days, "den", "dny", "dní"));
+                parts.push(trn!("time.days", days));
             }
-            let last = parts.pop().unwrap_or_default();
-            Some(if parts.is_empty() {
-                last
-            } else {
-                format!("{} a {}", parts.join(", "), last)
-            })
+            Some(crate::i18n::join_and(parts))
         }
         _ => {
             let years = (to.year - from.year) as i64;
-            Some(format!("asi {}", plural(years, "rok", "roky", "let")))
+            Some(tr!("time.about", time = trn!("time.years", years)))
         }
     }
 }
 
 /// Znamení zvěrokruhu podle dne a měsíce narození.
-pub fn zodiac(month: u8, day: u8) -> &'static str {
+pub fn zodiac(month: u8, day: u8) -> String {
     const SIGNS: [(u8, u8, &str); 12] = [
-        (1, 20, "Kozoroh"),
-        (2, 19, "Vodnář"),
-        (3, 21, "Ryby"),
-        (4, 21, "Beran"),
-        (5, 22, "Býk"),
-        (6, 22, "Blíženci"),
-        (7, 23, "Rak"),
-        (8, 23, "Lev"),
-        (9, 23, "Panna"),
-        (10, 24, "Váhy"),
-        (11, 23, "Štír"),
-        (12, 22, "Střelec"),
+        (1, 20, "capricorn"),
+        (2, 19, "aquarius"),
+        (3, 21, "pisces"),
+        (4, 21, "aries"),
+        (5, 22, "taurus"),
+        (6, 22, "gemini"),
+        (7, 23, "cancer"),
+        (8, 23, "leo"),
+        (9, 23, "virgo"),
+        (10, 24, "libra"),
+        (11, 23, "scorpio"),
+        (12, 22, "sagittarius"),
     ];
     let (m, until, sign) = SIGNS[(month.clamp(1, 12) - 1) as usize];
-    if day < until {
+    let sign = if day < until {
         sign
     } else {
         SIGNS[(m % 12) as usize].2
-    }
+    };
+    crate::i18n::text_opt(&format!("zodiac.{sign}"))
+        .unwrap_or(sign)
+        .to_string()
 }
 
 fn first<'a>(events: &'a [CardEvent], kind: &str) -> Option<&'a CardEvent> {
@@ -179,15 +168,19 @@ fn union_lines(u: &Union, me: &PersonRef, out: &mut Vec<String>) {
         .partner
         .as_ref()
         .map(with_life)
-        .unwrap_or_else(|| "neznámý partner".into());
+        .unwrap_or_else(|| tr!("common.unknown_partner"));
     let wedding = first(&u.events, "marriage");
     let mut line = format!("   {name}");
     if let Some(w) = wedding.filter(|w| !w.date.trim().is_empty()) {
-        line += &format!(" (sňatek {}", w.date.trim());
-        if let Some(d) = first(&u.events, "divorce").filter(|d| !d.date.trim().is_empty()) {
-            line += &format!(", rozvod {}", d.date.trim());
-        }
-        line += ")";
+        let dates = match first(&u.events, "divorce").filter(|d| !d.date.trim().is_empty()) {
+            Some(d) => tr!(
+                "summary.married_divorced",
+                married = w.date.trim(),
+                divorced = d.date.trim()
+            ),
+            None => tr!("summary.married", date = w.date.trim()),
+        };
+        line += &format!(" ({dates})");
     }
     out.push(line);
     if let (Some(start), Some(end)) = (wedding.and_then(|w| point(&w.date)), union_end(u, me))
@@ -195,10 +188,7 @@ fn union_lines(u: &Union, me: &PersonRef, out: &mut Vec<String>) {
     {
         let still =
             u.kind != "divorced" && me.living && u.partner.as_ref().is_some_and(|p| p.living);
-        out.push(format!(
-            "      délka manželství: {d}{}",
-            if still { ", trvá dodnes" } else { "" }
-        ));
+        out.push(format!("      {}", marriage_length(&d, still)));
     }
 }
 
@@ -211,16 +201,26 @@ fn section(out: &mut Vec<String>, title: &str, lines: Vec<String>) {
     out.push(String::new());
 }
 
+/// „délka manželství: 40 let, trvá dodnes“
+fn marriage_length(d: &str, still: bool) -> String {
+    if still {
+        tr!("summary.marriage_length_still", time = d)
+    } else {
+        tr!("summary.marriage_length", time = d)
+    }
+}
+
 fn person_text(card: &PersonCard) -> String {
     let p = &card.person;
-    let female = p.sex == Sex::Female;
-    let a = if female { "a" } else { "" };
+    let sex = Some(p.sex);
     let mut out = vec![p.name.clone()];
     for n in &card.names {
         let full = format!("{} {}", n.given, n.surname).trim().to_string();
         match n.kind {
-            NameKind::Birth if !full.is_empty() => out.push(format!("rodné jméno: {full}")),
-            NameKind::Nickname if !full.is_empty() => out.push(format!("přezdívka: {full}")),
+            NameKind::Birth if !full.is_empty() => out.push(tr!("summary.birth_name", name = full)),
+            NameKind::Nickname if !full.is_empty() => {
+                out.push(tr!("summary.nickname", name = full))
+            }
             _ => {}
         }
     }
@@ -229,23 +229,23 @@ fn person_text(card: &PersonCard) -> String {
     let mut life = Vec::new();
     let birth = first(&card.events, "birth");
     if let Some(b) = birth.filter(|b| !date_place(b).is_empty()) {
-        life.push(format!("narozen{a}: {}", date_place(b)));
+        life.push(trs!("summary.born", sex, what = date_place(b)));
         if let Some(PartialDate {
             month: Some(m),
             day: Some(d),
             ..
         }) = point(&b.date)
         {
-            life.push(format!("znamení: {}", zodiac(m, d)));
+            life.push(tr!("summary.zodiac", sign = zodiac(m, d)));
         }
     }
     if let Some(b) = first(&card.events, "baptism").filter(|b| !date_place(b).is_empty()) {
-        life.push(format!("pokřtěn{a}: {}", date_place(b)));
+        life.push(trs!("summary.baptized", sex, what = date_place(b)));
     }
     let death = first(&card.events, "death");
     if !p.living {
         if let Some(d) = death {
-            let mut line = format!("zemřel{a}: {}", date_place(d));
+            let mut line = trs!("summary.died", sex, what = date_place(d));
             let cause = detail(d, "cause");
             if !cause.is_empty() {
                 line += &format!(" ({})", cause.join(", "));
@@ -255,7 +255,7 @@ fn person_text(card: &PersonCard) -> String {
             }
         }
         if let Some(b) = first(&card.events, "burial").filter(|b| !date_place(b).is_empty()) {
-            life.push(format!("pohřben{a}: {}", date_place(b)));
+            life.push(trs!("summary.buried", sex, what = date_place(b)));
         }
     }
     let start = birth.and_then(|b| point(&b.date));
@@ -267,10 +267,11 @@ fn person_text(card: &PersonCard) -> String {
     if let (Some(s), Some(e)) = (start, end)
         && let Some(d) = duration(s, e)
     {
-        life.push(format!(
-            "{}: {d}",
-            if p.living { "věk" } else { "délka života" }
-        ));
+        life.push(if p.living {
+            tr!("summary.age", time = d)
+        } else {
+            tr!("summary.lifespan", time = d)
+        });
     }
     if !life.is_empty() {
         out.extend(life);
@@ -280,10 +281,10 @@ fn person_text(card: &PersonCard) -> String {
     if let Some(fam) = card.parents.first() {
         let mut lines = Vec::new();
         if let Some(f) = &fam.father {
-            lines.push(format!("otec: {}", with_life(f)));
+            lines.push(tr!("summary.father", name = with_life(f)));
         }
         if let Some(m) = &fam.mother {
-            lines.push(format!("matka: {}", with_life(m)));
+            lines.push(tr!("summary.mother", name = with_life(m)));
         }
         if !lines.is_empty() {
             out.extend(lines);
@@ -291,26 +292,26 @@ fn person_text(card: &PersonCard) -> String {
         }
         section(
             &mut out,
-            "sourozenci",
+            &tr!("summary.siblings"),
             fam.siblings.iter().map(with_life).collect(),
         );
         section(
             &mut out,
-            "nevlastní sourozenci",
+            &tr!("summary.half_siblings"),
             fam.paternal_half_siblings
                 .iter()
-                .map(|s| format!("{} (po otci)", with_life(s)))
+                .map(|s| tr!("summary.paternal", name = with_life(s)))
                 .chain(
                     fam.maternal_half_siblings
                         .iter()
-                        .map(|s| format!("{} (po matce)", with_life(s))),
+                        .map(|s| tr!("summary.maternal", name = with_life(s))),
                 )
                 .collect(),
         );
     }
 
     if !card.unions.is_empty() {
-        out.push("partneři:".into());
+        out.push(format!("{}:", tr!("summary.partners")));
         for u in &card.unions {
             union_lines(u, p, &mut out);
         }
@@ -318,7 +319,7 @@ fn person_text(card: &PersonCard) -> String {
     }
     section(
         &mut out,
-        "děti",
+        &tr!("summary.children"),
         card.unions
             .iter()
             .flat_map(|u| u.children.iter())
@@ -327,9 +328,9 @@ fn person_text(card: &PersonCard) -> String {
     );
 
     for (kind, title) in [
-        ("residence", "bydliště"),
-        ("education", "vzdělání"),
-        ("occupation", "povolání"),
+        ("residence", tr!("summary.residence")),
+        ("education", tr!("summary.education")),
+        ("occupation", tr!("summary.occupation")),
     ] {
         let lines = card
             .events
@@ -349,7 +350,7 @@ fn person_text(card: &PersonCard) -> String {
             })
             .filter(|s| !s.is_empty())
             .collect();
-        section(&mut out, title, lines);
+        section(&mut out, &title, lines);
     }
 
     let mut other = Vec::new();
@@ -358,30 +359,26 @@ fn person_text(card: &PersonCard) -> String {
             continue;
         }
         let label = at.label.clone().unwrap_or_else(|| {
-            match at.kind.as_str() {
-                "religion" => "vyznání",
-                "nationality" => "národnost",
-                "citizenship" => "státní příslušnost",
-                "email" => "e-mail",
-                "phone" => "telefon",
-                "web" => "web",
-                k => k,
-            }
-            .to_string()
+            crate::i18n::text_opt(&format!("summary.attr.{}", at.kind))
+                .unwrap_or(&at.kind)
+                .to_string()
         });
         other.push(format!("{label}: {}", at.value));
     }
     if let Some(b) = first(&card.events, "baptism") {
         let godparents = detail(b, "godparent");
         if !godparents.is_empty() {
-            other.push(format!("kmotři: {}", godparents.join(", ")));
+            other.push(tr!("summary.godparents", names = godparents.join(", ")));
         }
     }
     if !other.is_empty() {
         out.extend(other);
         out.push(String::new());
     }
-    for (kind, title) in [("registry", "Informace o matrikách"), ("note", "Poznámky")] {
+    for (kind, title) in [
+        ("registry", tr!("summary.registry")),
+        ("note", tr!("summary.notes")),
+    ] {
         let texts: Vec<&str> = card
             .notes
             .iter()
@@ -420,37 +417,34 @@ impl Store {
         };
         let me = &card.person;
         let partner = u.partner.as_ref();
-        let mut out = vec![format!(
-            "{} a {}",
-            with_life(me),
-            partner
+        let mut out = vec![tr!(
+            "summary.couple",
+            a = with_life(me),
+            b = partner
                 .map(with_life)
-                .unwrap_or_else(|| "neznámý partner".into())
+                .unwrap_or_else(|| tr!("common.unknown_partner"))
         )];
         out.push(String::new());
-        out.push(
-            match u.kind.as_str() {
-                "married" => "manželé",
-                "divorced" => "rozvedení",
-                _ => "partneři (bez sňatku)",
-            }
-            .into(),
-        );
+        out.push(match u.kind.as_str() {
+            "married" => tr!("summary.kind_married"),
+            "divorced" => tr!("summary.kind_divorced"),
+            _ => tr!("summary.kind_partners"),
+        });
         if let Some(w) = first(&u.events, "marriage") {
             if !date_place(w).is_empty() {
-                out.push(format!("sňatek: {}", date_place(w)));
+                out.push(tr!("summary.wedding", what = date_place(w)));
             }
             let officiant = detail(w, "officiant");
             if !officiant.is_empty() {
-                out.push(format!("oddávající: {}", officiant.join(", ")));
+                out.push(tr!("summary.officiant", names = officiant.join(", ")));
             }
             let witnesses = detail(w, "witnesses");
             if !witnesses.is_empty() {
-                out.push(format!("svědci: {}", witnesses.join(", ")));
+                out.push(tr!("summary.witnesses", names = witnesses.join(", ")));
             }
         }
         if let Some(d) = first(&u.events, "divorce").filter(|d| !date_place(d).is_empty()) {
-            out.push(format!("rozvod: {}", date_place(d)));
+            out.push(tr!("summary.divorce", what = date_place(d)));
         }
         if let (Some(start), Some(end)) = (
             first(&u.events, "marriage").and_then(|w| point(&w.date)),
@@ -458,16 +452,13 @@ impl Store {
         ) && let Some(d) = duration(start, end)
         {
             let still = u.kind != "divorced" && me.living && partner.is_some_and(|p| p.living);
-            out.push(format!(
-                "délka manželství: {d}{}",
-                if still { ", trvá dodnes" } else { "" }
-            ));
+            out.push(marriage_length(&d, still));
         }
         out.push(String::new());
         if u.children.is_empty() {
-            out.push("společné děti: žádné".into());
+            out.push(tr!("summary.no_children"));
         } else {
-            out.push(format!("společné děti ({}):", u.children.len()));
+            out.push(tr!("summary.common_children", n = u.children.len()));
             out.extend(u.children.iter().map(|c| format!("   {}", with_life(c))));
         }
         Ok(Some(out.join("\n")))
