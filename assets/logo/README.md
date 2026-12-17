@@ -10,6 +10,12 @@ Písmeno A složené z rodokmenu: tři osoby (uzly) spojené čarami, příčka 
 
 Barvy: pozadí `#2f6fde` (přechod `#3b7cf0` → `#2355c2`), osoby `#ffffff`, `#a9c8ff`, `#ff9cc4`.
 
-Ikony aplikace pro Windows, macOS a Linux se generují skriptem `generate.sh`
-(potřebuje `npm ci` v `app/` a ImageMagick). Kopie SVG jsou v `site/` a `app/static/` (viz tabulka); při změně je zkopírujte ručně
-a vygenerujte i `site/favicon.ico` a `site/apple-touch-icon.png`.
+Všechny ikony se generují skriptem `generate.sh` (potřebuje `npm ci` v `app/` a ImageMagick):
+ikony aplikace pro Windows (`icon.ico`, i pro instalátor a odinstalátor), macOS (`icon.icns`)
+a Linux (PNG), obrázky průvodce instalací (`icons/nsis/header.bmp`, `sidebar.bmp`), kopie SVG
+v `site/` a `app/static/`, `site/favicon.ico` a `site/apple-touch-icon.png`.
+
+Skript nakonec zapíše otisky zdrojů i výsledků do `icons.sha256`. CI
+(`.github/scripts/icons.mjs`) ověří, že se soubory s otisky shodují, že instalátor
+používá naše ikony a že nikde nezůstala výchozí ikona Tauri. Po změně SVG tedy vždy
+spusťte `generate.sh` a výsledek commitněte celý.

@@ -42,6 +42,8 @@ jobs:
           npm run build
       - name: Stejné číslo verze ve všech souborech
         run: node .github/scripts/version.mjs
+      - name: Ikony odpovídají zdrojům v assets/logo
+        run: node .github/scripts/icons.mjs
       - name: Formátování
         run: cargo fmt --all --check
       - name: Clippy
