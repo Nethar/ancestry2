@@ -134,3 +134,79 @@ pub struct Place {
     pub name: String,
     pub parent: Option<PlaceId>,
 }
+
+impl EventKind {
+    pub fn code(&self) -> &str {
+        match self {
+            EventKind::Birth => "birth",
+            EventKind::Baptism => "baptism",
+            EventKind::Death => "death",
+            EventKind::Burial => "burial",
+            EventKind::Marriage => "marriage",
+            EventKind::Divorce => "divorce",
+            EventKind::Residence => "residence",
+            EventKind::Occupation => "occupation",
+            EventKind::Education => "education",
+            EventKind::Custom(s) => s,
+        }
+    }
+
+    pub fn from_code(code: &str) -> Self {
+        match code {
+            "birth" => EventKind::Birth,
+            "baptism" => EventKind::Baptism,
+            "death" => EventKind::Death,
+            "burial" => EventKind::Burial,
+            "marriage" => EventKind::Marriage,
+            "divorce" => EventKind::Divorce,
+            "residence" => EventKind::Residence,
+            "occupation" => EventKind::Occupation,
+            "education" => EventKind::Education,
+            other => EventKind::Custom(other.to_string()),
+        }
+    }
+}
+
+impl UnionKind {
+    pub fn code(self) -> &'static str {
+        match self {
+            UnionKind::Partners => "partners",
+            UnionKind::Married => "married",
+            UnionKind::Divorced => "divorced",
+        }
+    }
+}
+
+impl ChildRelation {
+    pub fn code(self) -> &'static str {
+        match self {
+            ChildRelation::Birth => "birth",
+            ChildRelation::Adopted => "adopted",
+            ChildRelation::Step => "step",
+            ChildRelation::Foster => "foster",
+        }
+    }
+}
+
+/// Stručné údaje o osobě pro seznamy.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PersonSummary {
+    pub id: PersonId,
+    pub given: String,
+    pub surname: String,
+    pub birth_surname: String,
+    pub sex: Sex,
+    pub living: bool,
+    pub birth: Option<String>,
+    pub death: Option<String>,
+}
+
+/// Počty záznamů v rodokmenu.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TreeStats {
+    pub people: i64,
+    pub families: i64,
+    pub events: i64,
+    pub media: i64,
+    pub groups: i64,
+}
