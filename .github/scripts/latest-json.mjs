@@ -1,0 +1,64 @@
+// Sestaví latest.json pro Tauri updater z podepsaných souborů jednoho vydání a nahraje ho k němu.
+// Běží až po všech sestaveních: souběžné nahrávání latest.json z jednotlivých jobů se navzájem přepisovalo.
+// Použití: node latest-json.mjs <tag>   (proměnné GITHUB_TOKEN a GITHUB_REPOSITORY; DRY_RUN=1 jen vypíše)
+const [tag] = process.argv.slice(2);
+const repo = process.env.GITHUB_REPOSITORY;
+const headers = {
+  Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
+  "X-GitHub-Api-Version": "2022-11-28",
+};
+
+async function api(path, init = {}) {
+  const res = await fetch(`https://api.github.com/repos/${repo}${path}`, { ...init, headers: { ...headers, ...init.headers } });
+  if (!res.ok) throw new Error(`${init.method ?? "GET"} ${path}: ${res.status} ${await res.text()}`);
+  return res;
+}
+
+// Release podle tagu najde i koncept (draft), který /releases/tags/ nevrací.
+const releases = await (await api("/releases?per_page=50")).json();
+const release = releases.find((r) => r.tag_name === tag);
+if (!release) throw new Error(`Vydání ${tag} nenalezeno`);
+
+const PLATFORMS = {
+  "darwin-aarch64": /_aarch64\.app\.tar\.gz$/,
+  "darwin-x86_64": /_x64\.app\.tar\.gz$/,
+  "linux-x86_64": /\.AppImage$/,
+  "windows-x86_64": /-setup\.exe$/,
+};
+
+const platforms = {};
+for (const [key, test] of Object.entries(PLATFORMS)) {
+  const asset = release.assets.find((a) => test.test(a.name));
+  const sig = asset && release.assets.find((a) => a.name === `${asset.name}.sig`);
+  if (!sig) {
+    console.log(`${key}: chybí soubor nebo podpis, vynechávám`);
+    continue;
+  }
+  const signature = await (await api(`/releases/assets/${sig.id}`, { headers: { Accept: "application/octet-stream" } })).text();
+  platforms[key] = { signature, url: asset.browser_download_url };
+}
+if (!Object.keys(platforms).length) throw new Error("Žádné podepsané soubory");
+
+const versioned = release.assets.map((a) => a.name.match(/_(\d+\.\d+\.\d+[^_]*)_/)).find(Boolean);
+if (!versioned) throw new Error("Číslo verze nenalezeno v názvech souborů");
+const json = JSON.stringify(
+  { version: versioned[1], notes: release.name ?? "", pub_date: new Date().toISOString(), platforms },
+  null,
+  2,
+);
+
+if (process.env.DRY_RUN) {
+  console.log(json);
+  process.exit(0);
+}
+for (const old of release.assets.filter((a) => a.name === "latest.json")) {
+  await api(`/releases/assets/${old.id}`, { method: "DELETE" });
+}
+const upload = release.upload_url.replace(/\{.*\}$/, "");
+const res = await fetch(`${upload}?name=latest.json`, {
+  method: "POST",
+  headers: { ...headers, "Content-Type": "application/json" },
+  body: json,
+});
+if (!res.ok) throw new Error(`Nahrání latest.json: ${res.status} ${await res.text()}`);
+console.log(json);

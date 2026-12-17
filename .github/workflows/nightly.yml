@@ -5,6 +5,8 @@ name: Testovací verze
 on:
   push:
     branches: [main]
+    # Změny jen webu nebo dokumentace aplikaci nemění.
+    paths-ignore: ["site/**", "**.md"]
   workflow_dispatch:
 
 concurrency:
@@ -49,6 +51,8 @@ jobs:
       - name: Systémové knihovny pro Tauri (Linux)
         if: matrix.platform == 'ubuntu-22.04'
         run: |
+          # Repozitář Microsoftu na runnerech občas vrací 403 a shodí apt-get update; nepotřebujeme ho.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev
       - uses: dtolnay/rust-toolchain@stable
@@ -92,3 +96,19 @@ jobs:
           releaseDraft: false
           prerelease: true
           args: ${{ matrix.args }}
+          # latest.json sestaví až job „updater“ po všech sestaveních
+          uploadUpdaterJson: false
+
+  updater:
+    name: Soubor pro automatické aktualizace
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: latest.json
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node .github/scripts/latest-json.mjs "nightly"
