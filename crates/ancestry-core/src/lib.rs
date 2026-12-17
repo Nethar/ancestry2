@@ -26,6 +26,7 @@ pub mod views;
 pub mod calendar;
 pub mod gedcom;
 pub mod media;
+pub mod person_fields;
 pub mod search;
 pub mod web;
 
