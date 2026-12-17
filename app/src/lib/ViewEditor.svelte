@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
   // Uložená zobrazení stromů (jako „zobrazení“ v Ancestry 1): volná plocha,
   // na které si uživatel sám rozmístí osoby, přidá komentáře a obarví boxy.
   // Spojnice mezi osobami se kreslí samy podle vazeb v rodokmenu.
@@ -163,7 +164,7 @@
 
   async function confirmName() {
     if (!naming) return;
-    const value = naming.value.trim() || "Zobrazení";
+    const value = naming.value.trim() || t().views.defaultName;
     const mode = naming.mode;
     naming = null;
     try {
@@ -184,11 +185,11 @@
 
   async function deleteView() {
     if (current === null) return;
-    const ok = await ask(`Smazat zobrazení „${name}“? Osoby v rodokmenu zůstanou beze změny.`, {
-      title: "Smazat zobrazení",
+    const ok = await ask(t().views.deleteQuestion(name), {
+      title: t().views.deleteTitle,
       kind: "warning",
-      okLabel: "Smazat",
-      cancelLabel: "Zrušit",
+      okLabel: t().views.delete,
+      cancelLabel: t().common.cancel,
     });
     if (!ok) return;
     try {
@@ -378,15 +379,15 @@
   /** Výběry jako v Ancestry 1: podle pohlaví, žijící a zesnulí, doplněk … */
   type Pick = "all" | "none" | "invert" | "people" | "men" | "women" | "living" | "deceased" | "comments";
   const PICKS: { id: Pick; label: string }[] = [
-    { id: "all", label: "Vše" },
-    { id: "none", label: "Nic" },
-    { id: "invert", label: "Obrátit výběr" },
-    { id: "people", label: "Všechny osoby" },
-    { id: "men", label: "Muži" },
-    { id: "women", label: "Ženy" },
-    { id: "living", label: "Žijící" },
-    { id: "deceased", label: "Zesnulí" },
-    { id: "comments", label: "Komentáře" },
+    { id: "all", get label() { return t().views.pickAll; } },
+    { id: "none", get label() { return t().views.pickNone; } },
+    { id: "invert", get label() { return t().views.pickInvert; } },
+    { id: "people", get label() { return t().views.pickPeople; } },
+    { id: "men", get label() { return t().views.pickMen; } },
+    { id: "women", get label() { return t().views.pickWomen; } },
+    { id: "living", get label() { return t().views.pickLiving; } },
+    { id: "deceased", get label() { return t().views.pickDeceased; } },
+    { id: "comments", get label() { return t().views.pickComments; } },
   ];
   let pickMenu = $state(false);
   function pick(kind: Pick) {
@@ -425,7 +426,7 @@
         break;
     }
     selection = new Set(next);
-    if (kind !== "none") say(next.length ? `Vybráno: ${next.length}` : "Nic takového v zobrazení není.");
+    if (kind !== "none") say(next.length ? t().views.selected(next.length) : t().views.nothingSuch);
   }
 
   // osoba přetažená ze seznamu vlevo
@@ -438,7 +439,7 @@
       const have = data.boxes.find((b) => b.person === id);
       if (have) {
         selection = new Set([have.key]);
-        say("Osoba už v zobrazení je, je vybraná.");
+        say(t().views.alreadyIn);
         return;
       }
       const [x, y] = toView(clientX, clientY);
@@ -497,8 +498,8 @@
       for (const f of card.parents) for (const s of f.siblings) place(s.id, box.x + step, box.y);
     }
     if (!added.length) {
-      const what = { parents: "rodiče", partners: "partneři", children: "děti", siblings: "sourozenci" }[kind];
-      say(`Další ${what} v rodokmenu nejsou, nebo už jsou v zobrazení.`);
+      const v = t().views;
+      say({ parents: v.noMoreParents, partners: v.noMorePartners, children: v.noMoreChildren, siblings: v.noMoreSiblings }[kind]);
       return;
     }
     selection = new Set(added);
@@ -555,17 +556,17 @@
     const items: MenuItem[] = [];
     if (person !== null) {
       items.push(
-        { label: "Otevřít kartu osoby", action: () => onopen(person) },
-        { label: "Přidat rodiče", action: () => addRelatives("parents"), disabled: !one },
-        { label: "Přidat partnery", action: () => addRelatives("partners"), disabled: !one },
-        { label: "Přidat děti", action: () => addRelatives("children"), disabled: !one },
-        { label: "Přidat sourozence", action: () => addRelatives("siblings"), disabled: !one },
+        { label: t().views.openCard, action: () => onopen(person) },
+        { label: t().views.addParents, action: () => addRelatives("parents"), disabled: !one },
+        { label: t().views.addPartners, action: () => addRelatives("partners"), disabled: !one },
+        { label: t().views.addChildren, action: () => addRelatives("children"), disabled: !one },
+        { label: t().views.addSiblings, action: () => addRelatives("siblings"), disabled: !one },
       );
     } else {
       const c = data?.comments.find((c) => c.key === key);
-      if (c) items.push({ label: "Upravit komentář", action: () => (editingComment = { key, text: c.text }) });
+      if (c) items.push({ label: t().views.editComment, action: () => (editingComment = { key, text: c.text }) });
     }
-    items.push({ label: "Odebrat ze zobrazení", action: removeSelected });
+    items.push({ label: t().views.removeFromView, action: removeSelected });
     menu = { x: e.clientX, y: e.clientY, items };
   }
   function backgroundMenu(e: MouseEvent) {
@@ -574,10 +575,10 @@
       x: e.clientX,
       y: e.clientY,
       items: [
-        { label: "Přidat osobu…", action: () => (picking = true) },
-        { label: "Přidat komentář…", action: () => (editingComment = { key: null, text: "" }) },
-        { label: "Vybrat vše", action: selectAll },
-        { label: "Celé zobrazení do okna", action: fitAll },
+        { label: t().views.addPerson, action: () => (picking = true) },
+        { label: t().views.addComment, action: () => (editingComment = { key: null, text: "" }) },
+        { label: t().views.selectAll, action: selectAll },
+        { label: t().views.fitWindow, action: fitAll },
       ],
     };
   }
@@ -616,40 +617,40 @@
       value={current ?? ""}
       onchange={(e) => (current = Number((e.currentTarget as HTMLSelectElement).value) || null)}
       disabled={!views.length}
-      title="Uložená zobrazení"
+      title={t().views.savedViews}
     >
       {#each views as v (v.id)}
         <option value={v.id}>{v.name} ({v.people})</option>
       {:else}
-        <option value="">žádné zobrazení</option>
+        <option value="">{t().views.noView}</option>
       {/each}
     </select>
-    <button onclick={() => (naming = { mode: "new", value: "" })}>Nové…</button>
-    <button onclick={() => (naming = { mode: "copy", value: `${name} (kopie)` })} disabled={current === null}>Kopie…</button>
-    <button onclick={() => (naming = { mode: "rename", value: name })} disabled={current === null}>Přejmenovat…</button>
-    <button onclick={deleteView} disabled={current === null}>Smazat</button>
+    <button onclick={() => (naming = { mode: "new", value: "" })}>{t().views.new}</button>
+    <button onclick={() => (naming = { mode: "copy", value: t().views.copyName(name) })} disabled={current === null}>{t().views.copy}</button>
+    <button onclick={() => (naming = { mode: "rename", value: name })} disabled={current === null}>{t().views.rename}</button>
+    <button onclick={deleteView} disabled={current === null}>{t().views.delete}</button>
     <span class="spacer"></span>
     {#if data}
-      <button onclick={() => zoomCenter(1 / 1.25)} title="Zmenšit">−</button>
-      <button onclick={() => zoomCenter(1.25)} title="Zvětšit">+</button>
-      <button onclick={fitAll}>Celé zobrazení</button>
-      <button onclick={() => (editingStyle = true)} title="Které údaje boxy v tomto zobrazení ukazují, portréty a popisky svateb">Vzhled boxů…</button>
-      <button onclick={() => (printing = true)} disabled={!layout?.nodes.length && !layout?.comments?.length}>Tisk a export…</button>
+      <button onclick={() => zoomCenter(1 / 1.25)} title={t().views.zoomOut}>−</button>
+      <button onclick={() => zoomCenter(1.25)} title={t().views.zoomIn}>+</button>
+      <button onclick={fitAll}>{t().views.fitAll}</button>
+      <button onclick={() => (editingStyle = true)} title={t().views.boxStyleTitle}>{t().views.boxStyle}</button>
+      <button onclick={() => (printing = true)} disabled={!layout?.nodes.length && !layout?.comments?.length}>{t().views.printExport}</button>
     {/if}
   </div>
   {#if data}
     <div class="toolbar edit">
-      <button onclick={() => (picking = true)}>+ Osoba…</button>
-      <button onclick={() => (editingComment = { key: null, text: "" })}>+ Komentář…</button>
+      <button onclick={() => (picking = true)}>{t().views.plusPerson}</button>
+      <button onclick={() => (editingComment = { key: null, text: "" })}>{t().views.plusComment}</button>
       <span class="sep"></span>
-      <span class="muted">Přidat k vybrané osobě:</span>
-      <button onclick={() => addRelatives("parents")} disabled={selectedBoxes.length !== 1}>rodiče</button>
-      <button onclick={() => addRelatives("partners")} disabled={selectedBoxes.length !== 1}>partnery</button>
-      <button onclick={() => addRelatives("children")} disabled={selectedBoxes.length !== 1}>děti</button>
-      <button onclick={() => addRelatives("siblings")} disabled={selectedBoxes.length !== 1}>sourozence</button>
+      <span class="muted">{t().views.addToSelected}</span>
+      <button onclick={() => addRelatives("parents")} disabled={selectedBoxes.length !== 1}>{t().views.parents}</button>
+      <button onclick={() => addRelatives("partners")} disabled={selectedBoxes.length !== 1}>{t().views.partners}</button>
+      <button onclick={() => addRelatives("children")} disabled={selectedBoxes.length !== 1}>{t().views.children}</button>
+      <button onclick={() => addRelatives("siblings")} disabled={selectedBoxes.length !== 1}>{t().views.siblings}</button>
       <span class="sep"></span>
       <div class="menu-wrap">
-        <button onclick={() => (colorMenu = !colorMenu)} disabled={!hasSelection} aria-expanded={colorMenu}>Barva ▾</button>
+        <button onclick={() => (colorMenu = !colorMenu)} disabled={!hasSelection} aria-expanded={colorMenu}>{t().views.color}</button>
         {#if colorMenu && hasSelection}
           <div class="menu">
             {#each COLORS as c (c.value)}
@@ -659,7 +660,7 @@
         {/if}
       </div>
       <div class="menu-wrap">
-        <button onclick={() => (pickMenu = !pickMenu)} aria-expanded={pickMenu} title="Vybrat boxy podle druhu">Vybrat ▾</button>
+        <button onclick={() => (pickMenu = !pickMenu)} aria-expanded={pickMenu} title={t().views.pickTitle}>{t().views.pick}</button>
         {#if pickMenu}
           <div class="menu list" role="menu">
             {#each PICKS as p (p.id)}
@@ -668,12 +669,12 @@
           </div>
         {/if}
       </div>
-      <button onclick={removeSelected} disabled={!hasSelection} title="Odebrat ze zobrazení (Delete). Osoba v rodokmenu zůstane.">Odebrat</button>
+      <button onclick={removeSelected} disabled={!hasSelection} title={t().views.removeTitle}>{t().views.remove}</button>
       <span class="sep"></span>
-      <label class="muted">Čáry
+      <label class="muted">{t().views.lines}
         <select value={data.options.lines} onchange={(e) => setLines((e.currentTarget as HTMLSelectElement).value as "square" | "straight")}>
-          <option value="square">pravoúhlé</option>
-          <option value="straight">přímé</option>
+          <option value="square">{t().views.linesSquare}</option>
+          <option value="straight">{t().views.linesStraight}</option>
         </select>
       </label>
     </div>
@@ -753,18 +754,18 @@
         </g>
       {/if}
       {#if !data.boxes.length && !data.comments.length}
-        <text x="50%" y="45%" class="empty-hint">Zobrazení je prázdné. Přidejte osobu tlačítkem „+ Osoba…“.</text>
+        <text x="50%" y="45%" class="empty-hint">{t().views.emptyHint}</text>
       {/if}
     </svg>
     <div class="hint">
       {#if message}<strong>{message}</strong>
-      {:else}Osobu přidáte přetažením ze seznamu vlevo. Boxy přesunete tažením, Shift+klik nebo Shift+tažení vybere víc boxů, šipky posouvají vybrané. Dvojklik otevře kartu osoby nebo upraví komentář. Delete odebere ze zobrazení. Každá změna se hned ukládá a jde vrátit (⌘Z).{/if}
+      {:else}{t().views.help}{/if}
     </div>
   {:else}
     <div class="empty">
-      <p>Uložené zobrazení je strom, který si sami rozmístíte: přesunete boxy, přidáte komentáře, obarvíte větve a pak ho vytisknete.</p>
-      <p class="muted">Začněte prázdným zobrazením, nebo na záložce Strom použijte „Uložit jako zobrazení…“.</p>
-      <button class="primary" onclick={() => (naming = { mode: "new", value: "" })}>Nové zobrazení…</button>
+      <p>{t().views.intro}</p>
+      <p class="muted">{t().views.introHint}</p>
+      <button class="primary" onclick={() => (naming = { mode: "new", value: "" })}>{t().views.newView}</button>
     </div>
   {/if}
 </div>
@@ -772,7 +773,7 @@
 {#if menu}<ContextMenu {...menu} onclose={() => (menu = null)} />{/if}
 
 {#if editingStyle}
-  <BoxStyleDialog style={boxStyle} title="Vzhled boxů v zobrazení" onapply={applyStyle} onclose={() => (editingStyle = false)} />
+  <BoxStyleDialog style={boxStyle} title={t().views.boxStyleDialog} onapply={applyStyle} onclose={() => (editingStyle = false)} />
 {/if}
 
 {#if printing && layout}
@@ -781,7 +782,7 @@
 
 {#if naming}
   <Modal
-    title={naming.mode === "new" ? "Nové zobrazení" : naming.mode === "copy" ? "Kopie zobrazení" : "Přejmenovat zobrazení"}
+    title={naming.mode === "new" ? t().views.newTitle : naming.mode === "copy" ? t().views.copyTitle : t().views.renameTitle}
     onclose={() => (naming = null)}
   >
     <form
@@ -791,32 +792,32 @@
       }}
     >
       <!-- svelte-ignore a11y_autofocus -->
-      <input class="wide" bind:value={naming.value} placeholder="Název zobrazení" autofocus />
+      <input class="wide" bind:value={naming.value} placeholder={t().views.namePlaceholder} autofocus />
     </form>
     {#snippet footer()}
-      <button onclick={() => (naming = null)}>Zrušit</button>
-      <button class="primary" onclick={confirmName}>{naming?.mode === "rename" ? "Přejmenovat" : "Vytvořit"}</button>
+      <button onclick={() => (naming = null)}>{t().common.cancel}</button>
+      <button class="primary" onclick={confirmName}>{naming?.mode === "rename" ? t().views.renameButton : t().views.create}</button>
     {/snippet}
   </Modal>
 {/if}
 
 {#if picking}
-  <Modal title="Přidat osobu do zobrazení" onclose={() => (picking = false)}>
+  <Modal title={t().views.addPersonTitle} onclose={() => (picking = false)}>
     <PersonPicker {people} exclude={[...inView]} bind:selected={picked} />
     {#snippet footer()}
-      <button onclick={() => (picking = false)}>Zrušit</button>
-      <button class="primary" onclick={addPicked} disabled={picked === null}>Přidat</button>
+      <button onclick={() => (picking = false)}>{t().common.cancel}</button>
+      <button class="primary" onclick={addPicked} disabled={picked === null}>{t().common.add}</button>
     {/snippet}
   </Modal>
 {/if}
 
 {#if editingComment}
-  <Modal title={editingComment.key ? "Upravit komentář" : "Nový komentář"} onclose={() => (editingComment = null)}>
+  <Modal title={editingComment.key ? t().views.editComment : t().views.newComment} onclose={() => (editingComment = null)}>
     <!-- svelte-ignore a11y_autofocus -->
-    <textarea class="wide" rows="6" bind:value={editingComment.text} placeholder="Text komentáře" autofocus></textarea>
+    <textarea class="wide" rows="6" bind:value={editingComment.text} placeholder={t().views.commentPlaceholder} autofocus></textarea>
     {#snippet footer()}
-      <button onclick={() => (editingComment = null)}>Zrušit</button>
-      <button class="primary" onclick={saveComment}>Uložit</button>
+      <button onclick={() => (editingComment = null)}>{t().common.cancel}</button>
+      <button class="primary" onclick={saveComment}>{t().common.save}</button>
     {/snippet}
   </Modal>
 {/if}

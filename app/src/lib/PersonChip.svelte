@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
   // Odkaz na příbuzného: kliknutím se přejde na jeho kartu.
   import { displayName, lifespan, mediaUrl } from "./labels";
   import type { PersonRef } from "./types";
@@ -21,7 +22,7 @@
 </script>
 
 <span class="wrap" class:large>
-<button class="chip {person.sex}" class:large onclick={() => onselect(person.id)} title="Přejít na kartu osoby">
+<button class="chip {person.sex}" class:large onclick={() => onselect(person.id)} title={t().dialogs.goToCard}>
   {#if large}
     <span class="avatar">
       {#if person.portrait}<img src={mediaUrl(person.portrait)} alt="" />{/if}

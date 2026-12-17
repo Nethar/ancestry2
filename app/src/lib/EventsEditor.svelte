@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
   // Seznam událostí ve formuláři: druh, datum, místo, popis a doplňující údaje.
   import { emptyEvent } from "./edit";
   import { EVENT_DETAILS, detailLabel, eventLabel } from "./labels";
@@ -38,14 +39,14 @@
         {#if kinds.includes(e.kind)}
           <span class="kind">{eventLabel(e.kind)}</span>
         {:else}
-          <input class="kind" bind:value={e.kind} placeholder="Druh události" />
+          <input class="kind" bind:value={e.kind} placeholder={t().editor.eventKind} />
         {/if}
-        <input class="date" class:bad={warnings.some((w) => w.event === i)} bind:value={e.date} placeholder="Datum (např. 12.3.1890, okolo 1900)" />
-        <button class="icon" title="Odebrat událost" onclick={() => events.splice(i, 1)}>✕</button>
+        <input class="date" class:bad={warnings.some((w) => w.event === i)} bind:value={e.date} placeholder={t().editor.datePlaceholder} />
+        <button class="icon" title={t().editor.removeEvent} onclick={() => events.splice(i, 1)}>✕</button>
       </div>
       <div class="row indent">
-        <input bind:value={e.place} placeholder="Místo" list="places" />
-        <input bind:value={e.description} placeholder={e.kind === "occupation" ? "Povolání" : e.kind === "education" ? "Škola, obor" : "Popis"} list="sg-desc-{e.kind}" />
+        <input bind:value={e.place} placeholder={t().editor.place} list="places" />
+        <input bind:value={e.description} placeholder={e.kind === "occupation" ? t().editor.occupation : e.kind === "education" ? t().editor.school : t().editor.description} list="sg-desc-{e.kind}" />
       </div>
       {#each warnings.filter((w) => w.event === i) as w}
         <div class="row indent warning">⚠ {w.message}</div>
@@ -54,7 +55,7 @@
         <div class="row indent">
           <span class="detail-label">{detailLabel(d.kind)}</span>
           <input bind:value={d.value} list="sg-detail-{d.kind}" />
-          <button class="icon" title="Odebrat údaj" onclick={() => e.details.splice(j, 1)}>✕</button>
+          <button class="icon" title={t().editor.removeDetail} onclick={() => e.details.splice(j, 1)}>✕</button>
         </div>
       {/each}
       {#if detailKinds(e).length}
@@ -68,9 +69,9 @@
     {/if}
   {/each}
   <select bind:value={adding} onchange={() => add(adding)}>
-    <option value="">+ Přidat událost…</option>
+    <option value="">{t().editor.addEvent}</option>
     {#each kinds.filter((k) => !exclude.includes(k)) as k}<option value={k}>{eventLabel(k)}</option>{/each}
-    <option value="__custom">Jiná událost…</option>
+    <option value="__custom">{t().editor.otherEvent}</option>
   </select>
 </div>
 

@@ -1,10 +1,15 @@
 import type { Feature } from "../types";
 import SupportDialog from "./SupportDialog.svelte";
+import { tx } from "./texts";
 
 export const feature: Feature = {
   id: "support",
-  label: "Podpořte Ancestry",
-  title: "Jak můžete program podpořit",
+  get label() {
+    return tx().menu;
+  },
+  get title() {
+    return tx().menuTitle;
+  },
   menu: "tools",
   order: 1010,
   needsTree: false,

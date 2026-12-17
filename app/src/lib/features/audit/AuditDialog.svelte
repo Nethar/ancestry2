@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
+  import { tx } from "./texts";
+  import { tx as stx } from "../search/texts";
   // Kontrola celého rodokmenu (v Ancestry 1 „Kontrola rodokmenu“): seznam rozporů,
   // klik přejde na kartu osoby. Výsledek zůstane do další změny rodokmenu.
   import { invoke } from "@tauri-apps/api/core";
@@ -43,44 +46,44 @@
   }
 </script>
 
-<Modal title="Kontrola rodokmenu" {onclose} wide>
+<Modal title={tx().title} {onclose} wide>
   {#if busy && !lastCheck.issues}
-    <p class="muted">Kontroluji…</p>
+    <p class="muted">{tx().checking}</p>
   {:else if error}
     <p class="error">{error}</p>
   {:else if lastCheck.issues}
     {#if lastCheck.issues.length === 0}
-      <p class="ok">✓ V rodokmenu se nenašly žádné rozpory.</p>
+      <p class="ok">{tx().allOk}</p>
     {:else}
       <div class="row">
-        <span>Nalezeno upozornění: <strong>{lastCheck.issues.length}</strong> u {people} {people === 1 ? "osoby" : "osob"}.</span>
+        <span>{tx().found(lastCheck.issues.length, people)}</span>
         <span class="spacer"></span>
-        <select bind:value={lastCheck.kind} aria-label="Druh upozornění">
-          <option value="">všechny druhy</option>
-          {#each Object.entries(ISSUE_KINDS) as [k, label] (k)}
-            {#if counts.get(k)}<option value={k}>{label} ({counts.get(k)})</option>{/if}
+        <select bind:value={lastCheck.kind} aria-label={tx().kindLabel}>
+          <option value="">{tx().allKinds}</option>
+          {#each ISSUE_KINDS as k (k)}
+            {#if counts.get(k)}<option value={k}>{stx().issues[k]} ({counts.get(k)})</option>{/if}
           {/each}
         </select>
       </div>
       <ul class="issues">
         {#each shown as i, n (n)}
           <li>
-            <button onclick={() => open(i.person.id)} title="Zobrazit kartu osoby">
+            <button onclick={() => open(i.person.id)} title={tx().showCard}>
               <span class="who">
                 <span class="sex {i.person.sex}"></span>
                 {displayName(i.person)} <span class="muted small">{lifespan(i.person)}</span>
               </span>
-              <span class="msg"><span class="kind small">{ISSUE_KINDS[i.kind]}</span> {i.message}</span>
+              <span class="msg"><span class="kind small">{stx().issues[i.kind]}</span> {i.message}</span>
             </button>
           </li>
         {/each}
       </ul>
     {/if}
-    <p class="muted small">Kontrolují se data událostí, věk při narození dětí a sňatku, úmrtí před narozením, osoby bez jména, možné duplicity a chybné propojení předků. Přibližná data se berou v úvahu.</p>
+    <p class="muted small">{tx().hint}</p>
   {/if}
   {#snippet footer()}
-    <button onclick={run} disabled={busy}>Zkontrolovat znovu</button>
-    <button onclick={onclose}>Zavřít</button>
+    <button onclick={run} disabled={busy}>{tx().again}</button>
+    <button onclick={onclose}>{t().common.close}</button>
   {/snippet}
 </Modal>
 

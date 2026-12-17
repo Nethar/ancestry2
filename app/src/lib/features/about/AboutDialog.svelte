@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
+  import { tx } from "./texts";
   // O programu: verze, autor, licence a odkazy (v Ancestry 1 „O programu“ a „Podpořte Ancestry“).
   import { invoke } from "@tauri-apps/api/core";
   import { openUrl } from "@tauri-apps/plugin-opener";
@@ -13,21 +15,21 @@
   const WEB = "https://ancestry.nethar.cz/";
 </script>
 
-<Modal title="O programu" {onclose}>
+<Modal title={tx().title} {onclose}>
   <div class="about">
     <img src="/favicon.svg" alt="" width="56" height="56" />
     <div>
       <h3>Ancestry 2</h3>
-      <p class="muted small">verze {info?.app_version ?? "…"}</p>
-      <p>Program pro rodokmeny. Autor: Martin „Nethar“ Doležal.</p>
-      <p class="small">Svobodný software pod licencí GNU GPL verze 3 nebo novější. Program je zdarma.</p>
+      <p class="muted small">{tx().version(info?.app_version ?? "…")}</p>
+      <p>{tx().about}</p>
+      <p class="small">{tx().license}</p>
       <p>
         <button class="link" onclick={() => openUrl(WEB)}>ancestry.nethar.cz</button>
       </p>
     </div>
   </div>
   {#snippet footer()}
-    <button class="primary" onclick={onclose}>Zavřít</button>
+    <button class="primary" onclick={onclose}>{t().common.close}</button>
   {/snippet}
 </Modal>
 

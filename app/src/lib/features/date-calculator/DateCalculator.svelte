@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { locale, t } from "$lib/i18n";
+  import { tx } from "./texts";
   // Kalkulačka dat: rozdíl mezi dvěma daty, datum plus nebo minus doba, den v týdnu.
   import { invoke } from "@tauri-apps/api/core";
   import Modal from "$lib/Modal.svelte";
@@ -27,8 +29,8 @@
 
   let { onclose }: FeatureProps = $props();
 
-  const t = today();
-  const todayText = `${t.day}. ${t.month}. ${t.year}`;
+  const now = today();
+  const todayText = t().dates.numeric(now.day, now.month, now.year);
   let from = $state(localStorage.getItem("dateCalc.from") ?? todayText);
   let to = $state(todayText);
   let years = $state<number | null>(null);
@@ -70,9 +72,8 @@
       .catch((e) => (added = a.trim() ? errorText(e) : null));
   });
 
-  function plural(n: number, one: string, few: string, many: string) {
-    const a = Math.abs(n);
-    return `${n.toLocaleString("cs")} ${a === 1 ? one : a >= 2 && a <= 4 ? few : many}`;
+  function plural(n: number, word: (n: number) => string) {
+    return `${n.toLocaleString(locale())} ${word(n)}`;
   }
 
   /** Doba z rozdílu přenese do přičítání (např. pro kontrolu). */
@@ -87,39 +88,39 @@
 
 {#snippet described(i: DateInfo | string | null)}
   {#if typeof i === "string"}<span class="error">{i}</span>
-  {:else if i}<span class="muted">{i.weekday}, {i.day_of_year}. den roku{i.leap_year ? ", přestupný rok" : ""}, znamení {i.zodiac}</span>{/if}
+  {:else if i}<span class="muted">{i.weekday}, {tx().dayOfYear(i.day_of_year)}{i.leap_year ? tx().leapYear : ""}, {tx().zodiac(i.zodiac)}</span>{/if}
 {/snippet}
 
-<Modal title="Kalkulačka dat" {onclose}>
+<Modal title={tx().title} {onclose}>
   <section>
-    <h3>Rozdíl mezi daty a den v týdnu</h3>
+    <h3>{tx().differenceTitle}</h3>
     <div class="grid">
-      <label for="dc-from">Od</label>
-      <div><input id="dc-from" bind:value={from} placeholder="d. m. rrrr" /> <button class="small" onclick={() => (from = todayText)}>dnes</button><br />{@render described(fromInfo)}</div>
-      <label for="dc-to">Do</label>
-      <div><input id="dc-to" bind:value={to} placeholder="d. m. rrrr" /> <button class="small" onclick={() => (to = todayText)}>dnes</button><br />{@render described(toInfo)}</div>
+      <label for="dc-from">{tx().from}</label>
+      <div><input id="dc-from" bind:value={from} placeholder={tx().datePlaceholder} /> <button class="small" onclick={() => (from = todayText)}>{tx().today}</button><br />{@render described(fromInfo)}</div>
+      <label for="dc-to">{tx().to}</label>
+      <div><input id="dc-to" bind:value={to} placeholder={tx().datePlaceholder} /> <button class="small" onclick={() => (to = todayText)}>{tx().today}</button><br />{@render described(toInfo)}</div>
     </div>
     {#if diff}
       <p class="result" data-testid="difference">
-        <strong>{diff.text}</strong>{diff.negative ? " (druhé datum je dřívější)" : ""}<br />
+        <strong>{diff.text}</strong>{diff.negative ? tx().earlier : ""}<br />
         <span class="muted">
-          celkem {plural(diff.days, "den", "dny", "dní")} = {plural(diff.weeks, "týden", "týdny", "týdnů")}{diff.week_days ? ` a ${plural(diff.week_days, "den", "dny", "dní")}` : ""}
+          {tx().total(plural(diff.days, tx().days), plural(diff.weeks, tx().weeks), diff.week_days ? plural(diff.week_days, tx().days) : null)}
         </span>
-        <button class="link" onclick={useDifference}>použít níže</button>
+        <button class="link" onclick={useDifference}>{tx().useBelow}</button>
       </p>
     {/if}
   </section>
   <section>
-    <h3>Datum plus nebo minus doba</h3>
+    <h3>{tx().addTitle}</h3>
     <div class="span">
       <span>{from || "…"}</span>
-      <select bind:value={sign} aria-label="Plus nebo minus">
+      <select bind:value={sign} aria-label={tx().sign}>
         <option value={1}>+</option>
         <option value={-1}>−</option>
       </select>
-      <label><input type="number" bind:value={years} min="0" placeholder="0" aria-label="Roky" /> let</label>
-      <label><input type="number" bind:value={months} min="0" placeholder="0" aria-label="Měsíce" /> měsíců</label>
-      <label><input type="number" bind:value={days} min="0" placeholder="0" aria-label="Dny" /> dní</label>
+      <label><input type="number" bind:value={years} min="0" placeholder="0" aria-label={tx().years} /> {tx().yearsUnit}</label>
+      <label><input type="number" bind:value={months} min="0" placeholder="0" aria-label={tx().months} /> {tx().monthsUnit}</label>
+      <label><input type="number" bind:value={days} min="0" placeholder="0" aria-label={tx().daysLabel} /> {tx().daysUnit}</label>
     </div>
     {#if typeof added === "string"}
       <p class="error">{added}</p>
@@ -129,12 +130,11 @@
   </section>
   {#if (typeof fromInfo === "object" && fromInfo?.before_gregorian) || (typeof toInfo === "object" && toInfo?.before_gregorian)}
     <p class="muted small">
-      Počítá se v gregoriánském kalendáři. V Čechách platí od ledna 1584; starší záznamy v matrikách bývají v juliánském kalendáři
-      (o 10 dní jinde).
+      {tx().gregorian}
     </p>
   {/if}
   {#snippet footer()}
-    <button class="primary" onclick={onclose}>Zavřít</button>
+    <button class="primary" onclick={onclose}>{t().common.close}</button>
   {/snippet}
 </Modal>
 

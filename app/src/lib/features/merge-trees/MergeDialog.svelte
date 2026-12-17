@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
+  import { tx } from "./texts";
   // Průvodce spojením s jiným rodokmenem: výběr souboru, shodné osoby (automaticky
   // rozpoznané i ručně označené), volba správných údajů tam, kde se liší, a spojení
   // jako jeden krok, který jde vrátit tlačítkem Zpět.
@@ -71,7 +73,7 @@
   const thisPerson = (id: number | null) => (id === null ? undefined : app.people.find((p) => p.id === id));
   const thisName = (id: number | null) => {
     const p = thisPerson(id);
-    return p ? [p.given, p.surname || p.birth_surname].filter(Boolean).join(" ") || "(bez jména)" : "";
+    return p ? [p.given, p.surname || p.birth_surname].filter(Boolean).join(" ") || t().common.noName : "";
   };
 
   async function pickFile() {
@@ -80,7 +82,7 @@
       preset ??
       (await open({
         multiple: false,
-        filters: [{ name: "Rodokmeny Ancestry", extensions: ["ancestry", "rodz", "rodx", "rod"] }],
+        filters: [{ name: tx().fileFilter, extensions: ["ancestry", "rodz", "rodx", "rod"] }],
       }));
     if (typeof result === "string") {
       path = result;
@@ -106,7 +108,7 @@
       const code = (e as { code?: string })?.code;
       if (code === "password_required" || code === "wrong_password") {
         needsPassword = true;
-        if (code === "wrong_password") error = "Heslo nesouhlasí.";
+        if (code === "wrong_password") error = tx().wrongPassword;
       } else error = msg(e);
     } finally {
       busy = false;
@@ -157,7 +159,7 @@
     }
     next[other] = target;
     pairs = next;
-    reasons = { ...reasons, [other]: target === null ? "" : "označeno ručně" };
+    reasons = { ...reasons, [other]: target === null ? "" : tx().manual };
   }
 
   async function toConflicts() {
@@ -206,10 +208,7 @@
       app.applyEdited(edited as Edited<unknown>);
       const r = edited.value;
       app.notify(
-        `Spojeno: ${r.merged_persons} shodných osob, ${r.added_persons} nových, ` +
-          `${r.added_families + r.merged_families} svazků, ${r.added_media} nových souborů` +
-          (r.same_media ? ` (${r.same_media} stejných se nezdvojilo)` : "") +
-          ". Celé spojení jde vrátit tlačítkem Zpět.",
+        tx().done(r.merged_persons, r.added_persons, r.added_families + r.merged_families, r.added_media, r.same_media),
       );
       finish();
     } catch (e) {
@@ -227,96 +226,92 @@
 </script>
 
 {#if !choosing}
-<Modal title={name ? `Spojit s rodokmenem ${name}` : "Spojit s jiným rodokmenem"} onclose={finish} wide>
+<Modal title={name ? tx().titleWith(name) : tx().title} onclose={finish} wide>
   {#if step === "file"}
-    <p>
-      Osoby, svazky, fotky a soubory z jiného rodokmenu se připojí k tomuto. Shodné osoby program
-      rozpozná sám, můžete je ale opravit. Kde se údaje liší, vyberete správný. Druhý rodokmen se nezmění
-      a celé spojení jde vrátit tlačítkem Zpět.
-    </p>
+    <p>{tx().intro}</p>
     <label class="check">
       <input type="checkbox" bind:checked={sameIdent} />
-      Osoby se stejným ID považovat za shodné, když souhlasí aspoň jméno nebo příjmení
+      {tx().sameIdent}
     </label>
     {#if needsPassword}
       <form class="password" onsubmit={(e) => { e.preventDefault(); start(); }}>
         <!-- svelte-ignore a11y_autofocus -->
-        <label>Rodokmen je chráněný heslem: <input type="password" bind:value={password} autofocus /></label>
-        <button type="submit" disabled={busy}>Otevřít</button>
+        <label>{tx().passwordProtected} <input type="password" bind:value={password} autofocus /></label>
+        <button type="submit" disabled={busy}>{tx().open}</button>
       </form>
     {/if}
   {:else if step === "persons"}
     <p class="muted small">
-      V rodokmenu {name} je {persons.length} osob, {proposal?.families} svazků a {proposal?.media} fotek a souborů.
-      <b>{matchedCount}</b> osob se spojí se shodnými, <b>{persons.length - matchedCount}</b> přibude.
+      {tx().summary(name, persons.length, proposal?.families ?? 0, proposal?.media ?? 0)}
+      <b>{matchedCount}</b>{tx().willMerge(matchedCount)}<b>{persons.length - matchedCount}</b>{tx().willAdd(persons.length - matchedCount)}
     </p>
     <div class="bar">
       <div class="tabs" role="tablist">
-        {#each [["all", `Všechny (${persons.length})`], ["matched", `Spojované (${matchedCount})`], ["single", `Samostatné (${persons.length - matchedCount})`]] as [key, label]}
+        {#each [["all", tx().tabAll(persons.length)], ["matched", tx().tabMatched(matchedCount)], ["single", tx().tabSingle(persons.length - matchedCount)]] as [key, label]}
           <button role="tab" class:on={filter === key} aria-selected={filter === key} onclick={() => (filter = key as typeof filter)}>{label}</button>
         {/each}
       </div>
-      <input type="search" bind:value={query} placeholder="Hledat…" />
-      <label class="check small" title="Znovu rozpoznat shodné osoby">
-        <input type="checkbox" bind:checked={sameIdent} onchange={rematch} /> shoda podle ID
+      <input type="search" bind:value={query} placeholder={tx().search} />
+      <label class="check small" title={tx().rematchTitle}>
+        <input type="checkbox" bind:checked={sameIdent} onchange={rematch} /> {tx().rematch}
       </label>
     </div>
     <table>
-      <thead><tr><th>Osoba v rodokmenu {name}</th><th>Shodná osoba v tomto rodokmenu</th><th></th></tr></thead>
+      <thead><tr><th>{tx().otherColumn(name)}</th><th>{tx().thisColumn}</th><th></th></tr></thead>
       <tbody>
         {#each visible as p (p.id)}
-          {@const t = pairs[p.id] ?? null}
-          <tr class:matched={t !== null}>
+          {@const match = pairs[p.id] ?? null}
+          <tr class:matched={match !== null}>
             <td>
-              <div><span class="sex {p.sex}"></span>{p.name || "(bez jména)"}</div>
-              <div class="muted small">{[p.lifespan, p.parents && `rodiče ${p.parents}`, `ID ${p.ident}`].filter(Boolean).join(" · ")}</div>
+              <div><span class="sex {p.sex}"></span>{p.name || t().common.noName}</div>
+              <div class="muted small">{[p.lifespan, p.parents && tx().parents(p.parents), tx().id(p.ident)].filter(Boolean).join(" · ")}</div>
             </td>
             <td>
-              {#if t !== null}
-                <div>{thisName(t)} <span class="muted small">{thisPerson(t) ? lifespan(thisPerson(t)!) : ""}</span></div>
+              {#if match !== null}
+                <div>{thisName(match)} <span class="muted small">{thisPerson(match) ? lifespan(thisPerson(match)!) : ""}</span></div>
                 <div class="muted small">{reasons[p.id]}</div>
               {:else}
-                <span class="muted">přibude jako nová osoba</span>
+                <span class="muted">{tx().newPerson}</span>
               {/if}
             </td>
             <td class="actions">
-              {#if t !== null}
-                <button onclick={() => setPair(p.id, null)} title="Nejde o stejnou osobu">Jiná osoba</button>
+              {#if match !== null}
+                <button onclick={() => setPair(p.id, null)} title={tx().notSameTitle}>{tx().notSame}</button>
               {/if}
-              <button onclick={() => { choosing = p; chosen = t; }}>{t !== null ? "Změnit…" : "Shodná s…"}</button>
+              <button onclick={() => { choosing = p; chosen = match; }}>{match !== null ? tx().change : tx().sameAs}</button>
             </td>
           </tr>
         {:else}
-          <tr><td colspan="3" class="muted">Nikdo nevyhovuje.</td></tr>
+          <tr><td colspan="3" class="muted">{tx().nobody}</td></tr>
         {/each}
       </tbody>
     </table>
   {:else}
     {#if !conflicts.length}
-      <p>U shodných osob se žádné údaje neliší. Chybějící údaje se doplní z druhého rodokmenu.</p>
+      <p>{tx().noConflicts}</p>
     {:else}
       <p class="muted small">
-        Tyto údaje se u shodných osob liší. Vyberte správné; chybějící údaje se doplní samy.
-        <button class="link" onclick={() => all(false)}>vše z tohoto</button>
-        <button class="link" onclick={() => all(true)}>vše z rodokmenu {name}</button>
+        {tx().conflictsIntro}
+        <button class="link" onclick={() => all(false)}>{tx().allThis}</button>
+        <button class="link" onclick={() => all(true)}>{tx().allOther(name)}</button>
       </p>
       <div class="conflicts">
         {#each groups as g}
-          <h3>{g.subject || "(bez jména)"}</h3>
+          <h3>{g.subject || t().common.noName}</h3>
           {#each g.items as c (c.key)}
             <div class="conflict">
               <span class="label">{c.label}</span>
               <label class="option" class:on={!choices[c.key]}>
                 <input type="radio" name={c.key} checked={!choices[c.key]} onchange={() => (choices[c.key] = false)} />
                 {#if c.this_media !== null}
-                  <img src={imageUrl(c.this_media)} alt="Portrét v tomto rodokmenu" />
+                  <img src={imageUrl(c.this_media)} alt={tx().portraitThis} />
                 {:else}{c.this_value}{/if}
-                <span class="muted small">tento</span>
+                <span class="muted small">{tx().thisTree}</span>
               </label>
               <label class="option" class:on={choices[c.key]}>
                 <input type="radio" name={c.key} checked={choices[c.key]} onchange={() => (choices[c.key] = true)} />
                 {#if c.other_media !== null}
-                  {#if previews[c.other_media]}<img src={previews[c.other_media]} alt="Portrét v druhém rodokmenu" />{:else}<span class="muted">(obrázek)</span>{/if}
+                  {#if previews[c.other_media]}<img src={previews[c.other_media]} alt={tx().portraitOther} />{:else}<span class="muted">{tx().image}</span>{/if}
                 {:else}{c.other_value}{/if}
                 <span class="muted small">{name}</span>
               </label>
@@ -331,18 +326,18 @@
 
   {#snippet footer()}
     {#if step === "persons"}
-      <button onclick={() => { step = "file"; invoke("merge_close"); }}>Jiný rodokmen</button>
+      <button onclick={() => { step = "file"; invoke("merge_close"); }}>{tx().otherTree}</button>
     {:else if step === "conflicts"}
-      <button onclick={() => (step = "persons")}>← Shodné osoby</button>
+      <button onclick={() => (step = "persons")}>{tx().backToPersons}</button>
     {/if}
     <span style="flex: 1"></span>
-    <button onclick={finish}>Zrušit</button>
+    <button onclick={finish}>{t().common.cancel}</button>
     {#if step === "file"}
-      <button class="primary" onclick={pickFile} disabled={busy}>{busy ? "Načítám…" : "Vybrat rodokmen…"}</button>
+      <button class="primary" onclick={pickFile} disabled={busy}>{busy ? tx().loading : tx().pick}</button>
     {:else if step === "persons"}
-      <button class="primary" onclick={toConflicts} disabled={busy}>Pokračovat</button>
+      <button class="primary" onclick={toConflicts} disabled={busy}>{tx().next}</button>
     {:else}
-      <button class="primary" onclick={merge} disabled={busy}>{busy ? "Spojuji…" : "Spojit rodokmeny"}</button>
+      <button class="primary" onclick={merge} disabled={busy}>{busy ? tx().merging : tx().merge}</button>
     {/if}
   {/snippet}
 </Modal>
@@ -350,18 +345,18 @@
 
 {#if choosing}
   {@const other = choosing}
-  <Modal title={`Shodná osoba pro ${other.name || "(bez jména)"}`} onclose={() => (choosing = null)}>
-    <p class="muted small">{[other.lifespan, other.parents && `rodiče ${other.parents}`].filter(Boolean).join(" · ")}</p>
+  <Modal title={tx().sameFor(other.name || t().common.noName)} onclose={() => (choosing = null)}>
+    <p class="muted small">{[other.lifespan, other.parents && tx().parents(other.parents)].filter(Boolean).join(" · ")}</p>
     <PersonPicker people={app.people} bind:selected={chosen} />
     {#snippet footer()}
-      <button onclick={() => (choosing = null)}>Zrušit</button>
+      <button onclick={() => (choosing = null)}>{t().common.cancel}</button>
       <button
         class="primary"
         disabled={chosen === null}
         onclick={() => {
           setPair(other.id, chosen);
           choosing = null;
-        }}>Označit jako shodnou</button
+        }}>{tx().markSame}</button
       >
     {/snippet}
   </Modal>

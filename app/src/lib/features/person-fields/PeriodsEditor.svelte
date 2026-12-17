@@ -1,13 +1,11 @@
 <script lang="ts">
+  import { tx } from "./texts";
   // Seznam období jednoho druhu (bydliště, vzdělání, zaměstnání) jako v Ancestry 1:
   // text, od, do, hlavní položka, ruční pořadí, přidání a odebrání.
   import { emptyEvent } from "../../edit";
   import type { EventData, Warning } from "../../types";
   import {
     MAIN_FIELD,
-    MAIN_PLACEHOLDER,
-    PERIOD_TITLES,
-    SECOND_PLACEHOLDER,
     indexesOf,
     joinPeriod,
     markPrimary,
@@ -51,48 +49,48 @@
 
 <div class="periods" data-kind={kind}>
   <div class="head">
-    <h4>{PERIOD_TITLES[kind]}</h4>
-    <button class="link" onclick={add}>+ Přidat</button>
+    <h4>{tx().periods[kind]}</h4>
+    <button class="link" onclick={add}>{tx().add}</button>
   </div>
   {#each rows as i, n (i)}
     {@const p = splitPeriod(events[i].date)}
     <div class="row" class:primary={i === primary}>
-      <label class="prim" title="Hlavní položka (zobrazí se na kartě a ve stromech)">
+      <label class="prim" title={tx().primaryTitle}>
         <input
           type="radio"
           name="primary-{kind}"
           checked={i === primary}
-          aria-label="Hlavní"
+          aria-label={tx().primary}
           onchange={() => markPrimary(events, i)}
         />
       </label>
       <input
         class="main"
         bind:value={events[i][main]}
-        placeholder={MAIN_PLACEHOLDER[kind]}
+        placeholder={tx().mainPlaceholder[kind]}
         list={mainList}
         use:focusOnMount={i}
       />
       <input
         class="date"
         value={p.from}
-        placeholder="od"
-        aria-label="Od"
+        placeholder={tx().from}
+        aria-label={tx().fromLabel}
         oninput={(e) => setPeriod(i, "from", e.currentTarget.value)}
       />
       <input
         class="date"
         value={p.to}
-        placeholder="do"
-        aria-label="Do"
+        placeholder={tx().to}
+        aria-label={tx().toLabel}
         oninput={(e) => setPeriod(i, "to", e.currentTarget.value)}
       />
-      <button class="icon" title="Posunout výš" disabled={n === 0} onclick={() => move(events, i, -1)}>▲</button>
-      <button class="icon" title="Posunout níž" disabled={n === rows.length - 1} onclick={() => move(events, i, 1)}>▼</button>
-      <button class="icon" title="Odebrat" onclick={() => events.splice(i, 1)}>✕</button>
+      <button class="icon" title={tx().moveUp} disabled={n === 0} onclick={() => move(events, i, -1)}>▲</button>
+      <button class="icon" title={tx().moveDown} disabled={n === rows.length - 1} onclick={() => move(events, i, 1)}>▼</button>
+      <button class="icon" title={tx().remove} onclick={() => events.splice(i, 1)}>✕</button>
     </div>
     <div class="row second">
-      <input bind:value={events[i][second]} placeholder={SECOND_PLACEHOLDER[kind]} list={secondList} />
+      <input bind:value={events[i][second]} placeholder={tx().secondPlaceholder[kind]} list={secondList} />
     </div>
     {#each warnings.filter((w) => w.event === i) as w}
       <div class="row second warning">⚠ {w.message}</div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
   // Textové shrnutí osoby nebo svatby (jako v Ancestry 1): uložit, zkopírovat, vytisknout.
   import { invoke } from "@tauri-apps/api/core";
   import { save } from "@tauri-apps/plugin-dialog";
@@ -29,10 +30,10 @@
       .catch((e) => onerror(e.message ?? String(e)));
   });
 
-  const safe = () => fileName.replace(/[\\/:*?"<>|]+/g, " ").trim() || "shrnutí";
+  const safe = () => fileName.replace(/[\\/:*?"<>|]+/g, " ").trim() || t().dialogs.summaryFile;
 
   async function saveFile() {
-    const path = await save({ defaultPath: `${safe()}.txt`, filters: [{ name: "Text", extensions: ["txt"] }] });
+    const path = await save({ defaultPath: `${safe()}.txt`, filters: [{ name: t().dialogs.textFilter, extensions: ["txt"] }] });
     if (!path) return;
     await invoke("save_text", { path, text }).catch((e) => onerror(e.message ?? String(e)));
   }
@@ -70,11 +71,11 @@
 <Modal {title} {onclose} wide>
   <textarea readonly value={text} rows="22"></textarea>
   {#snippet footer()}
-    <button onclick={copy}>{copied ? "Zkopírováno ✓" : "Kopírovat"}</button>
-    <button onclick={saveFile}>Uložit…</button>
-    <button onclick={print}>Tisknout…</button>
+    <button onclick={copy}>{copied ? t().dialogs.copied : t().dialogs.copy}</button>
+    <button onclick={saveFile}>{t().dialogs.saveFile}</button>
+    <button onclick={print}>{t().dialogs.print}</button>
     <span style="flex: 1"></span>
-    <button class="primary" onclick={onclose}>Zavřít</button>
+    <button class="primary" onclick={onclose}>{t().common.close}</button>
   {/snippet}
 </Modal>
 

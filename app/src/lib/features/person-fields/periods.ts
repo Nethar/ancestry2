@@ -5,29 +5,11 @@ import type { EventData } from "../../types";
 /** Druhy událostí, které se na kartě upravují jako seznam období. */
 export const PERIOD_KINDS = ["residence", "education", "occupation"] as const;
 
-export const PERIOD_TITLES: Record<string, string> = {
-  residence: "Bydliště",
-  education: "Vzdělání",
-  occupation: "Zaměstnání",
-};
-
 /** Hlavní text řádku: u bydliště místo, jinak popis. */
 export const MAIN_FIELD: Record<string, "place" | "description"> = {
   residence: "place",
   education: "description",
   occupation: "description",
-};
-
-export const MAIN_PLACEHOLDER: Record<string, string> = {
-  residence: "Místo",
-  education: "Škola, obor",
-  occupation: "Povolání",
-};
-
-export const SECOND_PLACEHOLDER: Record<string, string> = {
-  residence: "Poznámka (ulice, č. p.)",
-  education: "Místo",
-  occupation: "Místo, zaměstnavatel",
 };
 
 export interface Period {

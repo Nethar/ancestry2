@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tx } from "./texts";
   // Náhled média: obrázek, nebo ikona s příponou souboru. Chybějící soubor je zřetelně označený.
   import { imageUrl, isViewable, type MediaItem } from "./api";
 
@@ -13,15 +14,15 @@
 </script>
 
 {#if item.missing}
-  <span class="icon missing" title={`Soubor chybí: ${item.linked_path ?? ""}`}>
-    <b>?</b><small>soubor chybí</small>
+  <span class="icon missing" title={tx().missingTitle(item.linked_path ?? "")}>
+    <b>?</b><small>{tx().missingShort}</small>
   </span>
 {:else if isViewable(item) && !failed}
   <img src={imageUrl(item.id, version)} alt={item.title} loading="lazy" style:object-fit={fit} onerror={() => (failed = true)} />
 {:else}
   <span class="icon">
     <b>{item.kind === "document" ? "📄" : item.kind === "photo" || item.kind === "portrait" ? "🖼" : "📎"}</b>
-    <small>{item.file_type.toUpperCase() || "soubor"}</small>
+    <small>{item.file_type.toUpperCase() || tx().fileShort}</small>
   </span>
 {/if}
 

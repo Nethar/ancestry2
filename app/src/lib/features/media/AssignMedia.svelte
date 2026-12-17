@@ -1,8 +1,10 @@
 <script lang="ts">
+  import { tx } from "./texts";
+  import { t } from "$lib/i18n";
   // Přiřazení už vložených fotek a souborů osobě (v Ancestry 1 „Přiřadit vloženou“).
   import Modal from "$lib/Modal.svelte";
   import MediaThumb from "./MediaThumb.svelte";
-  import { api, caption, errorText, KIND_LABELS, personsLabel, type MediaItem } from "./api";
+  import { api, caption, errorText, kindLabel, personsLabel, type MediaItem } from "./api";
 
   let {
     personName,
@@ -47,40 +49,40 @@
   }
 </script>
 
-<Modal title={`Přiřadit osobě ${personName}`} {onclose} wide>
+<Modal title={tx().assignTitle(personName)} {onclose} wide>
   <div class="filter">
     <!-- svelte-ignore a11y_autofocus -->
-    <input type="search" bind:value={query} placeholder="Hledat podle názvu, roku, komentáře…" autofocus />
-    <select bind:value={kind} aria-label="Druh">
-      <option value="">vše</option>
-      {#each ["photo", "document", "file", "portrait"] as k}<option value={k}>{KIND_LABELS[k]}</option>{/each}
+    <input type="search" bind:value={query} placeholder={tx().assignSearch} autofocus />
+    <select bind:value={kind} aria-label={tx().kind}>
+      <option value="">{tx().all}</option>
+      {#each ["photo", "document", "file", "portrait"] as k}<option value={k}>{kindLabel(k)}</option>{/each}
     </select>
   </div>
   {#if error}
     <p class="error">{error}</p>
   {:else if all === null}
-    <p class="muted">Načítám…</p>
+    <p class="muted">{tx().loading}</p>
   {:else if !list.length}
-    <p class="muted">{all.length ? "Nic nevyhovuje." : "V rodokmenu zatím nejsou žádné další fotky ani soubory."}</p>
+    <p class="muted">{all.length ? tx().nothingMatches : tx().assignEmpty}</p>
   {:else}
     <div class="grid">
       {#each list as m (m.id)}
         <button class="tile" class:on={chosen.includes(m.id)} onclick={() => toggle(m.id)} aria-pressed={chosen.includes(m.id)}>
           <span class="thumb"><MediaThumb item={m} /></span>
           <span class="name">{caption(m)}</span>
-          <span class="muted tiny">{m.persons ? personsLabel(m.persons) : "bez osoby"}</span>
+          <span class="muted tiny">{m.persons ? personsLabel(m.persons) : tx().noPerson}</span>
         </button>
       {/each}
     </div>
   {/if}
   {#snippet footer()}
-    <button onclick={onclose}>Zrušit</button>
+    <button onclick={onclose}>{t().common.cancel}</button>
     <button
       class="primary"
       disabled={!chosen.length}
       onclick={async () => {
         if (await onassign(chosen)) onclose();
-      }}>Přiřadit{chosen.length > 1 ? ` (${chosen.length})` : ""}</button
+      }}>{chosen.length > 1 ? tx().assignN(chosen.length) : tx().assign}</button
     >
   {/snippet}
 </Modal>

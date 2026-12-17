@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
+  import { tx } from "./texts";
   // Výročí narození, úmrtí a svatby pro zvolený den či měsíc, nejbližší výročí,
   // kalendář výročí do PDF a .ics a připomenutí po otevření rodokmenu.
   import { invoke } from "@tauri-apps/api/core";
@@ -8,16 +10,16 @@
   import {
     dayMonth,
     errorText,
-    FILTER_LABELS,
+    FILTER_KEYS,
     fromIso,
     loadSettings,
-    MONTHS,
+    months,
     printPdf,
     savePdf,
     saveSettings,
     toIso,
     today,
-    WEDDING_NAMES,
+    weddingNames,
     weekday,
     whenText,
     type Anniversary,
@@ -79,9 +81,9 @@
   const heading = $derived.by(() => {
     const d = selectedDate;
     if (!d) return "";
-    if (scope === "month") return `${MONTHS[d.month - 1]} ${d.year}`;
-    if (scope === "upcoming") return `od ${d.day}. ${d.month}. ${d.year} na ${upcomingDays} dní`;
-    return `${weekday(d)} ${d.day}. ${d.month}. ${d.year}`;
+    if (scope === "month") return `${months()[d.month - 1]} ${d.year}`;
+    if (scope === "upcoming") return tx().upcomingHeading(t().dates.numeric(d.day, d.month, d.year), upcomingDays);
+    return `${weekday(d)} ${t().dates.numeric(d.day, d.month, d.year)}`;
   });
 
   // ── Kalendář ──
@@ -101,31 +103,31 @@
     for (let m = 1; m <= 12; m++) {
       const items = all.filter((a) => a.month === m && a.on);
       if (m > 1 && pagePerMonth) blocks.push({ type: "page_break" });
-      blocks.push({ type: "heading", text: `${MONTHS[m - 1][0].toUpperCase()}${MONTHS[m - 1].slice(1)} ${year}` });
+      blocks.push({ type: "heading", text: `${months()[m - 1][0].toUpperCase()}${months()[m - 1].slice(1)} ${year}` });
       if (!items.length) {
-        blocks.push({ type: "note", text: "Žádná výročí." });
+        blocks.push({ type: "note", text: tx().none });
         continue;
       }
       blocks.push({
         type: "table",
         columns: [
-          { title: "Den", width: 1.1 },
-          { title: "Kdo", width: 3.2 },
-          { title: "Výročí", width: 3 },
+          { title: tx().columnDay, width: 1.1 },
+          { title: tx().columnWho, width: 3.2 },
+          { title: tx().columnWhat, width: 3 },
         ],
         rows: items.map((a) => {
           const on = a.on as Ymd;
           return [
-            `${on.day}. ${on.month}. ${weekday(on).slice(0, 2)}`,
-            a.persons.map((p) => p.name).join(" a ") + (a.living ? "" : " †"),
-            `${a.label}${a.round ? " *" : ""}${a.approximate ? " (přibližně)" : ""}`,
+            `${t().dates.numericShort(on.day, on.month)} ${weekday(on).slice(0, 2)}`,
+            a.persons.map((p) => p.name).join(tx().and) + (a.living ? "" : " †"),
+            `${a.label}${a.round ? " *" : ""}${a.approximate ? tx().approximately : ""}`,
           ];
         }),
       });
     }
-    blocks.push({ type: "note", text: "* kulaté výročí, † zesnulí" });
+    blocks.push({ type: "note", text: tx().legend });
     return {
-      title: `Kalendář výročí ${year}`,
+      title: tx().calendarTitle(year),
       subtitle: app.tree?.name ?? "",
       blocks,
     };
@@ -136,7 +138,7 @@
     try {
       const doc = await calendarDoc();
       if (print) await printPdf(app, doc);
-      else await savePdf(app, doc, `Kalendář výročí ${year}`);
+      else await savePdf(app, doc, tx().calendarTitle(year));
     } catch (e) {
       error = errorText(e);
     } finally {
@@ -146,8 +148,8 @@
 
   async function calendarIcs() {
     const path = await save({
-      defaultPath: `Výročí – ${app.tree?.name ?? "rodokmen"}.ics`,
-      filters: [{ name: "Kalendář (iCalendar)", extensions: ["ics"] }],
+      defaultPath: `${tx().icsName(app.tree?.name ?? null)}.ics`,
+      filters: [{ name: tx().icsFilter, extensions: ["ics"] }],
     });
     if (!path) return;
     try {
@@ -157,10 +159,10 @@
           filter: $state.snapshot(settings.calendarFilter),
           from_year: now.year,
           remind_days: remindIcs ? 1 : null,
-          name: `Výročí – ${app.tree?.name ?? "rodokmen"}`,
+          name: tx().icsName(app.tree?.name ?? null),
         },
       });
-      app.notify(`Kalendář je uložený (${n} výročí).`);
+      app.notify(tx().icsSaved(n));
     } catch (e) {
       error = errorText(e);
     }
@@ -174,16 +176,16 @@
 {#snippet item(a: Anniversary, showDay: boolean)}
   <li class:round={a.round} class={a.kind}>
     <span class="when">
-      {#if a.days_until !== null}{whenText(a.days_until)}{#if a.on}<small>{a.on.day}. {a.on.month}.</small>{/if}
+      {#if a.days_until !== null}{whenText(a.days_until)}{#if a.on}<small>{t().dates.numericShort(a.on.day, a.on.month)}</small>{/if}
       {:else if showDay}{a.day ? `${a.day}.` : "?"}{/if}
     </span>
     <span class="who">
-      {#each a.persons as p, i (p.id)}{#if i > 0}<span class="muted"> a </span>{/if}<button class="person" onclick={() => go(p.id)}>{p.name}</button>{/each}
-      {#if !a.living}<span class="muted" title="zesnulí"> †</span>{/if}
+      {#each a.persons as p, i (p.id)}{#if i > 0}<span class="muted">{tx().and}</span>{/if}<button class="person" onclick={() => go(p.id)}>{p.name}</button>{/each}
+      {#if !a.living}<span class="muted" title={tx().deceased}> †</span>{/if}
     </span>
     <span class="what">
-      {a.label}{#if a.round}<span class="badge" title="kulaté výročí">kulaté</span>{/if}
-      <small class="muted">{a.date}{a.approximate ? " (přibližně)" : ""}{a.divorced ? ", rozvedeni" : ""}</small>
+      {a.label}{#if a.round}<span class="badge" title={tx().round}>{tx().roundBadge}</span>{/if}
+      <small class="muted">{a.date}{a.approximate ? tx().approximately : ""}{a.divorced ? tx().divorced : ""}</small>
     </span>
   </li>
 {/snippet}
@@ -191,122 +193,121 @@
 {#snippet remindSetting()}
   <label class="remind">
     <input type="checkbox" bind:checked={settings.remind} />
-    Po otevření rodokmenu připomenout výročí na
+    {tx().remindPrefix}
     <select bind:value={settings.remindDays} disabled={!settings.remind}>
-      <option value={0}>dnešek</option>
-      <option value={3}>3 dny</option>
-      <option value={7}>týden</option>
-      <option value={14}>14 dní</option>
-      <option value={31}>měsíc</option>
+      <option value={0}>{tx().remindToday}</option>
+      <option value={3}>{tx().remind3}</option>
+      <option value={7}>{tx().remindWeek}</option>
+      <option value={14}>{tx().remind14}</option>
+      <option value={31}>{tx().remindMonth}</option>
     </select>
   </label>
 {/snippet}
 
 {#if remindList}
-  <Modal title="Výročí" {onclose}>
+  <Modal title={tx().remindTitle} {onclose}>
     {@const todays = remindList.filter((a) => a.days_until === 0)}
     {@const later = remindList.filter((a) => (a.days_until ?? 0) > 0)}
     {#if todays.length}
-      <h3>Dnes</h3>
+      <h3>{tx().today}</h3>
       <ul class="list">{#each todays as a (a.label + a.persons[0]?.id)}{@render item(a, false)}{/each}</ul>
     {/if}
     {#if later.length}
-      <h3>{todays.length ? "Brzy" : "Nejbližší výročí"}</h3>
+      <h3>{todays.length ? tx().soon : tx().nearest}</h3>
       <ul class="list">{#each later as a (a.label + a.persons[0]?.id + a.days_until)}{@render item(a, false)}{/each}</ul>
     {/if}
     {#snippet footer()}
       <div class="footer-left">{@render remindSetting()}</div>
-      <button onclick={() => (remindList = null)}>Všechna výročí…</button>
-      <button class="primary" onclick={onclose}>Zavřít</button>
+      <button onclick={() => (remindList = null)}>{tx().allAnniversaries}</button>
+      <button class="primary" onclick={onclose}>{t().common.close}</button>
     {/snippet}
   </Modal>
 {:else}
-  <Modal title="Výročí a kalendář" {onclose} wide>
+  <Modal title={tx().title} {onclose} wide>
     <div class="tabs" role="tablist">
-      <button role="tab" class:active={tab === "list"} onclick={() => (tab = "list")}>Výročí</button>
-      <button role="tab" class:active={tab === "calendar"} onclick={() => (tab = "calendar")}>Kalendář do PDF a .ics</button>
-      <button role="tab" class:active={tab === "weddings"} onclick={() => (tab = "weddings")}>Názvy svateb</button>
+      <button role="tab" class:active={tab === "list"} onclick={() => (tab = "list")}>{tx().tabList}</button>
+      <button role="tab" class:active={tab === "calendar"} onclick={() => (tab = "calendar")}>{tx().tabCalendar}</button>
+      <button role="tab" class:active={tab === "weddings"} onclick={() => (tab = "weddings")}>{tx().tabWeddings}</button>
     </div>
     {#if error}<p class="error">{error}</p>{/if}
 
     {#if tab === "list"}
       <div class="controls">
-        <select bind:value={scope} aria-label="Rozsah">
-          <option value="day">Vybraný den</option>
-          <option value="month">Vybraný měsíc</option>
-          <option value="upcoming">Nejbližší dny</option>
+        <select bind:value={scope} aria-label={tx().scope}>
+          <option value="day">{tx().scopeDay}</option>
+          <option value="month">{tx().scopeMonth}</option>
+          <option value="upcoming">{tx().scopeUpcoming}</option>
         </select>
-        {#if scope !== "upcoming"}<button onclick={() => shift(-1)} title="Předchozí" aria-label="Předchozí">‹</button>{/if}
-        <input type="date" bind:value={date} aria-label="Datum" />
-        {#if scope !== "upcoming"}<button onclick={() => shift(1)} title="Další" aria-label="Další">›</button>{/if}
+        {#if scope !== "upcoming"}<button onclick={() => shift(-1)} title={tx().previous} aria-label={tx().previous}>‹</button>{/if}
+        <input type="date" bind:value={date} aria-label={tx().date} />
+        {#if scope !== "upcoming"}<button onclick={() => shift(1)} title={tx().next} aria-label={tx().next}>›</button>{/if}
         {#if scope === "upcoming"}
-          <select bind:value={upcomingDays} aria-label="Počet dní">
-            <option value={7}>týden</option>
-            <option value={30}>30 dní</option>
-            <option value={90}>3 měsíce</option>
-            <option value={365}>rok</option>
+          <select bind:value={upcomingDays} aria-label={tx().days}>
+            <option value={7}>{tx().week}</option>
+            <option value={30}>{tx().days30}</option>
+            <option value={90}>{tx().months3}</option>
+            <option value={365}>{tx().year}</option>
           </select>
         {/if}
-        <button onclick={() => (date = toIso(today()))}>Dnes</button>
+        <button onclick={() => (date = toIso(today()))}>{tx().todayButton}</button>
       </div>
       <details class="filter">
-        <summary>Která výročí</summary>
-        {#each FILTER_LABELS as [key, label] (key)}
-          <label><input type="checkbox" checked={settings.filter[key]} onchange={() => toggle(settings.filter, key)} /> {label}</label>
+        <summary>{tx().which}</summary>
+        {#each FILTER_KEYS as key (key)}
+          <label><input type="checkbox" checked={settings.filter[key]} onchange={() => toggle(settings.filter, key)} /> {tx().filters[key]}</label>
         {/each}
       </details>
       <h3 class="heading">{heading}</h3>
       {#if list === null}
-        <p class="muted">Načítám…</p>
+        <p class="muted">{tx().loading}</p>
       {:else if !list.length}
-        <p class="muted">Žádná výročí.</p>
+        <p class="muted">{tx().none}</p>
       {:else}
         <ul class="list">
           {#each list as a, i (i)}{@render item(a, scope === "month")}{/each}
         </ul>
-        <p class="muted small">{list.length} výročí</p>
+        <p class="muted small">{tx().count(list.length)}</p>
       {/if}
       <div class="settings">{@render remindSetting()}</div>
     {:else if tab === "calendar"}
       <p>
-        Kalendář výročí na celý rok k tisku nebo do kalendáře v telefonu či počítači (Google, Apple, Outlook).
-        Zahrnou se výročí se známým dnem.
+        {tx().calendarIntro}
       </p>
       <fieldset>
-        <legend>Která výročí zahrnout</legend>
-        {#each FILTER_LABELS as [key, label] (key)}
-          <label><input type="checkbox" checked={settings.calendarFilter[key]} onchange={() => toggle(settings.calendarFilter, key)} /> {label}</label>
+        <legend>{tx().include}</legend>
+        {#each FILTER_KEYS as key (key)}
+          <label><input type="checkbox" checked={settings.calendarFilter[key]} onchange={() => toggle(settings.calendarFilter, key)} /> {tx().filters[key]}</label>
         {/each}
       </fieldset>
       <fieldset>
-        <legend>Kalendář do PDF</legend>
-        <label>Rok <input type="number" bind:value={year} min="1" max="9999" class="year" /></label>
-        <label><input type="checkbox" bind:checked={pagePerMonth} /> každý měsíc na samostatné stránce</label>
+        <legend>{tx().pdfTitle}</legend>
+        <label>{tx().yearLabel} <input type="number" bind:value={year} min="1" max="9999" class="year" /></label>
+        <label><input type="checkbox" bind:checked={pagePerMonth} /> {tx().pagePerMonth}</label>
         <div class="row">
-          <button onclick={() => calendarPdf(false)} disabled={working}>Uložit PDF…</button>
-          <button onclick={() => calendarPdf(true)} disabled={working}>Tisk…</button>
+          <button onclick={() => calendarPdf(false)} disabled={working}>{tx().savePdf}</button>
+          <button onclick={() => calendarPdf(true)} disabled={working}>{tx().print}</button>
         </div>
       </fieldset>
       <fieldset>
-        <legend>Kalendář pro kalendářové aplikace (.ics)</legend>
+        <legend>{tx().icsTitle}</legend>
         <p class="small muted">
-          Soubor otevřete nebo importujte v kalendáři; výročí se v něm budou opakovat každý rok.
+          {tx().icsHint}
         </p>
-        <label><input type="checkbox" bind:checked={remindIcs} /> upozornit den předem</label>
-        <div class="row"><button onclick={calendarIcs}>Uložit .ics…</button></div>
+        <label><input type="checkbox" bind:checked={remindIcs} /> {tx().remindDayBefore}</label>
+        <div class="row"><button onclick={calendarIcs}>{tx().saveIcs}</button></div>
       </fieldset>
     {:else}
-      <p class="muted small">Lidové názvy výročí svatby, které se ukazují u výročí.</p>
+      <p class="muted small">{tx().weddingsHint}</p>
       <table class="weddings">
         <tbody>
-          {#each WEDDING_NAMES as [years, name] (years)}
-            <tr><td class="num">{years}.</td><td>{name} svatba</td></tr>
+          {#each weddingNames() as [years, name] (years)}
+            <tr><td class="num">{years}.</td><td>{tx().wedding(name)}</td></tr>
           {/each}
         </tbody>
       </table>
     {/if}
     {#snippet footer()}
-      <button class="primary" onclick={onclose}>Zavřít</button>
+      <button class="primary" onclick={onclose}>{t().common.close}</button>
     {/snippet}
   </Modal>
 {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
   // Příbuzní osoby (bratři, tety, bratranci, švagři…) a vztah k jiné osobě
   // s pojmenováním a cestou přes rodokmen.
   import { invoke } from "@tauri-apps/api/core";
@@ -36,12 +37,12 @@
     onclose: () => void;
   } = $props();
 
-  const KINDS: { group: string; items: [string, string][] }[] = [
-    { group: "Nejbližší", items: [["parents", "Rodiče"], ["partners", "Partneři"], ["siblings", "Sourozenci"], ["brothers", "Bratři"], ["sisters", "Sestry"], ["children", "Děti"], ["sons", "Synové"], ["daughters", "Dcery"]] },
-    { group: "Prarodiče a vnoučata", items: [["grandparents", "Dědové a babičky"], ["grandfathers", "Dědové"], ["grandmothers", "Babičky"], ["grandchildren", "Vnukové a vnučky"], ["grandsons", "Vnukové"], ["granddaughters", "Vnučky"]] },
-    { group: "Širší rodina", items: [["uncles_and_aunts", "Strýcové a tety"], ["uncles", "Strýcové"], ["aunts", "Tety"], ["cousins", "Bratranci a sestřenice"], ["male_cousins", "Bratranci"], ["female_cousins", "Sestřenice"], ["nephews_and_nieces", "Synovci a neteře"], ["nephews", "Synovci"], ["nieces", "Neteře"]] },
-    { group: "Přes sňatek", items: [["parents_in_law", "Tchán a tchyně"], ["sons_in_law", "Zeťové"], ["daughters_in_law", "Snachy"], ["brothers_in_law", "Švagři"], ["sisters_in_law", "Švagrové"]] },
-    { group: "Celé linie", items: [["ancestors", "Všichni předci"], ["descendants", "Všichni potomci"]] },
+  const KINDS: { group: string; items: string[] }[] = [
+    { group: "closest", items: ["parents", "partners", "siblings", "brothers", "sisters", "children", "sons", "daughters"] },
+    { group: "grand", items: ["grandparents", "grandfathers", "grandmothers", "grandchildren", "grandsons", "granddaughters"] },
+    { group: "wider", items: ["uncles_and_aunts", "uncles", "aunts", "cousins", "male_cousins", "female_cousins", "nephews_and_nieces", "nephews", "nieces"] },
+    { group: "inlaw", items: ["parents_in_law", "sons_in_law", "daughters_in_law", "brothers_in_law", "sisters_in_law"] },
+    { group: "lines", items: ["ancestors", "descendants"] },
   ];
   const remembered = localStorage.getItem("kin") ?? "cousins";
   let kind = $state(remembered);
@@ -105,38 +106,38 @@
     for (const b of data.boxes) b.y -= minY;
     data.comments.push({
       key: newKey("c"),
-      text: `${otherRef.name}: ${there.name} (z pohledu osoby ${person.name})`,
+      text: t().kin.viewComment(otherRef.name, there.name, person.name),
       x: 0,
       y: Math.max(...data.boxes.map((b) => b.y)) + BOX_H + 40,
     });
-    onsaveview(data, `Vztah: ${person.name} a ${otherRef.name}`);
+    onsaveview(data, t().kin.viewName(person.name, otherRef.name));
     onclose();
   }
 </script>
 
-<Modal title="Příbuzní a vztahy: {person.name}" {onclose} wide>
+<Modal title={t().kin.title(person.name)} {onclose} wide>
   <div class="tabs">
-    <button class:on={tab === "kin"} onclick={() => (tab = "kin")}>Příbuzní</button>
-    <button class:on={tab === "relation"} onclick={() => (tab = "relation")}>Vztah k jiné osobě</button>
+    <button class:on={tab === "kin"} onclick={() => (tab = "kin")}>{t().kin.tabKin}</button>
+    <button class:on={tab === "relation"} onclick={() => (tab = "relation")}>{t().kin.tabRelation}</button>
   </div>
   {#if error}<p class="error-text">{error}</p>{/if}
 
   {#if tab === "kin"}
     <div class="kin">
-      <select bind:value={kind} size="14" aria-label="Druh příbuzných">
+      <select bind:value={kind} size="14" aria-label={t().kin.kindLabel}>
         {#each KINDS as g (g.group)}
-          <optgroup label={g.group}>
-            {#each g.items as [value, label] (value)}<option {value}>{label}</option>{/each}
+          <optgroup label={t().kin.groups[g.group]}>
+            {#each g.items as value (value)}<option {value}>{t().kin.kinds[value]}</option>{/each}
           </optgroup>
         {/each}
       </select>
       <div class="result">
         {#if list === null}
-          <p class="muted">Hledám…</p>
+          <p class="muted">{t().kin.searching}</p>
         {:else if list.length === 0}
-          <p class="muted">V rodokmenu nikoho takového nemá.</p>
+          <p class="muted">{t().kin.noneFound}</p>
         {:else}
-          <p class="muted small">Nalezeno: {list.length}. Kliknutím přejdete na kartu.</p>
+          <p class="muted small">{t().kin.found(list.length)}</p>
           <div class="chips">
             {#each list as p (p.id)}<PersonChip person={p} onselect={go} />{/each}
           </div>
@@ -150,22 +151,22 @@
       </div>
       <div class="answer">
         {#if other === null}
-          <p class="muted">Vyberte osobu a program pojmenuje vztah a ukáže, přes koho vede.</p>
+          <p class="muted">{t().kin.pickHint}</p>
         {:else if there === undefined}
-          <p class="muted">Hledám…</p>
+          <p class="muted">{t().kin.searching}</p>
         {:else if there === null || !otherRef}
-          <p>Tyto osoby spolu v rodokmenu nijak spojené nejsou.</p>
+          <p>{t().kin.notRelated}</p>
         {:else}
-          <p class="big">{otherRef.name} je <strong>{there.name}</strong></p>
-          <p class="muted small">z pohledu osoby {person.name}</p>
+          <p class="big">{t().kin.is(otherRef.name)} <strong>{there.name}</strong></p>
+          <p class="muted small">{t().kin.fromView(person.name)}</p>
           {#if back}
-            <p>{person.name} je <strong>{back.name}</strong> <span class="muted small">z pohledu osoby {otherRef.name}</span></p>
+            <p>{t().kin.is(person.name)} <strong>{back.name}</strong> <span class="muted small">{t().kin.fromView(otherRef.name)}</span></p>
           {/if}
           {#if there.common_ancestors.length}
-            <p class="small muted">Nejbližší společní předci:</p>
+            <p class="small muted">{t().kin.commonAncestors}</p>
             <div class="chips">{#each there.common_ancestors as a (a.id)}<PersonChip person={a} onselect={go} />{/each}</div>
           {/if}
-          <p class="small muted">Cesta přes rodokmen:</p>
+          <p class="small muted">{t().kin.path}</p>
           <ol class="path">
             {#each there.path as s, i (i)}
               <li>
@@ -181,9 +182,9 @@
 
   {#snippet footer()}
     {#if tab === "relation" && there && onsaveview}
-      <button onclick={saveView} title="Uloží cestu mezi osobami jako zobrazení k úpravám a tisku">Uložit jako zobrazení</button>
+      <button onclick={saveView} title={t().kin.saveViewTitle}>{t().kin.saveView}</button>
     {/if}
-    <button onclick={onclose}>Zavřít</button>
+    <button onclick={onclose}>{t().common.close}</button>
   {/snippet}
 </Modal>
 

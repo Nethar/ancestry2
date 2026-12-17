@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
+  import { tx } from "./texts";
   // Export osob do tabulky XLSX nebo CSV (náhrada „Export TXT pro Excel“ z Ancestry 1).
   // Volba sloupců a jejich pořadí, výběr podle skupin, náhled a zapamatované nastavení.
   import { invoke } from "@tauri-apps/api/core";
@@ -79,8 +81,8 @@
       defaultPath: `${safeFileName(app.tree?.name ?? "")}.${ext}`,
       filters: [
         ext === "xlsx"
-          ? { name: "Sešit Excel (XLSX)", extensions: ["xlsx"] }
-          : { name: "Text oddělený středníky (CSV)", extensions: ["csv"] },
+          ? { name: tx().xlsxFilter, extensions: ["xlsx"] }
+          : { name: tx().csvFilter, extensions: ["csv"] },
       ],
     });
     if (!path) return;
@@ -90,11 +92,11 @@
         options: options(),
         format: ext,
         delimiter: settings.delimiter,
-        sheetName: app.tree?.name ?? "Osoby",
+        sheetName: app.tree?.name ?? tx().sheet,
         path,
       });
       saveSettings(KEY, { ...$state.snapshot(settings), columns: chosen });
-      app.notify(`Tabulka uložena (${count} ${count === 1 ? "osoba" : count < 5 ? "osoby" : "osob"}).`);
+      app.notify(tx().saved(count));
       onclose();
     } catch (e: any) {
       error = e?.message ?? String(e);
@@ -104,15 +106,15 @@
   }
 </script>
 
-<Modal title="Export tabulky" {onclose} wide>
+<Modal title={tx().title} {onclose} wide>
   <div class="layout">
     <div class="side">
       <fieldset>
-        <legend>Sloupce</legend>
+        <legend>{tx().columns}</legend>
         <div class="quick">
-          <button class="link" onclick={setDefault}>výchozí</button>
-          <button class="link" onclick={setAll}>všechny</button>
-          <button class="link" onclick={() => (chosen = [])}>žádné</button>
+          <button class="link" onclick={setDefault}>{tx().defaults}</button>
+          <button class="link" onclick={setAll}>{tx().all}</button>
+          <button class="link" onclick={() => (chosen = [])}>{tx().none}</button>
         </div>
         <div class="cols">
           {#each available as c (c.column)}
@@ -125,32 +127,32 @@
 
     <div class="main">
       <div class="row">
-        <label>Formát
+        <label>{tx().format}
           <select bind:value={settings.format}>
             <option value="xlsx">Excel (XLSX)</option>
             <option value="csv">CSV</option>
           </select>
         </label>
         {#if settings.format === "csv"}
-          <label>Oddělovač
+          <label>{tx().delimiter}
             <select bind:value={settings.delimiter}>
-              <option value="semicolon">středník (Excel v češtině)</option>
-              <option value="comma">čárka</option>
-              <option value="tab">tabulátor</option>
-              <option value="space">mezera</option>
+              <option value="semicolon">{tx().semicolon}</option>
+              <option value="comma">{tx().comma}</option>
+              <option value="tab">{tx().tab}</option>
+              <option value="space">{tx().space}</option>
             </select>
           </label>
         {/if}
-        <label class="check"><input type="checkbox" bind:checked={settings.header} /> Názvy sloupců v prvním řádku</label>
+        <label class="check"><input type="checkbox" bind:checked={settings.header} /> {tx().header}</label>
       </div>
 
       {#if chosen.length}
-        <div class="order" aria-label="Pořadí sloupců">
+        <div class="order" aria-label={tx().order}>
           {#each chosen as col, i (col)}
             <span class="chip">
-              <button class="mini" title="Posunout doleva" disabled={i === 0} onclick={() => move(col, -1)}>‹</button>
+              <button class="mini" title={tx().moveLeft} disabled={i === 0} onclick={() => move(col, -1)}>‹</button>
               {label(col)}
-              <button class="mini" title="Posunout doprava" disabled={i === chosen.length - 1} onclick={() => move(col, 1)}>›</button>
+              <button class="mini" title={tx().moveRight} disabled={i === chosen.length - 1} onclick={() => move(col, 1)}>›</button>
             </span>
           {/each}
         </div>
@@ -160,7 +162,7 @@
 
       <div class="preview">
         {#if preview && chosen.length}
-          <p class="note">Náhled{preview.total > preview.table.rows.length ? ` prvních ${preview.table.rows.length} řádků` : ""}, celkem {preview.total} {preview.total === 1 ? "osoba" : preview.total < 5 && preview.total > 0 ? "osoby" : "osob"}.</p>
+          <p class="note">{tx().preview(preview.table.rows.length, preview.total)}</p>
           <div class="scroll">
             <table>
               <thead><tr>{#each preview.table.header as h, i (i)}<th>{h}</th>{/each}</tr></thead>
@@ -172,7 +174,7 @@
             </table>
           </div>
         {:else if !chosen.length}
-          <p class="note">Vyberte alespoň jeden sloupec.</p>
+          <p class="note">{tx().pickColumn}</p>
         {/if}
       </div>
       {#if error}<p class="error">{error}</p>{/if}
@@ -180,8 +182,8 @@
   </div>
 
   {#snippet footer()}
-    <button onclick={onclose}>Zrušit</button>
-    <button class="primary" onclick={exportTable} disabled={busy || !chosen.length}>{busy ? "Ukládám…" : "Uložit tabulku…"}</button>
+    <button onclick={onclose}>{t().common.cancel}</button>
+    <button class="primary" onclick={exportTable} disabled={busy || !chosen.length}>{busy ? tx().saving : tx().save}</button>
   {/snippet}
 </Modal>
 

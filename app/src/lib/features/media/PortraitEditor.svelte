@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tx } from "./texts";
+  import { t } from "$lib/i18n";
   // Portrét ve formuláři osoby: vybrat obrázek z disku, použít fotku z rodokmenu,
   // odebrat nebo uložit na disk. Změna se provede až s uložením osoby (jde vrátit Zpět).
   import type { PersonData } from "$lib/types";
@@ -73,7 +75,7 @@
   async function saveToDisk() {
     if (shown.kind !== "media") return;
     const id = shown.id;
-    const path = await pickSavePath("portrét", "jpg");
+    const path = await pickSavePath(tx().portraitFile, "jpg");
     if (path) await api.save(id, path).catch((e) => (error = errorText(e)));
   }
 
@@ -89,29 +91,29 @@
 <div class="portrait-editor">
   <div class="frame">
     {#if shown.kind === "media"}
-      <img src={imageUrl(shown.id)} alt="Portrét" />
+      <img src={imageUrl(shown.id)} alt={tx().portrait} />
     {:else if shown.kind === "file" && preview}
-      <img src={preview} alt="Nový portrét" />
+      <img src={preview} alt={tx().newPortrait} />
     {:else}
-      <span class="empty">bez portrétu</span>
+      <span class="empty">{tx().noPortrait}</span>
     {/if}
   </div>
   <div class="actions">
-    <span class="label">Portrét</span>
-    <button class="link" onclick={pick}>{shown.kind === "none" ? "Vybrat obrázek…" : "Změnit…"}</button>
-    <button class="link" onclick={chooseFromTree}>Z fotek v rodokmenu…</button>
+    <span class="label">{tx().portrait}</span>
+    <button class="link" onclick={pick}>{shown.kind === "none" ? tx().pickImage : tx().change}</button>
+    <button class="link" onclick={chooseFromTree}>{tx().fromTreePhotos}</button>
     {#if shown.kind !== "none"}
-      <button class="link" onclick={() => (data.portrait = "remove")}>Odebrat</button>
+      <button class="link" onclick={() => (data.portrait = "remove")}>{tx().remove}</button>
     {/if}
     {#if shown.kind === "media" && data.portrait == null}
-      <button class="link" onclick={saveToDisk}>Uložit na disk…</button>
+      <button class="link" onclick={saveToDisk}>{tx().saveToDisk}</button>
     {/if}
     {#if data.portrait != null}
-      <button class="link" onclick={() => (data.portrait = null)}>Vrátit původní</button>
+      <button class="link" onclick={() => (data.portrait = null)}>{tx().revert}</button>
     {/if}
     {#if shown.kind === "file"}
       <span class="muted small" title={shown.path}>{fileName(shown.path)}</span>
-      <label class="small"><input type="checkbox" checked={link} onchange={(e) => setLink(e.currentTarget.checked)} /> jen odkazem</label>
+      <label class="small"><input type="checkbox" checked={link} onchange={(e) => setLink(e.currentTarget.checked)} /> {tx().linkOnly}</label>
     {/if}
     {#if error}<span class="error small">{error}</span>{/if}
   </div>
@@ -120,11 +122,11 @@
 {#if choosing}
   <div class="chooser">
     <div class="chooser-head">
-      <span class="label">Vyberte fotku pro portrét</span>
-      <button class="link" onclick={() => (choosing = null)}>Zavřít</button>
+      <span class="label">{tx().choosePortrait}</span>
+      <button class="link" onclick={() => (choosing = null)}>{t().common.close}</button>
     </div>
     {#if !choosing.length}
-      <p class="muted small">V rodokmenu nejsou žádné obrázky.</p>
+      <p class="muted small">{tx().noImages}</p>
     {:else}
       <div class="grid">
         {#each choosing as m (m.id)}

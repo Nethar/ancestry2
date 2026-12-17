@@ -36,15 +36,15 @@ export async function el(locator, timeout = 10000) {
     throw err;
   }
 }
-/** Klik; když se prvek mezitím překreslí („stale element“), najde ho znovu. */
-export async function click(locator, timeout = 10000) {
-  const end = Date.now() + timeout;
-  for (;;) {
+export async function click(locator) {
+  // Okno se mezi nalezením a kliknutím může překreslit (načtení dat, na Windows
+  // pomaleji); pak se prvek najde znovu.
+  for (let attempt = 0; ; attempt++) {
     try {
-      await (await el(locator, Math.max(end - Date.now(), 1000))).click();
+      await (await el(locator)).click();
       return;
     } catch (e) {
-      if (e.name !== "StaleElementReferenceError" || Date.now() > end) throw e;
+      if (e.name !== "StaleElementReferenceError" || attempt >= 3) throw e;
     }
   }
 }

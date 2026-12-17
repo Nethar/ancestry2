@@ -1,5 +1,7 @@
 // Typy statistiky rodokmenu a četností jmen (ancestry_core::calendar::stats, names).
-import { MONTHS, WEEKDAYS, type Block } from "../anniversaries/calendar";
+import { locale } from "$lib/i18n";
+import { months, weekdays, type Block } from "../anniversaries/calendar";
+import { tx } from "./texts";
 
 export interface StatPerson {
   id: number;
@@ -71,19 +73,14 @@ export interface NameFrequencies {
   distinct: number;
 }
 
-export const FIELD_LABELS: Record2<NameField> = {
-  given: "Křestní jména",
-  surname: "Příjmení",
-  birth_surname: "Rodná příjmení",
-};
-export const SEX_LABELS: Record2<SexFilter> = { all: "všichni", male: "muži", female: "ženy" };
-type Record2<K extends string> = { [k in K]: string };
+export const NAME_FIELDS: NameField[] = ["given", "surname", "birth_surname"];
+export const SEXES: SexFilter[] = ["all", "male", "female"];
 
 /** „64 let“ (zaokrouhleno), nebo pomlčka. */
 export function years(y: number | null): string {
   if (y === null) return "–";
   const n = Math.round(y);
-  return `${n} ${n === 1 ? "rok" : n >= 2 && n <= 4 ? "roky" : "let"}`;
+  return tx().years(n);
 }
 
 export function ageText(a: PersonAge | null): string {
@@ -91,49 +88,50 @@ export function ageText(a: PersonAge | null): string {
 }
 
 export function percent(p: number): string {
-  return `${p.toLocaleString("cs", { maximumFractionDigits: 1 })} %`;
+  return `${p.toLocaleString(locale(), { maximumFractionDigits: 1 })} %`;
 }
 
-const COLS = ["Narození", "Úmrtí", "Svatby"];
+const COLS = () => [tx().births, tx().deaths, tx().weddings];
 
 /** Statistika jako dokument do PDF (i jako prostý text). */
 export function statsBlocks(s: TreeStatistics): Block[] {
   const blocks: Block[] = [];
-  blocks.push({ type: "heading", text: "Počty" });
+  const x = tx();
+  blocks.push({ type: "heading", text: x.counts });
   blocks.push({
     type: "table",
-    columns: [{ title: "", width: 3 }, { title: "Celkem", width: 1, right: true }, { title: "Žijících", width: 1, right: true }],
+    columns: [{ title: "", width: 3 }, { title: x.total, width: 1, right: true }, { title: x.living, width: 1, right: true }],
     rows: [
-      ["Osoby", `${s.people}`, `${s.living}`],
-      ["Muži", `${s.men}`, `${s.men_living}`],
-      ["Ženy", `${s.women}`, `${s.women_living}`],
-      ...(s.unknown_sex ? [["Neznámé pohlaví", `${s.unknown_sex}`, ""]] : []),
-      ["Rodiny (svazky)", `${s.families}`, ""],
-      ["Sňatky", `${s.marriages}`, ""],
-      ["Rozvody", `${s.divorces}`, ""],
-      ["Generace (nejdelší řada)", `${s.generations}`, ""],
-      ["Místa", `${s.places}`, ""],
+      [x.people, `${s.people}`, `${s.living}`],
+      [x.men, `${s.men}`, `${s.men_living}`],
+      [x.women, `${s.women}`, `${s.women_living}`],
+      ...(s.unknown_sex ? [[x.unknownSex, `${s.unknown_sex}`, ""]] : []),
+      [x.families, `${s.families}`, ""],
+      [x.marriages, `${s.marriages}`, ""],
+      [x.divorces, `${s.divorces}`, ""],
+      [x.generations, `${s.generations}`, ""],
+      [x.places, `${s.places}`, ""],
     ],
   });
-  blocks.push({ type: "heading", text: "Věk" });
+  blocks.push({ type: "heading", text: x.age });
   const g = s.groups;
   const row = (label: string, f: (x: GroupStats) => string) => [label, ...g.map(f)];
   blocks.push({
     type: "table",
-    columns: [{ title: "", width: 2 }, ...g.map((x) => ({ title: x.label, width: 2 }))],
+    columns: [{ title: "", width: 2 }, ...g.map((y) => ({ title: y.label, width: 2 }))],
     rows: [
-      row("Nejvyšší věk ze zesnulých", (x) => ageText(x.oldest_deceased)),
-      row("Nejnižší věk ze zesnulých", (x) => ageText(x.youngest_deceased)),
-      row("Nejstarší žijící", (x) => ageText(x.oldest_living)),
-      row("Nejmladší žijící", (x) => ageText(x.youngest_living)),
-      row("Průměrná délka života", (x) => years(x.avg_lifespan)),
-      row("Průměrný věk při 1. sňatku", (x) => years(x.avg_first_marriage)),
-      row("Průměrný věk při 1. dítěti", (x) => years(x.avg_first_child)),
-      row("Nejčastější jméno", (x) => (x.common_names.length ? `${x.common_names.join(", ")} (${x.common_name_count}×)` : "–")),
+      row(x.oldestDeceased, (y) => ageText(y.oldest_deceased)),
+      row(x.youngestDeceased, (y) => ageText(y.youngest_deceased)),
+      row(x.oldestLiving, (y) => ageText(y.oldest_living)),
+      row(x.youngestLiving, (y) => ageText(y.youngest_living)),
+      row(x.avgLifespan, (y) => years(y.avg_lifespan)),
+      row(x.avgFirstMarriage, (y) => years(y.avg_first_marriage)),
+      row(x.avgFirstChild, (y) => years(y.avg_first_child)),
+      row(x.commonName, (y) => (y.common_names.length ? `${y.common_names.join(", ")} (${y.common_name_count}×)` : "–")),
     ],
   });
   if (s.records.length) {
-    blocks.push({ type: "heading", text: "Rekordy" });
+    blocks.push({ type: "heading", text: x.records });
     blocks.push({
       type: "table",
       columns: [{ title: "", width: 2 }, { title: "", width: 2 }, { title: "", width: 3 }],
@@ -141,32 +139,32 @@ export function statsBlocks(s: TreeStatistics): Block[] {
     });
   }
   if (s.trivia.length) {
-    blocks.push({ type: "heading", text: "Zajímavosti" });
-    for (const t of s.trivia) blocks.push({ type: "text", text: t });
+    blocks.push({ type: "heading", text: x.trivia });
+    for (const line of s.trivia) blocks.push({ type: "text", text: line });
   }
-  blocks.push({ type: "heading", text: "Měsíce" });
+  blocks.push({ type: "heading", text: x.months });
   blocks.push({
     type: "table",
-    columns: [{ title: "Měsíc", width: 2 }, ...COLS.map((c) => ({ title: c, width: 1, right: true }))],
-    rows: s.months.map((r, i) => [MONTHS[i], ...r.map(String)]),
+    columns: [{ title: x.month, width: 2 }, ...COLS().map((c) => ({ title: c, width: 1, right: true }))],
+    rows: s.months.map((r, i) => [months()[i], ...r.map(String)]),
   });
-  blocks.push({ type: "heading", text: "Dny v týdnu" });
+  blocks.push({ type: "heading", text: x.weekdays });
   blocks.push({
     type: "table",
-    columns: [{ title: "Den", width: 2 }, ...COLS.map((c) => ({ title: c, width: 1, right: true }))],
-    rows: s.weekdays.map((r, i) => [WEEKDAYS[i], ...r.map(String)]),
+    columns: [{ title: x.day, width: 2 }, ...COLS().map((c) => ({ title: c, width: 1, right: true }))],
+    rows: s.weekdays.map((r, i) => [weekdays()[i], ...r.map(String)]),
   });
   if (s.centuries.length) {
-    blocks.push({ type: "heading", text: "Po stoletích" });
+    blocks.push({ type: "heading", text: x.centuries });
     blocks.push({
       type: "table",
-      columns: [{ title: "Století narození", width: 2 }, { title: "Narozených", width: 1, right: true }, { title: "Průměrná délka života", width: 1.5, right: true }],
+      columns: [{ title: x.century, width: 2 }, { title: x.born, width: 1, right: true }, { title: x.avgLifespan, width: 1.5, right: true }],
       rows: s.centuries.map((c) => [c.label, `${c.births}`, years(c.avg_lifespan)]),
     });
   }
   blocks.push({
     type: "note",
-    text: "Statistiky počítají jen s osobami, které mají potřebné údaje vyplněné. Data s neznámým dnem se počítají přibližně.",
+    text: x.note,
   });
   return blocks;
 }

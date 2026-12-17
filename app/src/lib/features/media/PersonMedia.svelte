@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tx } from "./texts";
+  import { t } from "$lib/i18n";
   // Fotky, dokumenty a další soubory na kartě osoby: náhledy, řazení, vložení
   // (i přetažením souborů do okna), přiřazení už vložených a detail s úpravami.
   import { getCurrentWebview } from "@tauri-apps/api/webview";
@@ -12,11 +14,11 @@
     api,
     caption,
     errorText,
-    KIND_PLURAL,
+    kindPlural,
     pickFiles,
     prefs,
     savePrefs,
-    SORT_LABELS,
+    SORT_ORDERS,
     sorted,
     type MediaItem,
     type NewMedia,
@@ -45,7 +47,7 @@
   let detail = $state<number | null>(null);
   let dropping = $state(false);
 
-  const person = $derived({ id: card.person.id, name: card.person.name || "(bez jména)" });
+  const person = $derived({ id: card.person.id, name: card.person.name || t().common.noName });
 
   // Karta se po každé úpravě načte znovu; s ní i seznam médií.
   $effect(() => {
@@ -125,28 +127,28 @@
 
 <section class="media" class:dropping>
   <div class="head">
-    <h2>Fotky a dokumenty{items.length ? ` (${items.length})` : ""}</h2>
+    <h2>{tx().personHeading}{items.length ? ` (${items.length})` : ""}</h2>
     <span class="spacer"></span>
     {#if items.length > 1}
       <select
         bind:value={sort}
         onchange={() => savePrefs({ sort })}
-        aria-label="Řazení"
-        title="Řazení fotek a dokumentů"
+        aria-label={tx().sortLabel}
+        title={tx().sortTitle}
       >
-        {#each Object.entries(SORT_LABELS) as [value, label]}<option {value}>{label}</option>{/each}
+        {#each SORT_ORDERS as value}<option {value}>{tx().sorts[value]}</option>{/each}
       </select>
     {/if}
-    <button class="link" onclick={startInsert}>+ Vložit…</button>
-    <button class="link" onclick={() => (assigning = true)} title="Přiřadit fotku nebo soubor, který už v rodokmenu je">+ Z rodokmenu…</button>
+    <button class="link" onclick={startInsert}>{tx().insertMore}</button>
+    <button class="link" onclick={() => (assigning = true)} title={tx().fromTreeTitle}>{tx().fromTree}</button>
   </div>
 
   {#if dropping}
-    <div class="drop">Pusťte soubory pro vložení k osobě {person.name}</div>
+    <div class="drop">{tx().dropHere(person.name)}</div>
   {/if}
 
   {#each groups as g (g.kind)}
-    {#if groups.length > 1}<div class="label">{KIND_PLURAL[g.kind]}</div>{/if}
+    {#if groups.length > 1}<div class="label">{kindPlural(g.kind)}</div>{/if}
     {#if g.kind === "file"}
       <ul class="files">
         {#each g.items as m (m.id)}
@@ -154,13 +156,13 @@
             <button class="file" onclick={() => (detail = m.id)} class:missing={m.missing}>
               <span class="ext">{m.file_type.toUpperCase() || "?"}</span>
               <span>{caption(m)}</span>
-              {#if m.missing}<span class="warn">soubor chybí</span>{/if}
-              {#if m.persons > 1}<span class="count" title="Počet osob s tímto souborem">👥 {m.persons}</span>{/if}
+              {#if m.missing}<span class="warn">{tx().missingShort}</span>{/if}
+              {#if m.persons > 1}<span class="count" title={tx().personsWithFile}>👥 {m.persons}</span>{/if}
             </button>
             {#if sort === "own" && items.length > 1}
               <span class="order">
-                <button onclick={() => move(m.id, -1)} title="Posunout dopředu">↑</button>
-                <button onclick={() => move(m.id, 1)} title="Posunout dozadu">↓</button>
+                <button onclick={() => move(m.id, -1)} title={tx().moveForward}>↑</button>
+                <button onclick={() => move(m.id, 1)} title={tx().moveBack}>↓</button>
               </span>
             {/if}
           </li>
@@ -173,12 +175,12 @@
             <button class="thumb" onclick={() => (detail = m.id)} title={m.comment || caption(m)}>
               <span class="img"><MediaThumb item={m} {version} /></span>
               <span class="caption">{caption(m)}</span>
-              {#if m.persons > 1}<span class="count" title="Počet osob s touto fotkou">👥 {m.persons}</span>{/if}
+              {#if m.persons > 1}<span class="count" title={tx().personsWithPhoto}>👥 {m.persons}</span>{/if}
             </button>
             {#if sort === "own" && items.length > 1}
               <span class="order">
-                <button onclick={() => move(m.id, -1)} title="Posunout dopředu">‹</button>
-                <button onclick={() => move(m.id, 1)} title="Posunout dozadu">›</button>
+                <button onclick={() => move(m.id, -1)} title={tx().moveForward}>‹</button>
+                <button onclick={() => move(m.id, 1)} title={tx().moveBack}>›</button>
               </span>
             {/if}
           </div>
@@ -186,7 +188,7 @@
       </div>
     {/if}
   {:else}
-    <p class="muted small">Zatím žádné fotky ani dokumenty. Vložte je tlačítkem nebo přetáhněte soubory do okna.</p>
+    <p class="muted small">{tx().personEmpty}</p>
   {/each}
 </section>
 

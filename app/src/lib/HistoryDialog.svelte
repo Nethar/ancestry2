@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, t } from "$lib/i18n";
   // Historie změn: všechny úpravy od otevření rodokmenu. Kliknutím na krok se
   // rodokmen vrátí do stavu po něm; vrácené kroky jdou zase znovu provést.
   import { invoke } from "@tauri-apps/api/core";
@@ -35,7 +36,7 @@
 
   function time(at: string) {
     const d = new Date(at.endsWith("Z") ? at : at + "Z");
-    return isNaN(d.getTime()) ? "" : d.toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" });
+    return isNaN(d.getTime()) ? "" : d.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
   }
 
   function cap(s: string) {
@@ -48,30 +49,24 @@
     error = "";
     try {
       const edited = await invoke<Edited<string | null>>("history_go", { steps });
-      onchanged(edited as Edited<unknown>, steps < 0 ? "Rodokmen je vrácený o " + -steps + " " + krok(-steps) : "Znovu provedeno " + steps + " " + krok(steps));
+      onchanged(edited as Edited<unknown>, steps < 0 ? t().dialogs.historyBack(-steps) : t().dialogs.historyForward(steps));
     } catch (e) {
       error = (e as UiError).message ?? String(e);
     } finally {
       busy = false;
     }
   }
-
-  function krok(n: number) {
-    return n === 1 ? "krok" : n < 5 ? "kroky" : "kroků";
-  }
 </script>
 
-<Modal title="Historie změn" {onclose}>
+<Modal title={t().dialogs.historyTitle} {onclose}>
   <p class="muted small">
-    Všechny úpravy od otevření rodokmenu (až 500 kroků). Kliknutím na řádek se rodokmen vrátí do stavu po této úpravě.
-    Vrácené úpravy zůstanou v seznamu šedě, dokud neprovedete novou změnu, a jde je zase obnovit.
-    Starší stavy najdete v zálohách.
+    {t().dialogs.historyHint}
   </p>
   {#if error}<p class="error-text">{error}</p>{/if}
   <ol class="list">
     <li>
       <button class:current={done.length === 0} onclick={() => go(-done.length)} disabled={busy || done.length === 0}>
-        <span class="label">Stav při otevření</span>
+        <span class="label">{t().dialogs.historyStart}</span>
       </button>
     </li>
     {#each done as e, i (i)}
@@ -79,7 +74,7 @@
         <button class:current={i === done.length - 1} onclick={() => go(-(done.length - 1 - i))} disabled={busy || i === done.length - 1}>
           <span class="time">{time(e.at)}</span>
           <span class="label">{cap(e.label)}</span>
-          {#if i === done.length - 1}<span class="badge">teď</span>{/if}
+          {#if i === done.length - 1}<span class="badge">{t().dialogs.historyNow}</span>{/if}
         </button>
       </li>
     {/each}
@@ -93,7 +88,7 @@
     {/each}
   </ol>
   {#snippet footer()}
-    <button onclick={onclose}>Zavřít</button>
+    <button onclick={onclose}>{t().common.close}</button>
   {/snippet}
 </Modal>
 

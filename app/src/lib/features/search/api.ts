@@ -1,6 +1,7 @@
 // Typy a popisky pro hledání, skupiny, hromadné operace a kontrolu rodokmenu
 // (příkazy v src-tauri/src/features/search.rs).
 import type { PersonRef } from "$lib/types";
+import { tx } from "./texts";
 
 export type TextField =
   | "given" | "surname" | "birth_surname" | "titles" | "ident"
@@ -26,43 +27,17 @@ export interface SearchResult {
 }
 
 /** Pole pro hledání slov po skupinách (jako ve formuláři Ancestry 1). */
-export const TEXT_FIELDS: { title: string; fields: [TextField, string][] }[] = [
-  {
-    title: "Jméno",
-    fields: [["given", "Jméno"], ["surname", "Příjmení"], ["birth_surname", "Rodné příjmení"], ["titles", "Tituly"], ["ident", "ID"]],
-  },
-  {
-    title: "Narození a úmrtí",
-    fields: [["birth_place", "Místo narození"], ["baptism_place", "Místo křtu"], ["godparents", "Kmotři"], ["death_place", "Místo úmrtí"], ["burial_place", "Místo pohřbení"], ["death_cause", "Příčina úmrtí"]],
-  },
-  {
-    title: "Sňatek",
-    fields: [["marriage_place", "Místo sňatku"], ["officiant", "Oddávající"], ["witnesses", "Svědci"]],
-  },
-  {
-    title: "Život",
-    fields: [["residence", "Bydliště"], ["education", "Vzdělání"], ["occupation", "Povolání"], ["religion", "Vyznání"], ["nationality", "Národnost"], ["citizenship", "Státní občanství"]],
-  },
-  {
-    title: "Ostatní",
-    fields: [["contacts", "Kontakty"], ["custom", "Vlastní údaje"], ["notes", "Poznámky"], ["registry", "Matriky"]],
-  },
+export const TEXT_FIELDS: { group: string; fields: TextField[] }[] = [
+  { group: "name", fields: ["given", "surname", "birth_surname", "titles", "ident"] },
+  { group: "lifeEvents", fields: ["birth_place", "baptism_place", "godparents", "death_place", "burial_place", "death_cause"] },
+  { group: "marriage", fields: ["marriage_place", "officiant", "witnesses"] },
+  { group: "life", fields: ["residence", "education", "occupation", "religion", "nationality", "citizenship"] },
+  { group: "other", fields: ["contacts", "custom", "notes", "registry"] },
 ];
 
-export const DATE_FIELDS: [DateField, string][] = [
-  ["birth", "Narození"],
-  ["baptism", "Křest"],
-  ["death", "Úmrtí"],
-  ["burial", "Pohřeb"],
-  ["marriage", "Sňatek"],
-  ["divorce", "Rozvod"],
-];
+export const DATE_FIELDS: DateField[] = ["birth", "baptism", "death", "burial", "marriage", "divorce"];
 
-const FIELD_LABELS: Record<string, string> = Object.fromEntries([
-  ...TEXT_FIELDS.flatMap((g) => g.fields),
-  ...DATE_FIELDS,
-]);
-export const fieldLabel = (code: string) => FIELD_LABELS[code] ?? code;
+export const fieldLabel = (code: string) => tx().fields[code] ?? code;
 
 // ── Skupiny ──
 
@@ -75,12 +50,7 @@ export interface GroupInfo {
 }
 
 export type Expand = "ancestors" | "descendants" | "partners" | "siblings";
-export const EXPANDS: [Expand, string][] = [
-  ["ancestors", "předky"],
-  ["descendants", "potomky"],
-  ["partners", "partnery"],
-  ["siblings", "sourozence"],
-];
+export const EXPANDS: Expand[] = ["ancestors", "descendants", "partners", "siblings"];
 
 export type GroupFill = "men" | "women" | "invert" | { surname_starts: string } | { relatives: Expand };
 
@@ -89,16 +59,10 @@ export type FillField =
   | "residence" | "education" | "occupation"
   | "religion" | "nationality" | "citizenship";
 
-export const FILL_FIELDS: [FillField, string][] = [
-  ["birth_place", "Místo narození"],
-  ["death_place", "Místo úmrtí"],
-  ["burial_place", "Místo pohřbení"],
-  ["residence", "Bydliště (přidat)"],
-  ["education", "Vzdělání (přidat)"],
-  ["occupation", "Povolání (přidat)"],
-  ["religion", "Vyznání"],
-  ["nationality", "Národnost"],
-  ["citizenship", "Státní občanství"],
+export const FILL_FIELDS: FillField[] = [
+  "birth_place", "death_place", "burial_place",
+  "residence", "education", "occupation",
+  "religion", "nationality", "citizenship",
 ];
 
 export interface FillReport {
@@ -115,15 +79,7 @@ export interface TreeIssue {
   message: string;
 }
 
-export const ISSUE_KINDS: Record<TreeIssue["kind"], string> = {
-  date: "Zápis data",
-  life: "Údaje osoby",
-  parents: "Rodiče a děti",
-  union: "Svazky",
-  name: "Jméno",
-  duplicate: "Možné duplicity",
-  cycle: "Chybné propojení",
-};
+export const ISSUE_KINDS: TreeIssue["kind"][] = ["date", "life", "parents", "union", "name", "duplicate", "cycle"];
 
 export function errorText(e: unknown): string {
   return (e as { message?: string })?.message ?? String(e);

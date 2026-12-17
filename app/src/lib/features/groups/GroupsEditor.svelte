@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tx } from "./texts";
   // Zaškrtávání skupin ve formuláři osoby. Nová osoba se rovnou nabídne do skupiny,
   // kterou má seznam osob ve filtru (v Ancestry 1 dotaz „přidat do aktivní skupiny?“).
   import { invoke } from "@tauri-apps/api/core";
@@ -30,14 +31,14 @@
 
 {#if all.length}
   <section class="groups">
-    <h3>Skupiny</h3>
+    <h3>{tx().groups}</h3>
     <div class="list">
       {#each all as g (g.id)}
         <label><input type="checkbox" checked={groups?.includes(g.id) ?? false} onchange={(e) => toggle(g.id, e.currentTarget.checked)} /> {g.name}</label>
       {/each}
     </div>
     {#if suggested && groups?.length}
-      <p class="hint">Osoba se přidá do skupiny „{suggested}“, kterou máte vybranou v seznamu osob. Pokud nemá, zrušte zaškrtnutí.</p>
+      <p class="hint">{tx().addedToGroup(suggested)}</p>
     {/if}
   </section>
 {/if}
