@@ -896,7 +896,6 @@ pub fn run() {
             features::trees::union_details,
             features::trees::person_forms_count,
             features::trees::person_forms_pdf,
-
             // ── Soubor a systém: heslo, otevírání souborů, nápověda (features/system.rs) ──
 
             // ── konec funkcí ──
