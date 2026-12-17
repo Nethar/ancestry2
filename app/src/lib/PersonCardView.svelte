@@ -57,6 +57,7 @@
   let editing = $state<PersonData | null>(null);
   let adding = $state<{ relative: Relative; title: string; initial: PersonData } | null>(null);
   let editingUnion = $state<Union | null>(null);
+  const filledPct = $derived(people.find((x) => x.id === card.person.id)?.filled ?? null);
 
   async function run<T>(cmd: string, args: Record<string, unknown>, goTo?: (v: T) => number | undefined) {
     try {
@@ -386,12 +387,13 @@
     </section>
   {/if}
 
-  {#if card.created_at || card.changed_at}
-    <p class="muted small">
+  <p class="muted small">
+    ID {card.person.id}{#if filledPct !== null}, vyplněno {filledPct} % důležitých údajů{/if}.
+    {#if card.created_at || card.changed_at}
       {#if card.created_at}Zapsáno {new Date(card.created_at).toLocaleString("cs-CZ")}.{/if}
       {#if card.changed_at}Naposledy změněno {new Date(card.changed_at).toLocaleString("cs-CZ")}.{/if}
-    </p>
-  {/if}
+    {/if}
+  </p>
 </div>
 
 {#if editing}

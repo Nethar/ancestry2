@@ -5,6 +5,7 @@ use std::path::Path;
 use rusqlite::{Connection, OptionalExtension, params};
 use thiserror::Error;
 
+use crate::date::{DateQualifier, GenDate};
 use crate::model::{Name, NameKind, Person, PersonId, PersonSummary, Sex, TreeStats};
 
 /// Verze schématu databáze. Zvyšuje se při každé změně tabulek.
@@ -312,29 +313,76 @@ impl Store {
     /// Seznam všech osob seřazený podle příjmení a jména.
     pub fn person_summaries(&self) -> Result<Vec<PersonSummary>, StoreError> {
         let mut stmt = self.conn.prepare(
-            "SELECT p.id, p.sex, p.living,
+            "WITH birth AS (
+                 SELECT person_id, date_text, date_json, sort_key, place_id,
+                        row_number() OVER (PARTITION BY person_id ORDER BY is_primary DESC, id) AS rn
+                 FROM event WHERE kind = 'birth' AND person_id IS NOT NULL
+             ), parents AS (
+                 SELECT fc.person_id, count(f.partner1) + count(f.partner2) AS n
+                 FROM family_child fc JOIN family f ON f.id = fc.family_id
+                 GROUP BY fc.person_id
+             )
+             SELECT p.id, p.sex, p.living,
                     coalesce(n.given, ''), coalesce(n.surname, ''), coalesce(b.surname, ''),
-                    (SELECT date_text FROM event WHERE person_id = p.id AND kind = 'birth' LIMIT 1),
-                    (SELECT date_text FROM event WHERE person_id = p.id AND kind = 'death' LIMIT 1)
+                    bi.date_text,
+                    (SELECT date_text FROM event WHERE person_id = p.id AND kind = 'death' ORDER BY is_primary DESC, id LIMIT 1),
+                    bi.sort_key, bi.date_json, bi.place_id IS NOT NULL,
+                    coalesce(pa.n, 0),
+                    EXISTS (SELECT 1 FROM event WHERE person_id = p.id AND kind = 'residence'),
+                    EXISTS (SELECT 1 FROM event WHERE person_id = p.id AND kind = 'education'),
+                    EXISTS (SELECT 1 FROM event WHERE person_id = p.id AND kind = 'occupation')
              FROM person p
              LEFT JOIN person_name n ON n.person_id = p.id AND n.kind = 'primary'
              LEFT JOIN person_name b ON b.person_id = p.id AND b.kind = 'birth'
+             LEFT JOIN birth bi ON bi.person_id = p.id AND bi.rn = 1
+             LEFT JOIN parents pa ON pa.person_id = p.id
              GROUP BY p.id
              ORDER BY coalesce(nullif(n.surname, ''), b.surname) COLLATE NOCASE, n.given COLLATE NOCASE, p.id",
         )?;
         let rows = stmt
             .query_map([], |r| {
+                let given: String = r.get(3)?;
+                let surname: String = r.get(4)?;
+                let birth_surname: String = r.get(5)?;
                 let birth: Option<String> = r.get(6)?;
                 let death: Option<String> = r.get(7)?;
+                let date: Option<GenDate> = r
+                    .get::<_, Option<String>>(9)?
+                    .and_then(|j| serde_json::from_str(&j).ok());
+                let parents: i64 = r.get(11)?;
+                // Stejná pravidla jako v Ancestry 1: 11 důležitých údajů.
+                let (day, month, year) = match date {
+                    Some(GenDate::Single {
+                        date,
+                        qualifier: DateQualifier::Exact,
+                    }) => (date.day.is_some(), date.month.is_some(), true),
+                    _ => (false, false, false),
+                };
+                let flags = [
+                    !given.is_empty(),
+                    !surname.is_empty() || !birth_surname.is_empty(),
+                    day,
+                    month,
+                    year,
+                    r.get(10)?,
+                    parents >= 1,
+                    parents >= 2,
+                    r.get(12)?,
+                    r.get(13)?,
+                    r.get(14)?,
+                ];
+                let filled = flags.iter().filter(|&&f| f).count() * 100 / flags.len();
                 Ok(PersonSummary {
                     id: r.get(0)?,
                     sex: Sex::from_code(&r.get::<_, String>(1)?),
                     living: r.get(2)?,
-                    given: r.get(3)?,
-                    surname: r.get(4)?,
-                    birth_surname: r.get(5)?,
+                    given,
+                    surname,
+                    birth_surname,
                     birth: birth.filter(|s| !s.is_empty()),
                     death: death.filter(|s| !s.is_empty()),
+                    birth_sort: r.get(8)?,
+                    filled: filled as u8,
                 })
             })?
             .collect::<Result<Vec<_>, _>>()?;

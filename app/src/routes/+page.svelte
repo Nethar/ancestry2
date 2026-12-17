@@ -167,13 +167,44 @@
   }
 
 
+  // Řazení a sloupce seznamu osob (jako v Ancestry 1), pamatují se.
+  type SortBy = "name" | "birth" | "id" | "filled";
+  const listPrefs = (() => {
+    try {
+      return JSON.parse(localStorage.getItem("list") ?? "{}");
+    } catch {
+      return {};
+    }
+  })();
+  let sortBy = $state<SortBy>(listPrefs.sortBy ?? "name");
+  let sortDesc = $state<boolean>(listPrefs.sortDesc ?? false);
+  let showId = $state<boolean>(listPrefs.showId ?? false);
+  let showFilled = $state<boolean>(listPrefs.showFilled ?? false);
+  let showBirthSurname = $state<boolean>(listPrefs.showBirthSurname ?? true);
+  let listMenu = $state(false);
+  $effect(() => {
+    localStorage.setItem("list", JSON.stringify({ sortBy, sortDesc, showId, showFilled, showBirthSurname }));
+  });
+
   let filtered = $derived.by(() => {
     if (!tree) return [];
     const q = fold(query.trim());
-    if (!q) return tree.people;
-    return tree.people.filter((p) =>
-      fold(`${p.given} ${p.surname} ${p.birth_surname} ${p.birth ?? ""}`).includes(q),
-    );
+    let list = q
+      ? tree.people.filter((p) =>
+          fold(`${p.given} ${p.surname} ${p.birth_surname} ${p.birth ?? ""} ${p.id}`).includes(q),
+        )
+      : [...tree.people];
+    if (sortBy !== "name") {
+      const key = (p: PersonSummary): number =>
+        sortBy === "id" ? p.id : sortBy === "filled" ? p.filled : (p.birth_sort ?? Number.MAX_SAFE_INTEGER);
+      list.sort((a, b) => key(a) - key(b));
+    }
+    if (sortDesc) list.reverse();
+    if (sortBy === "birth" && sortDesc) {
+      // osoby bez data narození vždy na konec
+      list = [...list.filter((p) => p.birth_sort !== null), ...list.filter((p) => p.birth_sort === null)];
+    }
+    return list;
   });
 
   async function showPerson(id: number | null) {
@@ -363,13 +394,35 @@
           <input class="search" type="search" bind:value={query} placeholder="Hledat osobu…" />
           <button onclick={() => (creating = newPersonData())} title="Přidat osobu bez vazeb">+ Osoba</button>
         </div>
-        <div class="count muted small">{filtered.length} z {tree.people.length} osob</div>
+        <div class="list-tools muted small">
+          <span>{filtered.length} z {tree.people.length} osob</span>
+          <span class="spacer"></span>
+          <select bind:value={sortBy} title="Řazení seznamu">
+            <option value="name">podle jména</option>
+            <option value="birth">podle narození</option>
+            <option value="id">podle ID</option>
+            <option value="filled">podle vyplnění</option>
+          </select>
+          <button class="icon" onclick={() => (sortDesc = !sortDesc)} title={sortDesc ? "Sestupně" : "Vzestupně"}>{sortDesc ? "↓" : "↑"}</button>
+          <button class="icon" onclick={() => (listMenu = !listMenu)} title="Zobrazované údaje" aria-expanded={listMenu}>⋯</button>
+        </div>
+        {#if listMenu}
+          <div class="list-menu small">
+            <label><input type="checkbox" bind:checked={showBirthSurname} /> rodné příjmení</label>
+            <label><input type="checkbox" bind:checked={showId} /> ID</label>
+            <label><input type="checkbox" bind:checked={showFilled} /> % vyplněných údajů</label>
+          </div>
+        {/if}
         <ul>
           {#each filtered as p (p.id)}
             <li>
               <button class:active={p.id === selected} onclick={() => go(p.id)}>
                 <span class="sex {p.sex}"></span>
-                <span class="name">{fullName(p)}</span>
+                <span class="name">
+                  {fullName(p)}{#if showBirthSurname && p.birth_surname && p.surname && p.birth_surname !== p.surname}<span class="muted small"> roz. {p.birth_surname}</span>{/if}
+                </span>
+                {#if showId}<span class="muted small id">#{p.id}</span>{/if}
+                {#if showFilled}<span class="filled small" class:low={p.filled < 50} title="Vyplněno {p.filled} % důležitých údajů">{p.filled} %</span>{/if}
                 <span class="dates muted small">{lifespan(p)}</span>
               </button>
             </li>
@@ -582,6 +635,14 @@
     padding: 0.5rem 1rem; border-radius: 0.5rem; background: #1f2328; color: #fff; font-size: 0.9rem;
   }
   .count { padding: 0 0.75rem 0.25rem; }
+  .list-tools { display: flex; align-items: center; gap: 0.3rem; padding: 0 0.5rem 0.3rem 0.75rem; }
+  .list-tools .spacer { flex: 1; }
+  .list-tools select { font-size: 0.8rem; padding: 0.1rem 0.2rem; }
+  .list-tools .icon { padding: 0.1rem 0.4rem; font-size: 0.85rem; }
+  .list-menu { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.3rem 0.75rem 0.5rem; }
+  .id { font-variant-numeric: tabular-nums; }
+  .filled { font-variant-numeric: tabular-nums; color: #2e8b57; }
+  .filled.low { color: #c0392b; }
   aside ul { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
   aside li button {
     width: 100%; text-align: left; border: none; border-radius: 0; padding: 0.35rem 0.75rem;
