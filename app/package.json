@@ -12,7 +12,7 @@
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
     "tauri": "tauri",
     "e2e:build": "tauri build --debug --no-bundle",
-    "e2e": "node --test --test-concurrency=1 --test-timeout=120000 e2e/app.test.mjs"
+    "e2e": "node --test --test-concurrency=1 --test-timeout=120000 \"e2e/*.test.mjs\""
   },
   "license": "GPL-3.0-or-later",
   "dependencies": {

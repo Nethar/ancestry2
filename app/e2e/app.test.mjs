@@ -1,77 +1,26 @@
 // Test skutečné aplikace přes tauri-driver (WebDriver). Spouští `npm run e2e`.
 // Ovládá okno jako uživatel: nový rodokmen, osoby, příbuzní, Zpět/Znovu,
 // strom, shrnutí, nastavení a klávesy F9–F12. Vše se syntetickými daty.
-import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { test, before, after } from "node:test";
-import assert from "node:assert/strict";
-import { Builder, By, Capabilities, Key, until } from "selenium-webdriver";
+// Testy samostatných funkcí jsou ve vlastních souborech e2e/<funkce>.test.mjs.
+import { test } from "node:test";
+import {
+  assert,
+  By,
+  byText,
+  click,
+  clickSvg,
+  containing,
+  driver,
+  el,
+  gone,
+  inModal,
+  Key,
+  modal,
+  type,
+  useApp,
+} from "./helpers.mjs";
 
-const root = path.resolve(import.meta.dirname, "../..");
-const exe = path.join(root, "target", "debug", process.platform === "win32" ? "ancestry2.exe" : "ancestry2");
-const driverBin = path.join(os.homedir(), ".cargo", "bin", process.platform === "win32" ? "tauri-driver.exe" : "tauri-driver");
-
-let driverProc;
-let driver;
-
-const byText = (text, tag = "*") => By.xpath(`//${tag}[normalize-space(.)=${JSON.stringify(text)}]`);
-const containing = (text, tag = "*") => By.xpath(`//${tag}[contains(normalize-space(.), ${JSON.stringify(text)})]`);
-
-async function el(locator, timeout = 10000) {
-  const e = await driver.wait(until.elementLocated(locator), timeout);
-  await driver.wait(until.elementIsVisible(e), timeout);
-  return e;
-}
-async function click(locator) {
-  await (await el(locator)).click();
-}
-async function type(locator, text) {
-  const e = await el(locator);
-  await e.clear();
-  await e.sendKeys(text);
-}
-async function modal() {
-  return el(By.css("[aria-modal]"));
-}
-async function inModal(locator) {
-  return (await modal()).findElement(locator);
-}
-/** Klik na prvek grafu (SVG); při překrytí vypíše, co je nad ním, a klikne myší na jeho místo. */
-async function clickSvg(element) {
-  try {
-    await element.click();
-  } catch (e) {
-    if (e.name !== "ElementClickInterceptedError") throw e;
-    const over = await driver.executeScript(
-      "const r = arguments[0].getBoundingClientRect(); const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return [innerWidth, innerHeight, Math.round(r.x), Math.round(r.y), e?.tagName, e?.getAttribute('class')].join(' ')",
-      element,
-    );
-    console.log("překryto:", over);
-    await driver.actions().move({ origin: element }).click().perform();
-  }
-}
-async function gone(locator, timeout = 10000) {
-  await driver.wait(async () => (await driver.findElements(locator)).length === 0, timeout);
-}
-
-before(async () => {
-  assert.ok(existsSync(exe), `chybí sestavená aplikace ${exe} (npm run e2e:build)`);
-  // Na Windows potřebuje tauri-driver msedgedriver odpovídající verzi WebView2.
-  const args = process.env.NATIVE_DRIVER ? ["--native-driver", process.env.NATIVE_DRIVER] : [];
-  driverProc = spawn(process.env.TAURI_DRIVER ?? driverBin, args, { stdio: ["ignore", "inherit", "inherit"] });
-  await new Promise((r) => setTimeout(r, 1500));
-  const caps = new Capabilities();
-  caps.set("tauri:options", { application: exe });
-  caps.setBrowserName("wry");
-  driver = await new Builder().withCapabilities(caps).usingServer("http://127.0.0.1:4444/").build();
-});
-
-after(async () => {
-  await driver?.quit().catch(() => {});
-  driverProc?.kill();
-});
+useApp();
 
 test("nový rodokmen, osoby a příbuzní", async () => {
   await click(byText("Nový", "button"));
@@ -187,20 +136,6 @@ test("příbuzní a vztah mezi osobami", async () => {
   await (await inModal(By.xpath(".//li/button[contains(normalize-space(.), 'Testovací Josef')]"))).click();
   await el(containing("je otec"));
   await el(containing("je syn"));
-  await (await inModal(byText("Zavřít", "button"))).click();
-  await gone(By.css("[aria-modal]"));
-});
-
-test("historie změn", async () => {
-  await click(byText("Historie", "button"));
-  await el(containing("Přidání osoby Jan Testovací"));
-  await (await inModal(containing("Stav při otevření", "button"))).click();
-  await el(containing("z 0 osob"));
-  // poslední vrácený krok vrátí vše
-  const buttons = await (await modal()).findElements(By.css("button.undone"));
-  assert.equal(buttons.length, 5, "2 osoby, nové zobrazení, komentář, odebrání boxu");
-  await buttons[buttons.length - 1].click();
-  await el(containing("z 2 osob"));
   await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
 });

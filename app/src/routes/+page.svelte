@@ -12,6 +12,8 @@
   import BackupsDialog from "$lib/BackupsDialog.svelte";
   import HistoryDialog from "$lib/HistoryDialog.svelte";
   import { insertSnippet } from "$lib/snippets";
+  import FeatureMenu from "$lib/features/FeatureMenu.svelte";
+  import type { AppApi, Feature } from "$lib/features/types";
   import TreeView from "$lib/TreeView.svelte";
   import ViewEditor from "$lib/ViewEditor.svelte";
   import type { ViewData } from "$lib/viewLayout";
@@ -358,6 +360,44 @@
       busy = false;
     }
   }
+  // Samostatné funkce (složky v $lib/features) a to, co jim okno nabízí.
+  let openFeature = $state<Feature | null>(null);
+  const app: AppApi = {
+    get tree() {
+      return tree;
+    },
+    get selected() {
+      return selected;
+    },
+    get version() {
+      return treeVersion;
+    },
+    get people() {
+      return tree?.people ?? [];
+    },
+    go: (id) => {
+      showInfo = false;
+      view = "card";
+      go(id);
+    },
+    applyEdited,
+    showTree: (t) => {
+      tree = t;
+      currentView = null;
+      dirty = true;
+      history = [];
+      historyPos = -1;
+      selected = null;
+      showInfo = false;
+      query = "";
+      const first = t.active_person ?? t.people[0]?.id ?? null;
+      if (first !== null) go(first);
+      else card = null;
+    },
+    notify,
+    error: (m) => (error = m),
+    confirmDiscard,
+  };
 </script>
 
 <svelte:window
@@ -373,6 +413,7 @@
     <strong class="brand"><img src="/logo.svg" alt="" width="22" height="22" />Ancestry 2</strong>
     <button onclick={newTree} disabled={busy}>Nový</button>
     <button onclick={openTree} disabled={busy}>Otevřít…</button>
+    <FeatureMenu menu="file" label="Import" hasTree={!!tree} onopen={(f) => (openFeature = f)} />
     {#if tree}
       <button onclick={() => historyStep("undo")} disabled={!tree.history.undo} title={tree.history.undo ? `Zpět: ${tree.history.undo} (⌘Z)` : "Zpět"}>↶</button>
       <button onclick={() => historyStep("redo")} disabled={!tree.history.redo} title={tree.history.redo ? `Znovu: ${tree.history.redo} (⇧⌘Z)` : "Znovu"}>↷</button>
@@ -391,6 +432,8 @@
       {/if}
     {/if}
     <span class="spacer"></span>
+    <FeatureMenu menu="export" label="Export" hasTree={!!tree} onopen={(f) => (openFeature = f)} />
+    <FeatureMenu menu="tools" label="Nástroje" hasTree={!!tree} onopen={(f) => (openFeature = f)} />
     {#if tree}
       <button onclick={() => (showInfo = !showInfo)} class:on={showInfo}>
         O rodokmenu{#if tree.report?.warnings.length}<span class="count-badge" title="Upozornění při převodu">{tree.report.warnings.length}</span>{/if}
@@ -413,6 +456,10 @@
         if (message) notify(message);
       }}
     />
+  {/if}
+  {#if openFeature}
+    {@const FeatureView = openFeature.component}
+    <FeatureView {app} onclose={() => (openFeature = null)} />
   {/if}
   {#if settingsOpen}<SettingsDialog onclose={() => (settingsOpen = false)} />{/if}
   {#if backupsFor}
@@ -574,6 +621,7 @@
             onchanged={applyEdited}
             onerror={(m) => (error = m)}
             onsaveview={saveTreeAsView}
+            onfeature={(f) => (openFeature = f)}
           />
         {:else if tree.people.length === 0 && !showInfo}
           <div class="empty-tree">

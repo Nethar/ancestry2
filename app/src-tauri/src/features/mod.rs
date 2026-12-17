@@ -1,0 +1,13 @@
+//! Příkazy samostatných funkcí. Každá funkce má vlastní soubor, aby na nich šlo
+//! pracovat souběžně v oddělených větvích (viz CLAUDE.md, „Paralelní vývoj“).
+//!
+//! Společné pomůcky jsou v `crate`: [`crate::mutate`] (úprava se Zpět/Znovu),
+//! [`crate::read_tree`] (čtení), [`crate::replace_tree`] (nový neuložený rodokmen),
+//! [`crate::ui_error`] a typy [`crate::Edited`], [`crate::TreeOverview`], [`crate::UiError`].
+
+pub mod calendar;
+pub mod gedcom;
+pub mod media;
+pub mod search;
+pub mod trees;
+pub mod web;

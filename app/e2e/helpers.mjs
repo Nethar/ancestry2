@@ -1,0 +1,94 @@
+// Společné pomůcky pro testy ovládání skutečné aplikace přes tauri-driver (WebDriver).
+// Každý soubor e2e/*.test.mjs spustí aplikaci znovu (useApp) a začíná s prázdným oknem,
+// takže testy jednotlivých funkcí jsou nezávislé a nepotkávají se v jednom souboru.
+import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { before, after } from "node:test";
+import assert from "node:assert/strict";
+import { Builder, By, Capabilities, Key, until } from "selenium-webdriver";
+
+const root = path.resolve(import.meta.dirname, "../..");
+const exe = path.join(root, "target", "debug", process.platform === "win32" ? "ancestry2.exe" : "ancestry2");
+const driverBin = path.join(os.homedir(), ".cargo", "bin", process.platform === "win32" ? "tauri-driver.exe" : "tauri-driver");
+
+let driverProc;
+/** Ovladač okna aplikace (platný po spuštění useApp). */
+export let driver;
+
+export const byText = (text, tag = "*") => By.xpath(`//${tag}[normalize-space(.)=${JSON.stringify(text)}]`);
+export const containing = (text, tag = "*") => By.xpath(`//${tag}[contains(normalize-space(.), ${JSON.stringify(text)})]`);
+
+export async function el(locator, timeout = 10000) {
+  const e = await driver.wait(until.elementLocated(locator), timeout);
+  await driver.wait(until.elementIsVisible(e), timeout);
+  return e;
+}
+export async function click(locator) {
+  await (await el(locator)).click();
+}
+export async function type(locator, text) {
+  const e = await el(locator);
+  await e.clear();
+  await e.sendKeys(text);
+}
+export async function modal() {
+  return el(By.css("[aria-modal]"));
+}
+export async function inModal(locator) {
+  return (await modal()).findElement(locator);
+}
+/** Klik na prvek grafu (SVG); při překrytí vypíše, co je nad ním, a klikne myší na jeho místo. */
+export async function clickSvg(element) {
+  try {
+    await element.click();
+  } catch (e) {
+    if (e.name !== "ElementClickInterceptedError") throw e;
+    const over = await driver.executeScript(
+      "const r = arguments[0].getBoundingClientRect(); const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return [innerWidth, innerHeight, Math.round(r.x), Math.round(r.y), e?.tagName, e?.getAttribute('class')].join(' ')",
+      element,
+    );
+    console.log("překryto:", over);
+    await driver.actions().move({ origin: element }).click().perform();
+  }
+}
+export async function gone(locator, timeout = 10000) {
+  await driver.wait(async () => (await driver.findElements(locator)).length === 0, timeout);
+}
+
+/** Spustí aplikaci před testy souboru a na konci ji zavře. */
+export function useApp() {
+before(async () => {
+  assert.ok(existsSync(exe), `chybí sestavená aplikace ${exe} (npm run e2e:build)`);
+  // Na Windows potřebuje tauri-driver msedgedriver odpovídající verzi WebView2.
+  const args = process.env.NATIVE_DRIVER ? ["--native-driver", process.env.NATIVE_DRIVER] : [];
+  driverProc = spawn(process.env.TAURI_DRIVER ?? driverBin, args, { stdio: ["ignore", "inherit", "inherit"] });
+  await new Promise((r) => setTimeout(r, 1500));
+  const caps = new Capabilities();
+  caps.set("tauri:options", { application: exe });
+  caps.setBrowserName("wry");
+  driver = await new Builder().withCapabilities(caps).usingServer("http://127.0.0.1:4444/").build();
+});
+
+after(async () => {
+  await driver?.quit().catch(() => {});
+  driverProc?.kill();
+  // tauri-driver potřebuje chvíli na uvolnění portu pro další soubor
+  await new Promise((r) => setTimeout(r, 1000));
+});
+}
+
+/** Nový rodokmen s osobou „Jan Testovací“ (pro testy, které potřebují data). */
+export async function newTreeWithPerson() {
+  await click(byText("Nový", "button"));
+  await modal();
+  await (await inModal(By.css('input[placeholder="Jméno"]'))).sendKeys("Jan");
+  await (await inModal(By.css('input[placeholder="Příjmení"]'))).sendKeys("Testovací");
+  await (await inModal(By.xpath(".//label[contains(., 'muž')]/input"))).click();
+  await (await inModal(byText("Přidat", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  await el(containing("Jan Testovací", "h1"));
+}
+
+export { By, Key, until, assert };
