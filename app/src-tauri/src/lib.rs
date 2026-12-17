@@ -845,7 +845,10 @@ pub fn run() {
             // ── GEDCOM (features/gedcom.rs) ──
 
             // ── Webové stránky (features/web.rs) ──
-
+            features::web::export_groups,
+            features::web::table_export_columns,
+            features::web::table_export_preview,
+            features::web::table_export_save,
             // ── Výročí, kalendář, statistika (features/calendar.rs) ──
 
             // ── Hledání, skupiny, hromadné úpravy, kontrola (features/search.rs) ──
