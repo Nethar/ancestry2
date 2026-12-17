@@ -70,7 +70,13 @@
     if (kind === "phone") return `tel:${v.replace(/[^\d+]/g, "")}`;
     return null;
   }
-  const filledPct = $derived(people.find((x) => x.id === card.person.id)?.filled ?? null);
+  const mine = $derived(people.find((x) => x.id === card.person.id));
+  const filledPct = $derived(mine?.filled ?? null);
+  let identEdit = $state<string | null>(null);
+  async function saveIdent() {
+    if (identEdit === null) return;
+    if (await run("set_identifier", { person: p.id, ident: identEdit })) identEdit = null;
+  }
 
   async function run<T>(cmd: string, args: Record<string, unknown>, goTo?: (v: T) => number | undefined) {
     try {
@@ -409,7 +415,7 @@
   {/if}
 
   <p class="muted small">
-    ID {card.person.id}{#if filledPct !== null}, vyplněno {filledPct} % důležitých údajů{/if}.
+    ID {mine?.ident ?? card.person.id} <button class="link" onclick={() => (identEdit = mine?.ident ?? "")}>změnit</button>{#if filledPct !== null}, vyplněno {filledPct} % důležitých údajů{/if}.
     {#if card.created_at || card.changed_at}
       {#if card.created_at}Zapsáno {new Date(card.created_at).toLocaleString("cs-CZ")}.{/if}
       {#if card.changed_at}Naposledy změněno {new Date(card.changed_at).toLocaleString("cs-CZ")}.{/if}
@@ -464,6 +470,18 @@
 {/if}
 
 <svelte:window onkeydown={(e) => e.key === "Escape" && (enlarged = null)} />
+
+{#if identEdit !== null}
+  <Modal title="Změna identifikátoru" onclose={() => (identEdit = null)}>
+    <!-- svelte-ignore a11y_autofocus -->
+    <label>Identifikátor (ID) <input bind:value={identEdit} autofocus onkeydown={(e) => e.key === "Enter" && saveIdent()} /></label>
+    <p class="muted small">Musí být v rodokmenu jedinečný. Prázdné pole vrátí výchozí číslo.</p>
+    {#snippet footer()}
+      <button onclick={() => (identEdit = null)}>Zrušit</button>
+      <button class="primary" onclick={saveIdent}>Uložit</button>
+    {/snippet}
+  </Modal>
+{/if}
 
 {#if summary}
   <SummaryDialog title={summary.title} person={p.id} family={summary.family} fileName={summary.file} onclose={() => (summary = null)} {onerror} />

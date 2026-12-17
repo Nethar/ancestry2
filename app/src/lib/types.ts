@@ -9,6 +9,8 @@ export interface PersonSummary {
   living: boolean;
   birth: string | null;
   death: string | null;
+  /** Identifikátor (ID), který jde změnit. */
+  ident: string;
   /** Klíč pro řazení podle narození. */
   birth_sort: number | null;
   /** Procento vyplněných důležitých údajů. */

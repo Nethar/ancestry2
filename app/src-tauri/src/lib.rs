@@ -355,6 +355,15 @@ fn remove_partner(family: i64, person: i64, state: State<AppState>) -> Result<Ed
 }
 
 #[tauri::command]
+fn set_identifier(
+    person: i64,
+    ident: String,
+    state: State<AppState>,
+) -> Result<Edited<()>, UiError> {
+    mutate(&state, |s| s.set_identifier(person, &ident))
+}
+
+#[tauri::command]
 fn move_union(
     person: i64,
     family: i64,
@@ -572,6 +581,7 @@ pub fn run() {
             remove_partner,
             update_family,
             move_union,
+            set_identifier,
             summary_text,
             save_text,
             set_tree_name,

@@ -539,3 +539,37 @@ fn half_siblings_and_partner_order() {
     s.undo().unwrap();
     assert_eq!(order(&s), vec![Some(marie), None]);
 }
+
+#[test]
+fn identifiers_are_unique_and_editable() {
+    let mut s = Store::in_memory().unwrap();
+    let a = s
+        .create_person(&person("Jan", "Novák", Sex::Male, ""))
+        .unwrap();
+    let b = s
+        .create_person(&person("Eva", "Nováková", Sex::Female, ""))
+        .unwrap();
+    let ident = |s: &Store, id| {
+        s.person_summaries()
+            .unwrap()
+            .into_iter()
+            .find(|p| p.id == id)
+            .unwrap()
+            .ident
+    };
+    assert_eq!(ident(&s, a), a.to_string());
+    s.set_identifier(a, "N-1").unwrap();
+    assert_eq!(ident(&s, a), "N-1");
+    assert!(s.set_identifier(b, "N-1").is_err());
+    // číslo, které jako identifikátor už někdo má, nová osoba nedostane
+    let next = b + 1;
+    s.set_identifier(a, &next.to_string()).unwrap();
+    let c = s
+        .create_person(&person("Petr", "Novák", Sex::Male, ""))
+        .unwrap();
+    assert_eq!(c, next);
+    assert_ne!(ident(&s, c), next.to_string());
+    s.undo().unwrap();
+    s.undo().unwrap();
+    assert_eq!(ident(&s, a), "N-1");
+}

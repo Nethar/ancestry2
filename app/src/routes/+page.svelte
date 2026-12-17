@@ -193,10 +193,12 @@
     const q = fold(query.trim());
     let list = q
       ? tree.people.filter((p) =>
-          fold(`${p.given} ${p.surname} ${p.birth_surname} ${p.birth ?? ""} ${p.id}`).includes(q),
+          fold(`${p.given} ${p.surname} ${p.birth_surname} ${p.birth ?? ""} ${p.ident}`).includes(q),
         )
       : [...tree.people];
-    if (sortBy !== "name") {
+    if (sortBy === "id") {
+      list.sort((a, b) => a.ident.localeCompare(b.ident, "cs", { numeric: true }));
+    } else if (sortBy !== "name") {
       const key = (p: PersonSummary): number =>
         sortBy === "id" ? p.id : sortBy === "filled" ? p.filled : (p.birth_sort ?? Number.MAX_SAFE_INTEGER);
       list.sort((a, b) => key(a) - key(b));
@@ -428,7 +430,7 @@
                 <span class="name">
                   {fullName(p)}{#if showBirthSurname && p.birth_surname && p.surname && p.birth_surname !== p.surname}<span class="muted small"> roz. {p.birth_surname}</span>{/if}
                 </span>
-                {#if showId}<span class="muted small id">#{p.id}</span>{/if}
+                {#if showId}<span class="muted small id">{p.ident}</span>{/if}
                 {#if showFilled}<span class="filled small" class:low={p.filled < 50} title="Vyplněno {p.filled} % důležitých údajů">{p.filled} %</span>{/if}
                 <span class="dates muted small">{lifespan(p)}</span>
               </button>

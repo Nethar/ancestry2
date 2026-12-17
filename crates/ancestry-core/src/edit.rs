@@ -284,6 +284,17 @@ fn insert_person(conn: &Connection, data: &PersonData) -> Result<PersonId, Store
         [&now],
     )?;
     let id = conn.last_insert_rowid();
+    // Nový identifikátor: číslo osoby, nebo první volné číslo, pokud ho už
+    // jako identifikátor používá jiná (převedená) osoba.
+    conn.execute(
+        "UPDATE person SET legacy_id = CASE
+             WHEN NOT EXISTS (SELECT 1 FROM person WHERE trim(legacy_id) = CAST(?1 AS TEXT))
+               THEN CAST(?1 AS TEXT)
+             ELSE CAST((SELECT max(max(CAST(legacy_id AS INTEGER)), max(id)) + 1 FROM person) AS TEXT)
+           END
+         WHERE id = ?1",
+        [id],
+    )?;
     write_person(conn, id, data)?;
     Ok(id)
 }
@@ -762,6 +773,35 @@ impl Store {
                 [family, person],
             )?;
             prune_families(c)
+        })
+    }
+
+    /// Změní identifikátor osoby (ID z Ancestry 1); musí být v rodokmenu jedinečný.
+    /// Prázdný text vrátí výchozí identifikátor (číslo osoby).
+    pub fn set_identifier(&mut self, person: PersonId, ident: &str) -> Result<(), StoreError> {
+        let ident = ident.trim();
+        self.edit("změna identifikátoru", |c| {
+            if !ident.is_empty() {
+                let taken: Option<PersonId> = c
+                    .query_row(
+                        "SELECT id FROM person WHERE id <> ?1
+                         AND coalesce(nullif(trim(legacy_id), ''), CAST(id AS TEXT)) = ?2",
+                        params![person, ident],
+                        |r| r.get(0),
+                    )
+                    .optional()?;
+                if taken.is_some() {
+                    return Err(err("Tento identifikátor už má jiná osoba."));
+                }
+            }
+            let n = c.execute(
+                "UPDATE person SET legacy_id = nullif(?2, '') WHERE id = ?1",
+                params![person, ident],
+            )?;
+            if n == 0 {
+                return Err(err("Osoba neexistuje."));
+            }
+            Ok(())
         })
     }
 

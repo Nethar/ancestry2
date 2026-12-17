@@ -207,6 +207,8 @@ pub struct PersonSummary {
     pub living: bool,
     pub birth: Option<String>,
     pub death: Option<String>,
+    /// Identifikátor osoby, který může uživatel změnit (v Ancestry 1 „ID“).
+    pub ident: String,
     /// Klíč pro řazení podle data narození.
     pub birth_sort: Option<i64>,
     /// Procento vyplněných důležitých údajů (jako v Ancestry 1).
