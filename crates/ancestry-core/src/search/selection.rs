@@ -211,11 +211,7 @@ impl Store {
         if keep.is_empty() {
             return Err(StoreError::Invalid("Nejsou vybrané žádné osoby.".into()));
         }
-        let mut conn = Connection::open_in_memory()?;
-        {
-            let backup = rusqlite::backup::Backup::new(&self.conn, &mut conn)?;
-            backup.run_to_completion(256, std::time::Duration::ZERO, None)?;
-        }
+        let mut conn = self.copy_to_memory()?;
         conn.pragma_update(None, "foreign_keys", true)?;
         let tx = conn.transaction()?;
         tx.execute_batch("CREATE TEMP TABLE keep (id INTEGER PRIMARY KEY)")?;
@@ -257,6 +253,8 @@ impl Store {
         Ok(Store {
             conn,
             history: Default::default(),
+            // oddělená část rodokmenu chráněného heslem zůstane chráněná stejným heslem
+            password: self.password.clone(),
         })
     }
 }
