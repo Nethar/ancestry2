@@ -1,3 +1,5 @@
+mod features;
+
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
@@ -19,16 +21,16 @@ use tauri_plugin_opener::OpenerExt;
 
 /// Otevřený rodokmen. Převedený starý rodokmen je jen v paměti, dokud se neuloží.
 #[derive(Default)]
-struct AppState {
-    tree: Mutex<Option<OpenTree>>,
+pub(crate) struct AppState {
+    pub(crate) tree: Mutex<Option<OpenTree>>,
 }
 
-struct OpenTree {
-    store: Store,
+pub(crate) struct OpenTree {
+    pub(crate) store: Store,
     /// Soubor `.ancestry`, do kterého se ukládá (u převedeného rodokmenu zatím žádný).
-    path: Option<PathBuf>,
+    pub(crate) path: Option<PathBuf>,
     /// Kdy se naposledy pořídila záloha (zálohuje se při otevření a pak průběžně).
-    last_backup: Option<std::time::Instant>,
+    pub(crate) last_backup: Option<std::time::Instant>,
 }
 
 /// Jak často se při práci pořizuje záloha a kolik jich zůstává.
@@ -78,9 +80,9 @@ fn app_info(app: tauri::AppHandle) -> AppInfo {
 
 /// Chyba pro uživatelské rozhraní: `code` umožní reagovat (např. vyžádat heslo).
 #[derive(Serialize)]
-struct UiError {
-    code: &'static str,
-    message: String,
+pub(crate) struct UiError {
+    pub(crate) code: &'static str,
+    pub(crate) message: String,
 }
 
 impl From<ImportError> for UiError {
@@ -111,7 +113,7 @@ impl From<ancestry_core::StoreError> for UiError {
 }
 
 #[derive(Serialize)]
-struct TreeOverview {
+pub(crate) struct TreeOverview {
     name: String,
     path: Option<String>,
     /// Rodokmen byl převeden ze staré verze a ještě není uložený.
@@ -128,7 +130,10 @@ struct TreeOverview {
     suggestions: Suggestions,
 }
 
-fn overview(tree: &OpenTree, report: Option<ImportReport>) -> Result<TreeOverview, UiError> {
+pub(crate) fn overview(
+    tree: &OpenTree,
+    report: Option<ImportReport>,
+) -> Result<TreeOverview, UiError> {
     let store = &tree.store;
     let file_name = tree
         .path
@@ -382,7 +387,7 @@ fn media_response(app: &tauri::AppHandle, path: &str) -> Response<Vec<u8>> {
 
 /// Výsledek úpravy: nové údaje pro seznam osob a stav historie.
 #[derive(Serialize)]
-struct Edited<T> {
+pub(crate) struct Edited<T> {
     value: T,
     people: Vec<PersonSummary>,
     stats: TreeStats,
@@ -391,15 +396,12 @@ struct Edited<T> {
     suggestions: Suggestions,
 }
 
-fn no_tree() -> UiError {
-    UiError {
-        code: "error",
-        message: "Není otevřený žádný rodokmen.".into(),
-    }
+pub(crate) fn no_tree() -> UiError {
+    ui_error("Není otevřený žádný rodokmen.")
 }
 
 /// Provede úpravu otevřeného rodokmenu.
-fn mutate<T>(
+pub(crate) fn mutate<T>(
     state: &State<AppState>,
     f: impl FnOnce(&mut Store) -> Result<T, ancestry_core::StoreError>,
 ) -> Result<Edited<T>, UiError> {
@@ -419,17 +421,44 @@ fn mutate<T>(
     })
 }
 
-/// Založí nový prázdný rodokmen (v paměti, dokud se neuloží).
-#[tauri::command]
-fn new_tree(state: State<AppState>) -> Result<TreeOverview, UiError> {
+/// Přečte údaje z otevřeného rodokmenu (bez úprav).
+pub(crate) fn read_tree<T>(
+    state: &State<AppState>,
+    f: impl FnOnce(&Store) -> Result<T, ancestry_core::StoreError>,
+) -> Result<T, UiError> {
+    let guard = state.tree.lock().expect("zámek stavu");
+    let tree = guard.as_ref().ok_or_else(no_tree)?;
+    Ok(f(&tree.store)?)
+}
+
+/// Nahradí otevřený rodokmen novým, ještě neuloženým (např. po importu GEDCOM).
+pub(crate) fn replace_tree(
+    store: Store,
+    report: Option<ImportReport>,
+    state: &State<AppState>,
+) -> Result<TreeOverview, UiError> {
     let tree = OpenTree {
-        store: Store::in_memory()?,
+        store,
         path: None,
         last_backup: None,
     };
-    let result = overview(&tree, None)?;
+    let result = overview(&tree, report)?;
     *state.tree.lock().expect("zámek stavu") = Some(tree);
     Ok(result)
+}
+
+/// Obecná chyba pro uživatele.
+pub(crate) fn ui_error(message: impl Into<String>) -> UiError {
+    UiError {
+        code: "error",
+        message: message.into(),
+    }
+}
+
+/// Založí nový prázdný rodokmen (v paměti, dokud se neuloží).
+#[tauri::command]
+fn new_tree(state: State<AppState>) -> Result<TreeOverview, UiError> {
+    replace_tree(Store::in_memory()?, None, &state)
 }
 
 #[tauri::command]
@@ -546,9 +575,7 @@ fn relationship(
 /// Seznam uložených zobrazení stromů.
 #[tauri::command]
 fn list_views(state: State<AppState>) -> Result<Vec<ancestry_core::views::ViewInfo>, UiError> {
-    let guard = state.tree.lock().expect("zámek stavu");
-    let tree = guard.as_ref().ok_or_else(no_tree)?;
-    Ok(tree.store.views()?)
+    read_tree(&state, |s| s.views())
 }
 
 #[tauri::command]
@@ -812,7 +839,22 @@ pub fn run() {
             redo,
             history_list,
             history_go,
-            close_tree
+            close_tree,
+            // Samostatné funkce (src/features/*.rs). Každý blok má své vyhrazené místo,
+            // aby se úpravy z paralelních větví nepotkaly. Přidávejte jen do svého bloku.
+            // ── GEDCOM (features/gedcom.rs) ──
+
+            // ── Webové stránky (features/web.rs) ──
+
+            // ── Výročí, kalendář, statistika (features/calendar.rs) ──
+
+            // ── Hledání, skupiny, hromadné úpravy, kontrola (features/search.rs) ──
+
+            // ── Fotky, dokumenty, soubory a spojování rodokmenů (features/media.rs) ──
+
+            // ── Stromy a zobrazení (features/trees.rs) ──
+
+            // ── konec funkcí ──
         ])
         .run(tauri::generate_context!())
         .expect("chyba při spuštění aplikace");

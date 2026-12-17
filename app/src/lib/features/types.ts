@@ -1,0 +1,61 @@
+// Rozhraní mezi hlavním oknem a samostatnými funkcemi (GEDCOM, export HTML, výročí …).
+// Každá funkce žije ve vlastní složce `features/<název>/` a hlavní okno ji najde samo
+// (viz registry.ts), takže při práci na funkci není třeba měnit +page.svelte.
+import type { Component } from "svelte";
+import type { Edited, PersonSummary, TreeOverview } from "$lib/types";
+
+/** Co hlavní okno nabízí funkcím. */
+export interface AppApi {
+  /** Otevřený rodokmen (null, když není žádný). */
+  readonly tree: TreeOverview | null;
+  /** Vybraná osoba v seznamu. */
+  readonly selected: number | null;
+  /** Zvyšuje se po každé úpravě rodokmenu; podle něj se dají znovu načíst data. */
+  readonly version: number;
+  /** Osoby rodokmenu (zkratka pro tree.people). */
+  readonly people: PersonSummary[];
+  /** Přejde na osobu (karta osoby). */
+  go(id: number): void;
+  /** Promítne úpravu z jádra (příkaz vracející Edited) do okna; volitelně přejde na osobu. */
+  applyEdited(edited: Edited<unknown>, goTo?: number): void;
+  /** Zobrazí nový rodokmen vrácený jádrem (např. po importu), jako by byl otevřen. */
+  showTree(tree: TreeOverview): void;
+  /** Krátké oznámení dole v okně. */
+  notify(text: string): void;
+  /** Chybová hláška nahoře v okně. */
+  error(message: string): void;
+  /** Před zavřením rodokmenu se zeptá na neuložené změny. */
+  confirmDiscard(): Promise<boolean>;
+}
+
+/** Kde se funkce nabízí. */
+export type FeatureMenu =
+  /** nabídka Soubor (importy, nový rodokmen z …) */
+  | "file"
+  /** nabídka Export */
+  | "export"
+  /** nabídka Nástroje (výročí, statistiky, hledání …) */
+  | "tools"
+  /** tlačítko na kartě osoby (dostane vybranou osobu v app.selected) */
+  | "person";
+
+export interface FeatureProps {
+  app: AppApi;
+  onclose: () => void;
+}
+
+export interface Feature {
+  /** Jednoznačný název (shodný se složkou). */
+  id: string;
+  /** Text položky nabídky. */
+  label: string;
+  /** Delší popis do bublinové nápovědy. */
+  title?: string;
+  menu: FeatureMenu;
+  /** Pořadí v nabídce (menší dřív), výchozí 100. */
+  order?: number;
+  /** Nabízet jen s otevřeným rodokmenem (výchozí true). */
+  needsTree?: boolean;
+  /** Okno funkce; obvykle obalené v <Modal>. Zavírá se voláním onclose. */
+  component: Component<FeatureProps>;
+}

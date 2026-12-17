@@ -39,6 +39,8 @@
     Union,
     Warning,
   } from "./types";
+  import { featuresIn } from "./features/registry";
+  import type { Feature } from "./features/types";
 
   let {
     card,
@@ -48,6 +50,7 @@
     onchanged,
     onerror,
     onsaveview,
+    onfeature,
   }: {
     card: PersonCard;
     people: PersonSummary[];
@@ -57,6 +60,8 @@
     onchanged: (edited: Edited<unknown>, goTo?: number) => void;
     onerror: (message: string) => void;
     onsaveview?: (data: ViewData, name: string) => void;
+    /** Otevře samostatnou funkci z nabídky „person“ (viz $lib/features). */
+    onfeature?: (f: Feature) => void;
   } = $props();
 
   let kinTab = $state<"kin" | "relation" | null>(null);
@@ -307,6 +312,9 @@
       <button onclick={() => (editing = cardToData(card))}>Upravit</button>
       <button onclick={() => (summary = { title: "Shrnutí osoby", family: null, file: p.name })} title="Shrnutí osoby jako text k uložení nebo tisku">Shrnutí</button>
       <button onclick={() => (kinTab = "kin")} title="Bratři, tety, bratranci, švagři… a vztah k jiné osobě">Příbuzní a vztahy</button>
+      {#each featuresIn("person", true) as f (f.id)}
+        <button onclick={() => onfeature?.(f)} title={f.title}>{f.label}</button>
+      {/each}
     </div>
   </section>
 
