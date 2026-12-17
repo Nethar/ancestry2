@@ -8,6 +8,8 @@
   import Modal from "$lib/Modal.svelte";
   import PersonCardView from "$lib/PersonCardView.svelte";
   import PersonEditor from "$lib/PersonEditor.svelte";
+  import SettingsDialog from "$lib/SettingsDialog.svelte";
+  import { insertSnippet } from "$lib/snippets";
   import TreeView from "$lib/TreeView.svelte";
   import { fileName, forgetFile, openLastOnStart, recentFiles, rememberFile, setOpenLastOnStart } from "$lib/recent";
   import { newPersonData } from "$lib/edit";
@@ -191,10 +193,12 @@
     const q = fold(query.trim());
     let list = q
       ? tree.people.filter((p) =>
-          fold(`${p.given} ${p.surname} ${p.birth_surname} ${p.birth ?? ""} ${p.id}`).includes(q),
+          fold(`${p.given} ${p.surname} ${p.birth_surname} ${p.birth ?? ""} ${p.ident}`).includes(q),
         )
       : [...tree.people];
-    if (sortBy !== "name") {
+    if (sortBy === "id") {
+      list.sort((a, b) => a.ident.localeCompare(b.ident, "cs", { numeric: true }));
+    } else if (sortBy !== "name") {
       const key = (p: PersonSummary): number =>
         sortBy === "id" ? p.id : sortBy === "filled" ? p.filled : (p.birth_sort ?? Number.MAX_SAFE_INTEGER);
       list.sort((a, b) => key(a) - key(b));
@@ -232,7 +236,10 @@
     if (historyPos < history.length - 1) showPerson(history[++historyPos]);
   }
 
+  let settingsOpen = $state(false);
+
   function onKey(e: KeyboardEvent) {
+    if (insertSnippet(e)) return;
     if (!tree) return;
     const target = e.target as HTMLElement;
     const typing = target.closest("input, textarea, select, [contenteditable]");
@@ -363,8 +370,10 @@
         {updating ?? `Aktualizovat na ${update.version}`}
       </button>
     {/if}
+    <button onclick={() => (settingsOpen = true)} title="Nastavení">⚙</button>
     {#if info}<span class="muted small">verze {info.app_version}</span>{/if}
   </header>
+  {#if settingsOpen}<SettingsDialog onclose={() => (settingsOpen = false)} />{/if}
 
   {#if error}
     <div class="error">{error} <button class="link" onclick={() => (error = "")}>zavřít</button></div>
@@ -421,7 +430,7 @@
                 <span class="name">
                   {fullName(p)}{#if showBirthSurname && p.birth_surname && p.surname && p.birth_surname !== p.surname}<span class="muted small"> roz. {p.birth_surname}</span>{/if}
                 </span>
-                {#if showId}<span class="muted small id">#{p.id}</span>{/if}
+                {#if showId}<span class="muted small id">{p.ident}</span>{/if}
                 {#if showFilled}<span class="filled small" class:low={p.filled < 50} title="Vyplněno {p.filled} % důležitých údajů">{p.filled} %</span>{/if}
                 <span class="dates muted small">{lifespan(p)}</span>
               </button>

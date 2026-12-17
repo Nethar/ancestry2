@@ -330,7 +330,8 @@ impl Store {
                     coalesce(pa.n, 0),
                     EXISTS (SELECT 1 FROM event WHERE person_id = p.id AND kind = 'residence'),
                     EXISTS (SELECT 1 FROM event WHERE person_id = p.id AND kind = 'education'),
-                    EXISTS (SELECT 1 FROM event WHERE person_id = p.id AND kind = 'occupation')
+                    EXISTS (SELECT 1 FROM event WHERE person_id = p.id AND kind = 'occupation'),
+                    coalesce(nullif(trim(p.legacy_id), ''), CAST(p.id AS TEXT))
              FROM person p
              LEFT JOIN person_name n ON n.person_id = p.id AND n.kind = 'primary'
              LEFT JOIN person_name b ON b.person_id = p.id AND b.kind = 'birth'
@@ -381,6 +382,7 @@ impl Store {
                     birth_surname,
                     birth: birth.filter(|s| !s.is_empty()),
                     death: death.filter(|s| !s.is_empty()),
+                    ident: r.get(15)?,
                     birth_sort: r.get(8)?,
                     filled: filled as u8,
                 })
