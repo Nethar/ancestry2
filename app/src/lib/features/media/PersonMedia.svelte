@@ -1,0 +1,257 @@
+<script lang="ts">
+  // Fotky, dokumenty a další soubory na kartě osoby: náhledy, řazení, vložení
+  // (i přetažením souborů do okna), přiřazení už vložených a detail s úpravami.
+  import { getCurrentWebview } from "@tauri-apps/api/webview";
+  import { onMount } from "svelte";
+  import type { Edited, PersonCard, PersonSummary } from "$lib/types";
+  import AssignMedia from "./AssignMedia.svelte";
+  import InsertMedia from "./InsertMedia.svelte";
+  import MediaDetail from "./MediaDetail.svelte";
+  import MediaThumb from "./MediaThumb.svelte";
+  import {
+    api,
+    caption,
+    errorText,
+    KIND_PLURAL,
+    pickFiles,
+    prefs,
+    savePrefs,
+    SORT_LABELS,
+    sorted,
+    type MediaItem,
+    type NewMedia,
+    type SortOrder,
+  } from "./api";
+
+  let {
+    card,
+    people,
+    onchanged,
+    onerror,
+    onselect,
+  }: {
+    card: PersonCard;
+    people: PersonSummary[];
+    onchanged: (edited: Edited<unknown>) => void;
+    onerror: (message: string) => void;
+    onselect: (id: number) => void;
+  } = $props();
+
+  let items = $state<MediaItem[]>([]);
+  let version = $state(0);
+  let sort = $state<SortOrder>(prefs().sort);
+  let inserting = $state<string[] | null>(null);
+  let assigning = $state(false);
+  let detail = $state<number | null>(null);
+  let dropping = $state(false);
+
+  const person = $derived({ id: card.person.id, name: card.person.name || "(bez jména)" });
+
+  // Karta se po každé úpravě načte znovu; s ní i seznam médií.
+  $effect(() => {
+    const id = card.person.id;
+    void card;
+    api.ofPerson(id).then(
+      (list) => {
+        if (id === card.person.id) {
+          items = list;
+          version++;
+        }
+      },
+      (e) => onerror(errorText(e)),
+    );
+  });
+
+  const groups = $derived(
+    (["photo", "document", "file"] as const)
+      .map((kind) => ({
+        kind,
+        items: sorted(
+          items.filter((m) => (kind === "photo" ? m.kind === "photo" || m.kind === "portrait" : m.kind === kind)),
+          sort,
+        ),
+      }))
+      .filter((g) => g.items.length),
+  );
+  const order = $derived(groups.flatMap((g) => g.items.map((m) => m.id)));
+
+  async function run<T>(action: () => Promise<Edited<T>>): Promise<boolean> {
+    try {
+      onchanged((await action()) as Edited<unknown>);
+      return true;
+    } catch (e) {
+      onerror(errorText(e));
+      return false;
+    }
+  }
+
+  async function startInsert() {
+    const paths = await pickFiles();
+    if (paths.length) inserting = paths;
+  }
+
+  function insert(files: NewMedia[]) {
+    return run(() => api.add(person.id, files));
+  }
+
+  /** Posun v osobním pořadí (jen při řazení „vlastní pořadí“). */
+  function move(id: number, delta: number) {
+    const ids = items.map((m) => m.id);
+    const i = ids.indexOf(id);
+    const j = i + delta;
+    if (i < 0 || j < 0 || j >= ids.length) return;
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    run(() => api.reorder(person.id, ids));
+  }
+
+  onMount(() => {
+    // Soubory přetažené do okna se vloží k zobrazené osobě.
+    let unlisten: (() => void) | undefined;
+    getCurrentWebview()
+      .onDragDropEvent((e) => {
+        const t = e.payload.type;
+        if (t === "enter" || t === "over") dropping = true;
+        else if (t === "leave") dropping = false;
+        else if (t === "drop") {
+          dropping = false;
+          if (e.payload.paths.length && !inserting && detail === null) inserting = e.payload.paths;
+        }
+      })
+      .then((u) => (unlisten = u))
+      .catch(() => {});
+    return () => unlisten?.();
+  });
+</script>
+
+<section class="media" class:dropping>
+  <div class="head">
+    <h2>Fotky a dokumenty{items.length ? ` (${items.length})` : ""}</h2>
+    <span class="spacer"></span>
+    {#if items.length > 1}
+      <select
+        bind:value={sort}
+        onchange={() => savePrefs({ sort })}
+        aria-label="Řazení"
+        title="Řazení fotek a dokumentů"
+      >
+        {#each Object.entries(SORT_LABELS) as [value, label]}<option {value}>{label}</option>{/each}
+      </select>
+    {/if}
+    <button class="link" onclick={startInsert}>+ Vložit…</button>
+    <button class="link" onclick={() => (assigning = true)} title="Přiřadit fotku nebo soubor, který už v rodokmenu je">+ Z rodokmenu…</button>
+  </div>
+
+  {#if dropping}
+    <div class="drop">Pusťte soubory pro vložení k osobě {person.name}</div>
+  {/if}
+
+  {#each groups as g (g.kind)}
+    {#if groups.length > 1}<div class="label">{KIND_PLURAL[g.kind]}</div>{/if}
+    {#if g.kind === "file"}
+      <ul class="files">
+        {#each g.items as m (m.id)}
+          <li>
+            <button class="file" onclick={() => (detail = m.id)} class:missing={m.missing}>
+              <span class="ext">{m.file_type.toUpperCase() || "?"}</span>
+              <span>{caption(m)}</span>
+              {#if m.missing}<span class="warn">soubor chybí</span>{/if}
+              {#if m.persons > 1}<span class="count" title="Počet osob s tímto souborem">👥 {m.persons}</span>{/if}
+            </button>
+            {#if sort === "own" && items.length > 1}
+              <span class="order">
+                <button onclick={() => move(m.id, -1)} title="Posunout dopředu">↑</button>
+                <button onclick={() => move(m.id, 1)} title="Posunout dozadu">↓</button>
+              </span>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    {:else}
+      <div class="gallery">
+        {#each g.items as m (m.id)}
+          <div class="tile">
+            <button class="thumb" onclick={() => (detail = m.id)} title={m.comment || caption(m)}>
+              <span class="img"><MediaThumb item={m} {version} /></span>
+              <span class="caption">{caption(m)}</span>
+              {#if m.persons > 1}<span class="count" title="Počet osob s touto fotkou">👥 {m.persons}</span>{/if}
+            </button>
+            {#if sort === "own" && items.length > 1}
+              <span class="order">
+                <button onclick={() => move(m.id, -1)} title="Posunout dopředu">‹</button>
+                <button onclick={() => move(m.id, 1)} title="Posunout dozadu">›</button>
+              </span>
+            {/if}
+          </div>
+        {/each}
+      </div>
+    {/if}
+  {:else}
+    <p class="muted small">Zatím žádné fotky ani dokumenty. Vložte je tlačítkem nebo přetáhněte soubory do okna.</p>
+  {/each}
+</section>
+
+{#if inserting}
+  <InsertMedia paths={inserting} personName={person.name} oninsert={insert} onclose={() => (inserting = null)} />
+{/if}
+
+{#if assigning}
+  <AssignMedia
+    personName={person.name}
+    exclude={items.map((m) => m.id)}
+    onassign={(ids) => run(() => api.assign(ids, [person.id]))}
+    onclose={() => (assigning = false)}
+  />
+{/if}
+
+{#if detail !== null}
+  <MediaDetail
+    id={detail}
+    ids={order}
+    {person}
+    {people}
+    {onchanged}
+    {onerror}
+    {onselect}
+    onclose={() => (detail = null)}
+  />
+{/if}
+
+<style>
+  .media { position: relative; }
+  .media.dropping { outline: 2px dashed var(--accent); outline-offset: 0.4rem; border-radius: 0.3rem; }
+  .head { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem; }
+  .head h2 { margin: 0; font-size: 0.95rem; font-weight: 600; }
+  .head select { font-size: 0.8rem; padding: 0.1rem 0.3rem; }
+  .spacer { flex: 1; }
+  .link { border: none; background: transparent; color: var(--accent); padding: 0; font-size: 0.85rem; }
+  .label { font-size: 0.8rem; color: var(--muted); margin: 0.6rem 0 0.3rem; }
+  .drop { padding: 0.75rem; text-align: center; color: var(--accent); }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 0.6rem; }
+  .tile { position: relative; }
+  .thumb {
+    width: 100%; display: flex; flex-direction: column; gap: 0.25rem; padding: 0.3rem; border-radius: 0.4rem;
+    font-size: 0.8rem; text-align: left; cursor: zoom-in;
+  }
+  .img { display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 0.25rem; }
+  .caption { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .count {
+    position: absolute; top: 0.5rem; right: 0.5rem; font-size: 0.7rem; padding: 0.05rem 0.35rem;
+    border-radius: 1rem; background: rgb(0 0 0 / 0.6); color: #fff;
+  }
+  .order { position: absolute; top: 0.5rem; left: 0.5rem; display: none; gap: 0.2rem; }
+  .tile:hover .order, li:hover .order { display: flex; }
+  .order button { padding: 0 0.35rem; font-size: 0.8rem; }
+  .files { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+  .files li { position: relative; display: flex; align-items: center; gap: 0.4rem; }
+  .files li .order { position: static; }
+  .file { flex: 1; display: flex; align-items: center; gap: 0.5rem; text-align: left; }
+  .file .count { position: static; margin-left: auto; }
+  .ext {
+    font-size: 0.7rem; padding: 0.1rem 0.3rem; border-radius: 0.2rem; min-width: 2.2rem; text-align: center;
+    background: color-mix(in srgb, var(--muted) 18%, transparent);
+  }
+  .file.missing { border-color: #c0392b55; }
+  .warn { color: #c0392b; font-size: 0.8rem; }
+  .muted { color: var(--muted); }
+  .small { font-size: 0.85rem; }
+</style>

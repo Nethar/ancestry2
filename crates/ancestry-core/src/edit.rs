@@ -84,6 +84,9 @@ pub struct PersonData {
     pub events: Vec<EventData>,
     pub attributes: Vec<AttributeData>,
     pub notes: Vec<CardNote>,
+    /// Změna portrétu (chybí-li, portrét zůstává).
+    #[serde(default)]
+    pub portrait: Option<crate::media::PortraitChange>,
 }
 
 /// Událost z formuláře. `id` je `None` u nové události.
@@ -312,6 +315,9 @@ fn write_person(conn: &Connection, id: PersonId, data: &PersonData) -> Result<()
         )?;
     }
     write_events(conn, "person_id", id, &data.events)?;
+    if let Some(change) = &data.portrait {
+        crate::media::apply_portrait(conn, id, change)?;
+    }
     prune_places(conn)
 }
 

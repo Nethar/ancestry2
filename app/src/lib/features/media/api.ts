@@ -1,0 +1,204 @@
+// Fotky, dokumenty, soubory a portréty: typy, příkazy jádra a pomůcky.
+import { invoke } from "@tauri-apps/api/core";
+import { open, save } from "@tauri-apps/plugin-dialog";
+import { mediaUrl } from "$lib/labels";
+import type { Edited, PersonRef } from "$lib/types";
+
+export type MediaKind = "photo" | "document" | "file" | "portrait";
+
+export interface MediaItem {
+  id: number;
+  kind: MediaKind | string;
+  title: string;
+  year: string;
+  comment: string;
+  file_type: string;
+  linked_path: string | null;
+  embedded: boolean;
+  size: number | null;
+  missing: boolean;
+  persons: number;
+  portraits: number;
+}
+
+export interface MediaDetail {
+  item: MediaItem;
+  persons: PersonRef[];
+  portraits: PersonRef[];
+}
+
+export interface NewMedia {
+  path: string;
+  kind: string;
+  title: string;
+  year: string;
+  comment: string;
+  link: boolean;
+}
+
+export interface PathFix {
+  from: string;
+  to: string;
+  found: number;
+}
+
+export const KIND_LABELS: Record<string, string> = {
+  photo: "Fotka",
+  document: "Dokument",
+  file: "Soubor",
+  portrait: "Portrét",
+};
+
+export const KIND_PLURAL: Record<string, string> = {
+  photo: "Fotky",
+  document: "Dokumenty",
+  file: "Další soubory",
+};
+
+const IMAGE = /^(jpe?g|png|gif|bmp|webp|svg|avif)$/i;
+
+/** Jde soubor zobrazit jako obrázek v okně? */
+export function isViewable(m: Pick<MediaItem, "file_type" | "missing">): boolean {
+  return !m.missing && IMAGE.test(m.file_type);
+}
+
+export function isImagePath(path: string): boolean {
+  return IMAGE.test(extension(path)) || /\.(tiff?|heic)$/i.test(path);
+}
+
+export function extension(path: string): string {
+  const name = fileName(path);
+  const i = name.lastIndexOf(".");
+  return i > 0 ? name.slice(i + 1).toLowerCase() : "";
+}
+
+export function fileName(path: string): string {
+  return path.split(/[\\/]/).pop() ?? path;
+}
+
+export function stem(path: string): string {
+  const name = fileName(path);
+  const i = name.lastIndexOf(".");
+  return i > 0 ? name.slice(0, i) : name;
+}
+
+/** Adresa obrázku s číslem verze, aby se po přepojení souboru načetl znovu. */
+export function imageUrl(id: number, version = 0): string {
+  return `${mediaUrl(id)}?v=${version}`;
+}
+
+export function sizeLabel(bytes: number | null): string {
+  if (bytes === null) return "";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} kB`;
+  return `${(bytes / 1024 / 1024).toLocaleString("cs-CZ", { maximumFractionDigits: 1 })} MB`;
+}
+
+/** Popis média do seznamu: název a rok. */
+export function caption(m: Pick<MediaItem, "title" | "year">): string {
+  return [m.title, m.year].filter(Boolean).join(", ") || "(bez názvu)";
+}
+
+/** Počet osob slovy: „1 osoba“, „3 osoby“, „5 osob“. */
+export function personsLabel(n: number): string {
+  if (n === 1) return "1 osoba";
+  if (n >= 2 && n <= 4) return `${n} osoby`;
+  return `${n} osob`;
+}
+
+export type SortOrder = "own" | "title" | "year" | "type";
+
+export const SORT_LABELS: Record<SortOrder, string> = {
+  own: "vlastní pořadí",
+  title: "abecedně",
+  year: "chronologicky",
+  type: "podle typu",
+};
+
+/** Řazení jako v Ancestry 1: abecedně, chronologicky (podle roku), podle typu souboru. */
+export function sorted<T extends MediaItem>(items: T[], order: SortOrder): T[] {
+  const byTitle = (a: T, b: T) => a.title.localeCompare(b.title, "cs");
+  const year = (m: T) => Number(/\d{3,4}/.exec(m.year)?.[0] ?? Infinity);
+  switch (order) {
+    case "title":
+      return [...items].sort(byTitle);
+    case "year":
+      return [...items].sort((a, b) => year(a) - year(b) || byTitle(a, b));
+    case "type":
+      return [...items].sort((a, b) => a.file_type.localeCompare(b.file_type) || byTitle(a, b));
+    default:
+      return items;
+  }
+}
+
+// Nastavení, která si okno pamatuje (vkládat odkazem, řazení).
+const PREFS_KEY = "ancestry.media";
+interface Prefs {
+  link: boolean;
+  sort: SortOrder;
+}
+export function prefs(): Prefs {
+  try {
+    return { link: false, sort: "own", ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}") };
+  } catch {
+    return { link: false, sort: "own" };
+  }
+}
+export function savePrefs(p: Partial<Prefs>) {
+  localStorage.setItem(PREFS_KEY, JSON.stringify({ ...prefs(), ...p }));
+}
+
+// Testy ovládání nemohou klikat v systémových dialozích; podstrčí cesty přes window.
+type TestHooks = { __mediaPick?: string[]; __mediaSave?: string };
+const hooks = () => globalThis as unknown as TestHooks;
+
+export async function pickFiles(images = false, multiple = true): Promise<string[]> {
+  const preset = hooks().__mediaPick;
+  if (preset) {
+    hooks().__mediaPick = undefined;
+    return preset;
+  }
+  const result = await open({
+    multiple,
+    filters: images
+      ? [{ name: "Obrázky", extensions: ["jpg", "jpeg", "png", "gif", "bmp", "webp", "tif", "tiff", "heic", "avif"] }]
+      : undefined,
+  });
+  if (!result) return [];
+  return Array.isArray(result) ? result : [result];
+}
+
+export async function pickSavePath(name: string, ext: string): Promise<string | null> {
+  const preset = hooks().__mediaSave;
+  if (preset) {
+    hooks().__mediaSave = undefined;
+    return preset;
+  }
+  return save({
+    defaultPath: ext ? `${name}.${ext}` : name,
+    filters: ext ? [{ name: ext.toUpperCase(), extensions: [ext] }] : undefined,
+  });
+}
+
+export function errorText(e: unknown): string {
+  return (e as { message?: string })?.message ?? String(e);
+}
+
+export const api = {
+  ofPerson: (person: number) => invoke<MediaItem[]>("media_of_person", { person }),
+  all: () => invoke<MediaItem[]>("media_all"),
+  detail: (id: number) => invoke<MediaDetail>("media_detail", { id }),
+  add: (person: number | null, files: NewMedia[]) => invoke<Edited<number[]>>("media_add", { person, files }),
+  update: (id: number, data: { kind: string; title: string; year: string; comment: string }) =>
+    invoke<Edited<null>>("media_update", { id, data }),
+  assign: (media: number[], persons: number[]) => invoke<Edited<null>>("media_assign", { media, persons }),
+  unassign: (media: number, person: number) => invoke<Edited<null>>("media_unassign", { media, person }),
+  remove: (ids: number[]) => invoke<Edited<null>>("media_delete", { ids }),
+  reorder: (person: number, order: number[]) => invoke<Edited<null>>("media_reorder", { person, order }),
+  relink: (id: number, path: string) => invoke<Edited<PathFix | null>>("media_relink", { id, path }),
+  replacePaths: (from: string, to: string) => invoke<Edited<number>>("media_replace_paths", { from, to }),
+  embed: (ids: number[]) => invoke<Edited<number>>("media_embed", { ids }),
+  save: (id: number, path: string) => invoke<null>("media_save", { id, path }),
+  open: (id: number) => invoke<null>("media_open", { id }),
+  preview: (path: string) => invoke<ArrayBuffer>("file_preview", { path }),
+};
