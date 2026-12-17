@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nápověda – Ancestry 2</title>
+  <meta name="description" content="Ancestry 2 je program pro tvorbu a správu rodokmenu. Zdarma pro Windows, macOS a Linux, otevře i rodokmeny z Ancestry 1." />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%20aria-hidden%3D%22true%22%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%226%22%20r%3D%224%22%20fill%3D%22%232f6fde%22/%3E%3Ccircle%20cx%3D%227%22%20cy%3D%2225%22%20r%3D%224%22%20fill%3D%22%234a86e8%22/%3E%3Ccircle%20cx%3D%2225%22%20cy%3D%2225%22%20r%3D%224%22%20fill%3D%22%23e06c9f%22/%3E%3Cpath%20d%3D%22M16%2010v6M16%2016H7v5M16%2016h9v5%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E" />
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="6" r="4" fill="#2f6fde"/><circle cx="7" cy="25" r="4" fill="#4a86e8"/><circle cx="25" cy="25" r="4" fill="#e06c9f"/><path d="M16 10v6M16 16H7v5M16 16h9v5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg> Ancestry 2</a>
+      <nav>
+        <a href="./#stazeni">Stažení</a>
+        <a class="on" href="napoveda.html">Nápověda</a>
+        <a href="https://github.com/nethar/ancestry2">Zdrojový kód</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap help">
+    <aside>
+      <a href="#instalace">Instalace</a>
+      <a href="#otevreni">Otevření rodokmenu</a>
+      <a href="#karta">Karta osoby</a>
+      <a href="#upravy">Úpravy osoby</a>
+      <a href="#pribuzni">Přidání příbuzných</a>
+      <a href="#vazby">Odpojení a smazání</a>
+      <a href="#datum">Zápis dat</a>
+      <a href="#kontrola">Kontrola údajů</a>
+      <a href="#ukladani">Ukládání</a>
+      <a href="#zpet">Zpět a znovu</a>
+      <a href="#zkratky">Klávesové zkratky</a>
+      <a href="#vyvoj">Co se připravuje</a>
+    </aside>
+    <article>
+      <h2 id="instalace">Instalace</h2>
+      <p><strong>Windows:</strong> stáhněte instalátor a spusťte ho. Protože instalátor zatím není
+        digitálně podepsaný, Windows může zobrazit modré okno SmartScreen. Klikněte na
+        „Další informace“ a pak „Přesto spustit“.</p>
+      <p><strong>macOS:</strong> stáhněte soubor .dmg podle procesoru (Apple M1 a novější, nebo Intel),
+        otevřete ho a přetáhněte Ancestry 2 do složky Aplikace. Při prvním spuštění klikněte na
+        aplikaci pravým tlačítkem a zvolte „Otevřít“. Pokud macOS hlásí, že je aplikace poškozená,
+        spusťte v Terminálu <code>xattr -cr "/Applications/Ancestry 2.app"</code>.</p>
+      <p><strong>Linux:</strong> AppImage stačí označit jako spustitelný a spustit. Pro Debian a Ubuntu
+        je připraven balíček .deb, pro Fedoru .rpm.</p>
+
+      <h2 id="otevreni">Otevření rodokmenu</h2>
+      <p>Tlačítkem <strong>Otevřít…</strong> otevřete rodokmen ve formátu Ancestry 2 (<code>.ancestry</code>)
+        nebo rodokmen z Ancestry 1 (<code>.rodz</code>, <code>.rodx</code>, <code>.rod</code>).
+        Rodokmen chráněný heslem si heslo vyžádá.</p>
+      <p>Starý rodokmen se převede do nového formátu jen v paměti a původní soubor zůstane beze změny.
+        Převedený rodokmen uložte tlačítkem <strong>Uložit…</strong>. Upozornění z převodu najdete
+        pod tlačítkem <strong>O rodokmenu</strong>.</p>
+      <p>Tlačítkem <strong>Nový</strong> založíte prázdný rodokmen.</p>
+
+      <h2 id="karta">Karta osoby</h2>
+      <p>Vlevo je seznam všech osob s vyhledáváním. Při hledání nezáleží na diakritice.
+        Vpravo je karta vybrané osoby: nahoře rodiče a sourozenci, uprostřed osoba s portrétem
+        a událostmi, níže partneři a děti, další údaje, poznámky, matriky a fotky.</p>
+      <p>Kliknutím na kteréhokoli příbuzného přejdete na jeho kartu. Šipkami <strong>←</strong> a
+        <strong>→</strong> v liště se vracíte po osobách, které jste prošli. Kliknutím na fotku ji zvětšíte.</p>
+
+      <h2 id="upravy">Úpravy osoby</h2>
+      <p>Tlačítko <strong>Upravit</strong> na kartě otevře formulář. Můžete v něm měnit:</p>
+      <ul>
+        <li>pohlaví a příznak „žijící“; s vyplněným úmrtím nebo velmi starým datem narození se příznak zruší sám,</li>
+        <li>jména s tituly, rodné jméno, jméno po sňatku a přezdívku,</li>
+        <li>události s datem, místem a popisem, ke křtu kmotry, k úmrtí příčinu,</li>
+        <li>další údaje (vyznání, národnost, kontakty, vlastní pole) a poznámky.</li>
+      </ul>
+      <p>Při psaní místa program nabízí místa, která už v rodokmenu jsou.
+        Osobu bez vazeb přidáte tlačítkem <strong>+ Osoba</strong> nad seznamem.</p>
+
+      <h2 id="pribuzni">Přidání příbuzných</h2>
+      <p>Na kartě osoby jsou tlačítka <strong>+ Přidat otce</strong>, <strong>+ Přidat matku</strong>,
+        <strong>+ Přidat sourozence</strong>, <strong>+ Přidat partnera</strong> a u každého svazku
+        <strong>+ Dítě</strong>. V okně můžete zapsat novou osobu, nebo na záložce
+        „Osoba z rodokmenu“ vybrat někoho, kdo už v rodokmenu je.
+        Příjmení se předvyplní podle rodiny (Novák → Nováková).</p>
+      <p>Odkazem <strong>upravit</strong> u svazku změníte druh svazku (manželství, partneři, rozvedené
+        manželství) a zapíšete sňatek s oddávajícím a svědky nebo rozvod.</p>
+
+      <h2 id="vazby">Odpojení a smazání</h2>
+      <p>Když najedete myší na příbuzného, objeví se v rohu křížek. Ten zruší vazbu, ale osoba
+        v rodokmenu zůstane. Celou osobu smažete ve formuláři tlačítkem <strong>Smazat osobu</strong>.</p>
+
+      <h2 id="datum">Zápis dat</h2>
+      <p>Program rozumí těmto zápisům:</p>
+      <ul>
+        <li><code>12.3.1890</code>, <code>3.1890</code> (jen měsíc a rok), <code>1890</code></li>
+        <li><code>okolo 1890</code>, <code>asi 1890</code>, <code>1890?</code> (přibližně)</li>
+        <li><code>před 1890</code>, <code>po 1890</code></li>
+        <li><code>mezi 1880 a 1890</code>, <code>od 1910 do 1950</code> (např. bydliště nebo povolání)</li>
+        <li><code>odhadem 1890</code>, <code>vypočteno 1890</code></li>
+      </ul>
+      <p>Jiný text se uloží tak, jak je, ale nepoužije se pro řazení ani kontroly.</p>
+
+      <h2 id="kontrola">Kontrola údajů</h2>
+      <p>Formulář průběžně upozorňuje na data, která nedávají smysl (31.2., rok 148), a na časové
+        rozpory: úmrtí před narozením, věk přes 120 let, rodič mladší než dítě nebo zemřelý před
+        jeho narozením, sňatek před narozením nebo po smrti partnera. U přibližných dat program
+        počítá s rezervou. Upozornění uložení nebrání.</p>
+
+      <h2 id="ukladani">Ukládání</h2>
+      <p>Rodokmen ve formátu Ancestry 2 se ukládá sám, každá změna se hned zapíše do souboru.
+        V liště to ukazuje značka <strong>✓ Uloženo</strong>. Tlačítko Uložit proto není potřeba.</p>
+      <p>Nový nebo převedený rodokmen ještě soubor nemá. V liště je u něj tlačítko
+        <strong>Uložit…</strong>, kterým zvolíte, kam se uloží. Kopii rodokmenu do jiného souboru
+        uložíte v panelu <strong>O rodokmenu</strong>.</p>
+
+      <h2 id="zpet">Zpět a znovu</h2>
+      <p>Tlačítky <strong>↶</strong> a <strong>↷</strong> v liště vrátíte nebo znovu provedete
+        jakoukoli úpravu, i smazání osoby. Po najetí myší tlačítko ukáže, co vrátí.
+        Historie platí do zavření rodokmenu.</p>
+
+      <h2 id="zkratky">Klávesové zkratky</h2>
+      <ul>
+        <li><kbd>⌘ Z</kbd> / <kbd>Ctrl Z</kbd> zpět, <kbd>⇧ ⌘ Z</kbd> / <kbd>Ctrl Y</kbd> znovu</li>
+        <li><kbd>Alt ←</kbd> a <kbd>Alt →</kbd> předchozí a další prohlížená osoba</li>
+        <li><kbd>Esc</kbd> zavře okno nebo zvětšenou fotku</li>
+      </ul>
+
+      <h2 id="vyvoj">Co se připravuje</h2>
+      <p>Ancestry 2 vzniká postupně. Na řadě jsou interaktivní stromy (vývod, rozrod, příbuzenstvo),
+        tisk a export do PDF, GEDCOM, skupiny, výročí, kontrola celého rodokmenu, slučování
+        rodokmenů a další jazyky.</p>
+    </article>
+  </main>
+
+  <footer>
+    <div class="wrap">© Martin „Nethar“ Doležal · <a href="https://github.com/nethar/ancestry2">zdrojový kód</a> · licence GPL-3.0</div>
+  </footer>
+
+</body>
+</html>

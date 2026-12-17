@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ancestry 2 – rodokmen pro Windows, macOS a Linux</title>
+  <meta name="description" content="Ancestry 2 je program pro tvorbu a správu rodokmenu. Zdarma pro Windows, macOS a Linux, otevře i rodokmeny z Ancestry 1." />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%20aria-hidden%3D%22true%22%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%226%22%20r%3D%224%22%20fill%3D%22%232f6fde%22/%3E%3Ccircle%20cx%3D%227%22%20cy%3D%2225%22%20r%3D%224%22%20fill%3D%22%234a86e8%22/%3E%3Ccircle%20cx%3D%2225%22%20cy%3D%2225%22%20r%3D%224%22%20fill%3D%22%23e06c9f%22/%3E%3Cpath%20d%3D%22M16%2010v6M16%2016H7v5M16%2016h9v5%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E" />
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="6" r="4" fill="#2f6fde"/><circle cx="7" cy="25" r="4" fill="#4a86e8"/><circle cx="25" cy="25" r="4" fill="#e06c9f"/><path d="M16 10v6M16 16H7v5M16 16h9v5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg> Ancestry 2</a>
+      <nav>
+        <a href="#stazeni">Stažení</a>
+        <a href="napoveda.html">Nápověda</a>
+        <a href="https://github.com/nethar/ancestry2">Zdrojový kód</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="hero">
+      <h1>Rodokmen vaší rodiny,<br />přehledně a zdarma</h1>
+      <p>Ancestry 2 je program pro zápis a procházení rodokmenu. Je to nová verze programu
+        Ancestry, která běží na Windows, macOS i Linuxu a otevře rodokmeny uložené v Ancestry 1.</p>
+      <a class="button" href="#stazeni">Stáhnout</a>
+      <a class="button secondary" href="napoveda.html">Nápověda</a>
+    </div>
+
+    <div class="grid">
+      <div class="card"><h3>Karta osoby</h3><p>Rodiče, sourozenci, partneři a děti na jednom místě. Kliknutím na příbuzného přejdete na jeho kartu.</p></div>
+      <div class="card"><h3>Události a údaje</h3><p>Narození, křest, sňatek, úmrtí, pohřeb, bydliště, povolání, vzdělání, kmotři, svědci, poznámky i matriky.</p></div>
+      <div class="card"><h3>Kontrola údajů</h3><p>Program upozorní na nesmyslná data a rozpory, třeba úmrtí před narozením nebo rodiče mladší než dítě.</p></div>
+      <div class="card"><h3>Zpět a znovu</h3><p>Každou úpravu jde vrátit, i smazání osoby. Rodokmen se ukládá průběžně, nic se neztratí.</p></div>
+      <div class="card"><h3>Starší rodokmeny</h3><p>Otevře soubory .rodz, .rodx i .rod z Ancestry 1 včetně fotek, dokumentů a portrétů.</p></div>
+      <div class="card"><h3>Svobodný software</h3><p>Zdarma a bez reklam, se zdrojovým kódem pod licencí GPL&nbsp;3.</p></div>
+    </div>
+
+    <section id="stazeni">
+      <h2>Stažení</h2>
+      <div class="alpha">
+        <strong>Vývojová verze.</strong> Ancestry 2 je zatím ve vývoji. Stromy, tisk, PDF, GEDCOM
+        a další funkce z Ancestry 1 postupně přibývají. Pracujte prosím na kopii svého rodokmenu.
+      </div>
+      <div class="downloads" id="downloads">
+        <p class="note">Načítám odkazy ke stažení…</p>
+      </div>
+      <p class="note" id="release-info"></p>
+      <p class="note">Instalační soubory zatím nejsou digitálně podepsané. Windows proto může zobrazit
+        upozornění SmartScreen („Další informace“ → „Přesto spustit“). Postup pro macOS je
+        v <a href="napoveda.html#instalace">nápovědě</a>.</p>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">© Martin „Nethar“ Doležal · <a href="https://github.com/nethar/ancestry2">zdrojový kód</a> · licence GPL-3.0</div>
+  </footer>
+
+  <script src="downloads.js"></script>
+</body>
+</html>
