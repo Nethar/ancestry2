@@ -1149,7 +1149,14 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("duplicates.field.children", "Children"),
     (
         "history.not_duplicate",
-        "marked as not the same person: {names}",
+        "mark as not the same person: {names}",
     ),
-    ("history.merge_persons", "merging {remove} into {keep}"),
+    ("history.merge_persons", "merge {remove} into {keep}"),
+    // prameny
+    ("sources.title_required", "Enter the source title."),
+    ("sources.no_source", "The source does not exist."),
+    ("history.source_create", "create source {name}"),
+    ("history.source_edit", "edit source {name}"),
+    ("history.source_delete", "delete source {name}"),
+    ("history.source_merge", "merge source {name} into {into}"),
 ];
