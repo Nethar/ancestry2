@@ -116,6 +116,22 @@ impl Out {
         }
     }
 
+    /// Jiné názvy a souřadnice místa pod řádkem PLAC.
+    fn place_details(&mut self, level: usize, d: &crate::places::gedcom::PlaceDetails) {
+        use crate::places::gedcom::format_coord;
+        for (name, lang) in &d.names {
+            self.line(level, if self.v7 { "TRAN" } else { "_TRAN" }, name);
+            if !lang.is_empty() {
+                self.raw(level + 1, "LANG", lang);
+            }
+        }
+        if let Some((lat, lon)) = d.coords {
+            self.raw(level, "MAP", "");
+            self.raw(level + 1, "LATI", &format_coord(lat, 'N', 'S'));
+            self.raw(level + 1, "LONG", &format_coord(lon, 'E', 'W'));
+        }
+    }
+
     fn raw(&mut self, level: usize, tag: &str, value: &str) {
         self.text.push_str(&level.to_string());
         self.text.push(' ');
@@ -315,6 +331,7 @@ impl Store {
             text: String::new(),
         };
         let conn = &self.conn;
+        let place_details = crate::places::gedcom::load(conn)?;
         let meta = |k: &str| self.meta(k).map(|v| v.unwrap_or_default());
 
         // Hlavička
@@ -548,6 +565,9 @@ impl Store {
             out.date(2, date_json.as_deref(), date_text);
             if !place.is_empty() {
                 out.line(2, "PLAC", place);
+                if let Some(d) = place_details.get(place.as_str()) {
+                    out.place_details(3, d);
+                }
             }
             let rest: String = match tag {
                 "OCCU" | "EDUC" => desc.lines().skip(1).collect::<Vec<_>>().join("\n"),

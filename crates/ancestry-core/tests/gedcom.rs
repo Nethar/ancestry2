@@ -455,3 +455,93 @@ fn real_files_roundtrip() {
         }
     }
 }
+
+/// Souřadnice (MAP) a jiné názvy (TRAN) míst se načtou i zapíšou zpět.
+#[test]
+fn place_coordinates_and_other_names_roundtrip() {
+    let dir = temp_dir("places");
+    let path = dir.join("mista.ged");
+    std::fs::write(
+        &path,
+        "0 HEAD
+1 GEDC
+2 VERS 7.0
+0 @I1@ INDI
+1 NAME Jan /Novák/
+1 BIRT
+2 DATE 1890
+2 PLAC Brno
+3 TRAN Brünn
+4 LANG de
+3 MAP
+4 LATI N49.195
+4 LONG E16.6068
+1 DEAT
+2 PLAC Brno
+3 MAP
+4 LATI N1
+4 LONG E1
+0 @I2@ INDI
+1 NAME Eva /Nováková/
+1 BIRT
+2 PLAC Lisabon
+3 _TRAN Lisboa
+3 MAP
+4 LATI N38.7167
+4 LONG W9.1333
+0 TRLR
+",
+    )
+    .unwrap();
+    let check = |s: &Store, label: &str| {
+        let places = s.places_overview().unwrap();
+        let get = |n: &str| &places.iter().find(|p| p.data.name == n).unwrap().data;
+        let brno = get("Brno");
+        // první souřadnice vyhrávají
+        assert_eq!(
+            (brno.lat, brno.lon),
+            (Some(49.195), Some(16.6068)),
+            "{label}"
+        );
+        assert_eq!(brno.names.len(), 1, "{label}");
+        assert_eq!(
+            (brno.names[0].name.as_str(), brno.names[0].lang.as_str()),
+            ("Brünn", "de"),
+            "{label}"
+        );
+        let lis = get("Lisabon");
+        assert_eq!(
+            (lis.lat, lis.lon),
+            (Some(38.7167), Some(-9.1333)),
+            "{label}"
+        );
+        assert_eq!(lis.names[0].name, "Lisboa", "{label}");
+    };
+    let (store, report) = gedcom::import_file(&path, &GedcomImportOptions::default()).unwrap();
+    assert!(report.warnings.is_empty(), "{:?}", report.warnings);
+    check(&store, "import");
+    for version in [GedcomVersion::V551, GedcomVersion::V70] {
+        let export = store
+            .export_gedcom(&GedcomExportOptions {
+                version,
+                ..Default::default()
+            })
+            .unwrap();
+        assert!(export.text.contains("4 LONG W9.1333"), "{version:?}");
+        assert!(export.text.contains(if version == GedcomVersion::V70 {
+            "3 TRAN Brünn"
+        } else {
+            "3 _TRAN Brünn"
+        }));
+        let out = dir.join(format!("mista-{version:?}.ged"));
+        std::fs::write(&out, &export.text).unwrap();
+        let (copy, report) = gedcom::import_file(&out, &GedcomImportOptions::default()).unwrap();
+        assert!(
+            report.warnings.is_empty(),
+            "{version:?}: {:?}",
+            report.warnings
+        );
+        check(&copy, &format!("{version:?}"));
+    }
+    std::fs::remove_dir_all(dir).ok();
+}

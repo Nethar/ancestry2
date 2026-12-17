@@ -360,3 +360,88 @@ fn other_ancestry_file_is_not_modified() {
     assert_eq!(std::fs::read(&path).unwrap(), before);
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+/// Údaje míst druhého rodokmenu doplní stejnojmenná místa, ale nic nepřepíšou.
+#[test]
+fn place_details_are_added_not_overwritten() {
+    use ancestry_core::places::{PlaceData, PlaceName};
+    let mut this = Store::in_memory().unwrap();
+    this.create_person(&person("Jan", "Novák", Sex::Male, "1900", "Brno"))
+        .unwrap();
+    this.create_person(&person("Eva", "Nová", Sex::Female, "1901", "Tábor"))
+        .unwrap();
+    let id = |s: &Store, n: &str| {
+        s.places_overview()
+            .unwrap()
+            .into_iter()
+            .find(|p| p.data.name == n)
+            .unwrap()
+    };
+    // tady má Tábor vlastní souřadnice
+    let mut tabor = id(&this, "Tábor").data;
+    tabor.lat = Some(1.0);
+    tabor.lon = Some(2.0);
+    this.update_place(id(&this, "Tábor").id, &tabor).unwrap();
+
+    let mut other = Store::in_memory().unwrap();
+    other
+        .create_person(&person("Karel", "Dvořák", Sex::Male, "1920", "Brno"))
+        .unwrap();
+    other
+        .create_person(&person("Pavel", "Dvořák", Sex::Male, "1921", "Tábor"))
+        .unwrap();
+    let morava = other
+        .add_place(&PlaceData {
+            name: "Morava".into(),
+            kind: "region".into(),
+            ..Default::default()
+        })
+        .unwrap();
+    let mut brno = id(&other, "Brno").data;
+    brno.kind = "town".into();
+    brno.lat = Some(49.195);
+    brno.lon = Some(16.6068);
+    brno.parent = Some(morava);
+    brno.names.push(PlaceName {
+        name: "Brünn".into(),
+        lang: "de".into(),
+        ..Default::default()
+    });
+    other.update_place(id(&other, "Brno").id, &brno).unwrap();
+    let mut t = id(&other, "Tábor").data;
+    t.lat = Some(49.41);
+    t.lon = Some(14.67);
+    other.update_place(id(&other, "Tábor").id, &t).unwrap();
+    // místo, které se do tohoto rodokmenu nepřenáší
+    other
+        .add_place(&PlaceData {
+            name: "Jinde".into(),
+            lat: Some(5.0),
+            lon: Some(5.0),
+            ..Default::default()
+        })
+        .unwrap();
+
+    this.merge_from(&other, &BTreeMap::new(), &MergeChoices::new(), "x")
+        .unwrap();
+    let info = id(&this, "Brno");
+    assert_eq!(
+        (info.data.lat, info.data.lon),
+        (Some(49.195), Some(16.6068))
+    );
+    assert_eq!(info.data.kind, "town");
+    assert_eq!(info.data.names[0].name, "Brünn");
+    assert_eq!(info.parents, ["Morava"]);
+    assert_eq!(id(&this, "Morava").data.kind, "region");
+    // vlastní souřadnice zůstaly
+    assert_eq!(id(&this, "Tábor").data.lat, Some(1.0));
+    assert!(
+        this.places_overview()
+            .unwrap()
+            .iter()
+            .all(|p| p.data.name != "Jinde")
+    );
+    // celé spojení jde vrátit
+    this.undo().unwrap();
+    assert_eq!(id(&this, "Brno").data.lat, None);
+}

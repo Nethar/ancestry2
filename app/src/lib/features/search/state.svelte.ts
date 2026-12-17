@@ -5,6 +5,8 @@ export const last = $state({
   tab: "text" as "text" | "date",
   text: "",
   fields: ["given", "surname", "birth_surname"] as TextField[],
+  /** U míst hledat i v jiných názvech a nadřazených místech. */
+  placeHierarchy: true,
   dateFields: ["birth"] as DateField[],
   mode: "exact" as DateMode,
   from: "",

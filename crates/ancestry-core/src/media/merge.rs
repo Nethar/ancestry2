@@ -1721,6 +1721,8 @@ fn apply(
         crate::sources::copy_person_citations(conn, other_conn, *t, *o, &mut sources)?;
     }
     sources.copy_unused(conn)?;
+    // typ, souřadnice, jiné názvy a nadřazená místa míst
+    crate::places::merge::copy_details(conn, other_conn)?;
 
     report.added_media = media.added;
     report.same_media = media.same;

@@ -27,7 +27,9 @@
     try {
       last.result =
         last.tab === "text"
-          ? await invoke<SearchResult>("search_text", { query: { text: last.text, fields: last.fields } })
+          ? await invoke<SearchResult>("search_text", {
+              query: { text: last.text, fields: last.fields, place_hierarchy: last.placeHierarchy },
+            })
           : await invoke<SearchResult>("search_dates", {
               query: { fields: last.dateFields, mode: last.mode, from: last.from, to: last.to },
             });
@@ -78,6 +80,10 @@
         <button type="button" class="link" onclick={() => (last.fields = [...allText])}>{tx().selectAll}</button>
         <button type="button" class="link" onclick={() => (last.fields = [])}>{tx().selectNone}</button>
       </p>
+      <label class="small" title={tx().placeHierarchyHint}>
+        <input type="checkbox" bind:checked={last.placeHierarchy} />
+        {tx().placeHierarchy}
+      </label>
     {:else}
       <div class="row">
         <select bind:value={last.mode} aria-label={tx().modeLabel}>
