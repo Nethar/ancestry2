@@ -31,6 +31,30 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.to_person", "{step} k osobě {name}"),
     ("history.remove_child", "odebrání dítěte z rodiny"),
     ("history.remove_link", "odebrání vazby"),
+    // kroky Správy míst; {name} je název místa
+    ("history.place_edit", "úprava místa {name}"),
+    ("history.place_add", "přidání místa {name}"),
+    ("history.place_merge", "sloučení míst do {name}"),
+    ("history.place_delete", "smazání místa {name}"),
+    // ── správa míst: chyby ──
+    ("places.no_place", "Místo neexistuje."),
+    ("places.empty_name", "Název místa nesmí být prázdný."),
+    (
+        "places.name_taken",
+        "Místo s tímto názvem už existuje. Varianty téhož místa spojte tlačítkem Sloučit.",
+    ),
+    (
+        "places.cycle",
+        "Místo nemůže ležet samo v sobě ani ve svém podřízeném místě.",
+    ),
+    (
+        "places.in_use",
+        "Místo je u některých událostí; smazat jde jen nepoužité místo.",
+    ),
+    (
+        "places.bad_coords",
+        "Zeměpisná šířka musí být od −90 do 90 a délka od −180 do 180.",
+    ),
     ("history.change_ident", "změna identifikátoru osoby"),
     ("history.reorder_partners", "změna pořadí partnerů"),
     ("history.edit_union", "úprava svazku"),

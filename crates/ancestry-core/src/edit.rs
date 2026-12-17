@@ -375,7 +375,10 @@ fn insert_person(conn: &Connection, data: &PersonData) -> Result<PersonId, Store
 pub(crate) fn prune_places(conn: &Connection) -> Result<(), StoreError> {
     conn.execute(
         "DELETE FROM place WHERE id NOT IN (SELECT place_id FROM event WHERE place_id IS NOT NULL)
-           AND id NOT IN (SELECT parent FROM place WHERE parent IS NOT NULL)",
+           AND id NOT IN (SELECT parent FROM place WHERE parent IS NOT NULL)
+           -- místo s doplněnými údaji (Správa míst) zůstává, i když už není u události
+           AND kind IS NULL AND lat IS NULL AND coalesce(note, '') = ''
+           AND id NOT IN (SELECT place_id FROM place_name)",
         [],
     )?;
     Ok(())
