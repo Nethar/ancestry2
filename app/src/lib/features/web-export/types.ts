@@ -30,3 +30,64 @@ export function saveSettings(key: string, value: unknown) {
 export function safeFileName(name: string, fallback = "Rodokmen"): string {
   return (name.trim() || fallback).replace(/[\\/:*?"<>|]/g, "_");
 }
+
+// ── export webu (ancestry_core::web::site) ──
+
+export type Hide = "never" | "living" | "always";
+export type Field = string;
+export type Theme = "classic" | "garden" | "chronicle" | "brick" | "night";
+export type MapProvider = "mapy_cz" | "google" | "open_street_map" | "none";
+
+export interface Privacy {
+  rules: { field: Field; hide: Hide }[];
+  omit_living: boolean;
+}
+
+export interface Sections {
+  hierarchy: boolean;
+  table: boolean;
+  places: boolean;
+  statistics: boolean;
+  photos: boolean;
+  documents: boolean;
+  files: boolean;
+  tree: boolean;
+}
+
+export interface SiteOptions {
+  title: string;
+  intro: string;
+  author: string;
+  theme: Theme;
+  selection: Selection;
+  privacy: Privacy;
+  assume_dead_after_100: boolean;
+  main_person: number | null;
+  maps: MapProvider;
+  sections: Sections;
+  person_tree: boolean;
+}
+
+export interface WebExportChoices {
+  profiles: { id: string; label: string; privacy: Privacy }[];
+  fields: { id: Field; label: string }[];
+  themes: { id: Theme; label: string }[];
+}
+
+export interface SiteSummary {
+  people: number;
+  living: number;
+  media: number;
+  pages: number;
+}
+
+export interface WebExportResult {
+  people: number;
+  media: number;
+  index: string | null;
+}
+
+/** Česky skloňovaný počet (1 osoba, 2 osoby, 5 osob). */
+export function count(n: number, one: string, few: string, many: string): string {
+  return `${n} ${n === 1 ? one : n >= 2 && n <= 4 ? few : many}`;
+}

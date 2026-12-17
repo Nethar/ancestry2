@@ -185,10 +185,11 @@
 </Modal>
 
 <style>
-  .layout { display: grid; grid-template-columns: 13rem 1fr; gap: 1rem; min-height: 0; }
+  .layout { display: grid; grid-template-columns: 14rem 1fr; gap: 1rem; min-height: 0; }
   .side fieldset { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.4rem 0.6rem; }
   legend { font-size: 0.85rem; color: var(--muted); padding: 0 0.3rem; }
-  .quick { display: flex; gap: 0.6rem; font-size: 0.8rem; margin-bottom: 0.3rem; }
+  .quick { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.4rem; }
+  .quick button { font-size: 0.75rem; padding: 0.1rem 0.45rem; }
   .cols { display: flex; flex-direction: column; gap: 0.15rem; max-height: 55vh; overflow-y: auto; }
   .cols label { display: flex; gap: 0.4rem; align-items: center; font-size: 0.9rem; }
   .main { display: flex; flex-direction: column; gap: 0.8rem; min-width: 0; }

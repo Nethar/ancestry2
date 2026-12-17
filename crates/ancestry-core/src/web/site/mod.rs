@@ -1,0 +1,375 @@
+//! Statický web z rodokmenu (náhrada programu Ancestry2HTML).
+//!
+//! Vznikne složka s HTML stránkami, které fungují bez serveru i bez internetu:
+//! úvod, abecední a hierarchický seznam osob, tabulka, stránky osob a svazků,
+//! místa, statistika, fotografie, dokumenty a soubory, interaktivní strom
+//! a hledání. Výběr osob podle skupin a ochrana soukromí (údaje skryté nikdy,
+//! u žijících, nebo vždy).
+
+mod html;
+mod model;
+mod pages;
+pub mod privacy;
+mod stats;
+
+use std::io::{Cursor, Write};
+use std::path::Path;
+
+use serde::{Deserialize, Serialize};
+
+use crate::model::PersonId;
+use crate::store::{Store, StoreError};
+use crate::web::data::Selection;
+
+pub use privacy::{Field, FieldRule, Hide, Privacy, Profile};
+
+/// Barevný vzhled webu.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Theme {
+    /// Světlý a střídmý, v tmavém režimu systému tmavý.
+    #[default]
+    Classic,
+    /// Zelené tóny.
+    Garden,
+    /// Papír a patkové písmo, jako stará kronika.
+    Chronicle,
+    /// Teplé cihlové tóny.
+    Brick,
+    /// Tmavý.
+    Night,
+}
+
+impl Theme {
+    pub const ALL: [Theme; 5] = [
+        Theme::Classic,
+        Theme::Garden,
+        Theme::Chronicle,
+        Theme::Brick,
+        Theme::Night,
+    ];
+
+    pub fn code(self) -> &'static str {
+        match self {
+            Theme::Classic => "classic",
+            Theme::Garden => "garden",
+            Theme::Chronicle => "chronicle",
+            Theme::Brick => "brick",
+            Theme::Night => "night",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Theme::Classic => "Základní",
+            Theme::Garden => "Zahrada",
+            Theme::Chronicle => "Kronika",
+            Theme::Brick => "Cihla",
+            Theme::Night => "Noc",
+        }
+    }
+}
+
+/// Kam vedou odkazy „mapa“ u míst.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MapProvider {
+    #[default]
+    MapyCz,
+    Google,
+    OpenStreetMap,
+    None,
+}
+
+/// Které části webu vytvořit.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Sections {
+    pub hierarchy: bool,
+    pub table: bool,
+    pub places: bool,
+    pub statistics: bool,
+    pub photos: bool,
+    pub documents: bool,
+    pub files: bool,
+    pub tree: bool,
+}
+
+impl Default for Sections {
+    fn default() -> Self {
+        Self {
+            hierarchy: true,
+            table: true,
+            places: true,
+            statistics: true,
+            photos: true,
+            documents: true,
+            files: true,
+            tree: true,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SiteOptions {
+    /// Nadpis webu.
+    pub title: String,
+    /// Úvodní text na hlavní stránce.
+    pub intro: String,
+    /// Autor (v patičce).
+    pub author: String,
+    pub theme: Theme,
+    pub selection: Selection,
+    pub privacy: Privacy,
+    /// Osoby narozené před víc než 100 lety bez data úmrtí nepovažovat za žijící.
+    pub assume_dead_after_100: bool,
+    /// Hlavní osoba: kořen hierarchického seznamu a výchozí osoba stromu.
+    pub main_person: Option<PersonId>,
+    pub maps: MapProvider,
+    pub sections: Sections,
+    /// Na stránce osoby vývod předků (tři generace).
+    pub person_tree: bool,
+    /// Text „stav k …“ v patičce (doplní se sám).
+    #[serde(skip)]
+    pub date_text: String,
+}
+
+impl Default for SiteOptions {
+    fn default() -> Self {
+        Self {
+            title: "Rodokmen".into(),
+            intro: String::new(),
+            author: String::new(),
+            theme: Theme::default(),
+            selection: Selection::default(),
+            privacy: Privacy::default(),
+            assume_dead_after_100: true,
+            main_person: None,
+            maps: MapProvider::default(),
+            sections: Sections::default(),
+            person_tree: true,
+            date_text: String::new(),
+        }
+    }
+}
+
+/// Soubor webu: cesta (s lomítky) a obsah.
+#[derive(Debug, Clone)]
+pub struct SiteFile {
+    pub path: String,
+    pub data: Vec<u8>,
+}
+
+/// Hotový web v paměti.
+#[derive(Debug, Clone, Default)]
+pub struct Site {
+    pub files: Vec<SiteFile>,
+    /// Počet osob na webu.
+    pub people: usize,
+    /// Počet fotek, dokumentů a souborů na webu.
+    pub media: usize,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct SiteSummary {
+    pub people: usize,
+    pub living: usize,
+    pub media: usize,
+    pub pages: usize,
+}
+
+/// Vytvoří web z rodokmenu.
+pub fn generate(store: &Store, options: &SiteOptions) -> Result<Site, StoreError> {
+    let mut options = options.clone();
+    if options.title.trim().is_empty() {
+        options.title = "Rodokmen".into();
+    }
+    let today = model::today();
+    options.date_text = format!(
+        "{}. {}. {}",
+        today.day.unwrap_or(1),
+        today.month.unwrap_or(1),
+        today.year
+    );
+    let m = model::Model::build(store, &options)?;
+    let mut files = pages::render(&m, &options);
+    // obsah fotek a dokumentů
+    let mut media = 0;
+    for id in m
+        .media
+        .keys()
+        .chain(m.portraits.iter().filter(|p| !m.media.contains_key(p)))
+    {
+        if let Some(data) = media_bytes(store, *id)? {
+            files.push(SiteFile {
+                path: pages::media_file(&m, *id),
+                data,
+            });
+            if m.media.contains_key(id) {
+                media += 1;
+            }
+        }
+    }
+    Ok(Site {
+        files,
+        people: m.people.len(),
+        media,
+    })
+}
+
+/// Kolik osob, médií a stránek web bude mít (pro okno exportu, bez obsahu médií).
+pub fn summary(store: &Store, options: &SiteOptions) -> Result<SiteSummary, StoreError> {
+    let m = model::Model::build(store, options)?;
+    let pages = pages::page_count(&m, options);
+    Ok(SiteSummary {
+        people: m.people.len(),
+        living: m.people.iter().filter(|p| p.living).count(),
+        media: m.media.len(),
+        pages,
+    })
+}
+
+/// Obsah média: uložený v rodokmenu, nebo odkazovaný soubor.
+fn media_bytes(store: &Store, id: i64) -> Result<Option<Vec<u8>>, StoreError> {
+    if let Some(c) = store.media_content(id)? {
+        return Ok(Some(c.data));
+    }
+    let Some(path) = store.media_linked_path(id)? else {
+        return Ok(None);
+    };
+    Ok(std::fs::read(&path).ok())
+}
+
+impl Site {
+    /// Zapíše web do složky. Soubory webu se přepíší, jiné soubory ve složce zůstanou.
+    /// Pokud ve složce je starší export, jeho stránky osob, svazků a médií se nejdřív
+    /// smažou, aby na webu nezůstaly osoby, které už do něj nepatří.
+    pub fn write_dir(&self, dir: &Path) -> std::io::Result<()> {
+        if dir.join("assets").join("data.js").is_file() {
+            for entry in std::fs::read_dir(dir)? {
+                let entry = entry?;
+                let name = entry.file_name().to_string_lossy().into_owned();
+                let generated = name.ends_with(".html")
+                    && ["osoba-", "svazek-", "medium-"]
+                        .iter()
+                        .any(|p| name.starts_with(p));
+                if generated && entry.file_type()?.is_file() {
+                    std::fs::remove_file(entry.path())?;
+                }
+            }
+            let media = dir.join("media");
+            if media.is_dir() {
+                std::fs::remove_dir_all(media)?;
+            }
+        }
+        for f in &self.files {
+            let path = dir.join(&f.path);
+            if let Some(parent) = path.parent() {
+                std::fs::create_dir_all(parent)?;
+            }
+            std::fs::write(path, &f.data)?;
+        }
+        Ok(())
+    }
+
+    /// Web jako archiv ZIP (vše ve složce `folder`).
+    pub fn to_zip(&self, folder: &str) -> std::io::Result<Vec<u8>> {
+        let mut buf = Cursor::new(Vec::new());
+        let mut zip = zip::ZipWriter::new(&mut buf);
+        let deflate = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Deflated);
+        let stored = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Stored);
+        for f in &self.files {
+            let packed = f.path.starts_with("media/")
+                && !f.path.ends_with(".svg")
+                && !f.path.ends_with(".txt");
+            let name = if folder.is_empty() {
+                f.path.clone()
+            } else {
+                format!("{folder}/{}", f.path)
+            };
+            zip.start_file(name, if packed { stored } else { deflate })?;
+            zip.write_all(&f.data)?;
+        }
+        zip.finish()?;
+        Ok(buf.into_inner())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Name, NameKind, PersonData, Sex};
+
+    fn person(store: &mut Store, given: &str, living: bool) -> PersonId {
+        store
+            .create_person(&PersonData {
+                sex: Some(Sex::Male),
+                living,
+                names: vec![Name {
+                    given: given.into(),
+                    surname: "Fotografovaný".into(),
+                    kind: NameKind::Primary,
+                    ..Default::default()
+                }],
+                ..Default::default()
+            })
+            .unwrap()
+    }
+
+    fn photo(store: &Store, title: &str, people: &[PersonId]) -> i64 {
+        store
+            .conn
+            .execute(
+                "INSERT INTO media (kind, title, file_type, data) VALUES ('photo', ?1, 'JPEG', x'FFD8FFD9')",
+                [title],
+            )
+            .unwrap();
+        let id = store.conn.last_insert_rowid();
+        for p in people {
+            store
+                .conn
+                .execute(
+                    "INSERT INTO media_link (media_id, person_id) VALUES (?1, ?2)",
+                    [id, *p],
+                )
+                .unwrap();
+        }
+        id
+    }
+
+    #[test]
+    fn media_follow_privacy() {
+        let mut s = Store::in_memory().unwrap();
+        let old = person(&mut s, "Starý", false);
+        let young = person(&mut s, "Mladý", true);
+        let a = photo(&s, "Jen starý", &[old]);
+        let b = photo(&s, "Oba spolu", &[old, young]);
+        s.conn
+            .execute(
+                "UPDATE person SET portrait_media_id = ?1 WHERE id = ?2",
+                [a, old],
+            )
+            .unwrap();
+
+        let site = generate(&s, &SiteOptions::default()).unwrap();
+        let has = |site: &Site, p: &str| site.files.iter().any(|f| f.path == p);
+        assert_eq!(site.media, 2);
+        assert!(has(&site, &format!("media/{a}.jpg")));
+        assert!(has(&site, &format!("medium-{b}.html")));
+        assert!(has(&site, "fotografie.html"));
+
+        // fotky skryté u žijících: společná fotka zmizí, fotka zemřelého zůstane
+        let options = SiteOptions {
+            privacy: Profile::Public.privacy(),
+            ..Default::default()
+        };
+        let site = generate(&s, &options).unwrap();
+        assert_eq!(site.media, 1);
+        assert!(has(&site, &format!("medium-{a}.html")));
+        assert!(!has(&site, &format!("medium-{b}.html")));
+        assert!(!has(&site, &format!("media/{b}.jpg")));
+    }
+}

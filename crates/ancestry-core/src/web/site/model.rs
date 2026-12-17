@@ -1,0 +1,396 @@
+//! Podklad webu po uplatnění výběru osob a ochrany soukromí.
+//! Stránky pracují jen s těmito očištěnými daty, takže skrytý údaj se nemůže
+//! omylem dostat na web.
+
+use std::collections::{BTreeMap, HashMap, HashSet};
+
+use crate::card::{CardEvent, MediaInfo, PersonCard, PersonRef};
+use crate::date::{GenDate, PartialDate};
+use crate::edit::now_iso;
+use crate::model::{FamilyId, PersonId, PersonSummary, Sex};
+use crate::store::{Store, StoreError};
+use crate::web::data::{Dataset, surname_of};
+
+use super::SiteOptions;
+use super::privacy::{Field, Privacy};
+
+pub(crate) type MediaId = i64;
+
+pub(crate) struct Person {
+    pub summary: PersonSummary,
+    /// Očištěná karta: jen údaje, které smějí na web, a odkazy jen na osoby na webu.
+    pub card: PersonCard,
+    pub living: bool,
+}
+
+impl Person {
+    pub fn id(&self) -> PersonId {
+        self.summary.id
+    }
+    pub fn surname(&self) -> &str {
+        surname_of(&self.summary)
+    }
+}
+
+pub(crate) struct Family {
+    pub id: FamilyId,
+    pub kind: String,
+    pub partners: Vec<PersonId>,
+    pub children: Vec<PersonId>,
+    pub events: Vec<CardEvent>,
+}
+
+pub(crate) struct Media {
+    pub info: MediaInfo,
+    pub people: Vec<PersonId>,
+}
+
+pub(crate) struct Model {
+    pub people: Vec<Person>,
+    pub index: HashMap<PersonId, usize>,
+    pub families: BTreeMap<FamilyId, Family>,
+    /// Fotky, dokumenty a soubory, které smějí na web.
+    pub media: BTreeMap<MediaId, Media>,
+    /// Portréty osob (id média portrétu).
+    pub portraits: HashSet<MediaId>,
+    /// Přípona souboru každého média na webu (fotky, dokumenty i portréty).
+    pub exts: HashMap<MediaId, String>,
+    pub today: PartialDate,
+}
+
+impl Model {
+    pub fn person(&self, id: PersonId) -> Option<&Person> {
+        self.index.get(&id).map(|&i| &self.people[i])
+    }
+}
+
+pub(crate) fn today() -> PartialDate {
+    let s = now_iso();
+    let n = |a: usize, b: usize| s.get(a..b).and_then(|x| x.parse::<i32>().ok());
+    PartialDate {
+        year: n(0, 4).unwrap_or(2000),
+        month: n(5, 7).map(|m| m as u8),
+        day: n(8, 10).map(|d| d as u8),
+    }
+}
+
+/// Bod v čase z textu data (u rozmezí začátek).
+pub(crate) fn point(text: &str) -> Option<PartialDate> {
+    match GenDate::parse_legacy(text)? {
+        GenDate::Single { date, .. } => Some(date),
+        GenDate::Between { from, .. } => Some(from),
+        GenDate::Period { from, .. } => from,
+        GenDate::Text(_) => None,
+    }
+}
+
+/// Přesné datum (s dnem i měsícem, bez upřesnění „asi“ apod.).
+pub(crate) fn exact(text: &str) -> Option<PartialDate> {
+    match GenDate::parse_legacy(text)? {
+        GenDate::Single {
+            date,
+            qualifier: crate::date::DateQualifier::Exact,
+        } if date.day.is_some() && date.month.is_some() => Some(date),
+        _ => None,
+    }
+}
+
+fn event_field(kind: &str) -> Field {
+    match kind {
+        "birth" | "baptism" => Field::Birth,
+        "death" | "burial" => Field::Death,
+        "residence" => Field::Residence,
+        "occupation" => Field::Occupation,
+        "education" => Field::Education,
+        _ => Field::Notes,
+    }
+}
+
+fn attribute_field(kind: &str) -> Field {
+    match kind {
+        "email" | "phone" => Field::Contact,
+        "web" => Field::Web,
+        "religion" => Field::Religion,
+        "nationality" | "citizenship" => Field::Nationality,
+        k if k.starts_with("custom") => Field::Custom,
+        _ => Field::Notes,
+    }
+}
+
+fn media_field(kind: &str) -> Field {
+    match kind {
+        "photo" => Field::Photos,
+        "document" => Field::Documents,
+        _ => Field::Files,
+    }
+}
+
+fn first_date(events: &[CardEvent], kind: &str) -> Option<String> {
+    events
+        .iter()
+        .filter(|e| e.kind == kind && !e.date.trim().is_empty())
+        .max_by_key(|e| e.primary)
+        .map(|e| e.date.clone())
+}
+
+/// Osoba se považuje za žijící podle příznaku; volitelně ne, pokud se narodila před víc než 100 lety.
+fn is_living(s: &PersonSummary, card: &PersonCard, options: &SiteOptions, now: i32) -> bool {
+    if !s.living {
+        return false;
+    }
+    let has_death = card
+        .events
+        .iter()
+        .any(|e| e.kind == "death" || e.kind == "burial");
+    if has_death {
+        return false;
+    }
+    if options.assume_dead_after_100
+        && let Some(key) = s.birth_sort
+        && (key / 10_000) < (now - 100) as i64
+    {
+        return false;
+    }
+    true
+}
+
+impl Model {
+    pub fn build(store: &Store, options: &SiteOptions) -> Result<Self, StoreError> {
+        let data = Dataset::load(store, &options.selection)?;
+        let today = today();
+        let privacy: &Privacy = &options.privacy;
+
+        // 1. kdo je na webu a kdo žije
+        let mut living: HashMap<PersonId, bool> = HashMap::new();
+        let mut raw = Vec::new();
+        for e in data.people {
+            let l = is_living(&e.summary, &e.card, options, today.year);
+            if l && privacy.omit_living {
+                continue;
+            }
+            living.insert(e.summary.id, l);
+            raw.push(e);
+        }
+
+        // 2. očištění údajů každé osoby
+        let mut people: Vec<Person> = raw
+            .into_iter()
+            .map(|e| {
+                let l = living[&e.summary.id];
+                let mut card = e.card;
+                let hide = |f: Field| privacy.hides(f, l);
+                card.events.retain(|ev| !hide(event_field(&ev.kind)));
+                if hide(Field::Notes) {
+                    for ev in &mut card.events {
+                        ev.details.clear();
+                    }
+                }
+                card.attributes
+                    .retain(|a| !a.value.trim().is_empty() && !hide(attribute_field(&a.kind)));
+                card.notes.retain(|n| {
+                    !n.text.trim().is_empty()
+                        && !hide(if n.kind == "registry" {
+                            Field::Registry
+                        } else {
+                            Field::Notes
+                        })
+                });
+                card.media.retain(|m| !hide(media_field(&m.kind)));
+                if hide(Field::Portrait) {
+                    card.person.portrait = None;
+                }
+                card.groups.clear();
+                card.created_at = None;
+                card.changed_at = None;
+                card.person.living = l;
+                card.person.birth = first_date(&card.events, "birth");
+                card.person.death = first_date(&card.events, "death");
+                Person {
+                    summary: e.summary,
+                    card,
+                    living: l,
+                }
+            })
+            .collect();
+
+        // 3. odkazy na příbuzné jen na osoby na webu a s jejich očištěnými údaji
+        let refs: HashMap<PersonId, PersonRef> = people
+            .iter()
+            .map(|p| (p.id(), p.card.person.clone()))
+            .collect();
+        let fix = |r: &Option<PersonRef>| r.as_ref().and_then(|r| refs.get(&r.id).cloned());
+        let fix_all = |v: &mut Vec<PersonRef>| {
+            *v = v.iter().filter_map(|r| refs.get(&r.id).cloned()).collect();
+        };
+        for p in &mut people {
+            for f in &mut p.card.parents {
+                f.father = fix(&f.father);
+                f.mother = fix(&f.mother);
+                fix_all(&mut f.siblings);
+                fix_all(&mut f.paternal_half_siblings);
+                fix_all(&mut f.maternal_half_siblings);
+            }
+            p.card
+                .parents
+                .retain(|f| f.father.is_some() || f.mother.is_some());
+            for u in &mut p.card.unions {
+                u.partner = fix(&u.partner);
+                fix_all(&mut u.children);
+            }
+        }
+
+        // 4. svazky: údaje o sňatku podle soukromí obou partnerů
+        let mut families: BTreeMap<FamilyId, Family> = BTreeMap::new();
+        for p in &people {
+            for u in &p.card.unions {
+                let mut partners = vec![p.id()];
+                if let Some(q) = &u.partner {
+                    partners.push(q.id);
+                }
+                families.entry(u.family_id).or_insert_with(|| Family {
+                    id: u.family_id,
+                    kind: u.kind.clone(),
+                    partners,
+                    children: u.children.iter().map(|c| c.id).collect(),
+                    events: u.events.clone(),
+                });
+            }
+        }
+        for f in families.values_mut() {
+            let l = f.partners.iter().any(|id| living.get(id) == Some(&true));
+            let hide_date = privacy.hides(Field::MarriageDate, l);
+            let hide_place = privacy.hides(Field::MarriagePlace, l);
+            let hide_notes = privacy.hides(Field::Notes, l);
+            for e in &mut f.events {
+                if hide_date {
+                    e.date.clear();
+                }
+                if hide_place {
+                    e.place.clear();
+                }
+                if hide_notes {
+                    e.details.clear();
+                    e.description.clear();
+                }
+            }
+            // partneři svazku se seřadí jako na kartě: nejdřív muž
+            f.partners.sort_by_key(|id| {
+                people
+                    .iter()
+                    .find(|p| p.id() == *id)
+                    .map(|p| p.summary.sex != Sex::Male)
+                    .unwrap_or(true)
+            });
+        }
+        for p in &mut people {
+            for u in &mut p.card.unions {
+                if let Some(f) = families.get(&u.family_id) {
+                    u.events = f.events.clone();
+                }
+            }
+        }
+
+        // 5. média: jen ta, která smějí na web u všech osob, ke kterým patří
+        let mut media: BTreeMap<MediaId, Media> = BTreeMap::new();
+        let mut blocked: HashSet<MediaId> = HashSet::new();
+        for p in &people {
+            let kept: HashSet<MediaId> = p.card.media.iter().map(|m| m.id).collect();
+            // původní seznam médií osoby (před očištěním) se zjistí z databáze
+            for id in store.person_media_ids(p.id())? {
+                if !kept.contains(&id) {
+                    blocked.insert(id);
+                }
+            }
+            for m in &p.card.media {
+                let available = m.has_data
+                    || m.linked_path
+                        .as_ref()
+                        .is_some_and(|l| std::path::Path::new(l).is_file());
+                if !available {
+                    blocked.insert(m.id);
+                }
+                media
+                    .entry(m.id)
+                    .or_insert_with(|| Media {
+                        info: m.clone(),
+                        people: Vec::new(),
+                    })
+                    .people
+                    .push(p.id());
+            }
+        }
+        for id in &blocked {
+            media.remove(id);
+        }
+        for p in &mut people {
+            p.card.media.retain(|m| media.contains_key(&m.id));
+        }
+        let portraits: HashSet<MediaId> = people
+            .iter()
+            .filter_map(|p| p.card.person.portrait)
+            .collect();
+        let mut exts = HashMap::new();
+        for id in media.keys().chain(portraits.iter()) {
+            exts.insert(*id, store.media_ext(*id)?);
+        }
+
+        let index = people
+            .iter()
+            .enumerate()
+            .map(|(i, p)| (p.id(), i))
+            .collect();
+        Ok(Model {
+            people,
+            index,
+            families,
+            media,
+            portraits,
+            exts,
+            today,
+        })
+    }
+}
+
+impl Store {
+    /// Přípona souboru média (podle typu, případně podle odkazovaného souboru).
+    pub(crate) fn media_ext(&self, id: MediaId) -> Result<String, StoreError> {
+        let (file_type, linked): (String, Option<String>) = self.conn.query_row(
+            "SELECT file_type, linked_path FROM media WHERE id = ?1",
+            [id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )?;
+        let ext = if file_type.trim().is_empty() {
+            linked
+                .as_deref()
+                .and_then(|l| std::path::Path::new(l).extension())
+                .map(|e| e.to_string_lossy().into_owned())
+                .unwrap_or_default()
+        } else {
+            file_type
+        };
+        let ext: String = ext
+            .trim_start_matches('.')
+            .to_ascii_lowercase()
+            .chars()
+            .filter(|c| c.is_ascii_alphanumeric())
+            .take(8)
+            .collect();
+        Ok(match ext.as_str() {
+            "" => "bin".into(),
+            "jpeg" => "jpg".into(),
+            "htm" => "html".into(),
+            _ => ext,
+        })
+    }
+
+    /// Id všech médií připojených k osobě.
+    pub(crate) fn person_media_ids(&self, id: PersonId) -> Result<Vec<MediaId>, StoreError> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT media_id FROM media_link WHERE person_id = ?1")?;
+        let ids = stmt
+            .query_map([id], |r| r.get(0))?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(ids)
+    }
+}
