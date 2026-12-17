@@ -81,7 +81,7 @@ const messages: Translation = {
     descending: "Decrescente",
     ascending: "Crescente",
     columnsTitle: "Dados apresentados",
-    birthSurname: "apelido de solteira",
+    birthSurname: "apelido de nascimento",
     id: "ID",
     filled: "% de dados preenchidos",
     born: "de solteira",
