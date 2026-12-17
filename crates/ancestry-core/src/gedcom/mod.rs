@@ -42,7 +42,7 @@ pub fn import_file(
                     .find(|(k, _)| k.to_lowercase().ends_with(".ged"))
             })
             .map(|(_, v)| v.clone())
-            .ok_or_else(|| StoreError::Invalid("V balíčku není soubor GEDCOM.".into()))?;
+            .ok_or_else(|| StoreError::Invalid(tr!("gedcom.no_file_in_zip")))?;
         let file = parse::parse(&ged);
         check(&file)?;
         store.import_gedcom(&file, &name, MediaSource::Files(&files), opts)?
@@ -64,9 +64,7 @@ fn check(file: &GedFile) -> Result<(), StoreError> {
     {
         Ok(())
     } else {
-        Err(StoreError::Invalid(
-            "Soubor neobsahuje data ve formátu GEDCOM.".into(),
-        ))
+        Err(StoreError::Invalid(tr!("gedcom.not_gedcom")))
     }
 }
 

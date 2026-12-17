@@ -220,13 +220,9 @@ pub(super) fn parse(text: &str) -> (LegacyTree, Vec<i64>) {
                         break;
                     }
                 }
-                if !tree
-                    .warnings
-                    .iter()
-                    .any(|w| w.starts_with("Uložená zobrazení"))
-                {
-                    tree.warnings
-                        .push("Uložená zobrazení stromů se zatím nepřevádějí.".into());
+                let warning = tr!("legacy.views_not_converted");
+                if !tree.warnings.contains(&warning) {
+                    tree.warnings.push(warning);
                 }
                 continue;
             }

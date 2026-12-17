@@ -409,6 +409,14 @@ mod tests {
 
     /// Každý klíč použitý v kódu (`tr!("…")`, `trn!`, `trs!`) je v češtině.
     #[test]
+    fn error_messages_fill_fields() {
+        let e = crate::store::StoreError::TooNew(99).to_string();
+        assert!(e.contains("(99)"), "{e}");
+        let e = crate::legacy::LegacyError::Xml("xyz".into()).to_string();
+        assert!(e.contains("xyz"), "{e}");
+    }
+
+    #[test]
     fn keys_exist() {
         let bases: std::collections::HashSet<&str> =
             cs::TEXTS.iter().map(|(k, _)| base(k)).collect();

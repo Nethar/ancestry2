@@ -44,21 +44,12 @@ pub const SUFFIX_TITLES: &[&str] = &[
     "LL.M.",
 ];
 
-/// Běžné příčiny úmrtí.
-pub const DEATH_CAUSES: &[&str] = &[
-    "neznámá",
-    "přirozená",
-    "stáří",
-    "zdravotní problémy",
-    "rakovina",
-    "nehoda",
-    "válka",
-    "vražda",
-    "sebevražda",
-    "při narození",
-    "při porodu",
-    "jiná",
-];
+/// Běžné příčiny úmrtí v jazyce programu.
+pub fn death_causes() -> Vec<&'static str> {
+    (1..=12)
+        .map(|i| crate::i18n::text(&format!("suggest.death_cause.{i}")))
+        .collect()
+}
 
 /// Údaje osoby, u kterých nabídka nedává smysl (kontakty).
 const NO_SUGGEST_ATTRIBUTES: &[&str] = &["email", "phone", "web"];
@@ -128,7 +119,7 @@ impl Store {
              GROUP BY kind, v ORDER BY kind, count(*) DESC, v COLLATE NOCASE",
         )?;
         let causes = details.remove("cause").unwrap_or_default();
-        details.insert("cause".into(), merge(causes, DEATH_CAUSES));
+        details.insert("cause".into(), merge(causes, &death_causes()));
 
         let mut attributes = self.ranked_by_kind(
             "SELECT kind, trim(value) AS v FROM person_attribute WHERE trim(value) <> ''

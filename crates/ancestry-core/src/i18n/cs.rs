@@ -1034,4 +1034,150 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("merge.union.married", "manželé"),
     ("merge.union.divorced", "rozvedení"),
     ("merge.union.partners", "partneři"),
+    // ── zápis přibližných dat (import GEDCOM); slova musí umět přečíst date.rs parse_legacy ──
+    // přibližné datum; v jiném jazyce jen slovo, které zná parse_legacy (about, um, ok., vers, cerca …)
+    ("gdate.about", "okolo {date}"),
+    ("gdate.estimated", "odhadem {date}"),
+    ("gdate.calculated", "vypočteno {date}"),
+    ("gdate.before", "před {date}"),
+    ("gdate.after", "po {date}"),
+    ("gdate.between", "mezi {from} a {to}"),
+    ("gdate.from", "od {date}"),
+    ("gdate.to", "do {date}"),
+    // ── import a export GEDCOM ──
+    // upozornění po importu
+    ("gedcom.encoding", "Soubor byl v kódování {encoding}."),
+    (
+        "gedcom.person_twice",
+        "Osoba @{xref}@ je v souboru dvakrát; druhá byla přeskočena.",
+    ),
+    (
+        "gedcom.missing_child",
+        "Rodina @{family}@ odkazuje na neexistující dítě @{child}@.",
+    ),
+    (
+        "gedcom.missing_media#one",
+        "{n} soubor médií se nenašel; je uložený jako odkaz.",
+    ),
+    (
+        "gedcom.missing_media#few",
+        "{n} soubory médií se nenašly; jsou uložené jako odkazy.",
+    ),
+    (
+        "gedcom.missing_media#many",
+        "{n} souborů médií se nenašlo; jsou uložené jako odkazy.",
+    ),
+    (
+        "gedcom.skipped",
+        "Některé údaje nemají v Ancestry obdobu a nebyly převzaty: {list}.",
+    ),
+    ("gedcom.no_file_in_zip", "V balíčku není soubor GEDCOM."),
+    (
+        "gedcom.not_gedcom",
+        "Soubor neobsahuje data ve formátu GEDCOM.",
+    ),
+    (
+        "gedcom.ansel_is_utf8",
+        "Soubor uvádí kódování ANSEL, ale je v UTF-8; načten jako UTF-8.",
+    ),
+    (
+        "gedcom.utf8_is_1250",
+        "Soubor uvádí kódování UTF-8, ale obsahuje jiné znaky; načten jako windows-1250.",
+    ),
+    (
+        "gedcom.bad_lines#one",
+        "{n} řádek neměl platný tvar GEDCOM; byl připojen k předchozímu textu.",
+    ),
+    (
+        "gedcom.bad_lines#few",
+        "{n} řádky neměly platný tvar GEDCOM; byly připojeny k předchozímu textu.",
+    ),
+    (
+        "gedcom.bad_lines#many",
+        "{n} řádků nemělo platný tvar GEDCOM; byly připojeny k předchozímu textu.",
+    ),
+    (
+        "gedcom.level_fixes#one",
+        "Opravena {n} chybná úroveň řádku.",
+    ),
+    (
+        "gedcom.level_fixes#few",
+        "Opraveny {n} chybné úrovně řádků.",
+    ),
+    (
+        "gedcom.level_fixes#many",
+        "Opraveno {n} chybných úrovní řádků.",
+    ),
+    // údaje GEDCOM bez obdoby, uloží se do poznámky jako „Titul: …“
+    ("gedcom.tag.titl", "Titul"),
+    ("gedcom.tag.cast", "Kasta"),
+    // fyzický popis osoby
+    ("gedcom.tag.dscr", "Popis"),
+    ("gedcom.tag.idno", "Identifikační číslo"),
+    ("gedcom.tag.nchi", "Počet dětí"),
+    ("gedcom.tag.nmr", "Počet manželství"),
+    ("gedcom.tag.prop", "Majetek"),
+    // americké Social Security Number
+    ("gedcom.tag.ssn", "Číslo sociálního pojištění"),
+    // druh vlastní události v exportu, když nemá popis
+    ("gedcom.event", "Událost"),
+    // upřesnění vztahu dítěte k nevlastním rodičům v GEDCOM 7
+    ("gedcom.step_phrase", "nevlastní"),
+    // ── import starých souborů a zálohy ──
+    // upozornění po importu z Ancestry 1
+    (
+        "import.person_twice",
+        "Osoba číslo {number} je v souboru dvakrát, druhý výskyt byl přeskočen.",
+    ),
+    (
+        "import.union_without_partners",
+        "Svazek bez existujících partnerů byl přeskočen.",
+    ),
+    // název uloženého zobrazení stromu, které nemělo jméno
+    ("import.view_name", "Zobrazení {n}"),
+    ("legacy.missing_file", "Chybí soubor {path} ({name})."),
+    ("legacy.missing_portrait", "Chybí portrét {path}."),
+    (
+        "legacy.views_not_converted",
+        "Uložená zobrazení stromů se zatím nepřevádějí.",
+    ),
+    (
+        "legacy.person_without_number",
+        "Osoba bez čísla byla přeskočena.",
+    ),
+    (
+        "legacy.union_without_partners",
+        "Partnerství bez partnerů bylo přeskočeno.",
+    ),
+    // část názvu souboru: „Rodokmen před obnovením 2026-12-17 10-00-00.ancestry“
+    ("backup.before_restore", "před obnovením"),
+    // ── nabídka příčin úmrtí (12 položek, malým písmenem) ──
+    // příčina úmrtí jako hodnota v poli „příčina“ u úmrtí
+    ("suggest.death_cause.1", "neznámá"),
+    ("suggest.death_cause.2", "přirozená"),
+    ("suggest.death_cause.3", "stáří"),
+    ("suggest.death_cause.4", "zdravotní problémy"),
+    ("suggest.death_cause.5", "rakovina"),
+    ("suggest.death_cause.6", "nehoda"),
+    ("suggest.death_cause.7", "válka"),
+    ("suggest.death_cause.8", "vražda"),
+    ("suggest.death_cause.9", "sebevražda"),
+    ("suggest.death_cause.10", "při narození"),
+    ("suggest.death_cause.11", "při porodu"),
+    ("suggest.death_cause.12", "jiná"),
+    // ── chyby při otevírání a ukládání souborů (za dvojtečkou bývá technický popis) ──
+    ("error.database", "chyba databáze: {detail}"),
+    (
+        "error.too_new",
+        "soubor má novější verzi formátu ({version}), než tento program umí ({supported})",
+    ),
+    ("error.not_ancestry", "soubor není rodokmen Ancestry"),
+    ("error.file", "chyba souboru: {detail}"),
+    ("error.damaged", "soubor rodokmenu je poškozený ({detail})"),
+    ("error.password_required", "rodokmen je chráněný heslem"),
+    ("error.wrong_password", "heslo k rodokmenu není správné"),
+    ("error.cannot_read", "soubor nelze přečíst: {detail}"),
+    ("error.rodz_damaged", "archiv RODZ je poškozený: {detail}"),
+    ("error.xml", "chybné XML: {detail}"),
+    ("error.unknown_format", "nepodporovaný formát souboru"),
 ];

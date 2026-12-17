@@ -16,25 +16,25 @@ pub const APPLICATION_ID: i32 = 0x414E_4332;
 
 #[derive(Debug, Error)]
 pub enum StoreError {
-    #[error("chyba databáze: {0}")]
+    #[error("{}", tr!("error.database", detail = .0))]
     Sqlite(#[from] rusqlite::Error),
-    #[error("soubor má novější verzi formátu ({0}), než tento program umí ({SCHEMA_VERSION})")]
+    #[error("{}", tr!("error.too_new", version = .0, supported = SCHEMA_VERSION))]
     TooNew(i64),
-    #[error("soubor není rodokmen Ancestry")]
+    #[error("{}", tr!("error.not_ancestry"))]
     NotAncestry,
     /// Úprava, kterou nelze provést (text je určen uživateli).
     #[error("{0}")]
     Invalid(String),
-    #[error("chyba souboru: {0}")]
+    #[error("{}", tr!("error.file", detail = .0))]
     Io(#[from] std::io::Error),
     /// Soubor je poškozený (kontrola integrity selhala).
-    #[error("soubor rodokmenu je poškozený ({0})")]
+    #[error("{}", tr!("error.damaged", detail = .0))]
     Damaged(String),
     /// Rodokmen je chráněný heslem a heslo nebylo zadáno.
-    #[error("rodokmen je chráněný heslem")]
+    #[error("{}", tr!("error.password_required"))]
     PasswordRequired,
     /// Zadané heslo k rodokmenu nesouhlasí.
-    #[error("heslo k rodokmenu není správné")]
+    #[error("{}", tr!("error.wrong_password"))]
     WrongPassword,
 }
 

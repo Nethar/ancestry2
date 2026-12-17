@@ -24,17 +24,17 @@ pub use archive::open_legacy_file;
 
 #[derive(Debug, Error)]
 pub enum LegacyError {
-    #[error("soubor nelze přečíst: {0}")]
+    #[error("{}", tr!("error.cannot_read", detail = .0))]
     Io(#[from] std::io::Error),
-    #[error("archiv RODZ je poškozený: {0}")]
+    #[error("{}", tr!("error.rodz_damaged", detail = .0))]
     Zip(#[from] zip::result::ZipError),
-    #[error("rodokmen je chráněný heslem")]
+    #[error("{}", tr!("error.password_required"))]
     PasswordRequired,
-    #[error("zadané heslo není správné")]
+    #[error("{}", tr!("error.wrong_password"))]
     WrongPassword,
-    #[error("chybné XML: {0}")]
+    #[error("{}", tr!("error.xml", detail = .0))]
     Xml(String),
-    #[error("nepodporovaný formát souboru")]
+    #[error("{}", tr!("error.unknown_format"))]
     UnknownFormat,
 }
 
