@@ -8,6 +8,8 @@
   import Modal from "$lib/Modal.svelte";
   import PersonCardView from "$lib/PersonCardView.svelte";
   import PersonEditor from "$lib/PersonEditor.svelte";
+  import SettingsDialog from "$lib/SettingsDialog.svelte";
+  import { insertSnippet } from "$lib/snippets";
   import TreeView from "$lib/TreeView.svelte";
   import { fileName, forgetFile, openLastOnStart, recentFiles, rememberFile, setOpenLastOnStart } from "$lib/recent";
   import { newPersonData } from "$lib/edit";
@@ -232,7 +234,10 @@
     if (historyPos < history.length - 1) showPerson(history[++historyPos]);
   }
 
+  let settingsOpen = $state(false);
+
   function onKey(e: KeyboardEvent) {
+    if (insertSnippet(e)) return;
     if (!tree) return;
     const target = e.target as HTMLElement;
     const typing = target.closest("input, textarea, select, [contenteditable]");
@@ -363,8 +368,10 @@
         {updating ?? `Aktualizovat na ${update.version}`}
       </button>
     {/if}
+    <button onclick={() => (settingsOpen = true)} title="Nastavení">⚙</button>
     {#if info}<span class="muted small">verze {info.app_version}</span>{/if}
   </header>
+  {#if settingsOpen}<SettingsDialog onclose={() => (settingsOpen = false)} />{/if}
 
   {#if error}
     <div class="error">{error} <button class="link" onclick={() => (error = "")}>zavřít</button></div>
