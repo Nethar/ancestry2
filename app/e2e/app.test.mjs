@@ -38,6 +38,20 @@ async function modal() {
 async function inModal(locator) {
   return (await modal()).findElement(locator);
 }
+/** Klik na prvek grafu (SVG); při překrytí vypíše, co je nad ním, a klikne myší na jeho místo. */
+async function clickSvg(element) {
+  try {
+    await element.click();
+  } catch (e) {
+    if (e.name !== "ElementClickInterceptedError") throw e;
+    const over = await driver.executeScript(
+      "const r = arguments[0].getBoundingClientRect(); const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return [innerWidth, innerHeight, Math.round(r.x), Math.round(r.y), e?.tagName, e?.getAttribute('class')].join(' ')",
+      element,
+    );
+    console.log("překryto:", over);
+    await driver.actions().move({ origin: element }).click().perform();
+  }
+}
 async function gone(locator, timeout = 10000) {
   await driver.wait(async () => (await driver.findElements(locator)).length === 0, timeout);
 }
@@ -132,7 +146,7 @@ test("uložené zobrazení", async () => {
   await gone(By.css(".toast"));
   await click(byText("Celé zobrazení", "button"));
   const before = await (await nodeAt()).getAttribute("transform");
-  await (await nodeAt()).findElement(By.css("rect.box")).click();
+  await clickSvg(await (await nodeAt()).findElement(By.css("rect.box")));
   await driver.wait(async () => (await driver.findElements(By.css("svg g.node.selected"))).length === 1, 5000);
   await driver.findElement(By.css("body")).sendKeys(Key.SHIFT, Key.ARROW_RIGHT, Key.NULL);
   await driver.wait(async () => (await (await nodeAt()).getAttribute("transform")) !== before, 5000);
@@ -142,7 +156,7 @@ test("uložené zobrazení", async () => {
   await driver.wait(async () => (await (await nodeAt()).getAttribute("transform")) === before, 5000);
 
   // odebrání vybraného boxu ze zobrazení
-  await (await nodeAt()).findElement(By.css("rect.box")).click();
+  await clickSvg(await (await nodeAt()).findElement(By.css("rect.box")));
   await click(byText("Odebrat", "button"));
   await driver.wait(async () => (await driver.findElements(By.css("svg g.node"))).length === 1, 5000);
   await click(byText("Karta osoby", "button"));
