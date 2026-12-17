@@ -99,5 +99,10 @@ test("připomenutí výročí po otevření rodokmenu", async () => {
   await el(containing("Alois Kalendářní", "h1"));
   await new Promise((r) => setTimeout(r, 1500));
   assert.equal((await driver.findElements(By.css("[aria-modal]"))).length, 0, "připomenutí je vypnuté");
+  // na Windows nejde smazat soubor, který má program otevřený
+  await driver.executeAsyncScript(
+    "const done = arguments[arguments.length - 1];" +
+      "window.__TAURI_INTERNALS__.invoke('close_tree').then(() => done(), (e) => done(String(e)));",
+  );
   rmSync(file, { force: true });
 });
