@@ -218,7 +218,7 @@
     {#each card.parents as fam (fam.family_id)}
       <div class="parent-family">
         {#if relationLabel(fam.relation)}
-          <div class="label">{relationLabel(fam.relation)} rodina</div>
+          <div class="label">{relationLabel(fam.relation)}</div>
         {/if}
         <div class="pair">
           {#if fam.father}

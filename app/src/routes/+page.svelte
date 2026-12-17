@@ -27,6 +27,7 @@
   import { fileName, forgetFile, openLastOnStart, recentFiles, rememberFile, setOpenLastOnStart } from "$lib/recent";
   import { newPersonData } from "$lib/edit";
   import { lifespan } from "$lib/labels";
+  import { preferredLanguage, setLanguage, t } from "$lib/i18n";
   import type {
     AppInfo,
     Edited,
@@ -80,22 +81,23 @@
     try {
       let total = 0;
       let done = 0;
-      updating = "Stahuji…";
+      updating = t().toolbar.downloading;
       await update.downloadAndInstall((e) => {
         if (e.event === "Started") total = e.data.contentLength ?? 0;
         else if (e.event === "Progress") {
           done += e.data.chunkLength;
-          if (total) updating = `Stahuji… ${Math.round((done / total) * 100)} %`;
-        } else if (e.event === "Finished") updating = "Instaluji…";
+          if (total) updating = t().toolbar.downloadingPercent(Math.round((done / total) * 100));
+        } else if (e.event === "Finished") updating = t().toolbar.installing;
       });
       await relaunch();
     } catch (e) {
       updating = null;
-      error = `Aktualizace se nepodařila: ${e}`;
+      error = t().app.updateFailed(String(e));
     }
   }
 
   onMount(() => {
+    if (preferredLanguage() !== "cs") setLanguage(preferredLanguage());
     invoke<AppInfo>("app_info").then((i) => (info = i)).catch(() => null);
     // soubor předaný při spuštění (dvojklik) má přednost před naposledy otevřeným
     if (openLast && recent.length && !tree)
@@ -120,11 +122,11 @@
   /** U neuloženého rodokmenu se změnami se zeptá, zda je zahodit. */
   async function confirmDiscard(): Promise<boolean> {
     if (!tree || !tree.unsaved_import || !dirty) return true;
-    return ask("Rodokmen ještě není uložený a změny by se ztratily. Pokračovat bez uložení?", {
-      title: "Neuložené změny",
+    return ask(t().app.unsavedQuestion, {
+      title: t().app.unsavedTitle,
       kind: "warning",
-      okLabel: "Zahodit změny",
-      cancelLabel: "Zpět k rodokmenu",
+      okLabel: t().app.discard,
+      cancelLabel: t().app.backToTree,
     });
   }
 
@@ -151,7 +153,7 @@
       currentView = edited.value;
       applyEdited(edited as Edited<unknown>);
       view = "views";
-      notify("Strom je uložený jako zobrazení. Boxy teď můžete přesouvat.");
+      notify(t().app.savedAsView);
     } catch (e) {
       error = (e as UiError).message ?? String(e);
     }
@@ -161,7 +163,7 @@
     if (!tree) return;
     try {
       const edited = await invoke<Edited<string | null>>(cmd, {});
-      if (edited.value) notify(`${cmd === "undo" ? "Vráceno" : "Znovu provedeno"}: ${edited.value}`);
+      if (edited.value) notify(cmd === "undo" ? t().app.undone(edited.value) : t().app.redone(edited.value));
       applyEdited(edited as Edited<unknown>);
     } catch (e) {
       error = (e as UiError).message ?? String(e);
@@ -197,7 +199,7 @@
   }
 
   function fullName(p: PersonSummary): string {
-    return [p.surname || p.birth_surname, p.given].filter(Boolean).join(" ") || "(bez jména)";
+    return [p.surname || p.birth_surname, p.given].filter(Boolean).join(" ") || t().common.noName;
   }
 
 
@@ -339,7 +341,7 @@
         backupsFor = { path, damaged: true };
       } else if (err.code === "password_required" || err.code === "wrong_password") {
         passwordFor = path;
-        passwordError = err.code === "wrong_password" ? "Heslo není správné." : "";
+        passwordError = err.code === "wrong_password" ? t().app.wrongPassword : "";
       } else if (quiet) {
         // poslední rodokmen při spuštění už neexistuje nebo nejde otevřít: jen ho nenabízet
         recent = forgetFile(path);
@@ -360,8 +362,8 @@
       multiple: false,
       directory: false,
       filters: [
-        { name: "Rodokmeny Ancestry", extensions: ["ancestry", "rodz", "rodx", "rod"] },
-        { name: "Všechny soubory", extensions: ["*"] },
+        { name: t().app.filterTrees, extensions: ["ancestry", "rodz", "rodx", "rod"] },
+        { name: t().app.filterAll, extensions: ["*"] },
       ],
     });
     if (typeof path === "string" && (await confirmDiscard())) await load(path, null);
@@ -371,7 +373,7 @@
     if (!tree) return;
     const path = await save({
       defaultPath: `${tree.name}.ancestry`,
-      filters: [{ name: "Rodokmen Ancestry 2", extensions: ["ancestry"] }],
+      filters: [{ name: t().app.filterAncestry2, extensions: ["ancestry"] }],
     });
     if (!path) return;
     busy = true;
@@ -381,7 +383,7 @@
       tree = { ...(await invoke<TreeOverview>("save_tree_as", { path })), report };
       recent = rememberFile(path, tree.name);
       dirty = false;
-      notify("Uloženo. Každá další změna se do souboru uloží sama.");
+      notify(t().app.savedNotice);
     } catch (e) {
       error = (e as UiError).message ?? String(e);
     } finally {
@@ -440,45 +442,45 @@
 <div class="app">
   <header>
     <strong class="brand"><img src="/logo.svg" alt="" width="22" height="22" />Ancestry 2</strong>
-    <button onclick={newTree} disabled={busy}>Nový</button>
-    <button onclick={openTree} disabled={busy}>Otevřít…</button>
-    <FeatureMenu menu="file" label="Import" hasTree={!!tree} onopen={(f) => (openFeature = f)} />
+    <button onclick={newTree} disabled={busy}>{t().toolbar.newTree}</button>
+    <button onclick={openTree} disabled={busy}>{t().toolbar.open}</button>
+    <FeatureMenu menu="file" label={t().toolbar.importMenu} hasTree={!!tree} onopen={(f) => (openFeature = f)} />
     {#if tree}
-      <button onclick={() => historyStep("undo")} disabled={!tree.history.undo} title={tree.history.undo ? `Zpět: ${tree.history.undo} (⌘Z)` : "Zpět"}>↶</button>
-      <button onclick={() => historyStep("redo")} disabled={!tree.history.redo} title={tree.history.redo ? `Znovu: ${tree.history.redo} (⇧⌘Z)` : "Znovu"}>↷</button>
-      <button onclick={() => (historyOpen = true)} disabled={!tree.history.undo && !tree.history.redo} title="Historie změn: návrat o více kroků">Historie</button>
+      <button onclick={() => historyStep("undo")} disabled={!tree.history.undo} title={tree.history.undo ? t().toolbar.undoStep(tree.history.undo) : t().toolbar.undo}>↶</button>
+      <button onclick={() => historyStep("redo")} disabled={!tree.history.redo} title={tree.history.redo ? t().toolbar.redoStep(tree.history.redo) : t().toolbar.redo}>↷</button>
+      <button onclick={() => (historyOpen = true)} disabled={!tree.history.undo && !tree.history.redo} title={t().toolbar.historyTitle}>{t().toolbar.history}</button>
       <span class="sep"></span>
-      <button onclick={() => (creating = newPersonData("Male"))} title="Přidat nového muže bez vazeb">+ Muž</button>
-      <button onclick={() => (creating = newPersonData("Female"))} title="Přidat novou ženu bez vazeb">+ Žena</button>
-      <button onclick={focusSearch} title="Hledat osobu v seznamu (⌘F)">Hledat</button>
+      <button onclick={() => (creating = newPersonData("Male"))} title={t().toolbar.addManTitle}>{t().toolbar.addMan}</button>
+      <button onclick={() => (creating = newPersonData("Female"))} title={t().toolbar.addWomanTitle}>{t().toolbar.addWoman}</button>
+      <button onclick={focusSearch} title={t().toolbar.searchTitle}>{t().toolbar.search}</button>
       <span class="sep"></span>
-      <button onclick={back} disabled={historyPos <= 0} title="Zpět (Alt+←)">←</button>
-      <button onclick={forward} disabled={historyPos >= history.length - 1} title="Vpřed (Alt+→)">→</button>
+      <button onclick={back} disabled={historyPos <= 0} title={t().toolbar.backTitle}>←</button>
+      <button onclick={forward} disabled={historyPos >= history.length - 1} title={t().toolbar.forwardTitle}>→</button>
       <span class="title">
         {tree.name}
       </span>
       {#if tree.unsaved_import}
-        <span class="badge">{tree.report ? "převedeno, " : ""}neuloženo</span>
-        <button class="save" onclick={saveAs} disabled={busy}>Uložit…</button>
+        <span class="badge">{tree.report ? t().toolbar.convertedUnsaved : t().toolbar.unsaved}</span>
+        <button class="save" onclick={saveAs} disabled={busy}>{t().toolbar.saveAs}</button>
       {:else}
-        <span class="saved" title={`Každá změna se hned ukládá do souboru ${tree.path}`}>✓ Uloženo</span>
+        <span class="saved" title={t().toolbar.savedTitle(tree.path ?? "")}>{t().toolbar.saved}</span>
       {/if}
     {/if}
     <span class="spacer"></span>
-    <FeatureMenu menu="export" label="Export" hasTree={!!tree} onopen={(f) => (openFeature = f)} />
-    <FeatureMenu menu="tools" label="Nástroje" hasTree={!!tree} onopen={(f) => (openFeature = f)} />
+    <FeatureMenu menu="export" label={t().toolbar.exportMenu} hasTree={!!tree} onopen={(f) => (openFeature = f)} />
+    <FeatureMenu menu="tools" label={t().toolbar.toolsMenu} hasTree={!!tree} onopen={(f) => (openFeature = f)} />
     {#if tree}
       <button onclick={() => (showInfo = !showInfo)} class:on={showInfo}>
-        O rodokmenu{#if tree.report?.warnings.length}<span class="count-badge" title="Upozornění při převodu">{tree.report.warnings.length}</span>{/if}
+        {t().toolbar.treeInfo}{#if tree.report?.warnings.length}<span class="count-badge" title={t().toolbar.importWarnings}>{tree.report.warnings.length}</span>{/if}
       </button>
     {/if}
     {#if update}
       <button class="update" onclick={installUpdate} disabled={!!updating} title={update.body ?? ""}>
-        {updating ?? `Aktualizovat na ${update.version}`}
+        {updating ?? t().toolbar.updateTo(update.version)}
       </button>
     {/if}
-    <button onclick={() => (settingsOpen = true)} title="Nastavení">⚙</button>
-    {#if info}<span class="muted small">verze {info.app_version}</span>{/if}
+    <button onclick={() => (settingsOpen = true)} title={t().toolbar.settings}>⚙</button>
+    {#if info}<span class="muted small">{t().toolbar.version(info.app_version)}</span>{/if}
   </header>
   {#if historyOpen && tree}
     <HistoryDialog
@@ -509,7 +511,7 @@
   {/if}
 
   {#if error}
-    <div class="error">{error} <button class="link" onclick={() => (error = "")}>zavřít</button></div>
+    <div class="error">{error} <button class="link" onclick={() => (error = "")}>{t().common.dismiss}</button></div>
   {/if}
 
   {#if passwordFor}
@@ -520,11 +522,11 @@
         load(passwordFor!, password);
       }}
     >
-      <span>Rodokmen je chráněný heslem.</span>
+      <span>{t().app.passwordProtected}</span>
       <!-- svelte-ignore a11y_autofocus -->
-      <input type="password" bind:value={password} placeholder="Heslo" autofocus />
-      <button type="submit" disabled={busy}>Otevřít</button>
-      <button type="button" onclick={() => (passwordFor = null)}>Zrušit</button>
+      <input type="password" bind:value={password} placeholder={t().app.password} autofocus />
+      <button type="submit" disabled={busy}>{t().app.openButton}</button>
+      <button type="button" onclick={() => (passwordFor = null)}>{t().common.cancel}</button>
       {#if passwordError}<span class="error-text">{passwordError}</span>{/if}
     </form>
   {/if}
@@ -533,27 +535,27 @@
     <div class="main">
       <aside>
         <div class="list-head">
-          <input class="search" type="search" bind:this={searchInput} bind:value={query} placeholder="Hledat osobu…" />
-          <button onclick={() => (creating = newPersonData())} title="Přidat osobu bez vazeb">+ Osoba</button>
+          <input class="search" type="search" bind:this={searchInput} bind:value={query} placeholder={t().list.searchPlaceholder} />
+          <button onclick={() => (creating = newPersonData())} title={t().list.addPersonTitle}>{t().list.addPerson}</button>
         </div>
         <GroupFilter version={treeVersion} />
         <div class="list-tools muted small">
-          <span>{filtered.length} z {tree.people.length} osob</span>
+          <span>{t().list.count(filtered.length, tree.people.length)}</span>
           <span class="spacer"></span>
-          <select bind:value={sortBy} title="Řazení seznamu">
-            <option value="name">podle jména</option>
-            <option value="birth">podle narození</option>
-            <option value="id">podle ID</option>
-            <option value="filled">podle vyplnění</option>
+          <select bind:value={sortBy} title={t().list.sortTitle}>
+            <option value="name">{t().list.sortName}</option>
+            <option value="birth">{t().list.sortBirth}</option>
+            <option value="id">{t().list.sortId}</option>
+            <option value="filled">{t().list.sortFilled}</option>
           </select>
-          <button class="icon" onclick={() => (sortDesc = !sortDesc)} title={sortDesc ? "Sestupně" : "Vzestupně"}>{sortDesc ? "↓" : "↑"}</button>
-          <button class="icon" onclick={() => (listMenu = !listMenu)} title="Zobrazované údaje" aria-expanded={listMenu}>⋯</button>
+          <button class="icon" onclick={() => (sortDesc = !sortDesc)} title={sortDesc ? t().list.descending : t().list.ascending}>{sortDesc ? "↓" : "↑"}</button>
+          <button class="icon" onclick={() => (listMenu = !listMenu)} title={t().list.columnsTitle} aria-expanded={listMenu}>⋯</button>
         </div>
         {#if listMenu}
           <div class="list-menu small">
-            <label><input type="checkbox" bind:checked={showBirthSurname} /> rodné příjmení</label>
-            <label><input type="checkbox" bind:checked={showId} /> ID</label>
-            <label><input type="checkbox" bind:checked={showFilled} /> % vyplněných údajů</label>
+            <label><input type="checkbox" bind:checked={showBirthSurname} /> {t().list.birthSurname}</label>
+            <label><input type="checkbox" bind:checked={showId} /> {t().list.id}</label>
+            <label><input type="checkbox" bind:checked={showFilled} /> {t().list.filled}</label>
             <KinSettings />
           </div>
         {/if}
@@ -563,10 +565,10 @@
               <button class:active={p.id === selected} style={kinStyle(kin, p.id)} title={kinTitle(kin, p.id)} onclick={() => { showInfo = false; go(p.id); }}>
                 <span class="sex {p.sex}"></span>
                 <span class="name">
-                  {fullName(p)}{#if showBirthSurname && p.birth_surname && p.surname && p.birth_surname !== p.surname}<span class="muted small"> roz. {p.birth_surname}</span>{/if}
+                  {fullName(p)}{#if showBirthSurname && p.birth_surname && p.surname && p.birth_surname !== p.surname}<span class="muted small"> {t().list.born} {p.birth_surname}</span>{/if}
                 </span>
                 {#if showId}<span class="muted small id">{p.ident}</span>{/if}
-                {#if showFilled}<span class="filled small" class:low={p.filled < 50} title="Vyplněno {p.filled} % důležitých údajů">{p.filled} %</span>{/if}
+                {#if showFilled}<span class="filled small" class:low={p.filled < 50} title={t().list.filledTitle(p.filled)}>{p.filled} %</span>{/if}
                 <span class="dates muted small">{lifespan(p)}</span>
               </button>
             </li>
@@ -577,9 +579,9 @@
       <div class="right">
       {#if tree.people.length}
         <div class="tabs">
-          <button class:on={view === "card" && !showInfo} onclick={() => ((view = "card"), (showInfo = false))}>Karta osoby</button>
-          <button class:on={view === "tree" && !showInfo} onclick={() => ((view = "tree"), (showInfo = false))}>Strom</button>
-          <button class:on={view === "views" && !showInfo} onclick={() => ((view = "views"), (showInfo = false))} title="Uložená zobrazení stromů: vlastní rozmístění, komentáře a barvy">Zobrazení</button>
+          <button class:on={view === "card" && !showInfo} onclick={() => ((view = "card"), (showInfo = false))}>{t().tabs.card}</button>
+          <button class:on={view === "tree" && !showInfo} onclick={() => ((view = "tree"), (showInfo = false))}>{t().tabs.tree}</button>
+          <button class:on={view === "views" && !showInfo} onclick={() => ((view = "views"), (showInfo = false))} title={t().tabs.viewsTitle}>{t().tabs.views}</button>
         </div>
       {/if}
       {#if view === "views" && tree.people.length && !showInfo}
@@ -616,20 +618,20 @@
           onname={(n) => tree && (tree.name = n)}
           onerror={(m) => (error = m)}
         />
-        <h2>Rodokmen</h2>
+        <h2>{t().info.tree}</h2>
         <table>
           <tbody>
-            <tr><td>Osoby</td><td>{tree.stats.people}</td></tr>
-            <tr><td>Rodiny</td><td>{tree.stats.families}</td></tr>
-            <tr><td>Události</td><td>{tree.stats.events}</td></tr>
-            <tr><td>Fotky, dokumenty a portréty</td><td>{tree.stats.media}</td></tr>
-            <tr><td>Skupiny</td><td>{tree.stats.groups}</td></tr>
+            <tr><td>{t().info.people}</td><td>{tree.stats.people}</td></tr>
+            <tr><td>{t().info.families}</td><td>{tree.stats.families}</td></tr>
+            <tr><td>{t().info.events}</td><td>{tree.stats.events}</td></tr>
+            <tr><td>{t().info.media}</td><td>{tree.stats.media}</td></tr>
+            <tr><td>{t().info.groups}</td><td>{tree.stats.groups}</td></tr>
             {#if tree.path}
               <tr>
-                <td>Soubor</td>
-                <td class="small">{tree.path}<br /><button class="copy" onclick={saveAs} disabled={busy}>Uložit kopii jako…</button>
-                  <button class="copy" onclick={() => (backupsFor = { path: tree!.path!, damaged: false })}>Zálohy…</button>
-                  <button class="copy" onclick={() => (historyOpen = true)}>Historie změn…</button></td>
+                <td>{t().info.file}</td>
+                <td class="small">{tree.path}<br /><button class="copy" onclick={saveAs} disabled={busy}>{t().info.saveCopy}</button>
+                  <button class="copy" onclick={() => (backupsFor = { path: tree!.path!, damaged: false })}>{t().info.backups}</button>
+                  <button class="copy" onclick={() => (historyOpen = true)}>{t().info.historyDialog}</button></td>
               </tr>
             {/if}
           </tbody>
@@ -637,20 +639,20 @@
 
         {#if tree.report}
           {@const gedcom = tree.report.format.startsWith("GEDCOM")}
-          <h2>{gedcom ? "Načteno z GEDCOM" : "Převod ze staré verze"}</h2>
+          <h2>{gedcom ? t().info.fromGedcom : t().info.fromLegacy}</h2>
           <p class="small">
-            Formát {tree.report.format}{tree.report.saved_by ? `, ${gedcom ? "vytvořil program" : "uloženo verzí"} ${tree.report.saved_by}` : ""}.
-            {#if tree.unsaved_import}Rodokmen uložte v novém formátu tlačítkem „Uložit…“. Původní soubor zůstane beze změny.{/if}
+            {(gedcom ? t().info.formatGedcom : t().info.formatLegacy)(tree.report.format, tree.report.saved_by ?? null)}
+            {#if tree.unsaved_import}{t().info.saveHint}{/if}
           </p>
           {#if tree.report.warnings.length}
             <details>
-              <summary>Upozornění ({tree.report.warnings.length})</summary>
+              <summary>{t().info.warnings(tree.report.warnings.length)}</summary>
               <ul class="warnings small">
                 {#each tree.report.warnings as w}<li>{w}</li>{/each}
               </ul>
             </details>
           {:else}
-            <p class="small">Vše proběhlo bez upozornění.</p>
+            <p class="small">{t().info.noWarnings}</p>
           {/if}
         {/if}
           </div>
@@ -668,8 +670,8 @@
           />
         {:else if tree.people.length === 0 && !showInfo}
           <div class="empty-tree">
-            <p class="muted">Rodokmen zatím neobsahuje žádné osoby.</p>
-            <button class="primary" onclick={() => (creating = newPersonData())}>Přidat první osobu</button>
+            <p class="muted">{t().info.noPeople}</p>
+            <button class="primary" onclick={() => (creating = newPersonData())}>{t().info.addFirst}</button>
           </div>
         {/if}
       </section>
@@ -679,11 +681,11 @@
   {:else}
     <div class="empty">
       <h1>Ancestry 2</h1>
-      <p>Otevřete rodokmen. Program umí i soubory ze staré verze Ancestry (.rodz, .rodx, .rod).</p>
-      <button class="primary" onclick={openTree} disabled={busy}>Otevřít rodokmen…</button>
+      <p>{t().start.intro}</p>
+      <button class="primary" onclick={openTree} disabled={busy}>{t().start.openTree}</button>
       {#if recent.length}
         <div class="recent">
-          <h2>Naposledy otevřené</h2>
+          <h2>{t().start.recent}</h2>
           <ul>
             {#each recent as f (f.path)}
               <li>
@@ -691,13 +693,13 @@
                   <strong>{f.name || fileName(f.path)}</strong>
                   <span>{fileName(f.path)}</span>
                 </button>
-                <button class="forget" onclick={() => (recent = forgetFile(f.path))} title="Odebrat ze seznamu" aria-label="Odebrat ze seznamu">✕</button>
+                <button class="forget" onclick={() => (recent = forgetFile(f.path))} title={t().start.forget} aria-label={t().start.forget}>✕</button>
               </li>
             {/each}
           </ul>
           <label class="auto">
             <input type="checkbox" bind:checked={openLast} onchange={() => setOpenLastOnStart(openLast)} />
-            Po spuštění otevřít poslední rodokmen
+            {t().start.openLast}
           </label>
         </div>
       {/if}
@@ -706,15 +708,15 @@
 </div>
 
 {#if creating && tree}
-  <Modal title="Nová osoba" onclose={() => (creating = null)} wide>
+  <Modal title={t().app.newPerson} onclose={() => (creating = null)} wide>
     <PersonEditor
       bind:data={creating}
       customLabels={tree.custom_labels}
       check={(data) => invoke("check_person", { id: null, data, anchor: null, relative: null })}
     />
     {#snippet footer()}
-      <button onclick={() => (creating = null)}>Zrušit</button>
-      <button class="primary" onclick={saveNewPerson}>Přidat</button>
+      <button onclick={() => (creating = null)}>{t().common.cancel}</button>
+      <button class="primary" onclick={saveNewPerson}>{t().common.add}</button>
     {/snippet}
   </Modal>
 {/if}

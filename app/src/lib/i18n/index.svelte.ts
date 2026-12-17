@@ -1,0 +1,122 @@
+// Překlady rozhraní. Zdrojem je čeština (cs.ts); ostatní jazyky jsou stejně stavěné
+// objekty, ve kterých smí něco chybět – chybějící texty se vezmou z češtiny.
+//
+// Použití v komponentě:  import { t } from "$lib/i18n";  …  {t().common.close}
+// t() čte reaktivní stav, takže se po změně jazyka texty samy přepíšou.
+import { cs } from "./cs";
+
+/** Texty jednoho jazyka (podoba podle češtiny, řetězce i funkce s parametry). */
+export type Messages = Widen<typeof cs>;
+type Widen<T> = T extends string
+  ? string
+  : T extends (...args: infer A) => string
+    ? (...args: A) => string
+    : { [K in keyof T]: Widen<T[K]> };
+
+/** Překlad, ve kterém mohou texty chybět. */
+export type Translation = DeepPartial<Messages>;
+type DeepPartial<T> = T extends string | ((...args: never[]) => string) ? T : { [K in keyof T]?: DeepPartial<T[K]> };
+
+export type Lang = "cs" | "sk" | "en" | "de" | "pl" | "fr" | "pt";
+
+/** Jazyky v nabídce, každý svým vlastním názvem. */
+export const LANGUAGES: { code: Lang; name: string }[] = [
+  { code: "cs", name: "Čeština" },
+  { code: "sk", name: "Slovenčina" },
+  { code: "en", name: "English" },
+  { code: "de", name: "Deutsch" },
+  { code: "pl", name: "Polski" },
+  { code: "fr", name: "Français" },
+  { code: "pt", name: "Português" },
+];
+
+const loaders: Record<Exclude<Lang, "cs">, () => Promise<{ default: Translation }>> = {
+  sk: () => import("./sk"),
+  en: () => import("./en"),
+  de: () => import("./de"),
+  pl: () => import("./pl"),
+  fr: () => import("./fr"),
+  pt: () => import("./pt"),
+};
+
+const STORAGE_KEY = "language";
+
+const state = $state({ lang: "cs" as Lang, messages: cs as Messages });
+
+/** Texty v aktuálním jazyce. */
+export function t(): Messages {
+  return state.messages;
+}
+
+/** Aktuální jazyk. */
+export function language(): Lang {
+  return state.lang;
+}
+
+function merge<T>(base: T, over: DeepPartial<T> | undefined): T {
+  if (over === undefined) return base;
+  if (typeof base !== "object" || base === null) return over as T;
+  const out: Record<string, unknown> = { ...(base as Record<string, unknown>) };
+  for (const [k, v] of Object.entries(over as Record<string, unknown>)) {
+    out[k] = merge((base as Record<string, unknown>)[k], v as never);
+  }
+  return out as T;
+}
+
+/** Přepne jazyk rozhraní a zapamatuje si ho. */
+export async function setLanguage(lang: Lang): Promise<void> {
+  const messages = lang === "cs" ? (cs as Messages) : merge<Messages>(cs as Messages, (await loaders[lang]()).default);
+  state.lang = lang;
+  state.messages = messages;
+  try {
+    localStorage.setItem(STORAGE_KEY, lang);
+  } catch {
+    // bez úložiště jen pro toto spuštění
+  }
+  if (typeof document !== "undefined") document.documentElement.lang = lang;
+}
+
+/** Jazyk z nastavení, jinak čeština. (Podle jazyka systému až budou překlady úplné.) */
+export function preferredLanguage(): Lang {
+  const known = (l: string | null | undefined): Lang | null => {
+    const code = l?.slice(0, 2).toLowerCase();
+    return LANGUAGES.some((x) => x.code === code) ? (code as Lang) : null;
+  };
+  let saved: string | null = null;
+  try {
+    saved = localStorage.getItem(STORAGE_KEY);
+  } catch {
+    saved = null;
+  }
+  return known(saved) ?? "cs";
+}
+
+/**
+ * Texty jedné funkce (okna, bloku) mimo společný cs.ts, aby si souběžně vyvíjené
+ * funkce nepřepisovaly stejný soubor. Použití ve features/<funkce>/texts.ts:
+ *
+ *   export const tx = localized({
+ *     cs: { title: "Hledat", found: (n: number) => `Nalezeno: ${n}` },
+ *     sk: { title: "Hľadať" },
+ *     en: { title: "Search", found: (n) => `Found: ${n}` },
+ *   });
+ *
+ * a v komponentě {tx().title}. Chybějící texty se vezmou z češtiny.
+ */
+export function localized<T extends object>(
+  texts: { cs: T } & Partial<Record<Exclude<Lang, "cs">, DeepPartial<Widen<T>>>>,
+): () => Widen<T> {
+  const cache = new Map<Lang, Widen<T>>();
+  return () => {
+    const lang = state.lang;
+    let m = cache.get(lang);
+    if (!m) {
+      const base = texts.cs as unknown as Widen<T>;
+      m = lang === "cs" ? base : merge<Widen<T>>(base, texts[lang] as DeepPartial<Widen<T>> | undefined);
+      cache.set(lang, m);
+    }
+    return m;
+  };
+}
+
+export { pluralCs } from "./plural";

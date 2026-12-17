@@ -42,3 +42,21 @@ Na programu pracuje souběžně víc větví. Aby se nepotkávaly, platí:
   zahozením cizí.
 - **Web a seznam funkcí** (`site/`, sekce „Co je nového“) upravuje jen správce `main`;
   PR jen v popisu uvede, co přibylo pro uživatele.
+
+## Překlady
+
+Program je v jazycích cs, sk, en, de, pl, fr, pt (`app/src/lib/i18n`). Zdrojem je čeština.
+
+- **Společné texty** (hlavní okno, názvy událostí a vztahů …) jsou v `i18n/cs.ts`,
+  ostatní jazyky ve stejně stavěných `sk.ts`, `en.ts` …; v komponentě `t().sekce.klíč`.
+  Názvy událostí, údajů a vztahů se berou přes `labels.ts` (`eventLabel` …), ne přímo.
+- **Texty funkce** patří do `features/<funkce>/texts.ts`:
+  `export const tx = localized({ cs: {…}, sk: {…}, en: {…} })`, v komponentě `tx().klíč`.
+  Do `cs.ts` se texty funkcí nepřidávají, aby se větve nepotkávaly.
+- Texty s čísly nebo jmény jsou funkce (`found: (n: number) => …`); množné číslo
+  a rod si řeší každý jazyk ve své funkci (čeština a slovenština: `pluralCs`).
+- Nepřekládat doslova: text má znít jako v rodopisném programu daného jazyka
+  (biřmování = confirmation, oddávající = officiant …). U víceznačných klíčů
+  napsat do `cs.ts` komentář, kde se text zobrazuje.
+- Chybějící překlad se doplní z češtiny, takže nový text stačí napsat česky;
+  ostatní jazyky se doplní zvlášť.
