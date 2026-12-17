@@ -30,7 +30,7 @@
 
 {#if picking}
   <Modal title={tx().linkTitle} onclose={() => (picking = false)}>
-    <PersonPicker people={sourcesState.people} {exclude} bind:selected />
+    <PersonPicker people={sourcesState.people} {exclude} bind:selected onpick={link} />
     {#snippet footer()}
       <button onclick={() => (picking = false)}>{tx().cancel}</button>
       <button class="primary" disabled={selected === null} onclick={link}>{tx().link}</button>

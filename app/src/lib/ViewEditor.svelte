@@ -30,6 +30,7 @@
     GAP_Y,
     freeSpot,
     layoutComment,
+    nearestFreeSpot,
     newKey,
     normalizeView,
     snap,
@@ -477,18 +478,44 @@
     return () => el.removeEventListener("persondrop", drop);
   });
 
-  // přidání osoby
+  /** Posune plochu, aby byl box na (x, y) vidět (když je mimo viditelnou část). */
+  function reveal(x: number, y: number, w = BOX_W, h = BOX_H) {
+    if (!svg) return;
+    const rect = svg.getBoundingClientRect();
+    const [l, tp] = [x * scale + tx, y * scale + ty];
+    const margin = 24;
+    if (l >= margin && tp >= margin && l + w * scale <= rect.width - margin && tp + h * scale <= rect.height - margin) return;
+    tx = rect.width / 2 - (x + w / 2) * scale;
+    ty = rect.height / 2 - (y + h / 2) * scale;
+  }
+
+  /** Místo plochy, kde uživatel otevřel místní nabídku (levý horní roh nového boxu). */
+  function boxAt(clientX: number, clientY: number): [number, number] {
+    const [x, y] = toView(clientX, clientY);
+    return [x - BOX_W / 2, y - BOX_H / 2];
+  }
+
+  // přidání osoby: na místo, kde byla otevřena místní nabídka, jinak doprostřed
+  // viditelné části; když tam něco je, na nejbližší volné místo
   let picking = $state(false);
   let picked = $state<number | null>(null);
+  let addAt: [number, number] | null = null;
+  function startPicking(at: [number, number] | null = null) {
+    addAt = at;
+    picked = null;
+    picking = true;
+  }
   function addPicked() {
     if (!data || picked === null) return;
-    const [x, y] = viewCenter();
-    const [fx, fy] = freeSpot(x, y, data.boxes);
+    const [x, y] = addAt ?? viewCenter();
+    const [fx, fy] = nearestFreeSpot(x, y, data.boxes);
     const key = newKey("b");
     commit({ ...data, boxes: [...data.boxes, { key, person: picked, x: fx, y: fy }] });
     selection = new Set([key]);
     picking = false;
     picked = null;
+    addAt = null;
+    reveal(fx, fy);
   }
 
   /** Přidá k vybrané osobě její příbuzné, kteří v zobrazení ještě nejsou. */
@@ -555,9 +582,10 @@
       c.text = text;
       commit();
     } else if (text.trim()) {
-      const [cx, cy] = viewCenter();
+      const [cx, cy] = commentAt ?? viewCenter();
+      commentAt = null;
       // komentář vedle boxů, ne přes ně
-      const [x, y] = freeSpot(cx, cy, [...data.boxes, ...data.comments]);
+      const [x, y] = nearestFreeSpot(cx, cy, [...data.boxes, ...data.comments]);
       const k = newKey("c");
       commit({ ...data, comments: [...data.comments, { key: k, text, x, y }] });
       selection = new Set([k]);
@@ -595,14 +623,22 @@
     items.push({ label: t().views.removeFromView, action: removeSelected });
     menu = { x: e.clientX, y: e.clientY, items };
   }
+  let commentAt: [number, number] | null = null;
   function backgroundMenu(e: MouseEvent) {
     e.preventDefault();
+    const at = boxAt(e.clientX, e.clientY);
     menu = {
       x: e.clientX,
       y: e.clientY,
       items: [
-        { label: t().views.addPerson, action: () => (picking = true) },
-        { label: t().views.addComment, action: () => (editingComment = { key: null, text: "" }) },
+        { label: t().views.addPerson, action: () => startPicking(at) },
+        {
+          label: t().views.addComment,
+          action: () => {
+            commentAt = at;
+            editingComment = { key: null, text: "" };
+          },
+        },
         { label: t().views.selectAll, action: selectAll },
         { label: t().views.fitWindow, action: fitAll },
       ],
@@ -666,7 +702,7 @@
   </div>
   {#if data}
     <div class="toolbar edit">
-      <button onclick={() => (picking = true)}>{t().views.plusPerson}</button>
+      <button onclick={() => startPicking()}>{t().views.plusPerson}</button>
       <button onclick={() => (editingComment = { key: null, text: "" })}>{t().views.plusComment}</button>
       <span class="sep"></span>
       <span class="muted">{t().views.addToSelected}</span>
@@ -846,7 +882,7 @@
 
 {#if picking}
   <Modal title={t().views.addPersonTitle} onclose={() => (picking = false)}>
-    <PersonPicker {people} exclude={[...inView]} bind:selected={picked} />
+    <PersonPicker {people} exclude={[...inView]} bind:selected={picked} onpick={addPicked} />
     {#snippet footer()}
       <button onclick={() => (picking = false)}>{t().common.cancel}</button>
       <button class="primary" onclick={addPicked} disabled={picked === null}>{t().common.add}</button>

@@ -192,7 +192,7 @@
     {/if}
   {:else if step === "pick"}
     <p class="muted small">{tx().pickHint}</p>
-    <PersonPicker people={app.people} exclude={pickFor !== null ? [pickFor] : []} bind:selected={chosen} />
+    <PersonPicker people={app.people} exclude={pickFor !== null ? [pickFor] : []} bind:selected={chosen} onpick={(id) => compare(pickFor!, id)} />
   {:else if preview}
     <table class="compare">
       <thead>
