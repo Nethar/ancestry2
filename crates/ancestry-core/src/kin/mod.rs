@@ -387,7 +387,9 @@ impl Graph {
 // tvoří názvy jinak (prastrýc, great-uncle, Großonkel …).
 
 mod cs;
+mod de;
 mod en;
+mod fr;
 mod pl;
 mod pt;
 mod sk;
@@ -439,12 +441,14 @@ pub enum Link<'a> {
 }
 
 /// Pojmenování vztahu v jazyce programu. Jazyky bez vlastních pravidel zatím
-/// používají angličtinu.
+/// používají angličtinu (polština, portugalština).
 pub fn relationship_name(rel: &RelName) -> String {
     use crate::i18n::Lang;
     match crate::i18n::language() {
         Lang::Cs => cs::name(rel),
         Lang::Sk => sk::name(rel),
+        Lang::De => de::name(rel),
+        Lang::Fr => fr::name(rel),
         Lang::Pl => pl::name(rel),
         Lang::Pt => pt::name(rel),
         _ => en::name(rel),
@@ -457,6 +461,8 @@ pub fn link_label(link: Link) -> String {
     match crate::i18n::language() {
         Lang::Cs => cs::link(link),
         Lang::Sk => sk::link(link),
+        Lang::De => de::link(link),
+        Lang::Fr => fr::link(link),
         Lang::Pl => pl::link(link),
         Lang::Pt => pt::link(link),
         _ => en::link(link),

@@ -67,7 +67,7 @@ Program je v jazycích cs, sk, en, de, pl, fr, pt (`app/src/lib/i18n`). Zdrojem 
   Test `keys_exist` hlídá, že každý použitý klíč je v `cs.rs`. Příkazy v `app/src-tauri`
   berou hlášky také odtud (`ancestry_core::tr!`).
 - Názvy příbuzenských vztahů se netvoří z katalogu, ale pravidly jazyka v
-  `crates/ancestry-core/src/kin/<jazyk>.rs` (`cs.rs`, `sk.rs`, `en.rs`, `pl.rs`, `pt.rs`; jazyky bez vlastního souboru zatím `en.rs`);
+  `crates/ancestry-core/src/kin/<jazyk>.rs` (`cs.rs`, `sk.rs`, `en.rs`, `de.rs`, `fr.rs`, `pl.rs`, `pt.rs`; jazyky bez vlastního souboru zatím `en.rs`);
   nový jazyk přidá soubor a větev v `kin/mod.rs`.
 - Lidové názvy výročí svatby (`wedding.N`) se berou jen z vlastního jazyka (bez
   náhrady češtinou); jazyk uvede jen ta výročí, která jeho tradice zná.
