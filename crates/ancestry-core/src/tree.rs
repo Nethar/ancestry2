@@ -1,12 +1,13 @@
 //! Data pro stromy: výřez rodokmenu kolem jedné osoby (předci a potomci
-//! do zvoleného počtu generací). Rozvržení stromu dělá uživatelské rozhraní.
+//! do zvoleného počtu generací, případně sourozenci a jen mužská nebo ženská
+//! linie předků). Rozvržení stromu dělá uživatelské rozhraní.
 
 use std::collections::{BTreeMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
 use crate::card::PersonRef;
-use crate::model::{FamilyId, PersonId};
+use crate::model::{FamilyId, PersonId, Sex};
 use crate::store::{Store, StoreError};
 
 /// Rodina ve výřezu: partneři a děti, které do výřezu patří.
@@ -30,12 +31,35 @@ pub struct TreeGraph {
     pub more_descendants: Vec<PersonId>,
 }
 
+/// Kterými rodiči se pokračuje k předkům.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TreeLine {
+    /// Oba rodiče (rodový vývod).
+    #[default]
+    All,
+    /// Jen otcové (agnátní vývod).
+    Agnatic,
+    /// Jen matky (kognátní vývod).
+    Cognatic,
+}
+
+/// Co dalšího patří do výřezu.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct TreeOptions {
+    /// Sourozenci osoby a jejich potomci (strom příbuzenstva).
+    pub siblings: bool,
+    pub line: TreeLine,
+}
+
 struct Builder<'a> {
     store: &'a Store,
     people: BTreeMap<PersonId, PersonRef>,
     families: BTreeMap<FamilyId, TreeFamily>,
     more_ancestors: HashSet<PersonId>,
     more_descendants: HashSet<PersonId>,
+    line: TreeLine,
 }
 
 impl Builder<'_> {
@@ -133,7 +157,25 @@ impl Builder<'_> {
             let f = self.family(family)?;
             (f.partner1, f.partner2)
         };
-        for p in [p1, p2].into_iter().flatten() {
+        let parents = match self.line {
+            TreeLine::All => vec![p1, p2],
+            line => {
+                let (want, other, fallback) = if line == TreeLine::Agnatic {
+                    (Sex::Male, Sex::Female, p1)
+                } else {
+                    (Sex::Female, Sex::Male, p2)
+                };
+                let sex = |p: PersonId| self.people.get(&p).map(|r| r.sex);
+                // Rodič daného pohlaví; když pohlaví chybí, otec bývá partner1, matka partner2.
+                let chosen = [p1, p2]
+                    .into_iter()
+                    .flatten()
+                    .find(|&p| sex(p) == Some(want))
+                    .or(fallback.filter(|&p| sex(p) != Some(other)));
+                vec![chosen]
+            }
+        };
+        for p in parents.into_iter().flatten() {
             self.ancestors(p, generations - 1, seen)?;
         }
         Ok(())
@@ -168,12 +210,14 @@ impl Builder<'_> {
 }
 
 impl Store {
-    /// Výřez rodokmenu kolem osoby: `up` generací předků a `down` generací potomků.
+    /// Výřez rodokmenu kolem osoby: `up` generací předků a `down` generací potomků
+    /// (u sourozenců také `down` generací).
     pub fn tree_graph(
         &self,
         root: PersonId,
         up: u32,
         down: u32,
+        options: &TreeOptions,
     ) -> Result<Option<TreeGraph>, StoreError> {
         let mut b = Builder {
             store: self,
@@ -181,13 +225,25 @@ impl Store {
             families: BTreeMap::new(),
             more_ancestors: HashSet::new(),
             more_descendants: HashSet::new(),
+            line: options.line,
         };
         b.person(root)?;
         if b.people.is_empty() {
             return Ok(None);
         }
         b.ancestors(root, up, &mut HashSet::new())?;
-        b.descendants(root, down, &mut HashSet::new())?;
+        let mut seen = HashSet::new();
+        b.descendants(root, down, &mut seen)?;
+        if options.siblings
+            && let Some(&family) = b.parent_families(root)?.first()
+        {
+            for sibling in b.children(family)? {
+                if sibling != root {
+                    b.add_child(family, sibling)?;
+                    b.descendants(sibling, down, &mut seen)?;
+                }
+            }
+        }
         let mut more_ancestors: Vec<_> = b.more_ancestors.into_iter().collect();
         let mut more_descendants: Vec<_> = b.more_descendants.into_iter().collect();
         more_ancestors.sort_unstable();

@@ -2,7 +2,8 @@
 
 use ancestry_core::card::EventDetail;
 use ancestry_core::{
-    EventData, Name, NameKind, PersonData, Relative, RelativeSource, Sex, Store, UnionKind,
+    EventData, Name, NameKind, PersonData, Relative, RelativeSource, Sex, Store, TreeLine,
+    TreeOptions, UnionKind,
 };
 
 fn person(given: &str, surname: &str, sex: Sex, birth: &str) -> PersonData {
@@ -339,7 +340,10 @@ fn tree_graph_collects_ancestors_and_descendants() {
         )
         .unwrap();
 
-    let g = s.tree_graph(me, 2, 1).unwrap().unwrap();
+    let g = s
+        .tree_graph(me, 2, 1, &TreeOptions::default())
+        .unwrap()
+        .unwrap();
     let ids: Vec<_> = g.people.iter().map(|p| p.id).collect();
     for id in [me, father, mother, grandpa, wife, kid] {
         assert!(ids.contains(&id), "chybí {id}");
@@ -355,5 +359,66 @@ fn tree_graph_collects_ancestors_and_descendants() {
         .unwrap();
     assert_eq!(parents.partner1, Some(father));
     assert_eq!(parents.partner2, Some(mother));
-    assert!(s.tree_graph(9999, 1, 1).unwrap().is_none());
+    assert!(
+        s.tree_graph(9999, 1, 1, &TreeOptions::default())
+            .unwrap()
+            .is_none()
+    );
+
+    // sourozenci a jejich potomci (strom příbuzenstva)
+    let sister = s
+        .add_relative(me, Relative::Sibling, &new("Jana", Sex::Female))
+        .unwrap();
+    let nephew = s
+        .add_relative(
+            sister,
+            Relative::Child { family: None },
+            &new("Ota", Sex::Male),
+        )
+        .unwrap();
+    let plain = s
+        .tree_graph(me, 1, 1, &TreeOptions::default())
+        .unwrap()
+        .unwrap();
+    assert!(!plain.people.iter().any(|p| p.id == sister));
+    let opts = TreeOptions {
+        siblings: true,
+        ..Default::default()
+    };
+    let g = s.tree_graph(me, 1, 1, &opts).unwrap().unwrap();
+    let ids: Vec<_> = g.people.iter().map(|p| p.id).collect();
+    assert!(ids.contains(&sister) && ids.contains(&nephew));
+    let parents = g
+        .families
+        .iter()
+        .find(|f| f.children.contains(&me))
+        .unwrap();
+    assert!(parents.children.contains(&sister));
+
+    // agnátní a kognátní vývod
+    let grandma = s
+        .add_relative(mother, Relative::Parent, &new("Anna", Sex::Female))
+        .unwrap();
+    let line = |line| {
+        let g = s
+            .tree_graph(
+                me,
+                5,
+                0,
+                &TreeOptions {
+                    siblings: false,
+                    line,
+                },
+            )
+            .unwrap()
+            .unwrap();
+        let mut ids: Vec<_> = g.families.iter().flat_map(|f| f.children.clone()).collect();
+        ids.sort_unstable();
+        ids
+    };
+    let mut agnatic = vec![me, father, grandpa];
+    agnatic.sort_unstable();
+    assert_eq!(line(TreeLine::Agnatic), agnatic);
+    assert_eq!(line(TreeLine::Cognatic), [me, mother]);
+    assert!(!line(TreeLine::Agnatic).contains(&grandma));
 }
