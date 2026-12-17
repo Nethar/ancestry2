@@ -1,5 +1,5 @@
 // Texty hromadného mazání a výběru osob (výběr používá i nový rodokmen z vybraných osob).
-import { localized } from "$lib/i18n";
+import { localized, pluralCs } from "$lib/i18n";
 
 export const tx = localized({
   cs: {
@@ -26,5 +26,49 @@ export const tx = localized({
     selected: (n: number, total: number) => `Vybráno: ${n} z ${total}`,
     people: "Osoby",
     nobody: "Nikdo.",
+  },
+  sk: {
+    menu: "Hromadné vymazávanie…",
+    menuTitle: "Vymazať viac osôb naraz (s výberom predkov, potomkov, skupiny …)",
+    title: "Hromadné vymazávanie",
+    deleted: (n) => `Vymazané osoby: ${n}. Vrátiť sa dá tlačidlom Späť (↶).`,
+    deleteSelected: (n) => `Vymazať vybrané (${n})`,
+    deleteQuestion: (n) => `Naozaj vymazať ${n} ${pluralCs(n, "vybranú osobu", "vybrané osoby", "vybraných osôb")}?`,
+    delete: "Vymazať",
+    selectAll: "Vybrať všetko",
+    selectNone: "Zrušiť výber",
+    invert: "Obrátiť",
+    addRelatives: "K vybraným pridať ich",
+    orGroup: "alebo skupinu",
+    group: "Skupina",
+    addGroup: "pridať",
+    searchPerson: "Hľadať osobu…",
+    searchPersonLabel: "Hľadať osobu",
+    onlySelected: "len vybrané",
+    selected: (n, total) => `Vybrané: ${n} z ${total}`,
+    people: "Osoby",
+    nobody: "Nikto.",
+  },
+  en: {
+    menu: "Delete several people…",
+    menuTitle: "Delete several people at once (choosing ancestors, descendants, a group …)",
+    title: "Delete several people",
+    deleted: (n) => `Deleted ${n} ${n === 1 ? "person" : "people"}. You can undo this with Undo (↶).`,
+    deleteSelected: (n) => `Delete selected (${n})`,
+    deleteQuestion: (n) => `Really delete ${n} selected ${n === 1 ? "person" : "people"}?`,
+    delete: "Delete",
+    selectAll: "Select all",
+    selectNone: "Clear selection",
+    invert: "Invert",
+    addRelatives: "Add to the selection their",
+    orGroup: "or a group",
+    group: "Group",
+    addGroup: "add",
+    searchPerson: "Find a person…",
+    searchPersonLabel: "Find a person",
+    onlySelected: "selected only",
+    selected: (n, total) => `Selected: ${n} of ${total}`,
+    people: "People",
+    nobody: "No one.",
   },
 });
