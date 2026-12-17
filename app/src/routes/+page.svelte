@@ -11,6 +11,7 @@
   import SettingsDialog from "$lib/SettingsDialog.svelte";
   import BackupsDialog from "$lib/BackupsDialog.svelte";
   import HistoryDialog from "$lib/HistoryDialog.svelte";
+  import TreeInfoPanel from "$lib/TreeInfoPanel.svelte";
   import { insertSnippet } from "$lib/snippets";
   import FeatureMenu from "$lib/features/FeatureMenu.svelte";
   import { featureAfterOpen } from "$lib/features/registry";
@@ -578,6 +579,12 @@
       <section class="detail">
         {#if showInfo}
           <div class="info">
+        <TreeInfoPanel
+          version={treeVersion}
+          onedited={(e) => applyEdited(e)}
+          onname={(n) => tree && (tree.name = n)}
+          onerror={(m) => (error = m)}
+        />
         <h2>Rodokmen</h2>
         <table>
           <tbody>
