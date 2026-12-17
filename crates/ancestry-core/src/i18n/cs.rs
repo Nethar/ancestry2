@@ -962,4 +962,76 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.js.tree_of", "Strom osoby"),
     // záhlaví sloupce v tabulce osob na webu
     ("web.table.age", "Věk"),
+    // ── spojení rodokmenů ──
+    // proč byla osoba automaticky označena jako shodná
+    (
+        "merge.reason.name_birth_date",
+        "stejné jméno a datum narození",
+    ),
+    (
+        "merge.reason.name_birth_year",
+        "stejné jméno a rok narození",
+    ),
+    // stejný identifikátor osoby v obou rodokmenech
+    ("merge.reason.same_id", "stejné ID"),
+    ("merge.reason.relative", "příbuzný shodné osoby"),
+    ("merge.persons_gone", "Spojované osoby už neexistují."),
+    (
+        "merge.person_twice",
+        "Jedna osoba je spojená s více osobami druhého rodokmenu.",
+    ),
+    // krok historie
+    ("history.merge_trees", "spojení rodokmenů"),
+    ("history.merge_with", "spojení s rodokmenem {name}"),
+    // rozdílný údaj při spojení rodokmenů
+    ("merge.portrait", "Portrét"),
+    ("merge.union_kind", "Druh svazku"),
+    ("merge.parents", "Rodiče"),
+    ("merge.attr_other", "Údaj {kind}"),
+    // rozdílné údaje při spojení rodokmenů; název události ve 2. pádě
+    ("merge.date.birth", "Datum narození"),
+    ("merge.date.baptism", "Datum křtu"),
+    ("merge.date.death", "Datum úmrtí"),
+    ("merge.date.burial", "Datum pohřbu"),
+    ("merge.date.marriage", "Datum sňatku"),
+    ("merge.date.divorce", "Datum rozvodu"),
+    // jiná událost; {event} je její název
+    ("merge.date.other", "Datum: {event}"),
+    ("merge.place.birth", "Místo narození"),
+    ("merge.place.baptism", "Místo křtu"),
+    ("merge.place.death", "Místo úmrtí"),
+    ("merge.place.burial", "Místo pohřbu"),
+    ("merge.place.marriage", "Místo sňatku"),
+    ("merge.place.divorce", "Místo rozvodu"),
+    // jiná událost; {event} je její název
+    ("merge.place.other", "Místo: {event}"),
+    ("merge.description.birth", "Popis narození"),
+    ("merge.description.baptism", "Popis křtu"),
+    ("merge.description.death", "Popis úmrtí"),
+    ("merge.description.burial", "Popis pohřbu"),
+    ("merge.description.marriage", "Popis sňatku"),
+    ("merge.description.divorce", "Popis rozvodu"),
+    // jiná událost; {event} je její název
+    ("merge.description.other", "Popis: {event}"),
+    // části jména podle druhu jména
+    ("merge.name.primary.prefix", "Titul před (jméno)"),
+    ("merge.name.primary.given", "Křestní jméno"),
+    ("merge.name.primary.surname", "Příjmení (jméno)"),
+    ("merge.name.primary.suffix", "Titul za (jméno)"),
+    ("merge.name.birth.prefix", "Titul před (rodné jméno)"),
+    ("merge.name.birth.given", "Křestní rodné jméno"),
+    ("merge.name.birth.surname", "Příjmení (rodné jméno)"),
+    ("merge.name.birth.suffix", "Titul za (rodné jméno)"),
+    ("merge.name.married.prefix", "Titul před (jméno po sňatku)"),
+    ("merge.name.married.given", "Křestní jméno po sňatku"),
+    ("merge.name.married.surname", "Příjmení (jméno po sňatku)"),
+    ("merge.name.married.suffix", "Titul za (jméno po sňatku)"),
+    ("merge.name.nickname.prefix", "Titul před (přezdívka)"),
+    ("merge.name.nickname.given", "Křestní jméno (přezdívka)"),
+    ("merge.name.nickname.surname", "Příjmení (přezdívka)"),
+    ("merge.name.nickname.suffix", "Titul za (přezdívka)"),
+    // druh svazku jako hodnota, kterou uživatel volí
+    ("merge.union.married", "manželé"),
+    ("merge.union.divorced", "rozvedení"),
+    ("merge.union.partners", "partneři"),
 ];

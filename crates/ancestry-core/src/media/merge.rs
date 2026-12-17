@@ -558,7 +558,12 @@ fn propose(
                 .map(move |t| (o.id, t.id))
         })
         .collect();
-    accept(&mut map, &mut taken, found, "stejné jméno a datum narození");
+    accept(
+        &mut map,
+        &mut taken,
+        found,
+        &tr!("merge.reason.name_birth_date"),
+    );
 
     // 2. stejné jméno a rok narození
     let found: Vec<_> = other
@@ -573,7 +578,12 @@ fn propose(
                 .map(move |t| (o.id, t.id))
         })
         .collect();
-    accept(&mut map, &mut taken, found, "stejné jméno a rok narození");
+    accept(
+        &mut map,
+        &mut taken,
+        found,
+        &tr!("merge.reason.name_birth_year"),
+    );
 
     // 3. stejné ID a aspoň jméno nebo příjmení (volba jako v Ancestry 1)
     if opts.same_ident {
@@ -593,7 +603,7 @@ fn propose(
                 (one_same && sex_compatible(t, o) && !taken.contains(&t.id)).then_some((o.id, t.id))
             })
             .collect();
-        accept(&mut map, &mut taken, found, "stejné ID");
+        accept(&mut map, &mut taken, found, &tr!("merge.reason.same_id"));
     }
 
     // 4. příbuzní už spojených osob se stejným jménem (děti, partneři, rodiče)
@@ -626,7 +636,7 @@ fn propose(
         }
         found.sort();
         found.dedup();
-        if !accept(&mut map, &mut taken, found, "příbuzný shodné osoby") {
+        if !accept(&mut map, &mut taken, found, &tr!("merge.reason.relative")) {
             break;
         }
     }
@@ -726,42 +736,41 @@ const SINGLE_ATTRIBUTES: &[&str] = &[
     "custom5",
 ];
 
-fn event_label(kind: &str) -> &str {
-    match kind {
-        "birth" => "narození",
-        "baptism" => "křtu",
-        "death" => "úmrtí",
-        "burial" => "pohřbu",
-        "marriage" => "sňatku",
-        "divorce" => "rozvodu",
-        other => other,
-    }
+/// Popisek části události („Datum narození“): `field` je `date`, `place` nebo `description`.
+fn event_field_label(field: &str, kind: &str) -> String {
+    crate::i18n::text_opt(&format!("merge.{field}.{kind}")).map_or_else(
+        || {
+            crate::i18n::fill(
+                crate::i18n::text(&format!("merge.{field}.other")),
+                &[("event", &crate::i18n::event_label(kind))],
+            )
+        },
+        str::to_string,
+    )
 }
 
 fn attribute_label(kind: &str) -> String {
-    match kind {
-        "religion" => "Vyznání".into(),
-        "nationality" => "Národnost".into(),
-        "citizenship" => "Státní příslušnost".into(),
-        other => format!("Údaj {other}"),
+    match crate::i18n::text_opt(&format!("attr.{kind}")) {
+        Some(t) => t.to_string(),
+        None => tr!("merge.attr_other", kind = kind),
     }
 }
 
-fn name_label(kind: &str) -> &str {
-    match kind {
-        "birth" => "rodné jméno",
-        "married" => "jméno po sňatku",
-        "nickname" => "přezdívka",
-        _ => "jméno",
-    }
+/// Popisek části jména podle druhu jména: `field` je `prefix`, `given`, `surname` nebo `suffix`.
+fn name_field_label(field: &str, kind: &str) -> String {
+    let kind = match kind {
+        "birth" | "married" | "nickname" => kind,
+        _ => "primary",
+    };
+    crate::i18n::text(&format!("merge.name.{kind}.{field}")).to_string()
 }
 
-fn union_label(kind: &str) -> &str {
-    match kind {
-        "married" => "manželé",
-        "divorced" => "rozvedení",
-        _ => "partneři",
-    }
+fn union_label(kind: &str) -> &'static str {
+    crate::i18n::text(match kind {
+        "married" => "merge.union.married",
+        "divorced" => "merge.union.divorced",
+        _ => "merge.union.partners",
+    })
 }
 
 /// Rozhodování o rozdílných údajích. Při zjišťování rozdílů (`collect`) je zapisuje,
@@ -800,10 +809,9 @@ impl Decider<'_> {
 
 /// Spojení jedné události jednoho druhu (narození, sňatek …): datum a místo zvlášť.
 fn merge_single_event(d: &mut Decider, key: &str, this: &mut EventRow, other: &EventRow) {
-    let label = event_label(&this.kind).to_string();
     if d.pick(
         format!("{key}:date"),
-        &format!("Datum {label}"),
+        &event_field_label("date", &this.kind),
         &this.date_text,
         &other.date_text,
     ) {
@@ -813,7 +821,7 @@ fn merge_single_event(d: &mut Decider, key: &str, this: &mut EventRow, other: &E
     }
     if d.pick(
         format!("{key}:place"),
-        &format!("Místo {label}"),
+        &event_field_label("place", &this.kind),
         &this.place,
         &other.place,
     ) {
@@ -821,7 +829,7 @@ fn merge_single_event(d: &mut Decider, key: &str, this: &mut EventRow, other: &E
     }
     if d.pick(
         format!("{key}:description"),
-        &format!("Popis {label}"),
+        &event_field_label("description", &this.kind),
         &this.description,
         &other.description,
     ) {
@@ -878,11 +886,10 @@ fn merge_person(d: &mut Decider, key: &str, this: &PersonRow, other: &PersonRow)
     for on in &other.names {
         match p.names.iter_mut().find(|n| n.kind == on.kind) {
             Some(tn) => {
-                let what = name_label(&on.kind);
                 let k = format!("{key}:name:{}", on.kind);
                 if d.pick(
                     format!("{k}:prefix"),
-                    &format!("Titul před ({what})"),
+                    &name_field_label("prefix", &on.kind),
                     &tn.prefix,
                     &on.prefix,
                 ) {
@@ -890,7 +897,7 @@ fn merge_person(d: &mut Decider, key: &str, this: &PersonRow, other: &PersonRow)
                 }
                 if d.pick(
                     format!("{k}:given"),
-                    &format!("Křestní {what}"),
+                    &name_field_label("given", &on.kind),
                     &tn.given,
                     &on.given,
                 ) {
@@ -898,7 +905,7 @@ fn merge_person(d: &mut Decider, key: &str, this: &PersonRow, other: &PersonRow)
                 }
                 if d.pick(
                     format!("{k}:surname"),
-                    &format!("Příjmení ({what})"),
+                    &name_field_label("surname", &on.kind),
                     &tn.surname,
                     &on.surname,
                 ) {
@@ -906,7 +913,7 @@ fn merge_person(d: &mut Decider, key: &str, this: &PersonRow, other: &PersonRow)
                 }
                 if d.pick(
                     format!("{k}:suffix"),
-                    &format!("Titul za ({what})"),
+                    &name_field_label("suffix", &on.kind),
                     &tn.suffix,
                     &on.suffix,
                 ) {
@@ -1283,18 +1290,16 @@ impl Store {
         let data = read_tree(&other.conn)?;
         for (o, t) in pairs {
             if !data.persons.contains_key(o) || !this.persons.contains_key(t) {
-                return Err(StoreError::Invalid("Spojované osoby už neexistují.".into()));
+                return Err(StoreError::Invalid(tr!("merge.persons_gone")));
             }
         }
         if pairs.values().collect::<HashSet<_>>().len() != pairs.len() {
-            return Err(StoreError::Invalid(
-                "Jedna osoba je spojená s více osobami druhého rodokmenu.".into(),
-            ));
+            return Err(StoreError::Invalid(tr!("merge.person_twice")));
         }
         let label = if other_name.trim().is_empty() {
-            "spojení rodokmenů".to_string()
+            tr!("history.merge_trees")
         } else {
-            format!("spojení s rodokmenem {}", other_name.trim())
+            tr!("history.merge_with", name = other_name.trim())
         };
         self.edit(&label, |conn| {
             apply(conn, &this, &data, pairs, choices, &other.conn)
@@ -1332,7 +1337,7 @@ fn plan_persons(
                         key: k,
                         subject: d.subject.clone(),
                         person: Some(*t),
-                        label: "Portrét".into(),
+                        label: tr!("merge.portrait"),
                         this_value: String::new(),
                         other_value: String::new(),
                         this_media: Some(tm),
@@ -1376,13 +1381,13 @@ fn plan_families(
         match matching_family(this, of, pairs) {
             Some(tf) => {
                 let fam = &this.families[&tf];
-                d.subject = fam.partners().map(name).collect::<Vec<_>>().join(" a ");
+                d.subject = crate::i18n::join_and(fam.partners().map(name).collect());
                 d.person = fam.partners().next();
                 let key = format!("f{tf}");
                 let mut kind = fam.kind.clone();
                 if d.pick(
                     format!("{key}:kind"),
-                    "Druh svazku",
+                    &tr!("merge.union_kind"),
                     union_label(&fam.kind),
                     union_label(&of.kind),
                 ) {
@@ -1413,25 +1418,25 @@ fn plan_families(
                         continue;
                     };
                     let names =
-                        |f: &FamilyRow| f.partners().map(name).collect::<Vec<_>>().join(" a ");
-                    let other_parents = of
-                        .partners()
-                        .map(|p| match pairs.get(&p) {
-                            Some(&t) => name(t),
-                            None => other
-                                .persons
-                                .get(&p)
-                                .map(|x| x.display())
-                                .unwrap_or_default(),
-                        })
-                        .collect::<Vec<_>>()
-                        .join(" a ");
+                        |f: &FamilyRow| crate::i18n::join_and(f.partners().map(name).collect());
+                    let other_parents = crate::i18n::join_and(
+                        of.partners()
+                            .map(|p| match pairs.get(&p) {
+                                Some(&t) => name(t),
+                                None => other
+                                    .persons
+                                    .get(&p)
+                                    .map(|x| x.display())
+                                    .unwrap_or_default(),
+                            })
+                            .collect(),
+                    );
                     d.subject = name(tc);
                     d.person = Some(tc);
                     let this_parents = names(current);
                     let take = d.pick(
                         format!("c{tc}:parents:{}", of.id),
-                        "Rodiče",
+                        &tr!("merge.parents"),
                         &this_parents,
                         &other_parents,
                     );
