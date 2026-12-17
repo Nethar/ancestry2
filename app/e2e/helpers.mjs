@@ -54,7 +54,15 @@ export async function clickSvg(element) {
   }
 }
 export async function gone(locator, timeout = 10000) {
-  await driver.wait(async () => (await driver.findElements(locator)).length === 0, timeout);
+  // Během překreslení může WebKit hlásit „stale element“; pak to zkusíme znovu.
+  await driver.wait(async () => {
+    try {
+      return (await driver.findElements(locator)).length === 0;
+    } catch (e) {
+      if (e.name === "StaleElementReferenceError") return false;
+      throw e;
+    }
+  }, timeout);
 }
 
 /** Spustí aplikaci před testy souboru a na konci ji zavře. */
