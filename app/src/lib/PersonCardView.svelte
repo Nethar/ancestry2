@@ -15,14 +15,13 @@
   import PersonEditor from "./PersonEditor.svelte";
   import PersonMedia from "./features/media/PersonMedia.svelte";
   import RelativeDialog from "./RelativeDialog.svelte";
+  import { surnamePrefill } from "./features/surname-rules/rules";
   import { cardToData, newPersonData } from "./edit";
   import {
     attributeLabel,
     bySex,
     detailLabel,
     eventLabel,
-    femaleSurname,
-    maleSurname,
     mediaUrl,
     relationLabel,
     unionLabel,
@@ -130,21 +129,27 @@
   }
 
   function startAdd(relative: Relative, title: string, sex: Sex | null, surname = "") {
-    adding = { relative, title, initial: newPersonData(sex, surname) };
+    // pravidla předvyplnění příjmení z nastavení (features/surname-rules)
+    const who = relative === "parent" ? "parent" : relative === "partner" ? "partner" : "child";
+    adding = { relative, title, initial: newPersonData(sex, surnamePrefill(surname, sex, who)) };
   }
 
-  /** Příjmení po otci pro děti a sourozence. */
+  /** Příjmení, se kterým se osoba narodila (rodné, jinak hlavní). */
+  function ownBirthSurname(): string {
+    return card.names.find((n) => n.kind === "Birth" && n.surname)?.surname ?? primary?.surname ?? "";
+  }
+
+  /** Příjmení po otci pro rodiče a sourozence (tvar podle pohlaví doplní surnamePrefill). */
   function familySurname(): string {
     const father = card.parents[0]?.father;
-    const own = primary?.surname ?? "";
-    if (p.sex === "Male") return own;
-    return father?.name.split(" ").slice(1).join(" ") || maleSurname(own);
+    if (p.sex === "Male") return ownBirthSurname();
+    return father?.name.split(" ").slice(1).join(" ") || ownBirthSurname();
   }
 
   function childSurname(u: Union | null): string {
     if (p.sex === "Male") return primary?.surname ?? "";
     const partnerName = u?.partner?.sex === "Male" ? u.partner.name.split(" ").slice(1).join(" ") : "";
-    return partnerName || maleSurname(primary?.surname ?? "");
+    return partnerName || primary?.surname || "";
   }
 
   async function saveRelative(source: RelativeSource) {
@@ -214,8 +219,8 @@
   <section class="parents">
     {#if card.parents.length === 0}
       <div class="pair">
-        <button class="placeholder add" onclick={() => startAdd("parent", t().card.addFather, "Male", maleSurname(familySurname()))}>+ {t().card.addFather}</button>
-        <button class="placeholder add" onclick={() => startAdd("parent", t().card.addMother, "Female", femaleSurname(familySurname()))}>+ {t().card.addMother}</button>
+        <button class="placeholder add" onclick={() => startAdd("parent", t().card.addFather, "Male", familySurname())}>+ {t().card.addFather}</button>
+        <button class="placeholder add" onclick={() => startAdd("parent", t().card.addMother, "Female", familySurname())}>+ {t().card.addMother}</button>
       </div>
     {/if}
     {#each card.parents as fam (fam.family_id)}
@@ -234,7 +239,7 @@
               removeTitle={t().card.unlinkFather}
             />
           {:else}
-            <button class="placeholder add" onclick={() => startAdd("parent", t().card.addFather, "Male", maleSurname(familySurname()))}>+ {t().card.addFather}</button>
+            <button class="placeholder add" onclick={() => startAdd("parent", t().card.addFather, "Male", familySurname())}>+ {t().card.addFather}</button>
           {/if}
           {#if fam.mother}
             <PersonChip
@@ -246,7 +251,7 @@
               removeTitle={t().card.unlinkMother}
             />
           {:else}
-            <button class="placeholder add" onclick={() => startAdd("parent", t().card.addMother, "Female", femaleSurname(familySurname()))}>+ {t().card.addMother}</button>
+            <button class="placeholder add" onclick={() => startAdd("parent", t().card.addMother, "Female", familySurname())}>+ {t().card.addMother}</button>
           {/if}
         </div>
         {#if fam.siblings.length}
@@ -361,7 +366,7 @@
       </div>
     {/each}
     <div class="actions">
-      <button class="link" onclick={() => startAdd("partner", t().card.addPartner, p.sex === "Male" ? "Female" : p.sex === "Female" ? "Male" : null)}>+ {t().card.addPartner}</button>
+      <button class="link" onclick={() => startAdd("partner", t().card.addPartner, p.sex === "Male" ? "Female" : p.sex === "Female" ? "Male" : null, primary?.surname ?? "")}>+ {t().card.addPartner}</button>
       {#if card.unions.length === 0}
         <button class="link" onclick={() => startAdd({ child: { family: null } }, t().card.addChild, null, childSurname(null))}>+ {t().card.addChild}</button>
       {/if}

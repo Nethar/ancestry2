@@ -1,0 +1,91 @@
+// Oddíly funkcí v okně Nastavení: předvyplnění příjmení, meze kontroly údajů, řazení ID.
+import { after, test } from "node:test";
+import { assert, byText, click, containing, driver, el, gone, inModal, newTreeWithPerson, By, useApp } from "./helpers.mjs";
+
+const CLEAR =
+  "localStorage.removeItem('surnameRules'); localStorage.removeItem('checkLimits'); localStorage.removeItem('otherSettings')";
+
+// nastavení zůstávají v úložišti programu, nesmí ovlivnit další soubory testů ani při chybě
+// (zapsáno před useApp, aby úklid proběhl před ukončením programu)
+after(async () => {
+  await driver?.executeScript(CLEAR).catch(() => {});
+  // WebKit zapisuje úložiště na disk se zpožděním; před ukončením programu se počká
+  await new Promise((r) => setTimeout(r, 2500));
+});
+
+useApp();
+
+async function openSettings() {
+  await click(By.css("header button[title='Nastavení']"));
+  await el(By.css("[aria-modal]"));
+}
+
+async function saveSettings() {
+  await (await inModal(byText("Uložit", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+}
+
+/** Prvek okna podle id, posunutý do viditelné části (oddíly jsou pod sebou). */
+async function field(id) {
+  const e = await inModal(By.id(id));
+  await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' })", e);
+  return e;
+}
+
+/** Příjmení předvyplněné v okně pro přidání matky. */
+async function motherSurname() {
+  await click(byText("+ Přidat matku", "button"));
+  await el(By.css("[aria-modal]"));
+  const value = await (await inModal(By.css('input[placeholder="Příjmení"]'))).getAttribute("value");
+  await (await inModal(byText("Zrušit", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  return value;
+}
+
+test("nastavení příjmení, mezí kontroly a řazení ID se uloží a použijí", async () => {
+  await driver.executeScript(CLEAR);
+  await newTreeWithPerson();
+  assert.equal(await motherSurname(), "Testovací");
+
+  await openSettings();
+  await el(containing("Příjmení nových příbuzných", "h3"));
+  await (await field("surname-rule-parents")).click();
+  const maxAge = await field("limit-max-age");
+  await maxAge.clear();
+  await maxAge.sendKeys("90");
+  await (await field("other-id-alphabetical")).click();
+  await saveSettings();
+
+  const stored = await driver.executeScript(
+    "return [localStorage.getItem('surnameRules'), localStorage.getItem('checkLimits'), localStorage.getItem('otherSettings')]",
+  );
+  assert.equal(JSON.parse(stored[0]).parents, false);
+  assert.equal(JSON.parse(stored[1]).max_age, 90);
+  assert.equal(JSON.parse(stored[2]).idAlphabetical, true);
+  assert.equal(await motherSurname(), "");
+
+  // nová mez věku platí hned v kontrole formuláře nové osoby
+  await click(byText("+ Přidat otce", "button"));
+  await el(By.css("[aria-modal]"));
+  const dates = await driver.findElements(By.css("[aria-modal] input.date"));
+  await dates[0].sendKeys("1800");
+  await dates[1].sendKeys("1895");
+  await el(containing("dožila víc než 90 let", "*"));
+  await (await inModal(byText("Zrušit", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+
+  // Zrušit v Nastavení nic neuloží; Vrátit výchozí meze vrátí 120 let
+  await openSettings();
+  await (await field("surname-rule-parents")).click();
+  await (await inModal(byText("Zrušit", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  assert.equal(await motherSurname(), "");
+  await openSettings();
+  const reset = await inModal(byText("Vrátit výchozí meze", "button"));
+  await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' })", reset);
+  await reset.click();
+  await saveSettings();
+  const limits = await driver.executeScript("return localStorage.getItem('checkLimits')");
+  assert.equal(JSON.parse(limits).max_age, 120);
+
+});

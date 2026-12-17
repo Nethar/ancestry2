@@ -2,12 +2,16 @@ import type { Feature } from "../types";
 import HelpBackground from "./HelpBackground.svelte";
 import HelpLink from "./HelpLink.svelte";
 import TipDialog from "./TipDialog.svelte";
-import { texts } from "./texts";
+import { tx } from "./texts";
 
 export const feature: Feature = {
   id: "help",
-  label: texts.tipMenu,
-  title: texts.tipMenuTitle,
+  get label() {
+    return tx().tipMenu;
+  },
+  get title() {
+    return tx().tipMenuTitle;
+  },
   menu: "tools",
   order: 190,
   needsTree: false,
@@ -17,8 +21,12 @@ export const feature: Feature = {
 /** Druhá položka: nápověda na webu. */
 const helpLink: Feature = {
   id: "help-link",
-  label: texts.helpMenu,
-  title: texts.helpTitle,
+  get label() {
+    return tx().helpMenu;
+  },
+  get title() {
+    return tx().helpTitle;
+  },
   menu: "tools",
   order: 195,
   needsTree: false,

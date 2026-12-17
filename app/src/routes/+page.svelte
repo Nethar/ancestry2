@@ -32,6 +32,7 @@
   import { newPersonData } from "$lib/edit";
   import { lifespan } from "$lib/labels";
   import { preferredLanguage, setLanguage, t } from "$lib/i18n";
+  import { compareIdent } from "$lib/features/other-settings/prefs.svelte";
   import type {
     AppInfo,
     Edited,
@@ -244,7 +245,7 @@
       : [...tree.people];
     if (listFilter.ids) list = list.filter((p) => listFilter.ids!.has(p.id));
     if (sortBy === "id") {
-      list.sort((a, b) => a.ident.localeCompare(b.ident, "cs", { numeric: true }));
+      list.sort((a, b) => compareIdent(a.ident, b.ident));
     } else if (sortBy !== "name") {
       const key = (p: PersonSummary): number =>
         sortBy === "id" ? p.id : sortBy === "filled" ? p.filled : (p.birth_sort ?? Number.MAX_SAFE_INTEGER);
