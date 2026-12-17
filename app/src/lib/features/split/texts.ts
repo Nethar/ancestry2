@@ -63,4 +63,28 @@ export const tx = localized({
     unsavedQuestion: "L’arbre ouvert n’est pas enregistré et ses modifications seront perdues. Continuer ?",
     continue: "Continuer",
   },
+  pl: {
+    menu: "Nowe drzewo z zaznaczonych osób…",
+    menuTitle: "Wydziel część drzewa do nowego pliku",
+    title: "Nowe drzewo z zaznaczonych osób",
+    done: "Nowe drzewo z zaznaczonych osób. Zapisz je przyciskiem „Zapisz…”.",
+    intro: (saved) =>
+      "Zaznacz osoby, które ma zawierać nowe drzewo. Zostaną przeniesione ze zdjęciami, dokumentami i grupami; " +
+      `powiązania z niezaznaczonymi osobami zostaną pominięte. Otwarte drzewo pozostanie bez zmian${saved ? " w swoim pliku" : ""}.`,
+    create: (n) => `Utwórz nowe drzewo (${n})`,
+    unsavedQuestion: "Otwarte drzewo nie jest zapisane i jego zmiany zostaną utracone. Kontynuować?",
+    continue: "Kontynuuj",
+  },
+  pt: {
+    menu: "Nova árvore com as pessoas selecionadas…",
+    menuTitle: "Separar parte da árvore num novo ficheiro",
+    title: "Nova árvore com as pessoas selecionadas",
+    done: "Nova árvore com as pessoas selecionadas. Guarde-a com o botão «Guardar…».",
+    intro: (saved) =>
+      "Selecione as pessoas que a nova árvore deve conter. São copiadas com as fotografias, documentos e grupos; " +
+      `as ligações a pessoas não selecionadas são omitidas. A árvore aberta fica inalterada${saved ? " no seu ficheiro" : ""}.`,
+    create: (n) => `Criar nova árvore (${n})`,
+    unsavedQuestion: "A árvore aberta não está guardada e as alterações perder-se-ão. Continuar?",
+    continue: "Continuar",
+  },
 });

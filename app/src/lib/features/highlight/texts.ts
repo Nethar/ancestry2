@@ -39,4 +39,18 @@ export const tx = localized({
     groups: { parent: "parents", partner: "conjoints", sibling: "frères et sœurs", child: "enfants" },
     single: { parent: "parent", partner: "conjoint", sibling: "frère ou sœur", child: "enfant" },
   },
+  pl: {
+    toggle: "wyróżnij krewnych zaznaczonej osoby",
+    color: (label) => `Kolor: ${label}`,
+    resetColors: "domyślne kolory",
+    groups: { parent: "rodzice", partner: "partnerzy", sibling: "rodzeństwo", child: "dzieci" },
+    single: { parent: "rodzic", partner: "partner", sibling: "rodzeństwo", child: "dziecko" },
+  },
+  pt: {
+    toggle: "destacar os parentes da pessoa selecionada",
+    color: (label) => `Cor: ${label}`,
+    resetColors: "cores predefinidas",
+    groups: { parent: "pais", partner: "cônjuges", sibling: "irmãos", child: "filhos" },
+    single: { parent: "pai/mãe", partner: "cônjuge", sibling: "irmão/irmã", child: "filho/filha" },
+  },
 });

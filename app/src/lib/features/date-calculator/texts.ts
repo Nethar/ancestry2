@@ -1,5 +1,5 @@
 // Texty kalkulačky dat.
-import { localized, pluralCs } from "$lib/i18n";
+import { localized, pluralCs, pluralPl } from "$lib/i18n";
 
 export const tx = localized({
   cs: {
@@ -145,5 +145,61 @@ export const tx = localized({
     daysUnit: "jours",
     gregorian:
       "Le calcul se fait dans le calendrier grégorien, adopté en France en décembre 1582. Les actes plus anciens, et ceux de pays qui l’ont adopté plus tard, suivent le calendrier julien (décalé de 10 jours).",
+  },
+  pl: {
+    menu: "Kalkulator dat",
+    menuTitle: "Różnica między datami, data plus lub minus okres, dzień tygodnia",
+    title: "Kalkulator dat",
+    dayOfYear: (n) => `${n}. dzień roku`,
+    leapYear: ", rok przestępny",
+    zodiac: (sign) => `znak zodiaku: ${sign}`,
+    differenceTitle: "Różnica między datami i dzień tygodnia",
+    from: "Od",
+    to: "Do",
+    datePlaceholder: "dd.mm.rrrr",
+    today: "dziś",
+    earlier: " (druga data jest wcześniejsza)",
+    days: (n) => (Math.abs(n) === 1 ? "dzień" : "dni"),
+    weeks: (n) => pluralPl(Math.abs(n), "tydzień", "tygodnie", "tygodni"),
+    total: (days, weeks, rest) => `razem ${days} = ${weeks}${rest ? ` i ${rest}` : ""}`,
+    useBelow: "użyj poniżej",
+    addTitle: "Data plus lub minus okres",
+    sign: "Plus lub minus",
+    years: "Lata",
+    months: "Miesiące",
+    daysLabel: "Dni",
+    yearsUnit: "lat",
+    monthsUnit: "miesięcy",
+    daysUnit: "dni",
+    gregorian:
+      "Obliczenia w kalendarzu gregoriańskim. W Polsce obowiązuje od października 1582; starsze wpisy w księgach metrykalnych bywają w kalendarzu juliańskim (przesunięcie o 10 dni), a w zaborze rosyjskim akta do 1918 roku często podają obie daty.",
+  },
+  pt: {
+    menu: "Calculadora de datas",
+    menuTitle: "Diferença entre datas, data mais ou menos um período, dia da semana",
+    title: "Calculadora de datas",
+    dayOfYear: (n) => `${n}.º dia do ano`,
+    leapYear: ", ano bissexto",
+    zodiac: (sign) => `signo: ${sign}`,
+    differenceTitle: "Diferença entre datas e dia da semana",
+    from: "De",
+    to: "Até",
+    datePlaceholder: "d.m.aaaa",
+    today: "hoje",
+    earlier: " (a segunda data é anterior)",
+    days: (n) => (Math.abs(n) === 1 ? "dia" : "dias"),
+    weeks: (n) => (Math.abs(n) === 1 ? "semana" : "semanas"),
+    total: (days, weeks, rest) => `total de ${days} = ${weeks}${rest ? ` e ${rest}` : ""}`,
+    useBelow: "usar abaixo",
+    addTitle: "Data mais ou menos um período",
+    sign: "Mais ou menos",
+    years: "Anos",
+    months: "Meses",
+    daysLabel: "Dias",
+    yearsUnit: "anos",
+    monthsUnit: "meses",
+    daysUnit: "dias",
+    gregorian:
+      "O cálculo usa o calendário gregoriano. Em Portugal vigora desde outubro de 1582; registos paroquiais mais antigos estão no calendário juliano (10 dias de diferença).",
   },
 });

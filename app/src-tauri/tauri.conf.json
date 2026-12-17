@@ -56,6 +56,10 @@
           "Slovak": "nsis/slovak.nsh"
         },
         "displayLanguageSelector": false,
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "headerImage": "icons/nsis/header.bmp",
+        "sidebarImage": "icons/nsis/sidebar.bmp",
         "startMenuFolder": "Ancestry 2"
       }
     },

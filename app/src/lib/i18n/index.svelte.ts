@@ -158,4 +158,4 @@ export function toCzech(text: string): string {
   return found ? found[1] + text.slice(found[0].length) : text;
 }
 
-export { pluralCs } from "./plural";
+export { pluralCs, pluralPl } from "./plural";
