@@ -1,5 +1,5 @@
 // Texty exportu osob do tabulky XLSX nebo CSV.
-import { localized, pluralCs } from "$lib/i18n";
+import { localized, pluralCs, pluralPl } from "$lib/i18n";
 
 export const tx = localized({
   cs: {
@@ -32,5 +32,61 @@ export const tx = localized({
     pickColumn: "Vyberte alespoň jeden sloupec.",
     saving: "Ukládám…",
     save: "Uložit tabulku…",
+  },  pl: {
+    menu: "Tabela (Excel, CSV)…",
+    menuTitle: "Osoby do tabeli XLSX lub CSV z wyborem kolumn",
+    title: "Eksport tabeli",
+    xlsxFilter: "Skoroszyt Excel (XLSX)",
+    csvFilter: "Tekst rozdzielany średnikami (CSV)",
+    sheet: "Osoby",
+    saved: (n) => `Zapisano tabelę (${n} ${pluralPl(n, "osoba", "osoby", "osób")}).`,
+    columns: "Kolumny",
+    defaults: "domyślne",
+    all: "wszystkie",
+    none: "żadne",
+    format: "Format",
+    delimiter: "Separator",
+    semicolon: "średnik (Excel po polsku)",
+    comma: "przecinek",
+    tab: "tabulator",
+    space: "spacja",
+    header: "Nazwy kolumn w pierwszym wierszu",
+    order: "Kolejność kolumn",
+    moveLeft: "Przesuń w lewo",
+    moveRight: "Przesuń w prawo",
+    preview: (shown, total) =>
+      `Podgląd${total > shown ? ` pierwszych ${shown} ${pluralPl(shown, "wiersza", "wierszy", "wierszy")}` : ""}, razem ${total} ${pluralPl(total, "osoba", "osoby", "osób")}.`,
+    pickColumn: "Wybierz co najmniej jedną kolumnę.",
+    saving: "Zapisywanie…",
+    save: "Zapisz tabelę…",
   },
+  pt: {
+    menu: "Tabela (Excel, CSV)…",
+    menuTitle: "Pessoas numa tabela XLSX ou CSV, com escolha de colunas",
+    title: "Exportar tabela",
+    xlsxFilter: "Livro do Excel (XLSX)",
+    csvFilter: "Texto separado por ponto e vírgula (CSV)",
+    sheet: "Pessoas",
+    saved: (n) => `Tabela guardada (${n} ${n === 1 ? "pessoa" : "pessoas"}).`,
+    columns: "Colunas",
+    defaults: "predefinidas",
+    all: "todas",
+    none: "nenhuma",
+    format: "Formato",
+    delimiter: "Separador",
+    semicolon: "ponto e vírgula (Excel em português)",
+    comma: "vírgula",
+    tab: "tabulação",
+    space: "espaço",
+    header: "Nomes das colunas na primeira linha",
+    order: "Ordem das colunas",
+    moveLeft: "Mover para a esquerda",
+    moveRight: "Mover para a direita",
+    preview: (shown, total) =>
+      `Pré-visualização${total > shown ? ` das primeiras ${shown} linhas` : ""}, total de ${total} ${total === 1 ? "pessoa" : "pessoas"}.`,
+    pickColumn: "Escolha pelo menos uma coluna.",
+    saving: "A guardar…",
+    save: "Guardar tabela…",
+  },
+
 });
