@@ -41,8 +41,20 @@ test("přidání osoby do zobrazení dvojklikem a na místo kliknutí", async ()
   const canvas = await el(By.css(".views svg"));
   const rect = await driver.executeScript("const r = document.querySelector('.views svg').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom];");
 
+  // místní nabídka v levém horním rohu plochy (prázdné zobrazení): box se objeví tam
+  await driver.actions().move({ origin: canvas, x: -Math.round((rect[2] - rect[0]) / 2) + 120, y: -Math.round((rect[3] - rect[1]) / 2) + 80 }).contextClick().perform();
+  await click(byText("Přidat osobu…", "button"));
+  await modal();
+  await driver.actions().doubleClick(await inModal(By.css("ul li button"))).perform();
+  await gone(By.css("[aria-modal]"));
+  await driver.wait(async () => (await count("svg g.node")) === 1, 5000);
+  const added = await driver.executeScript(
+    "const g = document.querySelector('.views svg g.node.selected'); const r = g.getBoundingClientRect(); return [r.left, r.top];",
+  );
+  assert.ok(added[0] < rect[0] + 300 && added[1] < rect[1] + 250, `box není u místa kliknutí: ${added}`);
+
   // tlačítkem a dvojklikem v seznamu (bez potvrzovacího tlačítka), třikrát doprostřed
-  for (let i = 1; i <= 3; i++) {
+  for (let i = 2; i <= 4; i++) {
     await click(byText("+ Osoba…", "button"));
     await modal();
     const first = await inModal(By.css("ul li button"));
@@ -59,16 +71,5 @@ test("přidání osoby do zobrazení dvojklikem a na místo kliknutí", async ()
       assert.ok(p[2] <= q[0] || q[2] <= p[0] || p[3] <= q[1] || q[3] <= p[1], "boxy se překrývají");
     }
 
-  // místní nabídka v levém horním rohu plochy: box se objeví tam
-  await driver.actions().move({ origin: canvas, x: -Math.round((rect[2] - rect[0]) / 2) + 120, y: -Math.round((rect[3] - rect[1]) / 2) + 80 }).contextClick().perform();
-  await click(byText("Přidat osobu…", "button"));
-  await modal();
-  await driver.actions().doubleClick(await inModal(By.css("ul li button"))).perform();
-  await gone(By.css("[aria-modal]"));
-  await driver.wait(async () => (await count("svg g.node")) === 4, 5000);
-  const added = await driver.executeScript(
-    "const g = document.querySelector('.views svg g.node.selected'); const r = g.getBoundingClientRect(); return [r.left, r.top];",
-  );
-  assert.ok(added[0] < rect[0] + 300 && added[1] < rect[1] + 250, `box není u místa kliknutí: ${added}`);
   await click(byText("Karta osoby", "button"));
 });
