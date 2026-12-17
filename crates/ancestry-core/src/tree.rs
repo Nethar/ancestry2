@@ -4,6 +4,7 @@
 
 use std::collections::{BTreeMap, HashSet};
 
+use rusqlite::OptionalExtension;
 use serde::{Deserialize, Serialize};
 
 use crate::card::PersonRef;
@@ -341,5 +342,205 @@ impl Store {
             more_ancestors,
             more_descendants,
         }))
+    }
+}
+
+// ---- údaje do boxů stromu ----
+
+/// Údaje osoby pro šablonu řádků boxu: klíč údaje (např. `birth_place`) a text.
+/// Prázdné údaje chybí.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct BoxDetails {
+    pub id: PersonId,
+    pub fields: BTreeMap<String, String>,
+}
+
+/// Údaje svazku pro popisek svatby (`wedding`, `wedding_place`, `divorce`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct UnionDetails {
+    pub id: FamilyId,
+    pub fields: BTreeMap<String, String>,
+}
+
+fn put(f: &mut BTreeMap<String, String>, k: &str, v: &str) {
+    let v = v.trim();
+    if !v.is_empty() && !f.contains_key(k) {
+        f.insert(k.to_owned(), v.to_owned());
+    }
+}
+
+/// Počet celých let mezi dvěma texty dat (jen u čitelných dat).
+fn age_between(from: &str, to: Option<&str>) -> Option<i32> {
+    use crate::date::{GenDate, PartialDate};
+    let point = |t: &str| match GenDate::parse_legacy(t)? {
+        GenDate::Single { date, .. } => Some(date),
+        GenDate::Between { from, .. } => Some(from),
+        _ => None,
+    };
+    let a = point(from)?;
+    let b = match to {
+        Some(t) => point(t)?,
+        None => {
+            let now = crate::edit::now_iso();
+            let n = |x: usize, y: usize| now.get(x..y).and_then(|s| s.parse::<i32>().ok());
+            PartialDate {
+                year: n(0, 4)?,
+                month: n(5, 7).map(|m| m as u8),
+                day: n(8, 10).map(|d| d as u8),
+            }
+        }
+    };
+    let mut years = b.year - a.year;
+    if let (Some(m1), Some(m2)) = (a.month, b.month)
+        && (m2, b.day.unwrap_or(31)) < (m1, a.day.unwrap_or(1))
+    {
+        years -= 1;
+    }
+    (years >= 0).then_some(years)
+}
+
+impl Store {
+    /// Údaje osob pro šablonu řádků v boxech stromu.
+    pub fn box_details(&self, ids: &[PersonId]) -> Result<Vec<BoxDetails>, StoreError> {
+        let mut person = self.conn.prepare_cached(
+            "SELECT living, coalesce(nullif(trim(legacy_id), ''), CAST(id AS TEXT)) FROM person WHERE id = ?1",
+        )?;
+        let mut names = self.conn.prepare_cached(
+            "SELECT kind, given, surname, prefix_title, suffix_title FROM person_name
+             WHERE person_id = ?1 ORDER BY kind <> 'primary', position",
+        )?;
+        let mut events = self.conn.prepare_cached(
+            "SELECT e.kind, e.date_text, coalesce(pl.name, ''), e.description,
+                    (SELECT group_concat(value, ', ') FROM event_detail WHERE event_id = e.id AND kind = 'cause')
+             FROM event e LEFT JOIN place pl ON pl.id = e.place_id
+             WHERE e.person_id = ?1 ORDER BY e.is_primary DESC, e.sort_key, e.id",
+        )?;
+        let mut out = Vec::new();
+        for &id in ids {
+            let Some((living, ident)) = person
+                .query_row([id], |r| Ok((r.get::<_, bool>(0)?, r.get::<_, String>(1)?)))
+                .optional()?
+            else {
+                continue;
+            };
+            let mut f = BTreeMap::new();
+            put(&mut f, "ident", &ident);
+            let rows = names
+                .query_map([id], |r| {
+                    Ok((
+                        r.get::<_, String>(0)?,
+                        r.get::<_, String>(1)?,
+                        r.get::<_, String>(2)?,
+                        r.get::<_, String>(3)?,
+                        r.get::<_, String>(4)?,
+                    ))
+                })?
+                .collect::<Result<Vec<_>, _>>()?;
+            for (i, (kind, given, surname, pre, suf)) in rows.iter().enumerate() {
+                if i == 0 {
+                    put(&mut f, "given", given);
+                    put(&mut f, "surname", surname);
+                    put(&mut f, "title_before", pre);
+                    put(&mut f, "title_after", suf);
+                }
+                match kind.as_str() {
+                    "birth" => put(&mut f, "birth_surname", surname),
+                    "married" => put(&mut f, "married_surname", surname),
+                    "nickname" => put(&mut f, "nickname", given),
+                    _ => {}
+                }
+            }
+            // rodné příjmení jako příjmení, když chybí
+            if !f.contains_key("surname")
+                && let Some(b) = f.get("birth_surname").cloned()
+            {
+                f.insert("surname".into(), b);
+            }
+            let rows = events
+                .query_map([id], |r| {
+                    Ok((
+                        r.get::<_, String>(0)?,
+                        r.get::<_, String>(1)?,
+                        r.get::<_, String>(2)?,
+                        r.get::<_, String>(3)?,
+                        r.get::<_, Option<String>>(4)?,
+                    ))
+                })?
+                .collect::<Result<Vec<_>, _>>()?;
+            let mut lists: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+            for (kind, date, place, desc, cause) in &rows {
+                match kind.as_str() {
+                    "birth" | "baptism" | "death" | "burial" => {
+                        put(&mut f, kind, date);
+                        put(&mut f, &format!("{kind}_place"), place);
+                        if kind == "death" {
+                            put(&mut f, "death_cause", cause.as_deref().unwrap_or(desc));
+                        }
+                    }
+                    "occupation" | "education" | "residence" => {
+                        let text = if desc.trim().is_empty() { place } else { desc };
+                        if !text.trim().is_empty() {
+                            lists
+                                .entry(kind.as_str())
+                                .or_default()
+                                .push(text.trim().to_owned());
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            for (kind, items) in lists {
+                put(&mut f, kind, &items[0]);
+                put(&mut f, &format!("{kind}_all"), &items.join(", "));
+            }
+            if let Some(birth) = f.get("birth").cloned() {
+                let death = f.get("death").cloned();
+                if (living || death.is_some())
+                    && let Some(age) = age_between(&birth, death.as_deref())
+                {
+                    put(&mut f, "age", &age.to_string());
+                }
+            }
+            out.push(BoxDetails { id, fields: f });
+        }
+        Ok(out)
+    }
+
+    /// Údaje svazků pro popisek svatby ve stromu.
+    pub fn union_details(&self, ids: &[FamilyId]) -> Result<Vec<UnionDetails>, StoreError> {
+        let mut events = self.conn.prepare_cached(
+            "SELECT e.kind, e.date_text, coalesce(pl.name, '')
+             FROM event e LEFT JOIN place pl ON pl.id = e.place_id
+             WHERE e.family_id = ?1 ORDER BY e.is_primary DESC, e.sort_key, e.id",
+        )?;
+        let mut out = Vec::new();
+        for &id in ids {
+            let mut f = BTreeMap::new();
+            let rows = events
+                .query_map([id], |r| {
+                    Ok((
+                        r.get::<_, String>(0)?,
+                        r.get::<_, String>(1)?,
+                        r.get::<_, String>(2)?,
+                    ))
+                })?
+                .collect::<Result<Vec<_>, _>>()?;
+            for (kind, date, place) in rows {
+                let key = match kind.as_str() {
+                    "marriage" => "wedding",
+                    "divorce" => "divorce",
+                    _ => continue,
+                };
+                if !date.trim().is_empty() {
+                    f.entry(key.to_owned()).or_insert(date.trim().to_owned());
+                }
+                if !place.trim().is_empty() {
+                    f.entry(format!("{key}_place"))
+                        .or_insert(place.trim().to_owned());
+                }
+            }
+            out.push(UnionDetails { id, fields: f });
+        }
+        Ok(out)
     }
 }

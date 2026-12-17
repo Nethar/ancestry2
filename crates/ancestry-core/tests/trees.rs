@@ -99,3 +99,121 @@ fn family_tree_shows_one_union_with_both_sets_of_parents() {
     assert!(ids.contains(&grandpa) && ids.contains(&mother) && ids.contains(&me));
     assert!(s.family_tree(9999, None).unwrap().is_none());
 }
+
+#[test]
+fn box_and_union_details_fill_template_fields() {
+    use ancestry_core::{EventData, UnionKind};
+    let mut s = Store::in_memory().unwrap();
+    let ev = |kind: &str, date: &str, place: &str, desc: &str| EventData {
+        kind: kind.into(),
+        date: date.into(),
+        place: place.into(),
+        description: desc.into(),
+        ..Default::default()
+    };
+    let mut data = person("Karel", Sex::Male);
+    data.names[0].prefix_title = "Ing.".into();
+    data.names.push(Name {
+        surname: "Starý".into(),
+        kind: NameKind::Birth,
+        ..Default::default()
+    });
+    data.events = vec![
+        ev("birth", "15.3.1900", "Brno", ""),
+        ev("death", "20.6.1972", "Praha", "zápal plic"),
+        ev("occupation", "", "", "kovář"),
+        ev("occupation", "", "", "sedlák"),
+    ];
+    let karel = s.create_person(&data).unwrap();
+    let wife = s
+        .add_relative(karel, Relative::Partner, &new("Eva", Sex::Female))
+        .unwrap();
+    let family = s.person_card(karel).unwrap().unwrap().unions[0].family_id;
+    s.update_family(
+        family,
+        UnionKind::Married,
+        &[ev("marriage", "1.5.1925", "Olomouc", "")],
+    )
+    .unwrap();
+
+    let d = s.box_details(&[karel, wife, 9999]).unwrap();
+    assert_eq!(d.len(), 2);
+    let f = &d[0].fields;
+    let get = |k: &str| f.get(k).map(String::as_str);
+    assert_eq!(get("given"), Some("Karel"));
+    assert_eq!(get("surname"), Some("Testovací"));
+    assert_eq!(get("birth_surname"), Some("Starý"));
+    assert_eq!(get("title_before"), Some("Ing."));
+    assert_eq!(get("birth"), Some("15.3.1900"));
+    assert_eq!(get("birth_place"), Some("Brno"));
+    assert_eq!(get("death_place"), Some("Praha"));
+    assert_eq!(get("death_cause"), Some("zápal plic"));
+    assert_eq!(get("occupation"), Some("kovář"));
+    assert_eq!(get("occupation_all"), Some("kovář, sedlák"));
+    assert_eq!(get("age"), Some("72"));
+    assert_eq!(get("ident"), Some(karel.to_string().as_str()));
+    assert!(!d[1].fields.contains_key("birth"));
+
+    let u = s.union_details(&[family]).unwrap();
+    assert_eq!(u[0].fields.get("wedding").unwrap(), "1.5.1925");
+    assert_eq!(u[0].fields.get("wedding_place").unwrap(), "Olomouc");
+}
+
+#[test]
+fn person_forms_cover_selection_and_render_to_pdf() {
+    use ancestry_core::forms::{FormSelection, form_pages};
+    let mut s = Store::in_memory().unwrap();
+    let me = s.create_person(&person("Petr", Sex::Male)).unwrap();
+    let father = s
+        .add_relative(me, Relative::Parent, &new("Jan <&>", Sex::Male))
+        .unwrap();
+    s.add_relative(me, Relative::Partner, &new("Eva", Sex::Female))
+        .unwrap();
+
+    let one = s.person_forms(FormSelection::Person { id: me }).unwrap();
+    assert_eq!(one.len(), 1);
+    assert!(one[0].contains("Formulář osoby: Petr Testovací"));
+    assert!(one[0].contains("Jan &lt;&amp;&gt; Testovací"), "otec");
+    assert!(one[0].contains("Eva Testovací"), "partnerka");
+    assert!(one[0].contains("vyplněno"));
+
+    assert_eq!(s.person_forms(FormSelection::All).unwrap().len(), 3);
+    assert_eq!(s.person_forms_count(FormSelection::All).unwrap(), 3);
+    // nikdo nemá vyplněno všechno, nikdo nemá méně než 0 %
+    assert_eq!(
+        s.person_forms_count(FormSelection::Below { percent: 101 })
+            .unwrap(),
+        3
+    );
+    assert!(
+        s.person_forms(FormSelection::Below { percent: 0 })
+            .unwrap()
+            .is_empty()
+    );
+    assert!(
+        s.person_forms(FormSelection::Person { id: 9999 })
+            .unwrap()
+            .is_empty()
+    );
+    let blank = s.person_forms(FormSelection::Blank).unwrap();
+    assert_eq!(blank.len(), 1);
+    assert!(blank[0].contains(">Formulář osoby<"));
+
+    // dlouhý seznam dětí pokračuje na další stránce
+    for i in 0..40 {
+        s.add_relative(
+            father,
+            Relative::Child { family: None },
+            &new(&format!("Dítě {i}"), Sex::Male),
+        )
+        .unwrap();
+    }
+    let card = s.person_card(father).unwrap().unwrap();
+    let pages = form_pages(Some(&card), None);
+    assert!(pages.len() >= 2);
+    assert!(pages[1].contains("(pokračování)"));
+    assert!(pages[1].contains("strana 2 z"));
+
+    let pdf = ancestry_core::render::svgs_to_pdf(&pages, "Formuláře", &|_| None).unwrap();
+    assert!(pdf.starts_with(b"%PDF"));
+}

@@ -34,6 +34,8 @@ export interface NodeBox {
   partner?: boolean;
   /** Barva pozadí boxu (uložená zobrazení). */
   color?: string;
+  /** Řádky textu podle šablony boxu (bez nich jméno a roky). */
+  lines?: { text: string; bold?: boolean }[];
 }
 
 export interface Edge {
@@ -45,6 +47,8 @@ export interface Edge {
   family?: number;
   /** Střed spojnice partnerů (místo pro údaje o svatbě). */
   mid?: [number, number];
+  /** Popisek svatby (řádky). */
+  label?: string[];
 }
 
 /** Komentář (poznámka) na ploše uloženého zobrazení. */
@@ -76,6 +80,8 @@ export interface Layout {
   orientation?: Orientation;
   /** Strom na šířku s předky vpravo (vývod). */
   flipped?: boolean;
+  /** Portréty v boxech: barevně (výchozí), černobíle, nebo bez. */
+  photo?: "color" | "gray" | "none";
 }
 
 export type TreeLine = "all" | "agnatic" | "cognatic";

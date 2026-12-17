@@ -9,18 +9,30 @@
     layoutFamily,
     layoutTree,
     mergeGraphs,
-    splitName,
-    years,
     type Connectors,
     type NodeBox,
     type Orientation,
     type TreeLine,
   } from "./treeLayout";
-  import { mediaUrl } from "./labels";
   import PrintDialog from "./PrintDialog.svelte";
   import ContextMenu, { type MenuItem } from "./ContextMenu.svelte";
   import type { PersonRef, TreeGraph } from "./types";
   import { viewFromLayout, type ViewData } from "./viewLayout";
+  import TreeBox from "./TreeBox.svelte";
+  import BoxStyleDialog from "./BoxStyleDialog.svelte";
+  import {
+    boxSize,
+    decorate,
+    emptyDetails,
+    loadDetails,
+    needsDetails,
+    LABEL_LINE,
+    savedTreeStyle,
+    saveTreeStyle,
+    unionGap,
+    type BoxStyle,
+    type Details,
+  } from "./boxStyle";
 
   let {
     root,
@@ -136,11 +148,21 @@
     });
   });
 
-  const layout = $derived(
+  // vzhled boxů (šablona řádků, šířka, portréty, popisky svateb)
+  let boxStyle = $state<BoxStyle>(savedTreeStyle());
+  let editingStyle = $state(false);
+  const geometry = $derived({
+    orientation,
+    connectors,
+    ...boxSize(boxStyle),
+    unionGap: unionGap(boxStyle, orientation === "horizontal"),
+  });
+
+  const rawLayout = $derived(
     graph
       ? isFamily
         ? graph.families.some((f) => f.id === familyShown) || familyShown === null
-          ? layoutFamily(graph, familyShown, { orientation, connectors })
+          ? layoutFamily(graph, familyShown, geometry)
           : null
         : layoutTree(graph, {
             ancestors: showUp,
@@ -149,12 +171,37 @@
             line,
             collapsedUp,
             collapsedDown,
-            orientation,
-            connectors,
+            ...geometry,
             flip,
           })
       : null,
   );
+
+  // údaje osob a svazků pro šablonu boxu (načtou se jen chybějící)
+  let details = $state<Details>(emptyDetails());
+  let detailsVersion = -1;
+  $effect(() => {
+    const l = rawLayout;
+    const v = version;
+    if (!l) return;
+    const base = v !== detailsVersion ? emptyDetails() : details;
+    detailsVersion = v;
+    const wedding = boxStyle.wedding.some((x) => x.trim());
+    const people = needsDetails(boxStyle) ? l.nodes.map((n) => n.person.id) : [];
+    const unions = wedding ? l.edges.filter((e) => e.union && e.family !== undefined).map((e) => e.family!) : [];
+    loadDetails(base, people, unions)
+      .then((d) => {
+        if (d !== details) details = d;
+      })
+      .catch(() => {});
+  });
+  const layout = $derived(rawLayout ? decorate(rawLayout, boxStyle, details) : null);
+
+  function applyStyle(style: BoxStyle) {
+    boxStyle = style;
+    saveTreeStyle(style);
+    editingStyle = false;
+  }
   const boxW = $derived(layout?.boxW ?? BOX_W);
   const boxH = $derived(layout?.boxH ?? BOX_H);
 
@@ -377,9 +424,13 @@
     {#if onsaveview}
       <button onclick={() => layout && onsaveview(viewFromLayout(layout), printTitle)} disabled={!layout} title="Uloží strom jako zobrazení, ve kterém můžete boxy přesouvat, přidávat komentáře a barvy">Uložit jako zobrazení</button>
     {/if}
+    <button onclick={() => (editingStyle = true)} title="Které údaje boxy ukazují, portréty a popisky svateb">Vzhled boxů…</button>
     <button onclick={() => (printing = true)} disabled={!layout}>Tisk a export…</button>
   </div>
   {#if menu}<ContextMenu {...menu} onclose={() => (menu = null)} />{/if}
+  {#if editingStyle}
+    <BoxStyleDialog style={boxStyle} onapply={applyStyle} onclose={() => (editingStyle = false)} />
+  {/if}
   {#if printing && layout}
     <PrintDialog {layout} defaultTitle={printTitle} onclose={() => (printing = false)} />
   {/if}
@@ -399,8 +450,19 @@
         {#each layout.edges as e (e.key)}
           <path d={e.d} class="edge" class:union={e.union} />
         {/each}
+        {#each layout.edges as e (e.key)}
+          {#if e.label?.length && e.mid}
+            {@const two = e.label.length > 1 && layout.orientation !== "horizontal"}
+            {#each e.label as line, i}
+              {#if line}
+                {@const y = two ? (i === 0 ? e.mid[1] - 5 : e.mid[1] + 13) : e.mid[1] + 4 + (i - (e.label.length - 1) / 2) * LABEL_LINE}
+                <rect class="label-bg" x={e.mid[0] - (line.length * 5.6 + 8) / 2} y={y - 10} width={line.length * 5.6 + 8} height="13" />
+                <text class="label" x={e.mid[0]} {y}>{line}</text>
+              {/if}
+            {/each}
+          {/if}
+        {/each}
         {#each layout.nodes as n (n.key)}
-          {@const [given, surname] = splitName(n.person.name, !!n.person.portrait)}
           <!-- svelte-ignore a11y_click_events_have_key_events -->
           <g
             class="node {n.person.sex}"
@@ -412,16 +474,7 @@
             ondblclick={() => onopen(n.person.id)}
             oncontextmenu={(e) => nodeMenu(e, n)}
           >
-            <rect width={boxW} height={boxH} rx="8" class="box" />
-            <rect width="4" height={boxH - 16} x="0" y="8" class="bar" />
-            {#if n.person.portrait}
-              <clipPath id="clip-{n.key}"><circle cx="30" cy={boxH / 2} r="20" /></clipPath>
-              <image href={mediaUrl(n.person.portrait)} x="10" y={boxH / 2 - 20} width="40" height="40" clip-path="url(#clip-{n.key})" preserveAspectRatio="xMidYMid slice" />
-            {/if}
-            <text x={n.person.portrait ? 58 : 14} y="19" class="given">{given}</text>
-            <text x={n.person.portrait ? 58 : 14} y="35" class="surname">{surname}</text>
-            <text x={n.person.portrait ? 58 : 14} y="50" class="dates">{years(n.person)}</text>
-            <title>{n.person.name}{n.person.birth ? `\n* ${n.person.birth}` : ""}{n.person.death ? `\n† ${n.person.death}` : ""}</title>
+            <TreeBox node={n} w={boxW} h={boxH} photo={layout.photo} clipId="clip-{n.key}" />
           </g>
           {@const h = handles(n, layout)}
           {#if n.hasParents && showUp && (n.root || n.ancestor)}
@@ -462,16 +515,9 @@
   .edge { fill: none; stroke: var(--muted); stroke-width: 1.5; opacity: 0.7; }
   .edge.union { stroke-dasharray: 4 3; }
   .node { cursor: pointer; }
-  .box { fill: var(--panel); stroke: var(--border); stroke-width: 1; }
-  .node:hover .box { stroke: var(--accent); }
-  .node.root .box { stroke: var(--accent); stroke-width: 2.5; }
-  .bar { fill: #9aa1ab; }
-  .node.Male .bar { fill: #4a86e8; }
-  .node.Female .bar { fill: #e06c9f; }
   text { fill: currentColor; font-size: 13px; }
-  .given { font-size: 12px; fill: var(--muted); }
-  .surname { font-weight: 600; font-size: 14px; }
-  .dates { font-size: 11.5px; fill: var(--muted); }
+  .label { font-size: 10.5px; fill: var(--muted); text-anchor: middle; }
+  .label-bg { fill: var(--bg, var(--panel)); }
   .toggle { cursor: pointer; }
   .toggle circle { fill: var(--panel); stroke: var(--muted); }
   .toggle:hover circle { stroke: var(--accent); }

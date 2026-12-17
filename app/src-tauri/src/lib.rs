@@ -872,6 +872,10 @@ pub fn run() {
             features::media::file_preview,
             // ── Stromy a zobrazení (features/trees.rs) ──
             features::trees::family_tree,
+            features::trees::box_details,
+            features::trees::union_details,
+            features::trees::person_forms_count,
+            features::trees::person_forms_pdf,
             // ── konec funkcí ──
         ])
         .run(tauri::generate_context!())

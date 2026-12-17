@@ -8,6 +8,7 @@ pub mod card;
 pub mod check;
 pub mod date;
 pub mod edit;
+pub mod forms;
 pub mod import;
 pub mod kin;
 pub mod legacy;
@@ -38,7 +39,9 @@ pub use import::ImportReport;
 pub use model::*;
 pub use store::{Store, StoreError};
 pub use suggest::Suggestions;
-pub use tree::{FamilyTree, TreeFamily, TreeGraph, TreeLine, TreeOptions, UnionChoice};
+pub use tree::{
+    BoxDetails, FamilyTree, TreeFamily, TreeGraph, TreeLine, TreeOptions, UnionChoice, UnionDetails,
+};
 
 /// Verze jádra (shodná s verzí workspace).
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

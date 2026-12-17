@@ -17,6 +17,7 @@
   import type { AppApi, Feature } from "$lib/features/types";
   import TreeView from "$lib/TreeView.svelte";
   import ViewEditor from "$lib/ViewEditor.svelte";
+  import { personDrag } from "$lib/personDrag";
   import type { ViewData } from "$lib/viewLayout";
   import { fileName, forgetFile, openLastOnStart, recentFiles, rememberFile, setOpenLastOnStart } from "$lib/recent";
   import { newPersonData } from "$lib/edit";
@@ -528,7 +529,7 @@
         <ul>
           {#each filtered as p (p.id)}
             <li>
-              <button class:active={p.id === selected} onclick={() => { showInfo = false; go(p.id); }}>
+              <button class:active={p.id === selected} onclick={() => { showInfo = false; go(p.id); }} use:personDrag={p.id}>
                 <span class="sex {p.sex}"></span>
                 <span class="name">
                   {fullName(p)}{#if showBirthSurname && p.birth_surname && p.surname && p.birth_surname !== p.surname}<span class="muted small"> roz. {p.birth_surname}</span>{/if}

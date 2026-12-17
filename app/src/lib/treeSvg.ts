@@ -1,6 +1,7 @@
 // Samostatné SVG stromu pro tisk a export: stejné rozvržení jako na obrazovce,
 // světlé barvy pro papír, písmo Noto Sans (je součástí programu) a portréty
 // odkazované jako „media:ID“ (obsah doplní jádro při převodu do PDF/PNG).
+import { LABEL_LINE } from "./boxStyle";
 import { BOX_H as DEFAULT_H, BOX_W as DEFAULT_W, splitName, years, type Layout } from "./treeLayout";
 
 const PAD = 24;
@@ -49,11 +50,31 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
   let clip = 0;
   const BOX_W = layout.boxW ?? DEFAULT_W;
   const BOX_H = layout.boxH ?? DEFAULT_H;
+  const photo = opt.portraits === false ? "none" : (layout.photo ?? "color");
+  if (photo === "gray") {
+    out.push(`<filter id="gray"><feColorMatrix type="saturate" values="0"/></filter>`);
+  }
+  // popisky svateb (na spojnici partnerů, s podkladem, aby čára text nepřeškrtla)
+  for (const e of layout.edges) {
+    if (!e.label?.length || !e.mid) continue;
+    const [mx, my] = e.mid;
+    const lines = e.label;
+    const two = lines.length > 1 && layout.orientation !== "horizontal";
+    lines.forEach((line, i) => {
+      if (!line) return;
+      const y = two ? (i === 0 ? my - 5 : my + 13) : my + 4 + (i - (lines.length - 1) / 2) * LABEL_LINE;
+      const w = line.length * 5.6 + 8;
+      out.push(`<rect x="${mx - w / 2}" y="${y - 10}" width="${w}" height="13" fill="#ffffff"/>`);
+      out.push(`<text x="${mx}" y="${y}" font-size="10.5" fill="#5f6670" text-anchor="middle">${esc(line)}</text>`);
+    });
+  }
   for (const n of layout.nodes) {
     const p = n.person;
-    const portrait = opt.portraits !== false && p.portrait !== null;
+    const portrait = photo !== "none" && p.portrait !== null;
     const [given, surname] = splitName(p.name, portrait);
+    const lines = (n.lines ?? [{ text: given }, { text: surname, bold: true }, { text: years(p) }]).filter((l) => l.text);
     const tx = portrait ? 58 : 14;
+    const top = (BOX_H - (lines.length * 16 - 4)) / 2 + 9;
     const bar = p.sex === "Male" ? "#4a86e8" : p.sex === "Female" ? "#e06c9f" : "#9aa1ab";
     out.push(`<g transform="translate(${n.x} ${n.y})">`);
     out.push(
@@ -65,12 +86,18 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
       const href = opt.imageUrl ? opt.imageUrl(p.portrait!) : `media:${p.portrait}`;
       out.push(`<clipPath id="${id}"><circle cx="30" cy="${BOX_H / 2}" r="20"/></clipPath>`);
       out.push(
-        `<image href="${esc(href)}" xlink:href="${esc(href)}" x="10" y="${BOX_H / 2 - 20}" width="40" height="40" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice"/>`,
+        `<image href="${esc(href)}" xlink:href="${esc(href)}" x="10" y="${BOX_H / 2 - 20}" width="40" height="40" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice"${photo === "gray" ? ' filter="url(#gray)"' : ""}/>`,
       );
     }
-    out.push(`<text x="${tx}" y="19" font-size="12" fill="#5f6670">${esc(given)}</text>`);
-    out.push(`<text x="${tx}" y="35" font-size="14" font-weight="bold" fill="#1d2025">${esc(surname)}</text>`);
-    out.push(`<text x="${tx}" y="50" font-size="11.5" fill="#5f6670">${esc(years(p))}</text>`);
+    lines.forEach((l, i) => {
+      if (!l.text) return;
+      const y = top + i * 16;
+      out.push(
+        l.bold
+          ? `<text x="${tx}" y="${y}" font-size="14" font-weight="bold" fill="#1d2025">${esc(l.text)}</text>`
+          : `<text x="${tx}" y="${y}" font-size="12" fill="#5f6670">${esc(l.text)}</text>`,
+      );
+    });
     out.push(`</g>`);
   }
   out.push(`</g></svg>`);

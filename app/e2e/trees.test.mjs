@@ -24,6 +24,8 @@ test("strom Rodina, na šířku a se šikmými spojnicemi", async () => {
 
   await click(byText("Strom", "button"));
   await click(byText("Rodina", "button"));
+  // vzhled stromu si program pamatuje z dřívějška
+  await click(byText("Na výšku", "button"));
   // Jan, otec Josef a partnerka Eva
   await driver.wait(async () => (await nodes()) === 3, 10000);
 
@@ -39,4 +41,38 @@ test("strom Rodina, na šířku a se šikmými spojnicemi", async () => {
   await click(byText("Na výšku", "button"));
   await click(byText("Příbuzenstvo", "button"));
   await driver.wait(async () => (await nodes()) === 3, 10000);
+});
+
+test("vzhled boxů: šablona řádků a popisek svatby", async () => {
+  await click(byText("Rodina", "button"));
+  await driver.wait(async () => (await nodes()) === 3, 10000);
+  await click(byText("Vzhled boxů…", "button"));
+  await modal();
+  await (await inModal(byText("Data a místa", "button"))).click();
+  // první řádek nahradí vlastní text s údajem
+  const first = await inModal(By.css('input[aria-label="Řádek 1"]'));
+  await first.clear();
+  await first.sendKeys("ID ");
+  await (await inModal(byText("ID", "button"))).click();
+  await (await inModal(By.xpath(".//label[contains(., 'Popisek svatby')]/input"))).click();
+  await (await inModal(byText("Použít", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  // boxy mají čtyři řádky a první ukazuje identifikátor
+  await driver.wait(async () => {
+    const texts = await driver.findElements(By.css("svg g.node text"));
+    for (const t of texts) if ((await t.getText()).startsWith("ID ")) return true;
+    return false;
+  }, 10000);
+  // prázdné řádky (bez dat narození a úmrtí) se vynechají
+  const lines = await driver.findElements(By.css("svg g.node.root text"));
+  assert.equal(lines.length, 2);
+  // vrátí výchozí vzhled
+  await click(byText("Vzhled boxů…", "button"));
+  await (await inModal(byText("Výchozí", "button"))).click();
+  await (await inModal(byText("Použít", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  await driver.wait(async () => {
+    for (const t of await driver.findElements(By.css("svg g.node.root text"))) if ((await t.getText()).startsWith("ID ")) return false;
+    return true;
+  }, 5000);
 });
