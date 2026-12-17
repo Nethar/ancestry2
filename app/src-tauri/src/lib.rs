@@ -870,6 +870,12 @@ pub fn run() {
             features::media::media_save,
             features::media::media_open,
             features::media::file_preview,
+            features::media::merge_open,
+            features::media::merge_proposal,
+            features::media::merge_conflicts,
+            features::media::merge_media,
+            features::media::merge_apply,
+            features::media::merge_close,
             // ── Stromy a zobrazení (features/trees.rs) ──
 
             // ── konec funkcí ──
