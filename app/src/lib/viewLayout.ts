@@ -1,7 +1,7 @@
 // Uložená zobrazení stromů: volně rozmístěné boxy osob a komentáře,
 // spojnice mezi osobami se kreslí samy podle vazeb v rodokmenu.
 import { boxSize, normalizeStyle, type BoxStyle } from "./boxStyle";
-import { BOX_H as DEFAULT_H, BOX_W as DEFAULT_W, type Edge, type Layout, type LayoutComment, type NodeBox } from "./treeLayout";
+import { BOX_H as DEFAULT_H, BOX_W as DEFAULT_W, type BendHandle, type Edge, type Layout, type LayoutComment, type NodeBox } from "./treeLayout";
 import type { TreeGraph } from "./types";
 
 export interface ViewBox {
@@ -34,6 +34,13 @@ export interface ViewData {
   boxes: ViewBox[];
   comments: ViewComment[];
   options: ViewOptions;
+  /**
+   * Ručně posunuté zlomy pravoúhlých čar (jako „lomené čáry“ v Ancestry 1).
+   * `c<svazek>`: výška vodorovné čáry k dětem jako vzdálenost nad nejvyšším dítětem,
+   * `u<svazek>`: svislý úsek čáry mezi partnery jako podíl (0–1) vzdálenosti mezi nimi.
+   * Chybějící klíč = zlom uprostřed.
+   */
+  bends?: Record<string, number>;
 }
 
 /** Barvy pozadí boxů a komentářů (světlé, aby text zůstal čitelný i v tisku). */
@@ -70,10 +77,15 @@ export function normalizeView(raw: unknown): ViewData {
     x: Number(c.x) || 0,
     y: Number(c.y) || 0,
   }));
+  const bends: Record<string, number> = {};
+  for (const [k, v] of Object.entries(d.bends && typeof d.bends === "object" ? d.bends : {})) {
+    if (/^[cu]\d+$/.test(k) && typeof v === "number" && Number.isFinite(v)) bends[k] = v;
+  }
   return {
     version: 1,
     boxes,
     comments,
+    ...(Object.keys(bends).length ? { bends } : {}),
     options: {
       lines: d.options?.lines === "straight" ? "straight" : "square",
       ...(d.options?.box ? { box: normalizeStyle(d.options.box) } : {}),
@@ -84,6 +96,19 @@ export function normalizeView(raw: unknown): ViewData {
 let keyCounter = 0;
 export function newKey(prefix: string): string {
   return `${prefix}${Date.now().toString(36)}${(keyCounter++).toString(36)}`;
+}
+
+/** Nejmenší odstup ručně posunutého zlomu od boxů. */
+const BEND_MARGIN = 8;
+
+function bendFraction(v: number | undefined): number {
+  return v === undefined ? 0.5 : Math.min(0.9, Math.max(0.1, v));
+}
+
+/** Hodnota zlomu (do ViewData.bends) z polohy ukazatele při tažení úchytu. */
+export function bendValue(h: BendHandle, x: number, y: number): number {
+  if (h.axis === "x") return h.b === h.a ? 0.5 : bendFraction((x - h.a) / (h.b - h.a));
+  return Math.round(h.a - y);
 }
 
 const LINE_H = 16;
@@ -153,6 +178,7 @@ export function viewLayout(data: ViewData, graph: TreeGraph | null, style?: BoxS
     if (!parents.length) continue;
     let ox: number;
     let oy: number;
+    let bend: BendHandle | undefined;
     if (parents.length === 2) {
       const [a, b] = parents[0].x <= parents[1].x ? parents : [parents[1], parents[0]];
       const ax = a.x + BOX_W;
@@ -171,12 +197,14 @@ export function viewLayout(data: ViewData, graph: TreeGraph | null, style?: BoxS
         ox = (ax + bx) / 2;
         oy = (ay + by) / 2;
       } else {
-        const mx = (ax + bx) / 2;
+        const t = bendFraction(data.bends?.[`u${f.id}`]);
+        const mx = ax + (bx - ax) * t;
         d = `M${ax},${ay} H${mx} V${by} H${bx}`;
         ox = mx;
         oy = (ay + by) / 2;
+        bend = { key: `u${f.id}`, x: mx, y: oy, axis: "x", a: ax, b: bx };
       }
-      edges.push({ key: `u${f.id}`, d, union: true, family: f.id, mid: [ox, oy] });
+      edges.push({ key: `u${f.id}`, d, union: true, family: f.id, mid: [ox, oy], ...(bend ? { bend } : {}) });
     } else {
       ox = parents[0].x + BOX_W / 2;
       oy = parents[0].y + BOX_H;
@@ -184,16 +212,25 @@ export function viewLayout(data: ViewData, graph: TreeGraph | null, style?: BoxS
     if (!kids.length) continue;
     const tops = kids.map((k) => [k.x + BOX_W / 2, k.y] as const);
     let d = "";
+    let barBend: BendHandle | undefined;
     if (straight) {
       for (const [x, y] of tops) d += `M${ox},${oy} L${x},${y} `;
     } else {
       const minTop = Math.min(...tops.map((t) => t[1]));
-      const barY = minTop - GAP_Y / 2 > oy ? minTop - GAP_Y / 2 : (oy + minTop) / 2;
+      const manual = data.bends?.[`c${f.id}`];
+      let barY = minTop - GAP_Y / 2 > oy ? minTop - GAP_Y / 2 : (oy + minTop) / 2;
+      // ručně posunutý zlom, jen pokud se vejde mezi rodiče a děti
+      if (manual !== undefined && minTop - oy > 2 * BEND_MARGIN) {
+        barY = Math.min(minTop - BEND_MARGIN, Math.max(oy + BEND_MARGIN, minTop - manual));
+      }
       const xs = tops.map((t) => t[0]);
-      d = `M${ox},${oy} V${barY} M${Math.min(ox, ...xs)},${barY} H${Math.max(ox, ...xs)}`;
+      const left = Math.min(ox, ...xs);
+      const right = Math.max(ox, ...xs);
+      d = `M${ox},${oy} V${barY} M${left},${barY} H${right}`;
       for (const [x, y] of tops) d += ` M${x},${barY} V${y}`;
+      if (barY > oy) barBend = { key: `c${f.id}`, x: (left + right) / 2, y: barY, axis: "y", a: minTop, b: oy };
     }
-    edges.push({ key: `c${f.id}`, d: d.trim() });
+    edges.push({ key: `c${f.id}`, d: d.trim(), ...(barBend ? { bend: barBend } : {}) });
   }
   const comments = data.comments.map(layoutComment);
 
