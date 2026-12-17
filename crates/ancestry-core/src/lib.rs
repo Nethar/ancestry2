@@ -9,6 +9,7 @@ pub mod check;
 pub mod date;
 pub mod edit;
 pub mod import;
+pub mod info;
 pub mod kin;
 pub mod legacy;
 pub mod model;
@@ -35,6 +36,7 @@ pub use edit::{
     RelativeSource,
 };
 pub use import::ImportReport;
+pub use info::TreeInfo;
 pub use model::*;
 pub use store::{Store, StoreError};
 pub use suggest::Suggestions;

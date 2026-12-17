@@ -604,6 +604,19 @@ fn rename_view(id: i64, name: String, state: State<AppState>) -> Result<Edited<(
 }
 
 #[tauri::command]
+fn tree_info(state: State<AppState>) -> Result<ancestry_core::TreeInfo, UiError> {
+    read_tree(&state, |s| s.tree_info())
+}
+
+#[tauri::command]
+fn set_tree_info(
+    info: ancestry_core::TreeInfo,
+    state: State<AppState>,
+) -> Result<Edited<()>, UiError> {
+    mutate(&state, |s| s.set_tree_info(&info))
+}
+
+#[tauri::command]
 fn delete_view(id: i64, state: State<AppState>) -> Result<Edited<()>, UiError> {
     mutate(&state, |s| s.delete_view(id))
 }
@@ -830,6 +843,8 @@ pub fn run() {
             get_view,
             save_view,
             rename_view,
+            tree_info,
+            set_tree_info,
             delete_view,
             copy_view,
             view_graph,
