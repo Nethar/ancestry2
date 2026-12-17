@@ -1,6 +1,7 @@
 <script lang="ts">
   // Formulář úprav osoby: pohlaví, jména, události, další údaje a poznámky.
   import EventsEditor from "./EventsEditor.svelte";
+  import PortraitEditor from "./features/media/PortraitEditor.svelte";
   import { emptyName } from "./edit";
   import { ATTRIBUTE_KINDS, PERSON_EVENT_KINDS, attributeLabel } from "./labels";
   import type { Name, PersonData, Warning } from "./types";
@@ -129,6 +130,8 @@
       </select>
     {/if}
   </section>
+
+  <PortraitEditor bind:data />
 
   <section>
     <h3>Události</h3>
