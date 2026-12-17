@@ -1,0 +1,41 @@
+<script lang="ts">
+  // Uloží doplňující text (poznámky, matriky) do textového souboru, jako v Ancestry 1.
+  import { invoke } from "@tauri-apps/api/core";
+  import { save } from "@tauri-apps/plugin-dialog";
+
+  let {
+    text,
+    name,
+    onerror,
+    onsaved,
+  }: {
+    text: string;
+    /** Navržený název souboru bez přípony. */
+    name: string;
+    onerror?: (message: string) => void;
+    onsaved?: (path: string) => void;
+  } = $props();
+
+  async function saveFile() {
+    const safe = name.replace(/[\\/:*?"<>|]+/g, " ").trim() || "text";
+    // e2e testy podstrčí cestu místo dialogu
+    const hook = (window as unknown as { __saveTextPick?: () => string | null }).__saveTextPick;
+    const path = hook
+      ? hook()
+      : await save({ defaultPath: `${safe}.txt`, filters: [{ name: "Text", extensions: ["txt"] }] });
+    if (!path) return;
+    try {
+      await invoke("save_text", { path, text: text.replace(/\r?\n/g, "\n") });
+      onsaved?.(path);
+    } catch (e) {
+      onerror?.((e as { message?: string }).message ?? String(e));
+    }
+  }
+</script>
+
+<button class="save-text" title="Uložit text do souboru" disabled={!text.trim()} onclick={saveFile}>Uložit do souboru…</button>
+
+<style>
+  .save-text { border: none; background: transparent; color: var(--accent); padding: 0; font-size: 0.8rem; font-weight: normal; }
+  .save-text:disabled { color: var(--muted); }
+</style>

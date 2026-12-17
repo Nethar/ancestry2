@@ -1,4 +1,5 @@
-// Volba jazyka v Nastavení: okno se přepne hned, Zrušit vrátí původní jazyk.
+// Volba jazyka v Nastavení: okno se přepne hned jako náhled, Zrušit vrátí původní jazyk.
+// Test jiný jazyk neukládá (Uložit), aby další soubory testů začínaly česky.
 import { test } from "node:test";
 import { byText, click, el, inModal, gone, By, useApp } from "./helpers.mjs";
 
@@ -6,25 +7,26 @@ useApp();
 
 const settingsButton = (title) => By.css(`header button[title='${title}']`);
 const pick = (code) => click(By.css(`#settings-language option[value='${code}']`));
+const cancel = async (label) => {
+  await (await inModal(By.xpath(`.//button[normalize-space(.)='${label}']`))).click();
+  await gone(By.css("[aria-modal]"));
+};
 
-test("přepnutí jazyka a návrat zpět", async () => {
+test("náhled jazyka a návrat zpět", async () => {
   await click(settingsButton("Nastavení"));
   await pick("sk");
   await el(byText("Otvoriť…", "button"));
-  await (await inModal(By.xpath(".//button[normalize-space(.)='Zrušiť']"))).click();
-  await gone(By.css("[aria-modal]"));
+  await cancel("Zrušiť");
   await el(byText("Otevřít…", "button"));
 
   await click(settingsButton("Nastavení"));
   await pick("en");
-  await (await inModal(By.xpath(".//button[normalize-space(.)='Save']"))).click();
-  await gone(By.css("[aria-modal]"));
   await el(byText("Open…", "button"));
   await el(byText("Tools ▾", "button"));
-
-  await click(settingsButton("Settings"));
   await pick("cs");
-  await (await inModal(By.xpath(".//button[normalize-space(.)='Uložit']"))).click();
-  await gone(By.css("[aria-modal]"));
   await el(byText("Otevřít…", "button"));
+  await pick("en");
+  await cancel("Cancel");
+  await el(byText("Otevřít…", "button"));
+  await el(byText("Nástroje ▾", "button"));
 });

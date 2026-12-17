@@ -63,17 +63,21 @@ function merge<T>(base: T, over: DeepPartial<T> | undefined): T {
   return out as T;
 }
 
-/** Přepne jazyk rozhraní a zapamatuje si ho. */
-export async function setLanguage(lang: Lang): Promise<void> {
+/** Přepne jazyk rozhraní; s `remember` si ho zapamatuje i pro další spuštění. */
+export async function setLanguage(lang: Lang, remember = true): Promise<void> {
   const messages = lang === "cs" ? (cs as Messages) : merge<Messages>(cs as Messages, (await loaders[lang]()).default);
   state.lang = lang;
   state.messages = messages;
+  if (remember) rememberLanguage(lang);
+  if (typeof document !== "undefined") document.documentElement.lang = lang;
+}
+
+function rememberLanguage(lang: Lang) {
   try {
     localStorage.setItem(STORAGE_KEY, lang);
   } catch {
     // bez úložiště jen pro toto spuštění
   }
-  if (typeof document !== "undefined") document.documentElement.lang = lang;
 }
 
 /** Jazyk z nastavení, jinak čeština. (Podle jazyka systému až budou překlady úplné.) */

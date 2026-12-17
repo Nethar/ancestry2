@@ -177,3 +177,28 @@ fn older_files_get_event_position() {
     }
     std::fs::remove_dir_all(dir).ok();
 }
+
+/// Názvy vlastních údajů platí pro celý rodokmen a jdou vrátit tlačítkem Zpět.
+#[test]
+fn custom_field_labels_with_undo() {
+    let mut s = Store::in_memory().unwrap();
+    assert_eq!(s.custom_labels().unwrap(), vec![String::new(); 5]);
+    s.set_custom_label(2, "  Výška ").unwrap();
+    assert_eq!(s.custom_labels().unwrap()[1], "Výška");
+    assert_eq!(
+        s.history_state().undo.as_deref(),
+        Some("Název vlastního údaje 2: Výška")
+    );
+    // stejný název nevytvoří další krok
+    s.set_custom_label(2, "Výška").unwrap();
+    s.set_custom_label(2, "Číslo hrobu").unwrap();
+    s.undo().unwrap();
+    assert_eq!(s.custom_labels().unwrap()[1], "Výška");
+    s.set_custom_label(2, "").unwrap();
+    assert_eq!(s.custom_labels().unwrap()[1], "");
+    s.undo().unwrap();
+    s.undo().unwrap();
+    assert_eq!(s.custom_labels().unwrap()[1], "");
+    assert!(s.set_custom_label(6, "x").is_err());
+    assert!(s.set_custom_label(0, "x").is_err());
+}

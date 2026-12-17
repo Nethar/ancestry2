@@ -83,6 +83,7 @@ const messages: Translation = {
     filled: "% of details filled in",
     born: "née",
     filledTitle: (p) => `${p}% of the key details filled in`,
+    widthLabel: "Width of the people list",
   },
   tabs: {
     card: "Person",

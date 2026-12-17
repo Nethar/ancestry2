@@ -111,6 +111,8 @@ export const cs = {
     /** Za jménem vdané ženy, např. „Nováková roz. Dvořáková“. */
     born: "roz.",
     filledTitle: (p: number) => `Vyplněno ${p} % důležitých údajů`,
+    /** Popis táhla mezi seznamem a kartou (pro čtečky obrazovky). */
+    widthLabel: "Šířka seznamu osob",
   },
 
   /** Záložky vpravo. */

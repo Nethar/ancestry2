@@ -63,10 +63,13 @@ jobs:
           npm run e2e:build
       - name: Testy ovládání (Linux)
         if: runner.os == 'Linux'
+        # zaseknutá aplikace nesmí držet job do limitu celé úlohy
+        timeout-minutes: 20
         working-directory: app
         # D-Bus kvůli jednomu oknu programu (druhé spuštění předá soubor prvnímu)
         run: dbus-run-session -- xvfb-run -a -s "-screen 0 1440x900x24" npm run e2e
       - name: Testy ovládání (Windows)
         if: runner.os == 'Windows'
+        timeout-minutes: 20
         working-directory: app
         run: npm run e2e
