@@ -2,6 +2,7 @@
   // Karta osoby: nahoře rodiče a sourozenci, uprostřed osoba a její údaje,
   // dole partneři a děti. Každý příbuzný je odkaz na svou kartu.
   import { invoke } from "@tauri-apps/api/core";
+  import { openUrl } from "@tauri-apps/plugin-opener";
   import { ask } from "@tauri-apps/plugin-dialog";
   import FamilyEditor from "./FamilyEditor.svelte";
   import Modal from "./Modal.svelte";
@@ -57,6 +58,17 @@
   let editing = $state<PersonData | null>(null);
   let adding = $state<{ relative: Relative; title: string; initial: PersonData } | null>(null);
   let editingUnion = $state<Union | null>(null);
+
+  /** Odkaz pro e-mail, web a telefon (v Ancestry 1 tlačítka Napiš a Otevři). */
+  function contactUrl(kind: string, value: string): string | null {
+    const v = value.trim();
+    if (!v) return null;
+    if (kind === "email" && /^[^\s@]+@[^\s@]+$/.test(v)) return `mailto:${v}`;
+    if (kind === "web") return /^https?:\/\//i.test(v) ? v : `https://${v}`;
+    if (kind === "phone") return `tel:${v.replace(/[^\d+]/g, "")}`;
+    return null;
+  }
+  const filledPct = $derived(people.find((x) => x.id === card.person.id)?.filled ?? null);
 
   async function run<T>(cmd: string, args: Record<string, unknown>, goTo?: (v: T) => number | undefined) {
     try {
@@ -340,7 +352,11 @@
       <dl class="events">
         {#each card.attributes as a}
           <dt>{attributeLabel(a.kind, a.label)}</dt>
-          <dd>{a.value}</dd>
+          <dd>
+            {#if contactUrl(a.kind, a.value)}
+              <a href={contactUrl(a.kind, a.value)} onclick={(e) => { e.preventDefault(); openUrl(contactUrl(a.kind, a.value)!).catch((err) => onerror(String(err))); }} title={a.kind === "email" ? "Napsat e-mail" : a.kind === "phone" ? "Zavolat" : "Otevřít v prohlížeči"}>{a.value}</a>
+            {:else}{a.value}{/if}
+          </dd>
         {/each}
       </dl>
     </section>
@@ -386,12 +402,13 @@
     </section>
   {/if}
 
-  {#if card.created_at || card.changed_at}
-    <p class="muted small">
+  <p class="muted small">
+    ID {card.person.id}{#if filledPct !== null}, vyplněno {filledPct} % důležitých údajů{/if}.
+    {#if card.created_at || card.changed_at}
       {#if card.created_at}Zapsáno {new Date(card.created_at).toLocaleString("cs-CZ")}.{/if}
       {#if card.changed_at}Naposledy změněno {new Date(card.changed_at).toLocaleString("cs-CZ")}.{/if}
-    </p>
-  {/if}
+    {/if}
+  </p>
 </div>
 
 {#if editing}

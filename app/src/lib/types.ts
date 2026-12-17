@@ -9,6 +9,10 @@ export interface PersonSummary {
   living: boolean;
   birth: string | null;
   death: string | null;
+  /** Klíč pro řazení podle narození. */
+  birth_sort: number | null;
+  /** Procento vyplněných důležitých údajů. */
+  filled: number;
 }
 
 export interface TreeStats {
