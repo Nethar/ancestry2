@@ -1,0 +1,205 @@
+<script lang="ts">
+  // Správa pramenů: seznam s hledáním, úprava, sloučení duplicit, smazání
+  // a přehled, kde je pramen citovaný.
+  import { invoke } from "@tauri-apps/api/core";
+  import { t } from "$lib/i18n";
+  import { openUrl } from "@tauri-apps/plugin-opener";
+  import Modal from "$lib/Modal.svelte";
+  import { eventLabel } from "$lib/labels";
+  import type { Edited, UiError } from "$lib/types";
+  import ConfirmButton from "../groups/ConfirmButton.svelte";
+  import type { FeatureProps } from "../types";
+  import SourceForm from "./SourceForm.svelte";
+  import {
+    emptySource,
+    reloadSources,
+    safeUrl,
+    sourceLabel,
+    sourcesState,
+    type SourceData,
+    type SourceInfo,
+    type SourceUse,
+  } from "./state.svelte";
+  import { tx } from "./texts";
+
+  let { app, onclose }: FeatureProps = $props();
+
+  let query = $state("");
+  let selectedId: number | null = $state(null);
+  /** Rozpracovaný formulář: nový pramen (id null) nebo úprava vybraného. */
+  let form: { id: number | null; data: SourceData } | null = $state(null);
+  let mergeInto: number | null = $state(null);
+  let uses: SourceUse[] = $state([]);
+  let error = $state("");
+
+  const selected = $derived(sourcesState.list.find((s) => s.id === selectedId) ?? null);
+
+  function fold(s: string): string {
+    return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  }
+
+  const shown = $derived.by(() => {
+    const q = fold(query.trim());
+    if (!q) return sourcesState.list;
+    return sourcesState.list.filter((s) =>
+      fold([s.title, s.author, s.repository, s.call_number, s.note].join(" ")).includes(q),
+    );
+  });
+
+  const repositories = $derived([...new Set(sourcesState.list.map((s) => s.repository).filter(Boolean))].sort());
+
+  $effect(() => {
+    const id = selectedId;
+    void app.version;
+    uses = [];
+    if (id !== null) invoke<SourceUse[]>("source_uses", { id }).then((u) => (uses = u)).catch(() => {});
+  });
+
+  async function run<T>(cmd: string, args: Record<string, unknown>): Promise<T | undefined> {
+    error = "";
+    try {
+      const edited = await invoke<Edited<T>>(cmd, args);
+      app.applyEdited(edited);
+      await reloadSources();
+      return edited.value;
+    } catch (e) {
+      error = (e as UiError).message ?? String(e);
+      return undefined;
+    }
+  }
+
+  async function save() {
+    if (!form) return;
+    const data = $state.snapshot(form.data);
+    if (form.id === null) {
+      const id = await run<number>("source_create", { data });
+      if (id !== undefined) {
+        selectedId = id;
+        form = null;
+      }
+    } else {
+      await run("source_update", { id: form.id, data });
+      if (!error) form = null;
+    }
+  }
+
+  async function remove(s: SourceInfo) {
+    await run("source_delete", { id: s.id });
+    if (!error) selectedId = null;
+  }
+
+  async function merge(s: SourceInfo) {
+    if (mergeInto === null) return;
+    const into = mergeInto;
+    await run("source_merge", { into, other: s.id });
+    if (!error) {
+      selectedId = into;
+      mergeInto = null;
+    }
+  }
+
+  function startEdit(s: SourceInfo) {
+    const { id: _id, citations: _c, ...data } = $state.snapshot(s);
+    form = { id: s.id, data };
+  }
+</script>
+
+<Modal title={tx().title} {onclose} wide>
+  <datalist id="source-repos">{#each repositories as r}<option value={r}></option>{/each}</datalist>
+  <div class="layout">
+    <div class="list">
+      <input type="search" bind:value={query} placeholder={tx().search} />
+      <ul>
+        {#each shown as s (s.id)}
+          <li>
+            <button class:active={s.id === selectedId} onclick={() => ((selectedId = s.id), (form = null), (mergeInto = null))}>
+              <span class="title">{s.title}</span>
+              <span class="muted">{[s.repository, s.call_number].filter(Boolean).join(", ")}{#if s.repository || s.call_number} · {/if}{tx().citedTimes(s.citations)}</span>
+            </button>
+          </li>
+        {:else}
+          <li class="muted empty">{sourcesState.list.length ? tx().noMatch : tx().none}</li>
+        {/each}
+      </ul>
+      <button onclick={() => ((form = { id: null, data: emptySource() }), (selectedId = null))}>+ {tx().add}</button>
+    </div>
+
+    <div class="detail">
+      {#if form}
+        <SourceForm bind:data={form.data} />
+        <div class="actions">
+          <button onclick={() => (form = null)}>{tx().cancel}</button>
+          <button class="primary" disabled={!form.data.title.trim()} onclick={save}>{tx().save}</button>
+        </div>
+      {:else if selected}
+        <h3>{selected.title}</h3>
+        <dl>
+          {#if selected.author}<dt>{tx().author}</dt><dd>{selected.author}</dd>{/if}
+          {#if selected.repository}<dt>{tx().repository}</dt><dd>{selected.repository}</dd>{/if}
+          {#if selected.call_number}<dt>{tx().callNumber}</dt><dd>{selected.call_number}</dd>{/if}
+          {#if selected.url}
+            {@const url = safeUrl(selected.url)}
+            <dt>{tx().url}</dt>
+            <dd>{#if url}<button class="link" title={tx().openLink} onclick={() => openUrl(url).catch((e) => app.error(String(e)))}>{selected.url}</button>{:else}{selected.url}{/if}</dd>
+          {/if}
+          {#if selected.note}<dt>{tx().note}</dt><dd class="note">{selected.note}</dd>{/if}
+        </dl>
+        <div class="actions">
+          <button onclick={() => startEdit(selected)}>{tx().edit}</button>
+          <ConfirmButton label={tx().delete} question={tx().deleteQuestion(selected.citations)} onconfirm={() => remove(selected)} />
+        </div>
+        {#if sourcesState.list.length > 1}
+          <div class="merge">
+            <select bind:value={mergeInto} title={tx().mergeHint}>
+              <option value={null}>{tx().merge}</option>
+              {#each sourcesState.list.filter((s) => s.id !== selected.id) as s (s.id)}<option value={s.id}>{sourceLabel(s)}</option>{/each}
+            </select>
+            {#if mergeInto !== null}
+              <ConfirmButton label={tx().mergeConfirm} question={tx().mergeHint} onconfirm={() => merge(selected)} />
+            {/if}
+          </div>
+        {/if}
+        <h4>{tx().uses}</h4>
+        {#if uses.length}
+          <ul class="uses">
+            {#each uses as u, i (i)}
+              <li>
+                {#each u.people as p, j (p.id)}{#if j}, {/if}<button class="link" onclick={() => (app.go(p.id), onclose())}>{p.name}</button>{/each}
+                – {u.event_kind ? eventLabel(u.event_kind) : tx().personGeneral}{#if u.date} {u.date}{/if}{#if u.page}, {u.page}{/if}
+              </li>
+            {/each}
+          </ul>
+        {:else}
+          <p class="muted">{tx().usesNone}</p>
+        {/if}
+      {/if}
+      {#if error}<p class="error">{error}</p>{/if}
+    </div>
+  </div>
+  {#snippet footer()}
+    <button onclick={onclose}>{t().common.close}</button>
+  {/snippet}
+</Modal>
+
+<style>
+  .layout { display: grid; grid-template-columns: minmax(14rem, 1fr) 1.4fr; gap: 1rem; min-height: 22rem; }
+  .list { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+  ul { list-style: none; margin: 0; padding: 0; overflow-y: auto; max-height: 55vh; }
+  .list li button { width: 100%; text-align: left; border: none; background: transparent; padding: 0.35rem 0.5rem; border-radius: 0.35rem; display: flex; flex-direction: column; }
+  .list li button.active { background: var(--accent-bg, rgb(0 0 0 / 0.07)); }
+  .title { font-weight: 500; }
+  .muted { color: var(--muted); font-size: 0.85rem; }
+  .empty { padding: 0.5rem; }
+  .detail { min-width: 0; }
+  h3 { margin: 0 0 0.5rem; }
+  h4 { margin: 1rem 0 0.3rem; font-size: 0.95rem; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.2rem 0.8rem; margin: 0; }
+  dt { color: var(--muted); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  .note { white-space: pre-wrap; }
+  .actions, .merge { display: flex; gap: 0.5rem; margin-top: 0.75rem; align-items: center; flex-wrap: wrap; }
+  .merge select { max-width: 100%; }
+  .uses li { padding: 0.15rem 0; }
+  .link { border: none; background: transparent; color: var(--accent); padding: 0; text-align: left; }
+  .error { color: #c0392b; }
+</style>

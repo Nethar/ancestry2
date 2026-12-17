@@ -74,6 +74,27 @@ export interface PersonRef {
 export interface EventDetail {
   kind: string;
   value: string;
+  /** Propojená osoba rodokmenu (kmotr, svědek …). */
+  person?: number | null;
+}
+
+/** Citace pramene u události nebo osoby. */
+export interface Citation {
+  id?: number | null;
+  source: number;
+  /** Strana, folio, číslo zápisu. */
+  page: string;
+  /** Odkaz přímo na snímek se zápisem. */
+  url: string;
+  note: string;
+}
+
+/** Osoba zapsaná u cizí události v roli (kmotr, svědek …). */
+export interface EventRole {
+  role: string;
+  event_kind: string;
+  date: string;
+  people: PersonRef[];
 }
 
 export interface CardEvent {
@@ -84,6 +105,7 @@ export interface CardEvent {
   description: string;
   primary: boolean;
   details: EventDetail[];
+  citations: Citation[];
 }
 
 export interface Attribute {
@@ -147,6 +169,10 @@ export interface PersonCard {
   media: MediaInfo[];
   groups: string[];
   group_ids: number[];
+  /** Prameny k osobě obecně. */
+  citations: Citation[];
+  /** Kde je osoba zapsaná u cizích událostí (kmotr, svědek …). */
+  roles: EventRole[];
   created_at: string | null;
   changed_at: string | null;
 }
@@ -165,6 +191,8 @@ export interface EventData {
   details: EventDetail[];
   /** Hlavní položka svého druhu (hlavní bydliště …); jinak je hlavní první. */
   primary?: boolean;
+  /** Prameny události; null nebo chybí = beze změny. */
+  citations?: Citation[] | null;
 }
 
 export interface PersonData {
@@ -179,6 +207,8 @@ export interface PersonData {
   groups?: number[] | null;
   /** Změna portrétu při uložení (null nebo chybí = beze změny). */
   portrait?: PortraitChange | null;
+  /** Prameny k osobě obecně; null nebo chybí = beze změny. */
+  citations?: Citation[] | null;
   /** Jen pro formulář: upravovaná osoba a její současný portrét. */
   person?: { id: number; portrait: number | null };
 }

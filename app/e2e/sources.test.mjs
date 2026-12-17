@@ -1,0 +1,57 @@
+// Prameny a citace: správa pramenů, pramen u události ve formuláři a na kartě,
+// kmotr propojený s osobou rodokmenu a jeho role na kartě.
+import { test } from "node:test";
+import { By, click, containing, el, gone, inModal, modal, useApp } from "./helpers.mjs";
+import { closeModal, familyTree, openTool } from "./search-data.mjs";
+
+useApp();
+
+const button = (text) => By.xpath(`.//button[normalize-space(.)=${JSON.stringify(text)}]`);
+
+test("nový pramen ve správě pramenů", async () => {
+  await familyTree();
+  await openTool("Prameny…");
+  await el(containing("Zatím žádné prameny"));
+  await (await inModal(button("+ Nový pramen"))).click();
+  await (await inModal(By.css('input[placeholder^="např. Matrika"]'))).sendKeys("Matrika N 1900 Třebíč");
+  await (await inModal(By.css('input[placeholder^="např. SOA"]'))).sendKeys("MZA Brno");
+  await (await inModal(button("Uložit"))).click();
+  await el(containing("necitováno"));
+  await closeModal();
+});
+
+test("pramen u narození a kmotr propojený s osobou", async () => {
+  // karta Jana (otec Josef byl přidán jako poslední, přejdeme zpět na syna)
+  await click(containing("Testovací Jan", "button"));
+  await el(containing("Jan Testovací", "h1"));
+  await click(By.xpath("//button[normalize-space(.)='Upravit']"));
+  await modal();
+  // první „+ Pramen“ patří k narození
+  await (await inModal(button("+ Pramen"))).click();
+  await (await inModal(By.css('input[placeholder="Strana, folio, zápis"]'))).sendKeys("fol. 5");
+  // křest s kmotrem
+  await (await inModal(By.xpath(".//select[option[normalize-space(.)='+ Přidat událost…']]"))).sendKeys("Křest");
+  await (await inModal(button("+ kmotr"))).click();
+  await (await inModal(By.css('button[title="Propojit s osobou v rodokmenu"]'))).click();
+  await el(containing("Kdo to je v rodokmenu?"));
+  await (await inModal(By.xpath(".//li/button[contains(., 'Josef')]"))).click();
+  await (await inModal(button("Propojit"))).click();
+  await gone(containing("Kdo to je v rodokmenu?"));
+  await (await inModal(button("Uložit"))).click();
+  await gone(By.css("[aria-modal]"));
+
+  await el(containing("Matrika N 1900 Třebíč (MZA Brno), fol. 5"));
+  await click(By.xpath("//span[contains(@class,'detail')]/button[contains(., 'Josef')]"));
+  await el(containing("Josef Testovací", "h1"));
+  await el(containing("U událostí jiných osob"));
+  await el(containing("kmotr – Křest"));
+});
+
+test("správa pramenů ukáže, kde je pramen citovaný", async () => {
+  await openTool("Prameny…");
+  await (await inModal(By.xpath(".//button[contains(., 'Matrika N 1900 Třebíč')]"))).click();
+  await el(containing("citováno 1×"));
+  await el(containing("Kde je pramen citovaný"));
+  await el(By.xpath("//ul[contains(@class,'uses')]//button[contains(., 'Jan')]"));
+  await closeModal();
+});
