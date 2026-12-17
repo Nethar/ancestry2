@@ -129,6 +129,7 @@ test("uložené zobrazení", async () => {
 
   // vybraný box jde posunout šipkami, posun se uloží a jde vrátit
   const nodeAt = async () => (await driver.findElements(By.css("svg g.node")))[0];
+  await click(byText("Celé zobrazení", "button"));
   const before = await (await nodeAt()).getAttribute("transform");
   await (await nodeAt()).findElement(By.css("rect.box")).click();
   await driver.wait(async () => (await driver.findElements(By.css("svg g.node.selected"))).length === 1, 5000);
@@ -171,4 +172,15 @@ test("historie změn", async () => {
   await el(containing("z 2 osob"));
   await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
+});
+
+// Až na konci: po kliknutí pravým tlačítkem WebKitWebDriver dál posílá stisk jako pravé tlačítko.
+test("vlastní nabídka na pravém tlačítku", async () => {
+  await click(byText("Strom", "button"));
+  await driver.wait(async () => (await driver.findElements(By.css("svg g.node"))).length >= 2, 10000);
+  // vlastní nabídka na pravém tlačítku místo systémové
+  await driver.actions().contextClick(await driver.findElement(By.css("svg g.node rect.box"))).perform();
+  await el(byText("Otevřít kartu osoby", "button"));
+  await driver.actions().sendKeys(Key.ESCAPE).perform();
+  await gone(By.css("[role=menu]"));
 });

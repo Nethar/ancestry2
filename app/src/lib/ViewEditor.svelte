@@ -7,6 +7,7 @@
   import Modal from "./Modal.svelte";
   import PersonPicker from "./PersonPicker.svelte";
   import PrintDialog from "./PrintDialog.svelte";
+  import ContextMenu, { type MenuItem } from "./ContextMenu.svelte";
   import { mediaUrl } from "./labels";
   import { BOX_H, BOX_W, splitName, years } from "./treeLayout";
   import {
@@ -412,9 +413,11 @@
       c.text = text;
       commit();
     } else if (text.trim()) {
-      const [x, y] = viewCenter();
+      const [cx, cy] = viewCenter();
+      // komentář vedle boxů, ne přes ně
+      const [x, y] = freeSpot(cx, cy, [...data.boxes, ...data.comments]);
       const k = newKey("c");
-      commit({ ...data, comments: [...data.comments, { key: k, text, x: snap(x), y: snap(y) }] });
+      commit({ ...data, comments: [...data.comments, { key: k, text, x, y }] });
       selection = new Set([k]);
     }
   }
@@ -426,6 +429,43 @@
   }
 
   let printing = $state(false);
+
+  // vlastní nabídka na pravém tlačítku
+  let menu = $state<{ x: number; y: number; items: MenuItem[] } | null>(null);
+  function itemMenu(e: MouseEvent, key: string, person: number | null) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!selection.has(key)) selection = new Set([key]);
+    const one = selectedBoxes.length === 1;
+    const items: MenuItem[] = [];
+    if (person !== null) {
+      items.push(
+        { label: "Otevřít kartu osoby", action: () => onopen(person) },
+        { label: "Přidat rodiče", action: () => addRelatives("parents"), disabled: !one },
+        { label: "Přidat partnery", action: () => addRelatives("partners"), disabled: !one },
+        { label: "Přidat děti", action: () => addRelatives("children"), disabled: !one },
+        { label: "Přidat sourozence", action: () => addRelatives("siblings"), disabled: !one },
+      );
+    } else {
+      const c = data?.comments.find((c) => c.key === key);
+      if (c) items.push({ label: "Upravit komentář", action: () => (editingComment = { key, text: c.text }) });
+    }
+    items.push({ label: "Odebrat ze zobrazení", action: removeSelected });
+    menu = { x: e.clientX, y: e.clientY, items };
+  }
+  function backgroundMenu(e: MouseEvent) {
+    e.preventDefault();
+    menu = {
+      x: e.clientX,
+      y: e.clientY,
+      items: [
+        { label: "Přidat osobu…", action: () => (picking = true) },
+        { label: "Přidat komentář…", action: () => (editingComment = { key: null, text: "" }) },
+        { label: "Vybrat vše", action: selectAll },
+        { label: "Celé zobrazení do okna", action: fitAll },
+      ],
+    };
+  }
 
   function onKey(e: KeyboardEvent) {
     if (!data || document.querySelector("[aria-modal]")) return;
@@ -522,6 +562,7 @@
       onpointermove={onMove}
       onpointerup={onUp}
       onpointercancel={onUp}
+      oncontextmenu={backgroundMenu}
       class:dragging={drag?.moved}
     >
       {#if layout}
@@ -540,6 +581,7 @@
               tabindex="-1"
               onpointerdown={(e) => onItemDown(e, c.key)}
               ondblclick={() => (editingComment = { key: c.key, text: c.text })}
+              oncontextmenu={(e) => itemMenu(e, c.key, null)}
             >
               <rect width={lc.w} height={lc.h} rx="4" style:fill={c.color || "#fffbd6"} />
               {#each lc.lines as line, i}
@@ -558,6 +600,7 @@
               tabindex="-1"
               onpointerdown={(e) => onItemDown(e, n.key)}
               ondblclick={() => onopen(n.person.id)}
+              oncontextmenu={(e) => itemMenu(e, n.key, n.person.id)}
             >
               <rect width={BOX_W} height={BOX_H} rx="8" class="box" style:fill={n.color} />
               <rect width="4" height={BOX_H - 16} x="0" y="8" class="bar" />
@@ -598,6 +641,8 @@
     </div>
   {/if}
 </div>
+
+{#if menu}<ContextMenu {...menu} onclose={() => (menu = null)} />{/if}
 
 {#if printing && layout}
   <PrintDialog {layout} defaultTitle={name} onclose={() => (printing = false)} />
@@ -657,7 +702,7 @@
   .menu-wrap { position: relative; }
   .menu { position: absolute; top: 110%; left: 0; z-index: 5; display: grid; grid-template-columns: repeat(4, 1.8rem); gap: 0.3rem; padding: 0.4rem; background: var(--panel); border: 1px solid var(--border); border-radius: 0.4rem; box-shadow: 0 0.4rem 1rem rgb(0 0 0 / 0.15); }
   .swatch { width: 1.8rem; height: 1.8rem; padding: 0; border-radius: 0.3rem; }
-  svg { flex: 1; width: 100%; min-height: 0; cursor: grab; touch-action: none; user-select: none; background: var(--bg, transparent); }
+  svg { flex: 1; width: 100%; min-height: 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; background: var(--bg, transparent); }
   svg.dragging { cursor: grabbing; }
   .edge { fill: none; stroke: var(--muted); stroke-width: 1.5; opacity: 0.8; }
   .edge.union { stroke-dasharray: 4 3; }

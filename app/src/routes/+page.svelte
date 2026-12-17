@@ -360,7 +360,13 @@
   }
 </script>
 
-<svelte:window onkeydown={onKey} />
+<svelte:window
+  onkeydown={onKey}
+  oncontextmenu={(e) => {
+    // systémová nabídka prohlížeče (Přeložit, Zkontrolovat prvek…) jen v textových polích
+    if (!(e.target as HTMLElement).closest("input, textarea, [contenteditable]")) e.preventDefault();
+  }}
+/>
 
 <div class="app">
   <header>
