@@ -37,6 +37,28 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.to_person", "{step} k osobe {name}"),
     ("history.remove_child", "odobratie dieťaťa z rodiny"),
     ("history.remove_link", "odobratie väzby"),
+    ("history.place_edit", "úprava miesta {name}"),
+    ("history.place_add", "pridanie miesta {name}"),
+    ("history.place_merge", "zlúčenie miest do {name}"),
+    ("history.place_delete", "zmazanie miesta {name}"),
+    ("places.no_place", "Miesto neexistuje."),
+    ("places.empty_name", "Názov miesta nesmie byť prázdny."),
+    (
+        "places.name_taken",
+        "Miesto s týmto názvom už existuje. Varianty toho istého miesta spojte tlačidlom Zlúčiť.",
+    ),
+    (
+        "places.cycle",
+        "Miesto nemôže ležať samo v sebe ani vo svojom podradenom mieste.",
+    ),
+    (
+        "places.in_use",
+        "Miesto je pri niektorých udalostiach; zmazať možno len nepoužité miesto.",
+    ),
+    (
+        "places.bad_coords",
+        "Zemepisná šírka musí byť od −90 do 90 a dĺžka od −180 do 180.",
+    ),
     ("history.change_ident", "zmena identifikátora osoby"),
     ("history.reorder_partners", "zmena poradia partnerov"),
     ("history.edit_union", "úprava zväzku"),
@@ -1057,6 +1079,18 @@ pub const TEXTS: &[(&str, &str)] = &[
     (
         "import.union_without_partners",
         "Zväzok bez existujúcich partnerov bol preskočený.",
+    ),
+    (
+        "import.union_with_self",
+        "Zväzok osoby číslo {number} so sebou samou bol preskočený.",
+    ),
+    (
+        "import.missing_person",
+        "Osoba číslo {number} odkazuje na osobu číslo {missing}, ktorá v súbore nie je; väzba bola vynechaná.",
+    ),
+    (
+        "import.own_parent",
+        "Osoba číslo {number} bola v súbore uvedená ako svoj vlastný rodič; táto väzba bola vynechaná.",
     ),
     ("import.view_name", "Zobrazenie {n}"),
     ("legacy.missing_file", "Chýba súbor {path} ({name})."),

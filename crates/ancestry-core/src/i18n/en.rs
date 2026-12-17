@@ -37,6 +37,28 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.to_person", "{step} to {name}"),
     ("history.remove_child", "remove child from family"),
     ("history.remove_link", "remove link"),
+    ("history.place_edit", "edit place {name}"),
+    ("history.place_add", "add place {name}"),
+    ("history.place_merge", "merge places into {name}"),
+    ("history.place_delete", "delete place {name}"),
+    ("places.no_place", "The place does not exist."),
+    ("places.empty_name", "The place name cannot be empty."),
+    (
+        "places.name_taken",
+        "A place with this name already exists. Use Merge to combine variants of the same place.",
+    ),
+    (
+        "places.cycle",
+        "A place cannot lie within itself or within one of its subordinate places.",
+    ),
+    (
+        "places.in_use",
+        "The place is used in some events; only an unused place can be deleted.",
+    ),
+    (
+        "places.bad_coords",
+        "Latitude must be between −90 and 90 and longitude between −180 and 180.",
+    ),
     ("history.change_ident", "change person ID"),
     ("history.reorder_partners", "reorder partners"),
     ("history.edit_union", "edit relationship"),
@@ -967,6 +989,18 @@ pub const TEXTS: &[(&str, &str)] = &[
     (
         "import.union_without_partners",
         "A union without existing partners was skipped.",
+    ),
+    (
+        "import.union_with_self",
+        "A union of person no. {number} with themselves was skipped.",
+    ),
+    (
+        "import.missing_person",
+        "Person no. {number} refers to person no. {missing}, who is not in the file; the link was left out.",
+    ),
+    (
+        "import.own_parent",
+        "Person no. {number} was listed as their own parent; this link was left out.",
     ),
     ("import.view_name", "View {n}"),
     ("legacy.missing_file", "File {path} ({name}) is missing."),

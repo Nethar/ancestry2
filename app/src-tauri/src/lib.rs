@@ -1038,6 +1038,14 @@ pub fn run() {
             features::sources::source_delete,
             features::sources::source_merge,
             features::sources::source_uses,
+            // ── Místa a mapa (features/places.rs) ──
+            features::places::places_overview,
+            features::places::place_uses,
+            features::places::place_variants,
+            features::places::place_update,
+            features::places::place_add,
+            features::places::place_merge,
+            features::places::place_delete,
             // ── konec funkcí ──
         ])
         .build(context())
