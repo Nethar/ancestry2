@@ -212,6 +212,26 @@ impl GenDate {
                 });
             }
         }
+        // do Y / TO Y
+        if matches!(words.first(), Some(&"do") | Some(&"to"))
+            && let Some(to) = parse_simple(&words[1..].join(" "))
+        {
+            return Some(GenDate::Period {
+                from: None,
+                to: Some(to),
+            });
+        }
+        // X – Y (tak období zapisuje import ze staré verze)
+        for sep in [" – ", " - ", " — "] {
+            if let Some((a, b)) = folded.split_once(sep)
+                && let (Some(from), Some(to)) = (parse_simple(a), parse_simple(b))
+            {
+                return Some(GenDate::Period {
+                    from: Some(from),
+                    to: Some(to),
+                });
+            }
+        }
 
         let qualifier = match words.first() {
             Some(&("pred" | "bef" | "before")) => Some(DateQualifier::Before),
@@ -308,6 +328,24 @@ mod legacy_tests {
             Some(GenDate::Between {
                 from: PartialDate::year(1850),
                 to: PartialDate::year(1860)
+            })
+        );
+        assert_eq!(
+            GenDate::parse_legacy("do 1980"),
+            Some(GenDate::Period {
+                from: None,
+                to: Some(PartialDate::year(1980))
+            })
+        );
+        assert_eq!(
+            GenDate::parse_legacy("1970 – 3.1980"),
+            Some(GenDate::Period {
+                from: Some(PartialDate::year(1970)),
+                to: Some(PartialDate {
+                    year: 1980,
+                    month: Some(3),
+                    day: None
+                })
             })
         );
         assert_eq!(GenDate::parse_legacy("?"), None);
