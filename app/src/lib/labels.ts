@@ -12,6 +12,34 @@ const EVENTS: Record<string, string> = {
   residence: "Bydliště",
   occupation: "Povolání",
   education: "Vzdělání",
+  // další události z GEDCOM
+  cremation: "Kremace",
+  adoption: "Adopce",
+  bar_mitzvah: "Bar micva",
+  bat_mitzvah: "Bat micva",
+  blessing: "Požehnání",
+  adult_christening: "Křest v dospělosti",
+  confirmation: "Biřmování",
+  first_communion: "První svaté přijímání",
+  ordination: "Svěcení",
+  naturalization: "Udělení občanství",
+  emigration: "Vystěhování",
+  immigration: "Přistěhování",
+  census: "Sčítání lidu",
+  probate: "Dědické řízení",
+  will: "Závěť",
+  graduation: "Absolutorium",
+  retirement: "Odchod do důchodu",
+  military: "Vojenská služba",
+  religion: "Vyznání",
+  event: "Událost",
+  engagement: "Zasnoubení",
+  marriage_banns: "Ohlášky",
+  marriage_contract: "Svatební smlouva",
+  marriage_license: "Povolení k sňatku",
+  marriage_settlement: "Předmanželská smlouva",
+  annulment: "Prohlášení manželství za neplatné",
+  divorce_filed: "Žádost o rozvod",
 };
 
 const DETAILS: Record<string, string> = {
@@ -19,6 +47,7 @@ const DETAILS: Record<string, string> = {
   officiant: "oddávající",
   witnesses: "svědci",
   godparent: "kmotr",
+  source: "pramen",
 };
 
 const ATTRIBUTES: Record<string, string> = {
