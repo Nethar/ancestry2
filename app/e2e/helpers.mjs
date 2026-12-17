@@ -133,6 +133,18 @@ before(async () => {
       await new Promise((r) => setTimeout(r, 2000));
     }
   }
+  // Relace může vzniknout dřív, než okno načte stránku programu (na Windows je pak
+  // chvíli about:blank); testy začnou až s načteným hlavním oknem.
+  await driver.wait(
+    () =>
+      driver
+        .executeScript(
+          "return location.href !== 'about:blank' && document.readyState === 'complete' && !!document.querySelector('button')",
+        )
+        .catch(() => false),
+    60000,
+    "okno programu se nenačetlo",
+  );
 }, { timeout: 300000 });
 
 after(async () => {
