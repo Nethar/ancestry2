@@ -68,6 +68,130 @@ export const tx = localized({
     sameFor: (name: string) => `Shodná osoba pro ${name}`,
     markSame: "Označit jako shodnou",
   },
+  sk: {
+    menu: "Spojiť s iným rodokmeňom…",
+    menuTitle: "Pripojí osoby, zväzky, fotky a súbory z iného rodokmeňa; zhodné osoby sa spoja",
+    title: "Spojiť s iným rodokmeňom",
+    titleWith: (name: string) => `Spojiť s rodokmeňom ${name}`,
+    fileFilter: "Rodokmene Ancestry",
+    wrongPassword: "Heslo nesúhlasí.",
+    manual: "označené ručne",
+    done: (merged: number, added: number, families: number, media: number, same: number) =>
+      `Spojené: ${merged} ${pluralCs(merged, "zhodná osoba", "zhodné osoby", "zhodných osôb")}, ` +
+      `${added} ${pluralCs(added, "nová", "nové", "nových")}, ` +
+      `${families} ${pluralCs(families, "zväzok", "zväzky", "zväzkov")}, ` +
+      `${media} ${pluralCs(media, "nový súbor", "nové súbory", "nových súborov")}` +
+      (same ? ` (${same} ${pluralCs(same, "rovnaký sa nezdvojil", "rovnaké sa nezdvojili", "rovnakých sa nezdvojilo")})` : "") +
+      ". Celé spojenie sa dá vrátiť tlačidlom Späť.",
+    intro:
+      "Osoby, zväzky, fotky a súbory z iného rodokmeňa sa pripoja k tomuto. Zhodné osoby program " +
+      "rozpozná sám, môžete ich však opraviť. Kde sa údaje líšia, vyberiete správny. Druhý rodokmeň sa nezmení " +
+      "a celé spojenie sa dá vrátiť tlačidlom Späť.",
+    sameIdent: "Osoby s rovnakým ID považovať za zhodné, keď súhlasí aspoň meno alebo priezvisko",
+    passwordProtected: "Rodokmeň je chránený heslom:",
+    open: "Otvoriť",
+    summary: (name: string, persons: number, families: number, media: number) =>
+      `V rodokmeni ${name} je ${persons} ${pluralCs(persons, "osoba", "osoby", "osôb")}, ` +
+      `${families} ${pluralCs(families, "zväzok", "zväzky", "zväzkov")} a ` +
+      `${media} ${pluralCs(media, "fotka alebo súbor", "fotky a súbory", "fotiek a súborov")}.`,
+    willMerge: (n: number) => ` ${pluralCs(n, "osoba sa spojí so zhodnou", "osoby sa spoja so zhodnými", "osôb sa spojí so zhodnými")}, `,
+    willAdd: (n: number) => ` ${pluralCs(n, "pribudne", "pribudnú", "pribudne")}.`,
+    tabAll: (n: number) => `Všetky (${n})`,
+    tabMatched: (n: number) => `Spájané (${n})`,
+    tabSingle: (n: number) => `Samostatné (${n})`,
+    search: "Hľadať…",
+    rematchTitle: "Znova rozpoznať zhodné osoby",
+    rematch: "zhoda podľa ID",
+    otherColumn: (name: string) => `Osoba v rodokmeni ${name}`,
+    thisColumn: "Zhodná osoba v tomto rodokmeni",
+    parents: (names: string) => `rodičia ${names}`,
+    id: (ident: string) => `ID ${ident}`,
+    newPerson: "pribudne ako nová osoba",
+    notSameTitle: "Nejde o tú istú osobu",
+    notSame: "Iná osoba",
+    change: "Zmeniť…",
+    sameAs: "Zhodná s…",
+    nobody: "Nikto nevyhovuje.",
+    noConflicts: "Pri zhodných osobách sa žiadne údaje nelíšia. Chýbajúce údaje sa doplnia z druhého rodokmeňa.",
+    conflictsIntro: "Tieto údaje sa pri zhodných osobách líšia. Vyberte správne; chýbajúce údaje sa doplnia samy.",
+    allThis: "všetko z tohto",
+    allOther: (name: string) => `všetko z rodokmeňa ${name}`,
+    portraitThis: "Portrét v tomto rodokmeni",
+    portraitOther: "Portrét v druhom rodokmeni",
+    thisTree: "tento",
+    image: "(obrázok)",
+    otherTree: "Iný rodokmeň",
+    backToPersons: "← Zhodné osoby",
+    loading: "Načítavam…",
+    pick: "Vybrať rodokmeň…",
+    next: "Pokračovať",
+    merging: "Spájam…",
+    merge: "Spojiť rodokmene",
+    sameFor: (name: string) => `Zhodná osoba pre ${name}`,
+    markSame: "Označiť ako zhodnú",
+  },
+  en: {
+    menu: "Merge with another family tree…",
+    menuTitle: "Adds people, unions, photos and files from another family tree; matching people are merged",
+    title: "Merge with another family tree",
+    titleWith: (name: string) => `Merge with family tree ${name}`,
+    fileFilter: "Ancestry family trees",
+    wrongPassword: "Incorrect password.",
+    manual: "matched by hand",
+    done: (merged: number, added: number, families: number, media: number, same: number) =>
+      `Merged: ${merged} matching ${merged === 1 ? "person" : "people"}, ` +
+      `${added} new, ` +
+      `${families} ${families === 1 ? "union" : "unions"}, ` +
+      `${media} new ${media === 1 ? "file" : "files"}` +
+      (same ? ` (${same} identical ${same === 1 ? "file was" : "files were"} not duplicated)` : "") +
+      ". You can undo the whole merge with Undo.",
+    intro:
+      "People, unions, photos and files from the other family tree are added to this one. The program " +
+      "finds matching people itself, but you can correct the matches. Where details differ, you choose the right one. " +
+      "The other family tree is not changed and you can undo the whole merge with Undo.",
+    sameIdent: "Treat people with the same ID as matching if at least the given name or surname agrees",
+    passwordProtected: "The family tree is password-protected:",
+    open: "Open",
+    summary: (name: string, persons: number, families: number, media: number) =>
+      `Family tree ${name} contains ${persons} ${persons === 1 ? "person" : "people"}, ` +
+      `${families} ${families === 1 ? "union" : "unions"} and ` +
+      `${media} ${media === 1 ? "photo or file" : "photos and files"}.`,
+    willMerge: (n: number) => ` ${n === 1 ? "person will be merged with a match" : "people will be merged with their matches"}, `,
+    willAdd: (_n: number) => " will be added.",
+    tabAll: (n: number) => `All (${n})`,
+    tabMatched: (n: number) => `Matched (${n})`,
+    tabSingle: (n: number) => `Unmatched (${n})`,
+    search: "Search…",
+    rematchTitle: "Find matching people again",
+    rematch: "match by ID",
+    otherColumn: (name: string) => `Person in family tree ${name}`,
+    thisColumn: "Matching person in this family tree",
+    parents: (names: string) => `parents ${names}`,
+    id: (ident: string) => `ID ${ident}`,
+    newPerson: "will be added as a new person",
+    notSameTitle: "Not the same person",
+    notSame: "Different person",
+    change: "Change…",
+    sameAs: "Same as…",
+    nobody: "No one matches.",
+    noConflicts: "No details differ between the matching people. Missing details will be filled in from the other family tree.",
+    conflictsIntro: "These details differ between the matching people. Choose the correct ones; missing details are filled in automatically.",
+    allThis: "all from this one",
+    allOther: (name: string) => `all from ${name}`,
+    portraitThis: "Portrait in this family tree",
+    portraitOther: "Portrait in the other family tree",
+    thisTree: "this one",
+    image: "(image)",
+    otherTree: "Other family tree",
+    backToPersons: "← Matching people",
+    loading: "Loading…",
+    pick: "Choose family tree…",
+    next: "Continue",
+    merging: "Merging…",
+    merge: "Merge family trees",
+    sameFor: (name: string) => `Matching person for ${name}`,
+    markSame: "Mark as matching",
+  },
   pl: {
     menu: "Scal z innym drzewem…",
     menuTitle: "Dołącza osoby, związki, zdjęcia i pliki z innego drzewa; te same osoby zostaną scalone",

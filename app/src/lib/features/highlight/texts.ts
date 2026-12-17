@@ -11,6 +11,20 @@ export const tx = localized({
     /** Bublina u osoby v seznamu (jednotné číslo). */
     single: { parent: "rodič", partner: "partner", sibling: "sourozenec", child: "dítě" } as Record<string, string>,
   },
+  sk: {
+    toggle: "zvýrazniť príbuzných vybranej osoby",
+    color: (label) => `Farba: ${label}`,
+    resetColors: "predvolené farby",
+    groups: { parent: "rodičia", partner: "partneri", sibling: "súrodenci", child: "deti" },
+    single: { parent: "rodič", partner: "partner", sibling: "súrodenec", child: "dieťa" },
+  },
+  en: {
+    toggle: "highlight the selected person's relatives",
+    color: (label) => `Colour: ${label}`,
+    resetColors: "default colours",
+    groups: { parent: "parents", partner: "partners", sibling: "siblings", child: "children" },
+    single: { parent: "parent", partner: "partner", sibling: "sibling", child: "child" },
+  },
   pl: {
     toggle: "wyróżnij krewnych zaznaczonej osoby",
     color: (label) => `Kolor: ${label}`,

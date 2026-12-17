@@ -182,8 +182,8 @@ impl GenDate {
         let folded = fold(&raw.to_lowercase());
         let words: Vec<&str> = folded.split_whitespace().collect();
 
-        // mezi X a Y / BET X AND Y
-        if matches!(words.first(), Some(&"mezi") | Some(&"bet")) {
+        // mezi X a Y / medzi X a Y / BET X AND Y / between X and Y
+        if matches!(words.first(), Some(&("mezi" | "medzi" | "bet" | "between"))) {
             let rest = words[1..].join(" ");
             for sep in [" a ", " and "] {
                 if let Some((a, b)) = rest.split_once(sep)
@@ -236,7 +236,7 @@ impl GenDate {
         let qualifier = match words.first() {
             Some(&("pred" | "bef" | "before")) => Some(DateQualifier::Before),
             Some(&("po" | "aft" | "after")) => Some(DateQualifier::After),
-            Some(&("okolo" | "asi" | "cca" | "cca." | "kolem" | "abt" | "about")) => {
+            Some(&("okolo" | "asi" | "cca" | "cca." | "kolem" | "priblizne" | "abt" | "about")) => {
                 Some(DateQualifier::About)
             }
             Some(&("odhadem" | "est")) => Some(DateQualifier::Estimated),
@@ -319,10 +319,23 @@ mod legacy_tests {
             (PartialDate::year(1890), DateQualifier::About)
         );
         assert_eq!(single("ABT 1850").1, DateQualifier::About);
+        assert_eq!(single("about 1850").1, DateQualifier::About);
+        assert_eq!(single("približne 1850").1, DateQualifier::About);
+        assert_eq!(single("before 1850").1, DateQualifier::Before);
     }
 
     #[test]
     fn parses_ranges_and_text() {
+        for text in ["medzi 1850 a 1860", "between 1850 and 1860"] {
+            assert_eq!(
+                GenDate::parse_legacy(text),
+                Some(GenDate::Between {
+                    from: PartialDate::year(1850),
+                    to: PartialDate::year(1860)
+                }),
+                "{text}"
+            );
+        }
         assert_eq!(
             GenDate::parse_legacy("mezi 1850 a 1860"),
             Some(GenDate::Between {
