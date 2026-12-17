@@ -9,7 +9,7 @@ use crate::date::{GenDate, PartialDate};
 use crate::edit::now_iso;
 use crate::model::{FamilyId, PersonId, PersonSummary, Sex};
 use crate::store::{Store, StoreError};
-use crate::web::data::{Dataset, surname_of};
+use crate::web::data::{Dataset, cmp_cs, surname_of};
 
 use super::SiteOptions;
 use super::privacy::{Field, Privacy};
@@ -21,6 +21,8 @@ pub(crate) struct Person {
     /// Očištěná karta: jen údaje, které smějí na web, a odkazy jen na osoby na webu.
     pub card: PersonCard,
     pub living: bool,
+    /// Příjmení pro seznamy (současné, nebo rodné podle nastavení).
+    pub list_surname: String,
 }
 
 impl Person {
@@ -28,7 +30,7 @@ impl Person {
         self.summary.id
     }
     pub fn surname(&self) -> &str {
-        surname_of(&self.summary)
+        &self.list_surname
     }
 }
 
@@ -205,13 +207,29 @@ impl Model {
                 card.person.living = l;
                 card.person.birth = first_date(&card.events, "birth");
                 card.person.death = first_date(&card.events, "death");
+                let birth = e.summary.birth_surname.trim();
+                let list_surname = if options.birth_surnames && !birth.is_empty() {
+                    birth.to_string()
+                } else {
+                    surname_of(&e.summary).to_string()
+                };
                 Person {
                     summary: e.summary,
                     card,
                     living: l,
+                    list_surname,
                 }
             })
             .collect();
+
+        if options.birth_surnames {
+            people.sort_by(|a, b| {
+                cmp_cs(&a.list_surname, &b.list_surname)
+                    .then_with(|| cmp_cs(&a.summary.given, &b.summary.given))
+                    .then_with(|| a.summary.birth_sort.cmp(&b.summary.birth_sort))
+                    .then_with(|| a.id().cmp(&b.id()))
+            });
+        }
 
         // 3. odkazy na příbuzné jen na osoby na webu a s jejich očištěnými údaji
         let refs: HashMap<PersonId, PersonRef> = people

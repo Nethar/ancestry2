@@ -137,6 +137,7 @@
               <option value="semicolon">středník (Excel v češtině)</option>
               <option value="comma">čárka</option>
               <option value="tab">tabulátor</option>
+              <option value="space">mezera</option>
             </select>
           </label>
         {/if}

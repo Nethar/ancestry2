@@ -66,6 +66,7 @@ export interface SiteOptions {
   maps: MapProvider;
   sections: Sections;
   person_tree: boolean;
+  birth_surnames: boolean;
 }
 
 export interface WebExportChoices {

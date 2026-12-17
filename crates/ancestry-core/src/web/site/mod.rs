@@ -130,6 +130,8 @@ pub struct SiteOptions {
     pub sections: Sections,
     /// Na stránce osoby vývod předků (tři generace).
     pub person_tree: bool,
+    /// V seznamech řadit podle rodného příjmení (ženy pod rodem, ze kterého pocházejí).
+    pub birth_surnames: bool,
     /// Text „stav k …“ v patičce (doplní se sám).
     #[serde(skip)]
     pub date_text: String,
@@ -149,6 +151,7 @@ impl Default for SiteOptions {
             maps: MapProvider::default(),
             sections: Sections::default(),
             person_tree: true,
+            birth_surnames: false,
             date_text: String::new(),
         }
     }

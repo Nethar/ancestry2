@@ -1,6 +1,6 @@
 // Export webu: nabídka Export → Webové stránky, souhrn a ochrana soukromí.
 import { test } from "node:test";
-import { Key, byText, click, containing, el, gone, inModal, newTreeWithPerson, By, useApp } from "./helpers.mjs";
+import { Key, assert, byText, click, containing, el, gone, inModal, newTreeWithPerson, By, useApp } from "./helpers.mjs";
 
 useApp();
 
@@ -18,6 +18,11 @@ test("Okno exportu webu a ochrana soukromí", async () => {
   // žijící osoby vůbec nezveřejnit
   await (await inModal(By.xpath(".//label[contains(., 'vůbec nedávat')]/input"))).click();
   await el(containing("Web bude mít 0 osob"));
+
+  // řazení podle rodného příjmení se dá zapnout
+  const maiden = await inModal(By.xpath(".//label[contains(., 'rodného příjmení')]/input"));
+  await maiden.click();
+  assert.equal(await maiden.isSelected(), true);
 
   await (await inModal(By.css('button[aria-label="Zavřít"]'))).click();
   await gone(By.css("[aria-modal]"));

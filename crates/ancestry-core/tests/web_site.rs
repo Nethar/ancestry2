@@ -193,6 +193,33 @@ fn site_pages_and_links() {
 }
 
 #[test]
+fn lists_by_birth_surname() {
+    let mut f = family();
+    let anna = f.store.person_card(f.grandpa).unwrap().unwrap().unions[0]
+        .partner
+        .clone()
+        .unwrap();
+    let mut data = person("Anna", "Vzorová", Sex::Female, false, vec![]);
+    data.names.push(Name {
+        surname: "Rodná".into(),
+        kind: NameKind::Birth,
+        ..Default::default()
+    });
+    f.store.update_person(anna.id, &data).unwrap();
+    let list = |birth_surnames| {
+        let options = SiteOptions {
+            birth_surnames,
+            ..Default::default()
+        };
+        text(&generate(&f.store, &options).unwrap(), "osoby.html")
+    };
+    assert!(!list(false).contains("<h3>Rodná</h3>"));
+    let by_birth = list(true);
+    assert!(by_birth.contains("<h3>Rodná</h3>"));
+    assert!(by_birth.find("Rodná").unwrap() < by_birth.find("Vzorov").unwrap());
+}
+
+#[test]
 fn privacy_hides_living_details() {
     let f = family();
     let mut options = SiteOptions {

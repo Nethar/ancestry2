@@ -35,6 +35,7 @@
     maps: "mapy_cz",
     sections: { hierarchy: true, table: true, places: true, statistics: true, photos: true, documents: true, files: true, tree: true },
     person_tree: true,
+    birth_surnames: false,
   };
   const options = $state<SiteOptions>(loadSettings(KEY, defaults));
   if (options.main_person !== null && !start.ids.has(options.main_person)) {
@@ -189,6 +190,7 @@
             <label class="check"><input type="checkbox" bind:checked={options.sections[key]} /> {label}</label>
           {/each}
           <label class="check"><input type="checkbox" bind:checked={options.person_tree} /> Předci na stránce osoby (tři generace)</label>
+          <label class="check"><input type="checkbox" bind:checked={options.birth_surnames} /> V seznamech řadit podle rodného příjmení</label>
         </fieldset>
         <GroupFilter bind:selection={options.selection} />
       </div>
