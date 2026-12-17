@@ -712,6 +712,7 @@
   .toast {
     position: fixed; bottom: 1.25rem; left: 50%; transform: translateX(-50%); z-index: 30;
     padding: 0.5rem 1rem; border-radius: 0.5rem; background: #1f2328; color: #fff; font-size: 0.9rem;
+    pointer-events: none;
   }
   .count { padding: 0 0.75rem 0.25rem; }
   .list-tools { display: flex; align-items: center; gap: 0.3rem; padding: 0 0.5rem 0.3rem 0.75rem; }

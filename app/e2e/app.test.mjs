@@ -129,6 +129,7 @@ test("uložené zobrazení", async () => {
 
   // vybraný box jde posunout šipkami, posun se uloží a jde vrátit
   const nodeAt = async () => (await driver.findElements(By.css("svg g.node")))[0];
+  await gone(By.css(".toast"));
   await click(byText("Celé zobrazení", "button"));
   const before = await (await nodeAt()).getAttribute("transform");
   await (await nodeAt()).findElement(By.css("rect.box")).click();
