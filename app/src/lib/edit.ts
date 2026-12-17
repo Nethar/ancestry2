@@ -1,5 +1,5 @@
 // Převody mezi kartou osoby a daty formuláře.
-import type { CardEvent, EventData, Name, PersonCard, PersonData, Sex } from "./types";
+import type { CardEvent, EventData, Name, PersonCard, PersonData, PersonSummary, Sex } from "./types";
 
 export function emptyName(kind: Name["kind"] = "Primary"): Name {
   return { given: "", surname: "", prefix_title: "", suffix_title: "", kind };
@@ -47,4 +47,36 @@ export function newPersonData(sex: Sex | null = null, surname = ""): PersonData 
     attributes: [],
     notes: [],
   };
+}
+
+/** Porovnání jako řazení seznamu osob v jádře (příjmení, jinak rodné; jméno; id; COLLATE NOCASE). */
+function nocase(a: string, b: string): number {
+  const fold = (x: string) => x.replace(/[A-Z]/g, (c) => c.toLowerCase());
+  const x = fold(a);
+  const y = fold(b);
+  return x < y ? -1 : x > y ? 1 : 0;
+}
+
+export function comparePeople(a: PersonSummary, b: PersonSummary): number {
+  return nocase(a.surname || a.birth_surname, b.surname || b.birth_surname) || nocase(a.given, b.given) || a.id - b.id;
+}
+
+/** Promítne změny seznamu osob do seřazeného seznamu (vrací nový seznam). */
+export function applyPeopleDelta(
+  people: PersonSummary[],
+  delta: { changed: PersonSummary[]; removed: number[] },
+): PersonSummary[] {
+  const drop = new Set([...delta.removed, ...delta.changed.map((p) => p.id)]);
+  const out = drop.size ? people.filter((p) => !drop.has(p.id)) : people.slice();
+  for (const p of delta.changed) {
+    let lo = 0;
+    let hi = out.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (comparePeople(out[mid], p) < 0) lo = mid + 1;
+      else hi = mid;
+    }
+    out.splice(lo, 0, p);
+  }
+  return out;
 }

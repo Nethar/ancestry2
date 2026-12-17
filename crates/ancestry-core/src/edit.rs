@@ -585,6 +585,7 @@ impl Store {
         match result {
             Ok(value) => {
                 conn.execute_batch("RELEASE edit")?;
+                self.record_changes(&changes);
                 if !changes.is_empty() {
                     let history = &mut self.history;
                     history.redo.clear();
@@ -655,6 +656,7 @@ impl Store {
             self.history.undo.push(step);
             return Err(e);
         }
+        self.record_changes(&inverted);
         let label = step.label.clone();
         self.history.redo.push(step);
         Ok(Some(label))
@@ -669,6 +671,7 @@ impl Store {
             self.history.redo.push(step);
             return Err(e);
         }
+        self.record_changes(&step.changes);
         let label = step.label.clone();
         self.history.undo.push(step);
         Ok(Some(label))

@@ -402,11 +402,16 @@ fn media_response(app: &tauri::AppHandle, path: &str) -> Response<Vec<u8>> {
 #[derive(Serialize)]
 pub(crate) struct Edited<T> {
     value: T,
-    people: Vec<PersonSummary>,
+    /// Celý seznam osob, nebo `None`, když stačí změny v `people_delta`.
+    people: Option<Vec<PersonSummary>>,
+    /// Jen změněné a smazané osoby (u velkých rodokmenů řádově rychlejší).
+    people_delta: Option<ancestry_core::changes::PeopleDelta>,
     stats: TreeStats,
     history: HistoryState,
-    places: Vec<String>,
-    suggestions: Suggestions,
+    /// `None` = seznam míst se nezměnil.
+    places: Option<Vec<String>>,
+    /// `None` = nabídky hodnot se nezměnily.
+    suggestions: Option<Suggestions>,
     /// Názvy vlastních údajů custom1–custom5 (mění se i tlačítkem Zpět).
     custom_labels: Vec<String>,
 }
@@ -422,18 +427,46 @@ pub(crate) fn mutate<T>(
 ) -> Result<Edited<T>, UiError> {
     let mut guard = state.tree.lock().expect("zámek stavu");
     let tree = guard.as_mut().ok_or_else(no_tree)?;
-    let value = f(&mut tree.store)?;
+    tree.store.track_changes();
+    let value = f(&mut tree.store);
+    // Co se změnilo, zjistí sady změn úprav; jinak (úprava mimo historii) se načte vše.
+    let touched = tree.store.take_touched()?;
+    let value = value?;
     if let Some(app) = APP.get() {
         maybe_backup(app, tree, false);
     }
+    let store = &tree.store;
+    let (people, people_delta, places, suggestions) = match touched {
+        Some(t) => (
+            None,
+            Some(store.people_delta(&t.people)?),
+            if t.places {
+                Some(store.place_names()?)
+            } else {
+                None
+            },
+            if t.suggestions {
+                Some(store.suggestions()?)
+            } else {
+                None
+            },
+        ),
+        None => (
+            Some(store.person_summaries()?),
+            None,
+            Some(store.place_names()?),
+            Some(store.suggestions()?),
+        ),
+    };
     Ok(Edited {
         value,
-        people: tree.store.person_summaries()?,
-        stats: tree.store.stats()?,
-        history: tree.store.history_state(),
-        places: tree.store.place_names()?,
-        suggestions: tree.store.suggestions()?,
-        custom_labels: tree.store.custom_labels()?,
+        people,
+        people_delta,
+        stats: store.stats()?,
+        history: store.history_state(),
+        places,
+        suggestions,
+        custom_labels: store.custom_labels()?,
     })
 }
 
