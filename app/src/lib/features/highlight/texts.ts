@@ -11,4 +11,18 @@ export const tx = localized({
     /** Bublina u osoby v seznamu (jednotné číslo). */
     single: { parent: "rodič", partner: "partner", sibling: "sourozenec", child: "dítě" } as Record<string, string>,
   },
+  de: {
+    toggle: "Verwandte der gewählten Person hervorheben",
+    color: (label) => `Farbe: ${label}`,
+    resetColors: "Standardfarben",
+    groups: { parent: "Eltern", partner: "Partner", sibling: "Geschwister", child: "Kinder" },
+    single: { parent: "Elternteil", partner: "Partner", sibling: "Geschwister", child: "Kind" },
+  },
+  fr: {
+    toggle: "mettre en évidence la parenté de la personne choisie",
+    color: (label) => `Couleur : ${label}`,
+    resetColors: "couleurs par défaut",
+    groups: { parent: "parents", partner: "conjoints", sibling: "frères et sœurs", child: "enfants" },
+    single: { parent: "parent", partner: "conjoint", sibling: "frère ou sœur", child: "enfant" },
+  },
 });

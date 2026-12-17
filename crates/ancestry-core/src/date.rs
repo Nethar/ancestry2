@@ -104,24 +104,24 @@ mod tests {
     }
 }
 
-/// Odstraní diakritiku z běžných českých a slovenských písmen (pro porovnávání klíčových slov).
+/// Odstraní diakritiku z písmen jazyků programu (pro porovnávání klíčových slov).
 fn fold(s: &str) -> String {
     s.chars()
         .map(|c| match c {
-            'á' | 'ä' => 'a',
-            'č' => 'c',
+            'á' | 'ä' | 'à' | 'â' | 'ã' | 'ą' => 'a',
+            'č' | 'ç' | 'ć' => 'c',
             'ď' => 'd',
-            'é' | 'ě' => 'e',
-            'í' => 'i',
-            'ľ' | 'ĺ' => 'l',
-            'ň' => 'n',
-            'ó' | 'ô' => 'o',
+            'é' | 'ě' | 'è' | 'ê' | 'ë' | 'ę' => 'e',
+            'í' | 'î' | 'ï' => 'i',
+            'ľ' | 'ĺ' | 'ł' => 'l',
+            'ň' | 'ń' => 'n',
+            'ó' | 'ô' | 'ö' | 'õ' => 'o',
             'ř' | 'ŕ' => 'r',
-            'š' => 's',
+            'š' | 'ś' => 's',
             'ť' => 't',
-            'ú' | 'ů' => 'u',
+            'ú' | 'ů' | 'ü' | 'û' | 'ù' => 'u',
             'ý' => 'y',
-            'ž' => 'z',
+            'ž' | 'ź' | 'ż' => 'z',
             c => c,
         })
         .collect()
@@ -182,10 +182,13 @@ impl GenDate {
         let folded = fold(&raw.to_lowercase());
         let words: Vec<&str> = folded.split_whitespace().collect();
 
-        // mezi X a Y / BET X AND Y
-        if matches!(words.first(), Some(&"mezi") | Some(&"bet")) {
+        // mezi X a Y / BET X AND Y (i slovensky, německy, polsky, francouzsky, portugalsky)
+        if matches!(
+            words.first(),
+            Some(&("mezi" | "bet" | "between" | "medzi" | "zwischen" | "miedzy" | "entre"))
+        ) {
             let rest = words[1..].join(" ");
-            for sep in [" a ", " and "] {
+            for sep in [" a ", " and ", " und ", " et ", " e "] {
                 if let Some((a, b)) = rest.split_once(sep)
                     && let (Some(from), Some(to)) = (parse_simple(a), parse_simple(b))
                 {
@@ -194,10 +197,10 @@ impl GenDate {
             }
             return Some(GenDate::Text(raw.to_string()));
         }
-        // od X do Y / FROM X TO Y
-        if matches!(words.first(), Some(&"od") | Some(&"from")) {
+        // od X do Y / FROM X TO Y (von X bis Y, de X à Y)
+        if matches!(words.first(), Some(&("od" | "from" | "von" | "de"))) {
             let rest = words[1..].join(" ");
-            for sep in [" do ", " to "] {
+            for sep in [" do ", " to ", " bis ", " a "] {
                 if let Some((a, b)) = rest.split_once(sep) {
                     return Some(GenDate::Period {
                         from: parse_simple(a),
@@ -212,8 +215,8 @@ impl GenDate {
                 });
             }
         }
-        // do Y / TO Y
-        if matches!(words.first(), Some(&"do") | Some(&"to"))
+        // do Y / TO Y (bis Y)
+        if matches!(words.first(), Some(&("do" | "to" | "bis")))
             && let Some(to) = parse_simple(&words[1..].join(" "))
         {
             return Some(GenDate::Period {
@@ -233,17 +236,29 @@ impl GenDate {
             }
         }
 
+        // Upřesnění data v jazycích programu (cs, sk, en/GEDCOM, de, pl, fr, pt).
         let qualifier = match words.first() {
-            Some(&("pred" | "bef" | "before")) => Some(DateQualifier::Before),
-            Some(&("po" | "aft" | "after")) => Some(DateQualifier::After),
-            Some(&("okolo" | "asi" | "cca" | "cca." | "kolem" | "abt" | "about")) => {
-                Some(DateQualifier::About)
+            Some(&("pred" | "bef" | "before" | "vor" | "przed" | "avant" | "antes")) => {
+                Some(DateQualifier::Before)
             }
-            Some(&("odhadem" | "est")) => Some(DateQualifier::Estimated),
-            Some(&("spocteno" | "vypocteno" | "cal")) => Some(DateQualifier::Calculated),
+            Some(&("po" | "aft" | "after" | "nach" | "apres" | "depois")) => {
+                Some(DateQualifier::After)
+            }
+            Some(
+                &("okolo" | "asi" | "cca" | "cca." | "kolem" | "abt" | "about" | "um" | "etwa"
+                | "ca" | "ca." | "ok." | "vers" | "env." | "environ" | "cerca" | "c."),
+            ) => Some(DateQualifier::About),
+            Some(&("odhadem" | "est" | "geschatzt" | "estime" | "estimado")) => {
+                Some(DateQualifier::Estimated)
+            }
+            Some(&("spocteno" | "vypocteno" | "cal" | "berechnet" | "calcule" | "calculado")) => {
+                Some(DateQualifier::Calculated)
+            }
             _ => None,
         };
         let (qualifier, rest) = match qualifier {
+            // „antes de 1890“, „cerca de 1890“ (portugalsky)
+            Some(q) if words.get(1) == Some(&"de") => (q, words[2..].join(" ")),
             Some(q) => (q, words[1..].join(" ")),
             None => (DateQualifier::Exact, words.join(" ")),
         };
@@ -277,6 +292,57 @@ mod legacy_tests {
             Some(GenDate::Single { date, qualifier }) => (date, qualifier),
             other => panic!("{text:?} -> {other:?}"),
         }
+    }
+
+    /// Upřesnění dat zapsaná v jiných jazycích programu se poznají stejně jako česká.
+    #[test]
+    fn parses_qualifiers_in_other_languages() {
+        for (text, q) in [
+            ("um 1890", DateQualifier::About),
+            ("ca. 1890", DateQualifier::About),
+            ("vers 1890", DateQualifier::About),
+            ("około 1890", DateQualifier::About),
+            ("cerca de 1890", DateQualifier::About),
+            ("vor 1890", DateQualifier::Before),
+            ("avant 1890", DateQualifier::Before),
+            ("przed 1890", DateQualifier::Before),
+            ("antes de 1890", DateQualifier::Before),
+            ("nach 1890", DateQualifier::After),
+            ("après 1890", DateQualifier::After),
+            ("depois de 1890", DateQualifier::After),
+            ("geschätzt 1890", DateQualifier::Estimated),
+            ("estimé 1890", DateQualifier::Estimated),
+            ("berechnet 1890", DateQualifier::Calculated),
+        ] {
+            assert_eq!(single(text), (PartialDate::year(1890), q), "{text}");
+        }
+        let between = GenDate::Between {
+            from: PartialDate::year(1850),
+            to: PartialDate::year(1860),
+        };
+        for text in [
+            "zwischen 1850 und 1860",
+            "entre 1850 et 1860",
+            "entre 1850 e 1860",
+            "między 1850 a 1860",
+            "medzi 1850 a 1860",
+        ] {
+            assert_eq!(GenDate::parse_legacy(text), Some(between.clone()), "{text}");
+        }
+        let period = GenDate::Period {
+            from: Some(PartialDate::year(1850)),
+            to: Some(PartialDate::year(1860)),
+        };
+        for text in ["von 1850 bis 1860", "de 1850 à 1860", "de 1850 a 1860"] {
+            assert_eq!(GenDate::parse_legacy(text), Some(period.clone()), "{text}");
+        }
+        assert_eq!(
+            GenDate::parse_legacy("bis 1860"),
+            Some(GenDate::Period {
+                from: None,
+                to: Some(PartialDate::year(1860))
+            })
+        );
     }
 
     #[test]
