@@ -11,6 +11,7 @@
   import Modal from "./Modal.svelte";
   import PersonChip from "./PersonChip.svelte";
   import PersonEditor from "./PersonEditor.svelte";
+  import PersonMedia from "./features/media/PersonMedia.svelte";
   import RelativeDialog from "./RelativeDialog.svelte";
   import { cardToData, newPersonData } from "./edit";
   import {
@@ -28,7 +29,6 @@
     CardEvent,
     Edited,
     EventData,
-    MediaInfo,
     PersonCard,
     PersonData,
     PersonSummary,
@@ -161,8 +161,6 @@
   }
 
 
-  let enlarged = $state<MediaInfo | null>(null);
-
   const p = $derived(card.person);
   const exclude = $derived([p.id]);
   const primary = $derived(card.names.find((n) => n.kind === "Primary") ?? card.names[0]);
@@ -176,12 +174,6 @@
   );
   const notes = $derived(card.notes.filter((n) => n.kind !== "registry"));
   const registry = $derived(card.notes.filter((n) => n.kind === "registry"));
-  const images = $derived(card.media.filter((m) => m.has_data && isImage(m)));
-  const otherMedia = $derived(card.media.filter((m) => !(m.has_data && isImage(m))));
-
-  function isImage(m: MediaInfo): boolean {
-    return /^(jpe?g|png|gif|bmp|webp)$/i.test(m.file_type || "jpg");
-  }
 
   function eventLine(e: CardEvent): string {
     return [e.date, e.place, e.description].filter(Boolean).join(", ");
@@ -403,31 +395,7 @@
     </section>
   {/if}
 
-  {#if card.media.length}
-    <section>
-      <h2>Fotky a dokumenty</h2>
-      {#if images.length}
-        <div class="gallery">
-          {#each images as m (m.id)}
-            <button class="thumb" onclick={() => (enlarged = m)} title={m.comment || m.title}>
-              <img src={mediaUrl(m.id)} alt={m.title} loading="lazy" />
-              <span>{[m.title, m.year].filter(Boolean).join(", ") || " "}</span>
-            </button>
-          {/each}
-        </div>
-      {/if}
-      {#if otherMedia.length}
-        <ul class="files">
-          {#each otherMedia as m (m.id)}
-            <li>
-              {[m.title, m.year].filter(Boolean).join(", ") || "(bez názvu)"}
-              {#if m.linked_path}<span class="muted small">odkaz na {m.linked_path}</span>{/if}
-            </li>
-          {/each}
-        </ul>
-      {/if}
-    </section>
-  {/if}
+  <PersonMedia {card} {people} {onchanged} {onerror} {onselect} />
 
   <p class="muted small">
     ID {mine?.ident ?? card.person.id} <button class="link" onclick={() => (identEdit = mine?.ident ?? "")}>změnit</button>{#if filledPct !== null}, vyplněno {filledPct} % důležitých údajů{/if}.
@@ -466,25 +434,6 @@
 {#if editingUnion}
   <FamilyEditor union={editingUnion} onsave={saveUnion} onclose={() => (editingUnion = null)} />
 {/if}
-
-{#if enlarged}
-  <div
-    class="lightbox"
-    role="presentation"
-    onclick={() => (enlarged = null)}
-    onkeydown={(e) => e.key === "Escape" && (enlarged = null)}
-  >
-    <figure>
-      <img src={mediaUrl(enlarged.id)} alt={enlarged.title} />
-      <figcaption>
-        {[enlarged.title, enlarged.year].filter(Boolean).join(", ")}
-        {#if enlarged.comment}<br /><span class="muted">{enlarged.comment}</span>{/if}
-      </figcaption>
-    </figure>
-  </div>
-{/if}
-
-<svelte:window onkeydown={(e) => e.key === "Escape" && (enlarged = null)} />
 
 {#if identEdit !== null}
   <Modal title="Změna identifikátoru" onclose={() => (identEdit = null)}>
@@ -552,22 +501,8 @@
   .union { padding: 0.5rem 0 0.75rem; border-bottom: 1px solid var(--border); }
   .union:last-child { border-bottom: none; }
   .note { white-space: pre-wrap; margin: 0 0 0.5rem; }
-  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 0.6rem; }
-  .thumb {
-    display: flex; flex-direction: column; gap: 0.25rem; padding: 0.3rem; border: 1px solid var(--border);
-    border-radius: 0.4rem; background: var(--panel); color: inherit; font: inherit; font-size: 0.8rem; cursor: zoom-in;
-  }
-  .thumb img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 0.25rem; }
-  .files { margin: 0.5rem 0 0; padding-left: 1.2rem; }
-  .files .small { margin-left: 0.5rem; }
   .muted { color: var(--muted); }
   .small { font-size: 0.85rem; }
   .order { padding: 0 0.2rem; font-size: 0.75rem; }
   .order:disabled { opacity: 0.3; cursor: default; }
-  .lightbox {
-    position: fixed; inset: 0; background: rgb(0 0 0 / 0.8); display: grid; place-items: center;
-    z-index: 10; cursor: zoom-out;
-  }
-  .lightbox figure { margin: 0; max-width: 92vw; max-height: 92vh; text-align: center; color: #eee; }
-  .lightbox img { max-width: 92vw; max-height: 82vh; object-fit: contain; }
 </style>

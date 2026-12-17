@@ -87,6 +87,9 @@ pub struct PersonData {
     /// Skupiny, do kterých osoba patří; `None` je ponechá beze změny.
     #[serde(default)]
     pub groups: Option<Vec<i64>>,
+    /// Změna portrétu (chybí-li, portrét zůstává).
+    #[serde(default)]
+    pub portrait: Option<crate::media::PortraitChange>,
 }
 
 /// Událost z formuláře. `id` je `None` u nové události.
@@ -317,6 +320,9 @@ fn write_person(conn: &Connection, id: PersonId, data: &PersonData) -> Result<()
     write_events(conn, "person_id", id, &data.events)?;
     if let Some(groups) = &data.groups {
         crate::search::groups::set_person_groups(conn, id, groups)?;
+    }
+    if let Some(change) = &data.portrait {
+        crate::media::apply_portrait(conn, id, change)?;
     }
     prune_places(conn)
 }

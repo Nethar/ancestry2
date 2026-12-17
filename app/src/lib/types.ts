@@ -175,7 +175,14 @@ export interface PersonData {
   notes: CardNote[];
   /** Skupiny osoby; bez údaje se skupiny nemění. */
   groups?: number[] | null;
+  /** Změna portrétu při uložení (null nebo chybí = beze změny). */
+  portrait?: PortraitChange | null;
+  /** Jen pro formulář: upravovaná osoba a její současný portrét. */
+  person?: { id: number; portrait: number | null };
 }
+
+/** Nový portrét: odebrat, už vložená fotka, nebo soubor z disku. */
+export type PortraitChange = "remove" | { media: number } | { file: { path: string; link: boolean } };
 
 export type Relative =
   | "parent"
