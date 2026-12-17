@@ -1,0 +1,908 @@
+//! Export rodokmenu do GEDCOM 5.5.1 nebo 7.0 (volitelně jako balíček GEDZIP s fotkami).
+
+use std::collections::{BTreeMap, HashMap};
+use std::io::Write;
+
+use rusqlite::OptionalExtension;
+use serde::{Deserialize, Serialize};
+
+use super::dates::{czech_text, to_gedcom};
+use crate::date::GenDate;
+use crate::store::{Store, StoreError};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum GedcomVersion {
+    /// GEDCOM 5.5.1: nejrozšířenější, umí ho skoro každý program.
+    #[default]
+    V551,
+    /// GEDCOM 7.0: nejnovější verze.
+    V70,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GedcomExportOptions {
+    pub version: GedcomVersion,
+    /// Exportovat fotky a soubory uložené přímo v rodokmenu (zapíšou se jako soubory).
+    pub embedded_media: bool,
+    /// Exportovat odkazy na soubory, které jsou v rodokmenu jen odkazem.
+    pub linked_media: bool,
+    /// U žijících osob uvést jen jméno, pohlaví a vazby (ochrana soukromí).
+    pub private_living: bool,
+    /// Složka (relativní k souboru GEDCOM), kam se uloží soubory z rodokmenu.
+    pub media_dir: String,
+}
+
+impl Default for GedcomExportOptions {
+    fn default() -> Self {
+        Self {
+            version: GedcomVersion::V551,
+            embedded_media: true,
+            linked_media: true,
+            private_living: false,
+            media_dir: "soubory".into(),
+        }
+    }
+}
+
+/// Výsledek exportu: text GEDCOM a soubory médií (relativní cesta → obsah).
+#[derive(Debug, Clone, Default)]
+pub struct GedcomExport {
+    pub text: String,
+    pub files: Vec<(String, Vec<u8>)>,
+    pub people: usize,
+    pub families: usize,
+}
+
+impl GedcomExport {
+    /// Balíček GEDZIP (GEDCOM 7): `gedcom.ged` a soubory médií v jednom ZIPu.
+    pub fn to_gedzip(&self) -> Result<Vec<u8>, StoreError> {
+        let mut buf = std::io::Cursor::new(Vec::new());
+        {
+            let mut zip = zip::ZipWriter::new(&mut buf);
+            let opts = zip::write::SimpleFileOptions::default()
+                .compression_method(zip::CompressionMethod::Deflated);
+            let io = |e: zip::result::ZipError| StoreError::Io(std::io::Error::other(e));
+            zip.start_file("gedcom.ged", opts).map_err(io)?;
+            zip.write_all(self.text.as_bytes())?;
+            for (path, data) in &self.files {
+                zip.start_file(path, opts).map_err(io)?;
+                zip.write_all(data)?;
+            }
+            zip.finish().map_err(io)?;
+        }
+        Ok(buf.into_inner())
+    }
+}
+
+struct Out {
+    v7: bool,
+    text: String,
+}
+
+impl Out {
+    /// Zapíše řádek; víceřádkový text rozdělí do CONT, dlouhé řádky v 5.5.1 do CONC.
+    fn line(&mut self, level: usize, tag: &str, value: &str) {
+        let mut first = true;
+        for part in value.split('\n') {
+            let part = part.trim_end_matches('\r');
+            let escaped = if self.v7 {
+                match part.strip_prefix('@') {
+                    Some(rest) if !is_pointer(part) => format!("@@{rest}"),
+                    _ => part.to_string(),
+                }
+            } else if is_pointer(part) {
+                part.to_string()
+            } else {
+                part.replace('@', "@@")
+            };
+            let (lvl, t) = if first {
+                (level, tag)
+            } else {
+                (level + 1, "CONT")
+            };
+            first = false;
+            if self.v7 {
+                self.raw(lvl, t, &escaped);
+            } else {
+                // 5.5.1: řádek nejvýše 255 znaků, delší pokračuje v CONC
+                let chars: Vec<char> = escaped.chars().collect();
+                let mut chunks = chars.chunks(200).map(|c| c.iter().collect::<String>());
+                self.raw(lvl, t, &chunks.next().unwrap_or_default());
+                for c in chunks {
+                    self.raw(level + 1, "CONC", &c);
+                }
+            }
+        }
+    }
+
+    fn raw(&mut self, level: usize, tag: &str, value: &str) {
+        self.text.push_str(&level.to_string());
+        self.text.push(' ');
+        self.text.push_str(tag);
+        if !value.is_empty() {
+            self.text.push(' ');
+            self.text.push_str(value);
+        }
+        self.text.push_str("\r\n");
+    }
+
+    fn date(&mut self, level: usize, json: Option<&str>, text: &str) {
+        let date = json.and_then(|j| serde_json::from_str::<GenDate>(j).ok());
+        let (value, phrase) = match &date {
+            Some(d) => to_gedcom(d),
+            None if !text.trim().is_empty() => (String::new(), Some(text.trim().to_string())),
+            None => return,
+        };
+        // text zadaný uživatelem, pokud se liší od běžného zápisu data
+        let own = text.trim();
+        let own = (date.is_some()
+            && !own.is_empty()
+            && date.as_ref().map(czech_text).as_deref() != Some(own))
+        .then_some(own);
+        match (value.is_empty(), phrase) {
+            (false, _) => {
+                self.raw(level, "DATE", &value);
+                if let Some(own) = own {
+                    self.line(level + 1, if self.v7 { "PHRASE" } else { "_PHRASE" }, own);
+                }
+            }
+            (true, Some(p)) if self.v7 => {
+                self.raw(level, "DATE", "");
+                self.line(level + 1, "PHRASE", &p);
+            }
+            (true, Some(p)) => self.line(level, "DATE", &format!("({p})")),
+            (true, None) => {}
+        }
+    }
+
+    /// Osoba zmíněná jen jménem (kmotr, svědek …).
+    fn assoc(&mut self, level: usize, name: &str, role: &str, legacy_tag: &str) {
+        if self.v7 {
+            self.raw(level, "ASSO", "@VOID@");
+            self.line(level + 1, "PHRASE", name);
+            self.raw(level + 1, "ROLE", role);
+        } else {
+            self.line(level, legacy_tag, name);
+        }
+    }
+}
+
+fn is_pointer(s: &str) -> bool {
+    s.len() > 2 && s.starts_with('@') && s.ends_with('@') && !s[1..s.len() - 1].contains(' ')
+}
+
+const MONTHS: [&str; 12] = [
+    "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC",
+];
+
+/// ISO čas `2020-03-12T10:11:12` jako GEDCOM datum a čas.
+fn gedcom_time(iso: &str) -> Option<(String, String)> {
+    let (d, t) = iso.split_once('T').unwrap_or((iso, ""));
+    let mut p = d.split('-');
+    let (y, m, day): (i32, usize, u32) = (
+        p.next()?.parse().ok()?,
+        p.next()?.parse().ok()?,
+        p.next()?.parse().ok()?,
+    );
+    let month = MONTHS.get(m.checked_sub(1)?)?;
+    let mut time: String = t.chars().take(8).collect();
+    if t.ends_with('Z') && !time.is_empty() {
+        time.push('Z');
+    }
+    Some((format!("{day} {month} {y}"), time))
+}
+
+/// Značka GEDCOM pro druh události osoby nebo rodiny.
+fn event_tag(kind: &str) -> (&'static str, Option<&str>) {
+    let tag = match kind {
+        "birth" => "BIRT",
+        "baptism" => "CHR",
+        "death" => "DEAT",
+        "burial" => "BURI",
+        "residence" => "RESI",
+        "occupation" => "OCCU",
+        "education" => "EDUC",
+        "marriage" => "MARR",
+        "divorce" => "DIV",
+        "cremation" => "CREM",
+        "adoption" => "ADOP",
+        "bar_mitzvah" => "BARM",
+        "bat_mitzvah" => "BASM",
+        "blessing" => "BLES",
+        "adult_christening" => "CHRA",
+        "confirmation" => "CONF",
+        "first_communion" => "FCOM",
+        "ordination" => "ORDN",
+        "naturalization" => "NATU",
+        "emigration" => "EMIG",
+        "immigration" => "IMMI",
+        "census" => "CENS",
+        "probate" => "PROB",
+        "will" => "WILL",
+        "graduation" => "GRAD",
+        "retirement" => "RETI",
+        "engagement" => "ENGA",
+        "marriage_banns" => "MARB",
+        "marriage_contract" => "MARC",
+        "marriage_license" => "MARL",
+        "marriage_settlement" => "MARS",
+        "annulment" => "ANUL",
+        "divorce_filed" => "DIVF",
+        "event" => "EVEN",
+        other => return ("EVEN", Some(other)),
+    };
+    (tag, None)
+}
+
+fn media_form(ext: &str, v7: bool) -> String {
+    let e = ext.to_lowercase();
+    if !v7 {
+        return if e == "jpeg" { "jpg".into() } else { e };
+    }
+    match e.as_str() {
+        "jpg" | "jpeg" => "image/jpeg".into(),
+        "png" => "image/png".into(),
+        "gif" => "image/gif".into(),
+        "bmp" => "image/bmp".into(),
+        "tif" | "tiff" => "image/tiff".into(),
+        "webp" => "image/webp".into(),
+        "pdf" => "application/pdf".into(),
+        "txt" => "text/plain".into(),
+        "htm" | "html" => "text/html".into(),
+        _ => "application/octet-stream".into(),
+    }
+}
+
+/// Bezpečný název souboru z titulku.
+fn file_name(title: &str) -> String {
+    let s: String = title
+        .chars()
+        .map(|c| {
+            if c.is_alphanumeric() || c == '-' || c == '_' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    let s = s.trim_matches('_');
+    s.chars().take(40).collect()
+}
+
+/// Osoba: id, pohlaví, žije, zamčená, identifikátor, portrét, vložena, změněna.
+type PersonRow = (
+    i64,
+    String,
+    bool,
+    bool,
+    Option<String>,
+    Option<i64>,
+    Option<String>,
+    Option<String>,
+);
+
+struct MediaRow {
+    kind: String,
+    title: String,
+    year: String,
+    comment: String,
+    file_type: String,
+    linked_path: Option<String>,
+    has_data: bool,
+}
+
+impl Store {
+    /// Vytvoří GEDCOM z celého rodokmenu.
+    pub fn export_gedcom(&self, opts: &GedcomExportOptions) -> Result<GedcomExport, StoreError> {
+        let v7 = opts.version == GedcomVersion::V70;
+        let mut out = Out {
+            v7,
+            text: String::new(),
+        };
+        let conn = &self.conn;
+        let meta = |k: &str| self.meta(k).map(|v| v.unwrap_or_default());
+
+        // Hlavička
+        out.raw(0, "HEAD", "");
+        out.raw(1, "GEDC", "");
+        out.raw(2, "VERS", if v7 { "7.0" } else { "5.5.1" });
+        if !v7 {
+            out.raw(2, "FORM", "LINEAGE-LINKED");
+            out.raw(1, "CHAR", "UTF-8");
+        } else {
+            out.raw(1, "SCHMA", "");
+            for tag in ["_PRIM", "_YEAR"] {
+                out.raw(
+                    2,
+                    "TAG",
+                    &format!("{tag} https://ancestry.nethar.cz/gedcom/{tag}"),
+                );
+            }
+        }
+        out.raw(1, "SOUR", "ANCESTRY");
+        out.raw(2, "NAME", "Ancestry");
+        out.raw(2, "VERS", crate::VERSION);
+        out.line(2, "CORP", "Martin \"Nethar\" Doležal");
+        let (today, _) = gedcom_time(&crate::edit::now_iso()).unwrap_or_default();
+        out.raw(1, "DATE", &today);
+        let author = meta("author")?;
+        if !v7 || !author.trim().is_empty() {
+            out.raw(1, "SUBM", "@U1@");
+        }
+        if v7 {
+            out.raw(1, "LANG", "cs");
+        }
+        let note = [meta("name")?, meta("note")?]
+            .into_iter()
+            .filter(|s| !s.trim().is_empty())
+            .collect::<Vec<_>>()
+            .join("\n");
+        if !note.is_empty() {
+            out.line(1, "NOTE", &note);
+        }
+
+        let custom_labels: Vec<String> = (1..=5)
+            .map(|i| {
+                meta(&format!("custom{i}_label")).map(|l| {
+                    if l.trim().is_empty() {
+                        format!("Vlastní údaj {i}")
+                    } else {
+                        l
+                    }
+                })
+            })
+            .collect::<Result<_, _>>()?;
+
+        // Média: která se dají exportovat a pod jakou cestou
+        let mut media: BTreeMap<i64, MediaRow> = BTreeMap::new();
+        {
+            let mut stmt = conn.prepare(
+                "SELECT id, kind, title, year, comment, file_type, linked_path, data IS NOT NULL FROM media",
+            )?;
+            let rows = stmt.query_map([], |r| {
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    MediaRow {
+                        kind: r.get(1)?,
+                        title: r.get(2)?,
+                        year: r.get(3)?,
+                        comment: r.get(4)?,
+                        file_type: r.get(5)?,
+                        linked_path: r.get(6)?,
+                        has_data: r.get(7)?,
+                    },
+                ))
+            })?;
+            for row in rows {
+                let (id, m) = row?;
+                let usable = (m.has_data && opts.embedded_media)
+                    || (!m.has_data && m.linked_path.is_some() && opts.linked_media);
+                if usable {
+                    media.insert(id, m);
+                }
+            }
+        }
+
+        // Rodiny osob (pro FAMS/FAMC)
+        let mut fams_of: HashMap<i64, Vec<(i64, i64)>> = HashMap::new();
+        let mut famc_of: HashMap<i64, Vec<(i64, String)>> = HashMap::new();
+        {
+            let mut stmt = conn.prepare(
+                "SELECT id, partner1, partner2, position1, position2 FROM family ORDER BY id",
+            )?;
+            let rows = stmt.query_map([], |r| {
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, Option<i64>>(1)?,
+                    r.get::<_, Option<i64>>(2)?,
+                    r.get::<_, i64>(3)?,
+                    r.get::<_, i64>(4)?,
+                ))
+            })?;
+            for row in rows {
+                let (f, p1, p2, o1, o2) = row?;
+                if let Some(p) = p1 {
+                    fams_of.entry(p).or_default().push((o1, f));
+                }
+                if let Some(p) = p2 {
+                    fams_of.entry(p).or_default().push((o2, f));
+                }
+            }
+            let mut stmt = conn.prepare(
+                "SELECT person_id, family_id, relation FROM family_child ORDER BY person_id, family_id",
+            )?;
+            for row in stmt.query_map([], |r| {
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, i64>(1)?,
+                    r.get::<_, String>(2)?,
+                ))
+            })? {
+                let (p, f, rel) = row?;
+                famc_of.entry(p).or_default().push((f, rel));
+            }
+        }
+
+        // Prameny (GEDCOM 7 je chce jako záznamy)
+        let mut sources: Vec<String> = Vec::new();
+        let mut source_ref = |text: &str| -> String {
+            let i = match sources.iter().position(|s| s == text) {
+                Some(i) => i,
+                None => {
+                    sources.push(text.to_string());
+                    sources.len() - 1
+                }
+            };
+            format!("@S{}@", i + 1)
+        };
+
+        let mut used_media: Vec<i64> = Vec::new();
+        let mut export = GedcomExport::default();
+
+        // Osoby
+        let people: Vec<PersonRow> = {
+            let mut stmt = conn.prepare(
+                "SELECT id, sex, living, locked, legacy_id, portrait_media_id, created_at, changed_at FROM person ORDER BY id",
+            )?;
+            stmt.query_map([], |r| {
+                Ok((
+                    r.get(0)?,
+                    r.get(1)?,
+                    r.get(2)?,
+                    r.get(3)?,
+                    r.get(4)?,
+                    r.get(5)?,
+                    r.get(6)?,
+                    r.get(7)?,
+                ))
+            })?
+            .collect::<Result<_, _>>()?
+        };
+        let mut sex_of: HashMap<i64, String> = HashMap::new();
+        let mut names_stmt = conn.prepare(
+            "SELECT kind, given, surname, prefix_title, suffix_title FROM person_name WHERE person_id = ?1 ORDER BY position",
+        )?;
+        let mut events_stmt = conn.prepare(
+            "SELECT e.id, e.kind, e.date_text, e.date_json, coalesce(pl.name, ''), e.description
+             FROM event e LEFT JOIN place pl ON pl.id = e.place_id
+             WHERE e.person_id = ?1
+             ORDER BY CASE e.kind WHEN 'birth' THEN 0 WHEN 'baptism' THEN 1 WHEN 'death' THEN 8 WHEN 'burial' THEN 9 ELSE 5 END,
+                      e.sort_key IS NULL, e.sort_key, e.id",
+        )?;
+        let mut details_stmt =
+            conn.prepare("SELECT kind, value FROM event_detail WHERE event_id = ?1 ORDER BY id")?;
+        let mut attrs_stmt = conn.prepare(
+            "SELECT kind, value FROM person_attribute WHERE person_id = ?1 ORDER BY kind, position",
+        )?;
+        let mut notes_stmt =
+            conn.prepare("SELECT kind, text FROM note WHERE person_id = ?1 ORDER BY id")?;
+        let mut links_stmt =
+            conn.prepare("SELECT media_id FROM media_link WHERE person_id = ?1 ORDER BY position")?;
+
+        type Ev = (i64, String, String, Option<String>, String, String);
+        let write_event = |out: &mut Out,
+                           details_stmt: &mut rusqlite::Statement<'_>,
+                           source_ref: &mut dyn FnMut(&str) -> String,
+                           ev: &Ev|
+         -> Result<(), StoreError> {
+            let (id, kind, date_text, date_json, place, desc) = ev;
+            let (tag, custom) = event_tag(kind);
+            let details: Vec<(String, String)> = details_stmt
+                .query_map([id], |r| Ok((r.get(0)?, r.get(1)?)))?
+                .collect::<Result<_, _>>()?;
+            let desc = desc.trim();
+            let has_date = date_json.is_some() || !date_text.trim().is_empty();
+            let value_in_line = matches!(tag, "OCCU" | "EDUC");
+            let empty = !has_date
+                && place.is_empty()
+                && details.is_empty()
+                && (desc.is_empty() || value_in_line);
+            match tag {
+                "OCCU" | "EDUC" => {
+                    let first = desc.lines().next().unwrap_or("");
+                    out.line(1, tag, first);
+                }
+                // prázdná událost se zapíše bez „Y“, aby po načtení zůstala (Y = jen „nastala“)
+                _ if empty && desc.is_empty() && tag != "EVEN" => out.raw(1, tag, ""),
+                _ => out.raw(1, tag, ""),
+            }
+            if tag == "EVEN" {
+                let ty = match custom {
+                    Some(c) => c.to_string(),
+                    None => desc.lines().next().unwrap_or("Událost").to_string(),
+                };
+                out.line(2, "TYPE", if ty.is_empty() { "Událost" } else { &ty });
+            }
+            out.date(2, date_json.as_deref(), date_text);
+            if !place.is_empty() {
+                out.line(2, "PLAC", place);
+            }
+            let rest: String = match tag {
+                "OCCU" | "EDUC" => desc.lines().skip(1).collect::<Vec<_>>().join("\n"),
+                "EVEN" if custom.is_none() => desc.lines().skip(1).collect::<Vec<_>>().join("\n"),
+                _ => desc.to_string(),
+            };
+            let mut witnesses: Vec<String> = Vec::new();
+            for (k, v) in &details {
+                match k.as_str() {
+                    "cause" => out.line(2, "CAUS", v),
+                    "godparent" => out.assoc(2, v, "GODP", "_GODP"),
+                    "officiant" => out.assoc(2, v, "OFFICIATOR", "_OFFI"),
+                    "witnesses" => witnesses.push(v.clone()),
+                    "source" => {
+                        if out.v7 {
+                            let r = source_ref(v);
+                            out.raw(2, "SOUR", &r);
+                        } else {
+                            out.line(2, "SOUR", v);
+                        }
+                    }
+                    other => out.line(2, "NOTE", &format!("{other}: {v}")),
+                }
+            }
+            for w in witnesses {
+                out.assoc(2, &w, "WITN", "_WITN");
+            }
+            if !rest.trim().is_empty() {
+                out.line(2, "NOTE", rest.trim());
+            }
+            Ok(())
+        };
+
+        for (id, sex, living, locked, legacy_id, portrait, created, changed) in &people {
+            sex_of.insert(*id, sex.clone());
+            let private = opts.private_living && *living;
+            out.raw(0, &format!("@I{id}@"), "INDI");
+            if *locked {
+                out.raw(1, "RESN", if v7 { "LOCKED" } else { "locked" });
+            }
+            if private && v7 {
+                out.raw(1, "RESN", "PRIVACY");
+            }
+            let names: Vec<(String, String, String, String, String)> = names_stmt
+                .query_map([id], |r| {
+                    Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+                })?
+                .collect::<Result<_, _>>()?;
+            let has_birth = names.iter().any(|n| n.0 == "birth");
+            let nicks: Vec<&str> = names
+                .iter()
+                .filter(|n| n.0 == "nickname" && n.2.is_empty())
+                .map(|n| n.1.as_str())
+                .collect();
+            let mut wrote_name = false;
+            for (kind, given, surname, prefix, suffix) in &names {
+                if kind == "nickname" && surname.is_empty() {
+                    continue;
+                }
+                let value = format!("{given} /{surname}/").trim().to_string();
+                out.line(1, "NAME", &value);
+                let ty = match (kind.as_str(), has_birth) {
+                    ("primary", true) => Some("married"),
+                    ("birth", _) => Some("birth"),
+                    ("married", _) => Some("married"),
+                    ("nickname", _) => Some("aka"),
+                    _ => None,
+                };
+                if let Some(t) = ty {
+                    out.raw(
+                        2,
+                        "TYPE",
+                        &if v7 { t.to_uppercase() } else { t.to_string() },
+                    );
+                }
+                if !prefix.is_empty() {
+                    out.line(2, "NPFX", prefix);
+                }
+                if !given.is_empty() {
+                    out.line(2, "GIVN", given);
+                }
+                if !surname.is_empty() {
+                    out.line(2, "SURN", surname);
+                }
+                if !suffix.is_empty() {
+                    out.line(2, "NSFX", suffix);
+                }
+                if kind == "primary" {
+                    for n in &nicks {
+                        out.line(2, "NICK", n);
+                    }
+                }
+                wrote_name = true;
+            }
+            if !wrote_name {
+                out.raw(1, "NAME", "//");
+            }
+            out.raw(1, "SEX", if sex == "M" || sex == "F" { sex } else { "U" });
+            if !private {
+                let events: Vec<Ev> = events_stmt
+                    .query_map([id], |r| {
+                        Ok((
+                            r.get(0)?,
+                            r.get(1)?,
+                            r.get(2)?,
+                            r.get(3)?,
+                            r.get(4)?,
+                            r.get(5)?,
+                        ))
+                    })?
+                    .collect::<Result<_, _>>()?;
+                for ev in &events {
+                    write_event(&mut out, &mut details_stmt, &mut source_ref, ev)?;
+                }
+                if !living && !events.iter().any(|e| e.1 == "death") {
+                    out.raw(1, "DEAT", "Y");
+                }
+                let attrs: Vec<(String, String)> = attrs_stmt
+                    .query_map([id], |r| Ok((r.get(0)?, r.get(1)?)))?
+                    .collect::<Result<_, _>>()?;
+                let mut contacts: Vec<(&str, &str)> = Vec::new();
+                for (k, v) in &attrs {
+                    match k.as_str() {
+                        "religion" => out.line(1, "RELI", v),
+                        "nationality" => out.line(1, "NATI", v),
+                        "citizenship" => {
+                            out.line(1, "FACT", v);
+                            out.line(2, "TYPE", "Státní občanství");
+                        }
+                        "email" => contacts.push(("EMAIL", v)),
+                        "phone" => contacts.push(("PHON", v)),
+                        "web" => contacts.push(("WWW", v)),
+                        c if c.starts_with("custom") => {
+                            let i: usize = c[6..].parse().unwrap_or(1);
+                            out.line(1, "FACT", v);
+                            out.line(2, "TYPE", &custom_labels[(i.clamp(1, 5)) - 1]);
+                        }
+                        other => {
+                            out.line(1, "FACT", v);
+                            out.line(2, "TYPE", other);
+                        }
+                    }
+                }
+                if !contacts.is_empty() {
+                    out.raw(1, "RESI", "");
+                    for (t, v) in contacts {
+                        out.line(2, t, v);
+                    }
+                }
+                let notes: Vec<(String, String)> = notes_stmt
+                    .query_map([id], |r| Ok((r.get(0)?, r.get(1)?)))?
+                    .collect::<Result<_, _>>()?;
+                for (k, t) in &notes {
+                    if k == "registry" {
+                        out.line(
+                            1,
+                            "NOTE",
+                            &format!("{}\n{t}", super::import::REGISTRY_PREFIX),
+                        );
+                    } else {
+                        out.line(1, "NOTE", t);
+                    }
+                }
+                if let Some(p) = portrait
+                    && media.contains_key(p)
+                {
+                    out.raw(1, "OBJE", &format!("@M{p}@"));
+                    out.raw(2, "_PRIM", "Y");
+                    used_media.push(*p);
+                }
+                let links: Vec<i64> = links_stmt
+                    .query_map([id], |r| r.get(0))?
+                    .collect::<Result<_, _>>()?;
+                for m in links {
+                    if media.contains_key(&m) && Some(m) != *portrait {
+                        out.raw(1, "OBJE", &format!("@M{m}@"));
+                        used_media.push(m);
+                    }
+                }
+            }
+            if let Some(list) = famc_of.get(id) {
+                for (f, rel) in list {
+                    out.raw(1, "FAMC", &format!("@F{f}@"));
+                    let pedi = match (rel.as_str(), v7) {
+                        ("adopted", false) => Some("adopted".to_string()),
+                        ("foster", false) => Some("foster".to_string()),
+                        ("adopted", true) => Some("ADOPTED".to_string()),
+                        ("foster", true) => Some("FOSTER".to_string()),
+                        ("step", true) => Some("OTHER".to_string()),
+                        _ => None,
+                    };
+                    if let Some(p) = pedi {
+                        out.raw(2, "PEDI", &p);
+                        if rel == "step" {
+                            out.raw(3, "PHRASE", "nevlastní");
+                        }
+                    }
+                }
+            }
+            if let Some(list) = fams_of.get_mut(id) {
+                list.sort();
+                for (_, f) in list.iter() {
+                    out.raw(1, "FAMS", &format!("@F{f}@"));
+                }
+            }
+            if let Some(ident) = legacy_id.as_deref().filter(|s| !s.trim().is_empty()) {
+                out.line(1, "REFN", ident);
+            }
+            if let Some((d, t)) = created.as_deref().and_then(gedcom_time) {
+                // GEDCOM 5.5.1 datum vložení nezná, ukládá se jako rozšíření _CREA
+                out.raw(1, if v7 { "CREA" } else { "_CREA" }, "");
+                out.raw(2, "DATE", &d);
+                if !t.is_empty() {
+                    out.raw(3, "TIME", if v7 { &t } else { t.trim_end_matches('Z') });
+                }
+            }
+            if let Some((d, t)) = changed.as_deref().and_then(gedcom_time) {
+                out.raw(1, "CHAN", "");
+                out.raw(2, "DATE", &d);
+                if !t.is_empty() {
+                    out.raw(3, "TIME", if v7 { &t } else { t.trim_end_matches('Z') });
+                }
+            }
+            export.people += 1;
+        }
+
+        // Rodiny
+        let families: Vec<(i64, String, Option<i64>, Option<i64>)> = {
+            let mut stmt =
+                conn.prepare("SELECT id, kind, partner1, partner2 FROM family ORDER BY id")?;
+            stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?
+                .collect::<Result<_, _>>()?
+        };
+        let mut fam_events = conn.prepare(
+            "SELECT e.id, e.kind, e.date_text, e.date_json, coalesce(pl.name, ''), e.description
+             FROM event e LEFT JOIN place pl ON pl.id = e.place_id
+             WHERE e.family_id = ?1 ORDER BY e.sort_key IS NULL, e.sort_key, e.id",
+        )?;
+        let mut children_stmt = conn.prepare(
+            "SELECT person_id FROM family_child WHERE family_id = ?1 ORDER BY position, person_id",
+        )?;
+        let private_ids: std::collections::HashSet<i64> = people
+            .iter()
+            .filter(|p| opts.private_living && p.2)
+            .map(|p| p.0)
+            .collect();
+        for (id, kind, p1, p2) in &families {
+            out.raw(0, &format!("@F{id}@"), "FAM");
+            // HUSB je muž; u dvou žen nebo neznámého pohlaví podle pořadí
+            let female = |p: &Option<i64>| p.and_then(|x| sex_of.get(&x)).is_some_and(|s| s == "F");
+            let (h, w) = if female(p1) && !female(p2) {
+                (p2, p1)
+            } else {
+                (p1, p2)
+            };
+            if let Some(h) = h {
+                out.raw(1, "HUSB", &format!("@I{h}@"));
+            }
+            if let Some(w) = w {
+                out.raw(1, "WIFE", &format!("@I{w}@"));
+            }
+            for c in children_stmt.query_map([id], |r| r.get::<_, i64>(0))? {
+                out.raw(1, "CHIL", &format!("@I{}@", c?));
+            }
+            let private = [p1, p2]
+                .iter()
+                .any(|p| p.is_some_and(|x| private_ids.contains(&x)));
+            let events: Vec<Ev> = fam_events
+                .query_map([id], |r| {
+                    Ok((
+                        r.get(0)?,
+                        r.get(1)?,
+                        r.get(2)?,
+                        r.get(3)?,
+                        r.get(4)?,
+                        r.get(5)?,
+                    ))
+                })?
+                .collect::<Result<_, _>>()?;
+            let has = |k: &str| events.iter().any(|e| e.1 == k);
+            match kind.as_str() {
+                "partners" if !has("marriage") => {
+                    if v7 {
+                        out.raw(1, "NO", "MARR");
+                    } else {
+                        out.raw(1, "_STAT", "NOT MARRIED");
+                    }
+                }
+                "married" | "divorced" if !has("marriage") || private => out.raw(1, "MARR", "Y"),
+                _ => {}
+            }
+            if kind == "divorced" && (!has("divorce") || private) {
+                out.raw(1, "DIV", "Y");
+            }
+            if !private {
+                for ev in &events {
+                    write_event(&mut out, &mut details_stmt, &mut source_ref, ev)?;
+                }
+            }
+            export.families += 1;
+        }
+
+        // Média
+        used_media.sort();
+        used_media.dedup();
+        let mut data_stmt = conn.prepare("SELECT data FROM media WHERE id = ?1")?;
+        let dir = opts.media_dir.trim().trim_end_matches(['/', '\\']);
+        for id in used_media {
+            let m = &media[&id];
+            let path = if m.has_data {
+                let data: Option<Vec<u8>> = data_stmt
+                    .query_row([id], |r| r.get(0))
+                    .optional()?
+                    .flatten();
+                let Some(data) = data else { continue };
+                let ext = if m.file_type.is_empty() {
+                    "jpg"
+                } else {
+                    &m.file_type
+                };
+                let base = file_name(&m.title);
+                let name = if base.is_empty() {
+                    format!("{id}.{ext}")
+                } else {
+                    format!("{id}-{base}.{ext}")
+                };
+                let rel = if dir.is_empty() {
+                    name
+                } else {
+                    format!("{dir}/{name}")
+                };
+                export.files.push((rel.clone(), data));
+                rel
+            } else {
+                m.linked_path.clone().unwrap_or_default()
+            };
+            let ext = if m.file_type.is_empty() {
+                path.rsplit_once('.')
+                    .map(|(_, e)| e.to_lowercase())
+                    .unwrap_or_default()
+            } else {
+                m.file_type.clone()
+            };
+            out.raw(0, &format!("@M{id}@"), "OBJE");
+            out.line(1, "FILE", &path);
+            out.raw(2, "FORM", &media_form(&ext, v7));
+            let medi = match m.kind.as_str() {
+                "photo" | "portrait" => "photo",
+                "document" => "document",
+                _ => "other",
+            };
+            out.raw(
+                3,
+                if v7 { "MEDI" } else { "TYPE" },
+                &if v7 {
+                    medi.to_uppercase()
+                } else {
+                    medi.to_string()
+                },
+            );
+            if !m.title.trim().is_empty() {
+                out.line(2, "TITL", m.title.trim());
+            }
+            if !m.year.trim().is_empty() {
+                out.line(1, "_YEAR", m.year.trim());
+            }
+            if !m.comment.trim().is_empty() {
+                out.line(1, "NOTE", m.comment.trim());
+            }
+        }
+
+        for (i, s) in sources.iter().enumerate() {
+            out.raw(0, &format!("@S{}@", i + 1), "SOUR");
+            out.line(1, "TITL", s);
+        }
+        if !v7 || !author.trim().is_empty() {
+            out.raw(0, "@U1@", "SUBM");
+            let a = if author.trim().is_empty() {
+                "Neuvedeno"
+            } else {
+                author.trim()
+            };
+            out.line(1, "NAME", a);
+        }
+        out.raw(0, "TRLR", "");
+        export.text = out.text;
+        Ok(export)
+    }
+}

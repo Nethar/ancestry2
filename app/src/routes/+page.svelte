@@ -17,6 +17,7 @@
   import { listFilter } from "$lib/features/groups/state.svelte";
   import KinSettings from "$lib/features/highlight/KinSettings.svelte";
   import { kinOf, kinStyle, kinTitle } from "$lib/features/highlight/kin.svelte";
+  import { featureAfterOpen } from "$lib/features/registry";
   import type { AppApi, Feature } from "$lib/features/types";
   import TreeView from "$lib/TreeView.svelte";
   import ViewEditor from "$lib/ViewEditor.svelte";
@@ -312,6 +313,9 @@
       passwordFor = null;
       password = "";
       passwordError = "";
+      featureAfterOpen(app).then((f) => {
+        if (f && !openFeature) openFeature = f;
+      });
     } catch (e) {
       const err = e as UiError;
       if (err.code === "damaged") {
@@ -603,9 +607,10 @@
         </table>
 
         {#if tree.report}
-          <h2>Převod ze staré verze</h2>
+          {@const gedcom = tree.report.format.startsWith("GEDCOM")}
+          <h2>{gedcom ? "Načteno z GEDCOM" : "Převod ze staré verze"}</h2>
           <p class="small">
-            Formát {tree.report.format}{tree.report.saved_by ? `, uloženo verzí ${tree.report.saved_by}` : ""}.
+            Formát {tree.report.format}{tree.report.saved_by ? `, ${gedcom ? "vytvořil program" : "uloženo verzí"} ${tree.report.saved_by}` : ""}.
             {#if tree.unsaved_import}Rodokmen uložte v novém formátu tlačítkem „Uložit…“. Původní soubor zůstane beze změny.{/if}
           </p>
           {#if tree.report.warnings.length}
