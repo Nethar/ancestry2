@@ -1236,13 +1236,28 @@ pub const TEXTS: &[(&str, &str)] = &[
         "history.merge_persons",
         "Zusammenführung von {remove} mit {keep}",
     ),
-    ("import.union_with_self", "Die Verbindung der Person Nummer {number} mit sich selbst wurde übersprungen."),
-    ("import.missing_person", "Die Person Nummer {number} verweist auf die Person Nummer {missing}, die in der Datei fehlt; die Verknüpfung wurde ausgelassen."),
-    ("import.own_parent", "Die Person Nummer {number} war in der Datei als ihr eigener Elternteil angegeben; diese Verknüpfung wurde ausgelassen."),
-    ("sources.title_required", "Bitte geben Sie den Titel der Quelle ein."),
+    (
+        "import.union_with_self",
+        "Die Verbindung der Person Nummer {number} mit sich selbst wurde übersprungen.",
+    ),
+    (
+        "import.missing_person",
+        "Die Person Nummer {number} verweist auf die Person Nummer {missing}, die in der Datei fehlt; die Verknüpfung wurde ausgelassen.",
+    ),
+    (
+        "import.own_parent",
+        "Die Person Nummer {number} war in der Datei als ihr eigener Elternteil angegeben; diese Verknüpfung wurde ausgelassen.",
+    ),
+    (
+        "sources.title_required",
+        "Bitte geben Sie den Titel der Quelle ein.",
+    ),
     ("sources.no_source", "Die Quelle existiert nicht."),
     ("history.source_create", "Neue Quelle {name}"),
     ("history.source_edit", "Bearbeitung der Quelle {name}"),
     ("history.source_delete", "Löschen der Quelle {name}"),
-    ("history.source_merge", "Zusammenführen der Quelle {name} mit {into}"),
+    (
+        "history.source_merge",
+        "Zusammenführen der Quelle {name} mit {into}",
+    ),
 ];
