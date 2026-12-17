@@ -113,9 +113,17 @@ jobs:
               echo "Mažu $name"
               gh release delete-asset nightly "$name" --repo "$GITHUB_REPOSITORY" --yes
             done
+          # poznámky: co přibylo od předchozí testovací verze (podle popisů PR)
+          previous="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/nightly" --jq .object.sha 2>/dev/null || true)"
+          news="$(GITHUB_TOKEN="$GH_TOKEN" node .github/scripts/release-notes.mjs "$previous" "$GITHUB_SHA")"
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/nightly" -f sha="$GITHUB_SHA" -F force=true
-          gh release edit nightly --repo "$GITHUB_REPOSITORY" --notes "Automaticky sestavená vývojová verze $version z posledního stavu větve main ($GITHUB_SHA).
-          Není podepsaná: Windows může zobrazit upozornění SmartScreen („Další informace“ → „Přesto spustit“),
+          gh release edit nightly --repo "$GITHUB_REPOSITORY" --notes "Testovací verze $version
+
+          Co je nového:
+          $news
+
+          Sestaveno automaticky z větve main ($GITHUB_SHA). Instalační soubory nejsou podepsané:
+          Windows může zobrazit upozornění SmartScreen („Další informace“ → „Přesto spustit“),
           macOS hlášku o neověřeném vývojáři (pravým tlačítkem → Otevřít)."
       - name: latest.json
         env:

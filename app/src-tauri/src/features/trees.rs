@@ -1,1 +1,80 @@
 //! Další druhy stromů a úpravy zobrazení.
+
+use std::path::Path;
+
+use ancestry_core::forms::FormSelection;
+use tauri::State;
+use tauri_plugin_opener::OpenerExt;
+
+use crate::{AppState, UiError, read_tree, ui_error};
+
+/// Strom „Rodina“: jeden svazek osoby s rodiči obou partnerů a dětmi.
+#[tauri::command]
+pub fn family_tree(
+    person: i64,
+    family: Option<i64>,
+    state: State<AppState>,
+) -> Result<Option<ancestry_core::FamilyTree>, UiError> {
+    read_tree(&state, |s| s.family_tree(person, family))
+}
+
+/// Údaje osob pro šablonu řádků v boxech stromu.
+#[tauri::command]
+pub fn box_details(
+    ids: Vec<i64>,
+    state: State<AppState>,
+) -> Result<Vec<ancestry_core::BoxDetails>, UiError> {
+    read_tree(&state, |s| s.box_details(&ids))
+}
+
+/// Údaje svazků pro popisky svateb ve stromu.
+#[tauri::command]
+pub fn union_details(
+    ids: Vec<i64>,
+    state: State<AppState>,
+) -> Result<Vec<ancestry_core::UnionDetails>, UiError> {
+    read_tree(&state, |s| s.union_details(&ids))
+}
+
+/// Kolik formulářů osob by se vytvořilo (pro okno s volbami).
+#[tauri::command]
+pub fn person_forms_count(
+    selection: FormSelection,
+    state: State<AppState>,
+) -> Result<usize, UiError> {
+    read_tree(&state, |s| s.person_forms_count(selection))
+}
+
+/// Formuláře osob jako PDF: uloží je do `path`, nebo bez cesty otevře
+/// v prohlížeči PDF k vytištění. Vrací počet stránek.
+#[tauri::command]
+pub async fn person_forms_pdf(
+    selection: FormSelection,
+    path: Option<String>,
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<usize, UiError> {
+    let pages = read_tree(&state, |s| s.person_forms(selection))?;
+    if pages.is_empty() {
+        return Err(ui_error("Žádná osoba nevyhovuje zadání."));
+    }
+    let title = "Formuláře osob";
+    let pdf = ancestry_core::render::svgs_to_pdf(&pages, title, &|_| None)
+        .map_err(|e| ui_error(e.to_string()))?;
+    match path {
+        Some(path) => ancestry_core::safety::write_bytes_atomic(Path::new(&path), &pdf)
+            .map_err(|e| ui_error(format!("Soubor se nepodařilo uložit: {e}")))?,
+        None => {
+            let dir = std::env::temp_dir().join("ancestry2-tisk");
+            std::fs::create_dir_all(&dir)
+                .map_err(|e| ui_error(format!("Tisk se nepodařilo připravit: {e}")))?;
+            let file = dir.join(format!("{title}.pdf"));
+            std::fs::write(&file, pdf)
+                .map_err(|e| ui_error(format!("Tisk se nepodařilo připravit: {e}")))?;
+            app.opener()
+                .open_path(file.to_string_lossy(), None::<&str>)
+                .map_err(|e| ui_error(format!("PDF se nepodařilo otevřít: {e}")))?;
+        }
+    }
+    Ok(pages.len())
+}

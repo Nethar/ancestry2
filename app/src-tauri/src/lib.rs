@@ -899,7 +899,24 @@ pub fn run() {
             features::calendar::date_difference,
             features::calendar::date_add,
             // ── Hledání, skupiny, hromadné úpravy, kontrola (features/search.rs) ──
-
+            features::search::search_text,
+            features::search::search_dates,
+            features::search::list_groups,
+            features::search::group_members,
+            features::search::create_group,
+            features::search::copy_group,
+            features::search::rename_group,
+            features::search::delete_group,
+            features::search::clear_group,
+            features::search::set_group_member,
+            features::search::fill_group,
+            features::search::set_group_locked,
+            features::search::fill_field,
+            features::search::unconnected_persons,
+            features::search::expand_selection,
+            features::search::delete_persons,
+            features::search::extract_tree,
+            features::search::check_tree,
             // ── Fotky, dokumenty, soubory a spojování rodokmenů (features/media.rs) ──
             features::media::media_of_person,
             features::media::media_all,
@@ -923,7 +940,11 @@ pub fn run() {
             features::media::merge_apply,
             features::media::merge_close,
             // ── Stromy a zobrazení (features/trees.rs) ──
-
+            features::trees::family_tree,
+            features::trees::box_details,
+            features::trees::union_details,
+            features::trees::person_forms_count,
+            features::trees::person_forms_pdf,
             // ── Soubor a systém: heslo, otevírání souborů, nápověda (features/system.rs) ──
             features::system::take_open_files,
             features::system::has_open_files,

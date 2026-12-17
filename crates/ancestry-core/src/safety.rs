@@ -167,6 +167,46 @@ impl Store {
         })
     }
 
+    /// Kopie celé databáze v paměti (nezašifrovaná, nic se nezapisuje na disk).
+    /// SQLCipher nedovolí zálohovací rozhraní u zašifrovaného souboru, proto se
+    /// zašifrovaný soubor připojí k nové databázi a zkopíruje přes `sqlcipher_export`.
+    pub(crate) fn copy_to_memory(&self) -> Result<Connection, StoreError> {
+        let mut conn = Connection::open_in_memory()?;
+        let file = self
+            .conn
+            .path()
+            .filter(|p| !p.is_empty())
+            .map(str::to_string);
+        match (&self.password, file) {
+            (Some(password), Some(file)) => {
+                conn.execute(
+                    "ATTACH DATABASE ?1 AS source KEY ?2",
+                    rusqlite::params![file, password],
+                )?;
+                let result = (|| -> Result<(), StoreError> {
+                    conn.query_row("SELECT sqlcipher_export('main', 'source')", [], |_| Ok(()))?;
+                    let version: i64 = self
+                        .conn
+                        .pragma_query_value(None, "user_version", |r| r.get(0))?;
+                    let app_id: i32 =
+                        self.conn
+                            .pragma_query_value(None, "application_id", |r| r.get(0))?;
+                    conn.pragma_update(None, "user_version", version)?;
+                    conn.pragma_update(None, "application_id", app_id)?;
+                    Ok(())
+                })();
+                let detached = conn.execute("DETACH DATABASE source", []);
+                result?;
+                detached?;
+            }
+            _ => {
+                let backup = rusqlite::backup::Backup::new(&self.conn, &mut conn)?;
+                backup.run_to_completion(256, std::time::Duration::ZERO, None)?;
+            }
+        }
+        Ok(conn)
+    }
+
     /// Celá databáze do nového souboru s daným heslem.
     fn export_to(&self, target: &Path, password: Option<&str>) -> Result<(), StoreError> {
         // s heslem se vždy kopíruje přes sqlcipher_export (VACUUM INTO by kopii

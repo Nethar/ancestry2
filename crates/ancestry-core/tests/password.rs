@@ -227,3 +227,19 @@ fn merging_a_protected_tree_needs_password() {
     let other = load_other(&path, Some("heslo")).unwrap();
     assert_eq!(names(&other.store), ["Jitka Tajná"]);
 }
+
+#[test]
+fn extract_from_protected_tree() {
+    let dir = TempDir::new("extract");
+    let path = dir.path("r.ancestry");
+    let mut store = tree(&path, &["Klára", "Lucie"]);
+    store.set_password(Some(&path), Some("heslo")).unwrap();
+    let ids = store.person_ids().unwrap();
+    let part = store.extract(&ids[..1]).unwrap();
+    assert_eq!(names(&part).len(), 1);
+    // oddělený rodokmen zůstane chráněný stejným heslem
+    let out = dir.path("cast.ancestry");
+    part.save_as(&out).unwrap();
+    assert!(is_encrypted(&out));
+    Store::open_with_password(&out, Some("heslo")).unwrap();
+}
