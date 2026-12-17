@@ -58,4 +58,9 @@ export interface Feature {
   needsTree?: boolean;
   /** Okno funkce; obvykle obalené v <Modal>. Zavírá se voláním onclose. */
   component: Component<FeatureProps>;
+  /**
+   * Zavolá se po otevření rodokmenu ze souboru (např. připomenutí výročí).
+   * Vrátí-li true, hlavní okno hned otevře okno funkce.
+   */
+  onTreeOpened?: (app: AppApi) => boolean | Promise<boolean>;
 }
