@@ -22,8 +22,10 @@
     type BoxStyle,
     type Details,
   } from "./boxStyle";
+  import type { BendHandle } from "./treeLayout";
   import {
     COLORS,
+    bendValue,
     GAP_X,
     GAP_Y,
     freeSpot,
@@ -261,7 +263,8 @@
   type Drag =
     | { kind: "pan"; x: number; y: number; tx: number; ty: number; moved: boolean }
     | { kind: "select"; x0: number; y0: number; x1: number; y1: number; moved: boolean; base: Set<string> }
-    | { kind: "items"; x: number; y: number; orig: Map<string, [number, number]>; moved: boolean; key: string; shift: boolean };
+    | { kind: "items"; x: number; y: number; orig: Map<string, [number, number]>; moved: boolean; key: string; shift: boolean }
+    | { kind: "bend"; x: number; y: number; handle: BendHandle; moved: boolean };
   let drag = $state<Drag | null>(null);
 
   function items(): { key: string; x: number; y: number }[] {
@@ -288,6 +291,20 @@
     drag = { kind: "items", x: e.clientX, y: e.clientY, orig, moved: false, key, shift: e.shiftKey };
   }
 
+  /** Tažení úchytu zlomu čáry (svislý úsek mezi partnery, vodorovná čára k dětem). */
+  function onBendDown(e: PointerEvent, handle: BendHandle) {
+    if (e.button !== 0 || !data) return;
+    e.stopPropagation();
+    drag = { kind: "bend", x: e.clientX, y: e.clientY, handle: { ...handle }, moved: false };
+  }
+
+  /** Dvojklik na úchyt vrátí zlom doprostřed. */
+  function resetBend(key: string) {
+    if (!data?.bends || !(key in data.bends)) return;
+    const { [key]: _, ...rest } = data.bends;
+    commit({ ...data, bends: rest });
+  }
+
   function onMove(e: PointerEvent) {
     if (!drag) return;
     if (drag.kind === "select") {
@@ -306,7 +323,11 @@
     if (!drag.moved && Math.hypot(dx, dy) < 4) return;
     if (!drag.moved) svg?.setPointerCapture(e.pointerId);
     drag.moved = true;
-    if (drag.kind === "pan") {
+    if (drag.kind === "bend") {
+      if (!data) return;
+      const [vx, vy] = toView(e.clientX, e.clientY);
+      data.bends = { ...data.bends, [drag.handle.key]: bendValue(drag.handle, vx, vy) };
+    } else if (drag.kind === "pan") {
       tx = drag.tx + dx;
       ty = drag.ty + dy;
     } else {
@@ -322,6 +343,11 @@
   function onUp() {
     const d = drag;
     if (!d) return;
+    if (d.kind === "bend") {
+      drag = null;
+      if (d.moved) commit();
+      return;
+    }
     if (d.kind === "items" && data) {
       if (d.moved) {
         for (const it of items()) if (d.orig.has(it.key)) {
@@ -708,6 +734,23 @@
               {/each}
             {/if}
           {/each}
+          {#each layout.edges as e (e.key)}
+            {#if e.bend}
+              {@const h = e.bend}
+              <!-- svelte-ignore a11y_no_static_element_interactions -->
+              <circle
+                class="bend {h.axis}"
+                class:moved={data.bends?.[h.key] !== undefined}
+                cx={h.x}
+                cy={h.y}
+                r="5"
+                onpointerdown={(ev) => onBendDown(ev, h)}
+                ondblclick={() => resetBend(h.key)}
+              >
+                <title>Táhnutím posunete zlom čáry, dvojklikem ho vrátíte doprostřed</title>
+              </circle>
+            {/if}
+          {/each}
           {#each data.comments as c (c.key)}
             {@const lc = layoutComment(c)}
             <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -839,6 +882,11 @@
   .swatch { width: 1.8rem; height: 1.8rem; padding: 0; border-radius: 0.3rem; }
   svg { flex: 1; width: 100%; min-height: 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; background: var(--bg, transparent); }
   svg.dragging { cursor: grabbing; }
+  .bend { fill: var(--panel, #fff); stroke: var(--muted, #888); stroke-width: 1.5; opacity: 0.35; transition: opacity 0.15s; }
+  .bend.x { cursor: ew-resize; }
+  .bend.y { cursor: ns-resize; }
+  .bend.moved { stroke: var(--accent, #2a6fdb); }
+  svg:hover .bend, .bend.moved { opacity: 1; }
   .edge { fill: none; stroke: var(--muted); stroke-width: 1.5; opacity: 0.8; }
   .edge.union { stroke-dasharray: 4 3; }
   .node, .comment { cursor: move; }
