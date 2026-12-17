@@ -483,4 +483,80 @@ pub const TEXTS: &[(&str, &str)] = &[
     // název zobrazení bez vyplněného názvu
     ("views.default_name", "Zobrazení"),
     ("views.missing", "Zobrazení neexistuje."),
+    // ── hledání ──
+    // {what} je search.date / start_date / end_date
+    ("search.enter", "Zadejte {what}."),
+    ("search.date", "datum"),
+    ("search.start_date", "počáteční datum"),
+    ("search.end_date", "koncové datum"),
+    (
+        "search.bad_date",
+        "Datum „{date}“ program nerozumí. Pište např. 12.3.1890, 3.1890 nebo 1890.",
+    ),
+    ("search.no_words", "Zadejte, co hledat."),
+    (
+        "search.no_fields",
+        "Vyberte alespoň jedno pole, ve kterém hledat.",
+    ),
+    (
+        "search.no_events",
+        "Vyberte alespoň jednu událost, podle které hledat.",
+    ),
+    (
+        "search.range_reversed",
+        "Počáteční datum je pozdější než koncové.",
+    ),
+    ("search.none_selected", "Nejsou vybrané žádné osoby."),
+    // ── skupiny a hromadné vyplnění ──
+    ("groups.empty_name", "Název skupiny nemůže být prázdný."),
+    ("groups.exists", "Skupina „{name}“ už existuje."),
+    ("groups.enter_surname", "Zadejte začátek příjmení."),
+    // čím byla skupina naplněna (v historii změn)
+    ("groups.fill_men", "muži"),
+    ("groups.fill_women", "ženy"),
+    ("groups.fill_surname", "příjmení {start}…"),
+    ("groups.fill_invert", "obrácení"),
+    ("groups.fill_ancestors", "předci"),
+    ("groups.fill_descendants", "potomci"),
+    ("groups.fill_partners", "partneři"),
+    ("groups.fill_siblings", "sourozenci"),
+    ("fill.birth_place", "místo narození"),
+    ("fill.death_place", "místo úmrtí"),
+    ("fill.burial_place", "místo pohřbení"),
+    ("fill.residence", "bydliště"),
+    ("fill.education", "vzdělání"),
+    ("fill.occupation", "povolání"),
+    ("fill.religion", "vyznání"),
+    ("fill.nationality", "národnost"),
+    ("fill.citizenship", "státní občanství"),
+    ("fill.enter_text", "Zadejte text, který se má vyplnit."),
+    // „hromadné vyplnění: bydliště „Brno“ skupině Novákovi“
+    ("fill.to_group", "skupině {name}"),
+    ("fill.to_all", "všem osobám"),
+    ("history.group_create", "vytvoření skupiny {name}"),
+    ("history.group_copy", "kopie skupiny {original} jako {name}"),
+    (
+        "history.group_rename",
+        "přejmenování skupiny {old} na {name}",
+    ),
+    ("history.group_delete", "smazání skupiny {name}"),
+    ("history.group_clear", "vyprázdnění skupiny {name}"),
+    ("history.group_add", "přidání osoby {who} do skupiny {name}"),
+    (
+        "history.group_remove",
+        "odebrání osoby {who} ze skupiny {name}",
+    ),
+    ("history.group_fill", "naplnění skupiny {name}: {what}"),
+    ("history.group_lock", "uzamčení skupiny {name}"),
+    ("history.group_unlock", "odemčení skupiny {name}"),
+    (
+        "history.bulk_fill",
+        "hromadné vyplnění: {field} „{value}“ {target}",
+    ),
+    ("history.bulk_delete", "hromadné smazání {people}"),
+    // „hromadné smazání osoby (Jan Novák)“
+    ("history.people#one", "osoby ({names})"),
+    // 2. pád: „hromadné smazání 3 osob (…)“
+    ("history.people#few", "{n} osob ({names})"),
+    ("history.people#many", "{n} osob ({names})"),
 ];

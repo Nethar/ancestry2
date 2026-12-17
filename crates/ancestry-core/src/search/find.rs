@@ -212,16 +212,12 @@ fn invalid(msg: impl Into<String>) -> StoreError {
 fn query_span(text: &str, what: &str) -> Result<(i64, i64), StoreError> {
     let text = text.trim();
     if text.is_empty() {
-        return Err(invalid(format!("Zadejte {what}.")));
+        return Err(invalid(tr!("search.enter", what = what)));
     }
     GenDate::parse_legacy(text)
         .as_ref()
         .and_then(crate::check::date_span)
-        .ok_or_else(|| {
-            invalid(format!(
-                "Datum „{text}“ program nerozumí. Pište např. 12.3.1890, 3.1890 nebo 1890."
-            ))
-        })
+        .ok_or_else(|| invalid(tr!("search.bad_date", date = text)))
 }
 
 impl Store {
@@ -261,10 +257,10 @@ impl Store {
             .map(str::to_string)
             .collect();
         if words.is_empty() {
-            return Err(invalid("Zadejte, co hledat."));
+            return Err(invalid(tr!("search.no_words")));
         }
         if query.fields.is_empty() {
-            return Err(invalid("Vyberte alespoň jedno pole, ve kterém hledat."));
+            return Err(invalid(tr!("search.no_fields")));
         }
         let mut fields = query.fields.clone();
         fields.sort();
@@ -310,20 +306,18 @@ impl Store {
     /// Neúplná a přibližná data vyhovují, když se jejich možné rozmezí s hledaným překrývá.
     pub fn search_dates(&self, query: &DateQuery) -> Result<SearchResult, StoreError> {
         if query.fields.is_empty() {
-            return Err(invalid(
-                "Vyberte alespoň jednu událost, podle které hledat.",
-            ));
+            return Err(invalid(tr!("search.no_events")));
         }
         const OPEN: i64 = i64::MAX / 2;
         let (min, max) = match query.mode {
-            DateMode::Exact => query_span(&query.from, "datum")?,
-            DateMode::After => (query_span(&query.from, "datum")?.0, OPEN),
-            DateMode::Before => (-OPEN, query_span(&query.from, "datum")?.1),
+            DateMode::Exact => query_span(&query.from, &tr!("search.date"))?,
+            DateMode::After => (query_span(&query.from, &tr!("search.date"))?.0, OPEN),
+            DateMode::Before => (-OPEN, query_span(&query.from, &tr!("search.date"))?.1),
             DateMode::Between => {
-                let from = query_span(&query.from, "počáteční datum")?;
-                let to = query_span(&query.to, "koncové datum")?;
+                let from = query_span(&query.from, &tr!("search.start_date"))?;
+                let to = query_span(&query.to, &tr!("search.end_date"))?;
                 if from.0 > to.1 {
-                    return Err(invalid("Počáteční datum je pozdější než koncové."));
+                    return Err(invalid(tr!("search.range_reversed")));
                 }
                 (from.0, to.1)
             }
