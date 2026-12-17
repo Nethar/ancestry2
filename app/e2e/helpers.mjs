@@ -21,12 +21,32 @@ export const byText = (text, tag = "*") => By.xpath(`//${tag}[normalize-space(.)
 export const containing = (text, tag = "*") => By.xpath(`//${tag}[contains(normalize-space(.), ${JSON.stringify(text)})]`);
 
 export async function el(locator, timeout = 10000) {
-  const e = await driver.wait(until.elementLocated(locator), timeout);
-  await driver.wait(until.elementIsVisible(e), timeout);
-  return e;
+  try {
+    const e = await driver.wait(until.elementLocated(locator), timeout);
+    await driver.wait(until.elementIsVisible(e), timeout);
+    return e;
+  } catch (err) {
+    // pro ladění v CI: co okno právě ukazuje
+    if (err.name === "TimeoutError") {
+      const shown = await driver
+        .executeScript("return `${location.href} ${innerWidth}x${innerHeight} | ` + document.body.innerText.slice(0, 600)")
+        .catch((e) => `(obsah okna nejde přečíst: ${e.message})`);
+      console.log("nenalezeno:", locator.toString(), "| okno:", String(shown).replace(/\s+/g, " "));
+    }
+    throw err;
+  }
 }
-export async function click(locator) {
-  await (await el(locator)).click();
+/** Klik; když se prvek mezitím překreslí („stale element“), najde ho znovu. */
+export async function click(locator, timeout = 10000) {
+  const end = Date.now() + timeout;
+  for (;;) {
+    try {
+      await (await el(locator, Math.max(end - Date.now(), 1000))).click();
+      return;
+    } catch (e) {
+      if (e.name !== "StaleElementReferenceError" || Date.now() > end) throw e;
+    }
+  }
 }
 export async function type(locator, text) {
   const e = await el(locator);
