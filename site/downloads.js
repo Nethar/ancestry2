@@ -77,14 +77,25 @@
     }
     box.append(div);
   }
-  const date = new Date(release.published_at || release.created_at).toLocaleDateString("cs-CZ");
   // Číslo verze je v názvu souborů, např. „Ancestry.2_2.0.0-alpha.1.58_x64-setup.exe“.
   const named = release.assets.map((a) => a.name.match(/_(\d+\.\d+\.\d+[^_]*)_/)).find(Boolean);
   const version = named ? named[1] : release.tag_name.replace(/^v/, "");
+  // Čas sestavení = kdy se nahrály soubory této verze (vydání „nightly“ se používá opakovaně).
+  const times = release.assets
+    .filter((a) => !named || a.name.includes(`_${version}_`))
+    .map((a) => Date.parse(a.updated_at || a.created_at))
+    .filter((t) => !Number.isNaN(t));
+  const built = new Date(times.length ? Math.max(...times) : Date.parse(release.published_at || release.created_at));
+  const when = built.toLocaleString("cs-CZ", {
+    timeZone: "Europe/Prague",
+    day: "numeric",
+    month: "numeric",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
   info.textContent =
-    release.tag_name === "nightly"
-      ? `Testovací verze ${version}, sestavená ${date} z posledního stavu vývoje.`
-      : `Verze ${version} ze dne ${date}.`;
+    release.tag_name === "nightly" ? `Testovací verze ${version}, sestavená ${when}.` : `Verze ${version}, vydaná ${when}.`;
   const nightly = usable.find((r) => r.tag_name === "nightly");
   if (nightly && nightly !== release) {
     const a = document.createElement("a");
