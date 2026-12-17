@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Nápověda – Ancestry 2</title>
   <meta name="description" content="Ancestry 2 je program pro tvorbu a správu rodokmenu. Zdarma pro Windows, macOS a Linux, otevře i rodokmeny z Ancestry 1." />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=3" />
   <link rel="icon" href="favicon.ico?v=2" sizes="32x32" />
   <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2" />
@@ -13,10 +13,12 @@
 <body>
   <header class="top">
     <div class="wrap">
-      <a class="brand" href="./"><img src="logo.svg" alt="" width="28" height="28" /> Ancestry 2</a>
+      <a class="brand" href="./"><img src="logo.svg" alt="" width="30" height="30" /> Ancestry 2</a>
       <nav>
-        <a href="./#stazeni">Stažení</a>
+        <a href="funkce.html">Funkce</a>
+        <a href="ancestry1.html">Pro uživatele Ancestry 1</a>
         <a class="on" href="napoveda.html">Nápověda</a>
+        <a class="button" href="stazeni.html"><svg class="icon" aria-hidden="true"><use href="icons.svg#download"/></svg> Stáhnout</a>
       </nav>
     </div>
   </header>
@@ -228,8 +230,12 @@
   </main>
 
   <footer>
-    <div class="wrap">© Martin „Nethar“ Doležal · <a href="https://github.com/nethar/ancestry2">licence GPL-3.0</a></div>
+    <div class="wrap">
+      <div>© Martin „Nethar“ Doležal · <a href="https://github.com/nethar/ancestry2">zdrojový kód (GPL-3.0)</a></div>
+      <div class="contact"><svg class="icon" aria-hidden="true"><use href="icons.svg#mail"/></svg> <span class="mail" data-u="yrtsecna" data-d="zc.rahten">ancestry [zavináč] nethar [tečka] cz</span></div>
+    </div>
   </footer>
 
+  <script src="downloads.js?v=3"></script>
 </body>
 </html>
