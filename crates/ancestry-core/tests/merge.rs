@@ -46,7 +46,11 @@ struct Ids {
 }
 
 fn photo(name: &str, content: &[u8]) -> NewMedia {
-    let dir = std::env::temp_dir().join(format!("ancestry-merge-{}", std::process::id()));
+    // každé volání vlastní složka: testy běží souběžně a přepis téhož souboru
+    // by jinému testu podstrčil rozepsaný (prázdný) obsah
+    static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let dir = std::env::temp_dir().join(format!("ancestry-merge-{}-{n}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join(name);
     std::fs::write(&path, content).unwrap();
