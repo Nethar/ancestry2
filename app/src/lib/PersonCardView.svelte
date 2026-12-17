@@ -236,10 +236,25 @@
             {/each}
           </div>
         {/if}
+        {#each [{ list: fam.paternal_half_siblings, note: "po otci" }, { list: fam.maternal_half_siblings, note: "po matce" }] as half (half.note)}
+          {#if half.list.length}
+            <div class="label">Nevlastní sourozenci {half.note}</div>
+            <div class="chips">
+              {#each half.list as s (s.id)}
+                <PersonChip person={s} {onselect} />
+              {/each}
+            </div>
+          {/if}
+        {/each}
       </div>
     {/each}
     <div class="actions">
       <button class="link" onclick={() => startAdd("sibling", "Přidat sourozence", null, familySurname())}>+ Přidat sourozence</button>
+      {#if card.parents[0]?.father && card.parents[0]?.mother}
+        {@const fam = card.parents[0]}
+        <button class="link" title="Sourozenec, který má společného jen otce" onclick={() => startAdd({ half_sibling: { parent: fam.father!.id } }, "Přidat nevlastního sourozence po otci", null, familySurname())}>+ Nevlastní po otci</button>
+        <button class="link" title="Sourozenec, který má společnou jen matku" onclick={() => startAdd({ half_sibling: { parent: fam.mother!.id } }, "Přidat nevlastního sourozence po matce", null, "")}>+ Nevlastní po matce</button>
+      {/if}
     </div>
   </section>
 
@@ -280,6 +295,10 @@
         <div class="label">
           {card.unions.length > 1 ? `${i + 1}. ` : ""}{unionLabel(u.kind)}
           <button class="link" onclick={() => (editingUnion = u)}>upravit</button>
+          {#if card.unions.length > 1}
+            <button class="link order" disabled={i === 0} title="Posunout v pořadí partnerů nahoru" onclick={() => run("move_union", { person: p.id, family: u.family_id, delta: -1 })}>▲</button>
+            <button class="link order" disabled={i === card.unions.length - 1} title="Posunout v pořadí partnerů dolů" onclick={() => run("move_union", { person: p.id, family: u.family_id, delta: 1 })}>▼</button>
+          {/if}
         </div>
         {#if u.partner}
           <PersonChip
@@ -377,7 +396,7 @@
 
 {#if editing}
   <Modal title="Upravit osobu" onclose={() => (editing = null)} wide>
-    <PersonEditor bind:data={editing} {customLabels} check={checkFor(p.id, null)} />
+    <PersonEditor bind:data={editing} {customLabels} check={checkFor(p.id, null)} sexLock={card.unions.length ? "Pohlaví nejde změnit, osoba má partnera nebo děti. Nejdřív je odeberte." : null} />
     {#snippet footer()}
       <button class="danger" onclick={deletePerson}>Smazat osobu</button>
       <span style="flex: 1"></span>
@@ -479,6 +498,8 @@
   .files .small { margin-left: 0.5rem; }
   .muted { color: var(--muted); }
   .small { font-size: 0.85rem; }
+  .order { padding: 0 0.2rem; font-size: 0.75rem; }
+  .order:disabled { opacity: 0.3; cursor: default; }
   .lightbox {
     position: fixed; inset: 0; background: rgb(0 0 0 / 0.8); display: grid; place-items: center;
     z-index: 10; cursor: zoom-out;

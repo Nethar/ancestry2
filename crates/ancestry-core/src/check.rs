@@ -366,6 +366,12 @@ impl Store {
                             }
                         }
                     }
+                    Relative::HalfSibling { parent } => {
+                        if let Some(p) = self.person_ref(parent)? {
+                            let p_female = p.sex == crate::model::Sex::Female;
+                            parent_child(&life_from_ref(&p), &life, &name(&p), p_female, &mut rel);
+                        }
+                    }
                     Relative::Partner | Relative::Sibling => {}
                 }
             }

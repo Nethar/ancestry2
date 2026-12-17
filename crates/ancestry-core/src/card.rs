@@ -64,6 +64,10 @@ pub struct ParentFamily {
     pub father: Option<PersonRef>,
     pub mother: Option<PersonRef>,
     pub siblings: Vec<PersonRef>,
+    /// Nevlastní sourozenci po otci (z jeho dalších svazků).
+    pub paternal_half_siblings: Vec<PersonRef>,
+    /// Nevlastní sourozenci po matce (z jejích dalších svazků).
+    pub maternal_half_siblings: Vec<PersonRef>,
 }
 
 /// Partnerský svazek osoby a děti z něj.
@@ -295,9 +299,28 @@ impl Store {
                     .into_iter()
                     .filter(|&c| c != id),
             )?;
+            let half = |parent: &Option<PersonRef>| -> Result<Vec<PersonRef>, StoreError> {
+                let Some(parent) = parent else {
+                    return Ok(Vec::new());
+                };
+                let ids: Vec<PersonId> = self
+                    .conn
+                    .prepare(
+                        "SELECT fc.person_id FROM family f JOIN family_child fc ON fc.family_id = f.id
+                         WHERE (f.partner1 = ?1 OR f.partner2 = ?1) AND f.id <> ?2 AND fc.person_id <> ?3
+                         ORDER BY CASE WHEN f.partner1 = ?1 THEN f.position1 ELSE f.position2 END, f.id, fc.position",
+                    )?
+                    .query_map(params![parent.id, family_id, id], |r| r.get(0))?
+                    .collect::<Result<_, _>>()?;
+                self.refs(ids.into_iter())
+            };
+            let paternal_half_siblings = half(&father)?;
+            let maternal_half_siblings = half(&mother)?;
             parents.push(ParentFamily {
                 family_id,
                 relation,
+                paternal_half_siblings,
+                maternal_half_siblings,
                 father,
                 mother,
                 siblings,

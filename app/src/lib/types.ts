@@ -97,6 +97,9 @@ export interface ParentFamily {
   father: PersonRef | null;
   mother: PersonRef | null;
   siblings: PersonRef[];
+  /** Nevlastní sourozenci po otci a po matce (z jejich dalších svazků). */
+  paternal_half_siblings: PersonRef[];
+  maternal_half_siblings: PersonRef[];
 }
 
 export interface Union {
@@ -165,7 +168,12 @@ export interface PersonData {
   notes: CardNote[];
 }
 
-export type Relative = "parent" | "partner" | "sibling" | { child: { family: number | null } };
+export type Relative =
+  | "parent"
+  | "partner"
+  | "sibling"
+  | { half_sibling: { parent: number } }
+  | { child: { family: number | null } };
 
 export type RelativeSource = { existing: number } | { new: PersonData };
 
