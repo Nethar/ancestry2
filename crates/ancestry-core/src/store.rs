@@ -9,7 +9,7 @@ use crate::date::{DateQualifier, GenDate};
 use crate::model::{Name, NameKind, Person, PersonId, PersonSummary, Sex, TreeStats};
 
 /// Verze schématu databáze. Zvyšuje se při každé změně tabulek.
-pub const SCHEMA_VERSION: i64 = 1;
+pub const SCHEMA_VERSION: i64 = 2;
 
 /// Identifikace souboru Ancestry v hlavičce SQLite (`PRAGMA application_id`, „ANC2“).
 pub const APPLICATION_ID: i32 = 0x414E_4332;
@@ -232,10 +232,17 @@ impl Store {
                 return Err(StoreError::NotAncestry);
             }
             conn.execute_batch(SCHEMA)?;
+            conn.execute_batch(crate::views::VIEWS_SCHEMA)?;
             conn.pragma_update(None, "application_id", APPLICATION_ID)?;
             conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         } else if app_id != APPLICATION_ID {
             return Err(StoreError::NotAncestry);
+        } else if version < SCHEMA_VERSION {
+            // starší soubor Ancestry 2: doplní se nové tabulky v jedné transakci
+            conn.execute_batch(&format!(
+                "BEGIN; {} PRAGMA user_version = {SCHEMA_VERSION}; COMMIT;",
+                crate::views::VIEWS_SCHEMA
+            ))?;
         }
         Ok(Self {
             conn,

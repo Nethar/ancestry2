@@ -492,7 +492,7 @@ fn add_parent(conn: &Connection, child: PersonId, parent: PersonId) -> Result<()
 
 impl Store {
     /// Provede úpravu jako jeden krok historie.
-    fn edit<T>(
+    pub(crate) fn edit<T>(
         &mut self,
         label: &str,
         f: impl FnOnce(&Connection) -> Result<T, StoreError>,

@@ -110,6 +110,42 @@ test("strom", async () => {
   await click(byText("Karta osoby", "button"));
 });
 
+test("uložené zobrazení", async () => {
+  await click(byText("Strom", "button"));
+  await driver.wait(async () => (await driver.findElements(By.css("svg g.node"))).length >= 2, 10000);
+  await click(byText("Uložit jako zobrazení", "button"));
+  // otevře se záložka Zobrazení s oběma osobami
+  await el(byText("+ Komentář…", "button"));
+  await driver.wait(async () => (await driver.findElements(By.css("svg g.node"))).length === 2, 10000);
+  const edges = await driver.findElements(By.css("svg path.edge"));
+  assert.ok(edges.length >= 1, "spojnice otec – syn");
+
+  // komentář
+  await click(byText("+ Komentář…", "button"));
+  await (await inModal(By.css("textarea"))).sendKeys("Testovací poznámka");
+  await (await inModal(byText("Uložit", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  await driver.wait(async () => (await driver.findElements(By.css("svg g.comment"))).length === 1, 10000);
+
+  // vybraný box jde posunout šipkami, posun se uloží a jde vrátit
+  const nodeAt = async () => (await driver.findElements(By.css("svg g.node")))[0];
+  const before = await (await nodeAt()).getAttribute("transform");
+  await (await nodeAt()).findElement(By.css("rect.box")).click();
+  await driver.wait(async () => (await driver.findElements(By.css("svg g.node.selected"))).length === 1, 5000);
+  await driver.findElement(By.css("body")).sendKeys(Key.SHIFT, Key.ARROW_RIGHT, Key.NULL);
+  await driver.wait(async () => (await (await nodeAt()).getAttribute("transform")) !== before, 5000);
+  await driver.wait(async () => (await driver.findElements(By.css('button[title^="Zpět: úprava zobrazení"]'))).length === 1, 5000);
+  await click(By.css('button[title^="Zpět:"]'));
+  await driver.wait(async () => (await (await nodeAt()).getAttribute("transform")) === before, 5000);
+
+  // odebrání vybraného boxu ze zobrazení
+  await (await nodeAt()).findElement(By.css("rect.box")).click();
+  await click(byText("Odebrat", "button"));
+  await driver.wait(async () => (await driver.findElements(By.css("svg g.node"))).length === 1, 5000);
+  await click(byText("Karta osoby", "button"));
+  await el(containing("2 z 2 osob"));
+});
+
 test("nastavení a klávesa F9", async () => {
   await click(By.css('button[title="Nastavení"]'));
   await type(By.id("snippet-F9"), "farnost Testov");

@@ -6,7 +6,7 @@ use quick_xml::{Reader, XmlVersion};
 use super::text::clean;
 use super::{
     LegacyError, LegacyGeneral, LegacyGroup, LegacyMedia, LegacyMediaKind, LegacyPartnership,
-    LegacyPeriod, LegacyPerson, LegacyTree,
+    LegacyPeriod, LegacyPerson, LegacyTree, LegacyView, LegacyViewBox, LegacyViewComment,
 };
 
 /// Jednoduchý prvek XML (bez jmenných prostorů, stačí pro tento formát).
@@ -47,6 +47,13 @@ impl Node {
         self.attrs
             .iter()
             .any(|(k, v)| k == name && matches!(v.as_str(), "true" | "1"))
+    }
+
+    fn attr_i(&self, name: &str) -> Option<i64> {
+        self.attrs
+            .iter()
+            .find(|(k, _)| k == name)
+            .and_then(|(_, v)| v.trim().parse().ok())
     }
 
     /// Řádky textu (`<TextLine>`).
@@ -337,9 +344,41 @@ pub(super) fn parse(xml: &str) -> Result<(LegacyTree, Vec<i64>), LegacyError> {
             });
         }
     }
-    if root.child("Trees").is_some_and(|t| !t.children.is_empty()) {
-        tree.warnings
-            .push("Uložená zobrazení stromů se zatím nepřevádějí.".into());
+    if let Some(trees) = root.child("Trees") {
+        for t in trees.children("Tree") {
+            let Some(entities) = t.child("Entities") else {
+                continue;
+            };
+            let mut view = LegacyView {
+                name: t.s("Name"),
+                ..Default::default()
+            };
+            for e in entities.children("EntityPerson") {
+                let (Some(person), Some(x), Some(y)) =
+                    (e.i("Person"), e.attr_i("X"), e.attr_i("Y"))
+                else {
+                    continue;
+                };
+                view.boxes.push(LegacyViewBox {
+                    person,
+                    x,
+                    y,
+                    background: e.i("Background"),
+                });
+            }
+            for e in entities.children("EntityComment") {
+                let (Some(x), Some(y)) = (e.attr_i("X"), e.attr_i("Y")) else {
+                    continue;
+                };
+                view.comments.push(LegacyViewComment {
+                    lines: e.lines("Lines"),
+                    x,
+                    y,
+                    background: e.i("Background"),
+                });
+            }
+            tree.views.push(view);
+        }
     }
     Ok((tree, heads))
 }

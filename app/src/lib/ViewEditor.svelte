@@ -1,0 +1,685 @@
+<script lang="ts">
+  // Uložená zobrazení stromů (jako „zobrazení“ v Ancestry 1): volná plocha,
+  // na které si uživatel sám rozmístí osoby, přidá komentáře a obarví boxy.
+  // Spojnice mezi osobami se kreslí samy podle vazeb v rodokmenu.
+  import { invoke } from "@tauri-apps/api/core";
+  import { ask } from "@tauri-apps/plugin-dialog";
+  import Modal from "./Modal.svelte";
+  import PersonPicker from "./PersonPicker.svelte";
+  import PrintDialog from "./PrintDialog.svelte";
+  import { mediaUrl } from "./labels";
+  import { BOX_H, BOX_W, splitName, years } from "./treeLayout";
+  import {
+    COLORS,
+    GAP_X,
+    GAP_Y,
+    freeSpot,
+    layoutComment,
+    newKey,
+    normalizeView,
+    snap,
+    viewLayout,
+    emptyView,
+    type ViewData,
+  } from "./viewLayout";
+  import type { Edited, PersonCard, PersonSummary, SavedView, TreeGraph, UiError, ViewInfo } from "./types";
+
+  let {
+    current = $bindable(null),
+    version = 0,
+    people,
+    onselect,
+    onopen,
+    onchanged,
+    onerror,
+  }: {
+    current?: number | null;
+    version?: number;
+    people: PersonSummary[];
+    onselect: (id: number) => void;
+    onopen: (id: number) => void;
+    onchanged: (edited: Edited<unknown>) => void;
+    onerror: (message: string) => void;
+  } = $props();
+
+  let views = $state<ViewInfo[]>([]);
+  let name = $state("");
+  let data = $state<ViewData | null>(null);
+  let graph = $state<TreeGraph | null>(null);
+  let selection = $state(new Set<string>());
+  let message = $state("");
+  let fitPending = false;
+
+  function fail(e: unknown) {
+    onerror((e as UiError)?.message ?? String(e));
+  }
+
+  // seznam zobrazení
+  $effect(() => {
+    void version;
+    invoke<ViewInfo[]>("list_views")
+      .then((list) => {
+        views = list;
+        if (current === null || !list.some((v) => v.id === current)) current = list[0]?.id ?? null;
+      })
+      .catch(fail);
+  });
+
+  // otevřené zobrazení (po úpravě i po Zpět/Znovu se načte znovu)
+  let loadedId: number | null = null;
+  $effect(() => {
+    const id = current;
+    void version;
+    if (id === null) {
+      data = null;
+      loadedId = null;
+      return;
+    }
+    invoke<SavedView | null>("get_view", { id })
+      .then((v) => {
+        if (current !== id || drag?.kind === "items") return;
+        if (!v) return;
+        if (loadedId !== id) {
+          selection = new Set();
+          fitPending = true;
+          loadedId = id;
+        }
+        name = v.name;
+        data = normalizeView(v.data);
+      })
+      .catch(fail);
+  });
+
+  // osoby a vazby mezi nimi
+  const idsKey = $derived(data ? data.boxes.map((b) => b.person).sort((a, b) => a - b).join(",") : "");
+  $effect(() => {
+    void version;
+    const ids = idsKey ? idsKey.split(",").map(Number) : [];
+    invoke<TreeGraph>("view_graph", { ids })
+      .then((g) => {
+        if (idsKey === (ids.join(","))) graph = g;
+      })
+      .catch(fail);
+  });
+
+  const layout = $derived(data ? viewLayout(data, graph) : null);
+  const inView = $derived(new Set(data?.boxes.map((b) => b.person) ?? []));
+
+  /** Uloží zobrazení do rodokmenu (jeden krok historie Zpět/Znovu). */
+  async function commit(next: ViewData = data!) {
+    if (current === null) return;
+    data = next;
+    try {
+      const edited = await invoke<Edited<number>>("save_view", { id: current, name, data: $state.snapshot(next) });
+      onchanged(edited as Edited<unknown>);
+    } catch (e) {
+      fail(e);
+    }
+  }
+
+  // ---- správa zobrazení ----
+  let naming = $state<{ mode: "new" | "rename" | "copy"; value: string } | null>(null);
+
+  async function confirmName() {
+    if (!naming) return;
+    const value = naming.value.trim() || "Zobrazení";
+    const mode = naming.mode;
+    naming = null;
+    try {
+      if (mode === "rename" && current !== null) {
+        onchanged((await invoke<Edited<null>>("rename_view", { id: current, name: value })) as Edited<unknown>);
+      } else {
+        const edited =
+          mode === "copy" && current !== null
+            ? await invoke<Edited<number>>("copy_view", { id: current, name: value })
+            : await invoke<Edited<number>>("save_view", { id: null, name: value, data: emptyView() });
+        current = edited.value;
+        onchanged(edited as Edited<unknown>);
+      }
+    } catch (e) {
+      fail(e);
+    }
+  }
+
+  async function deleteView() {
+    if (current === null) return;
+    const ok = await ask(`Smazat zobrazení „${name}“? Osoby v rodokmenu zůstanou beze změny.`, {
+      title: "Smazat zobrazení",
+      kind: "warning",
+      okLabel: "Smazat",
+      cancelLabel: "Zrušit",
+    });
+    if (!ok) return;
+    try {
+      const id = current;
+      current = null;
+      onchanged((await invoke<Edited<null>>("delete_view", { id })) as Edited<unknown>);
+    } catch (e) {
+      fail(e);
+    }
+  }
+
+  // ---- posun a zoom ----
+  let svg = $state<SVGSVGElement | null>(null);
+  let tx = $state(40);
+  let ty = $state(40);
+  let scale = $state(0.9);
+
+  function fitAll() {
+    if (!layout || !svg) return;
+    const rect = svg.getBoundingClientRect();
+    scale = Math.min(1, Math.max(0.05, Math.min(rect.width / (layout.width + 80), rect.height / (layout.height + 80))));
+    tx = rect.width / 2 - (layout.minX + layout.width / 2) * scale;
+    ty = rect.height / 2 - (layout.minY + layout.height / 2) * scale;
+  }
+
+  $effect(() => {
+    if (layout && svg && graph && fitPending) {
+      fitPending = false;
+      fitAll();
+    }
+  });
+
+  function zoomAt(factor: number, px: number, py: number) {
+    const s = Math.min(3, Math.max(0.05, scale * factor));
+    const f = s / scale;
+    tx = px - (px - tx) * f;
+    ty = py - (py - ty) * f;
+    scale = s;
+  }
+
+  function zoomCenter(factor: number) {
+    const r = svg!.getBoundingClientRect();
+    zoomAt(factor, r.width / 2, r.height / 2);
+  }
+
+  function onWheel(e: WheelEvent) {
+    e.preventDefault();
+    const rect = svg!.getBoundingClientRect();
+    if (e.ctrlKey || e.metaKey) zoomAt(Math.exp(-e.deltaY * 0.01), e.clientX - rect.left, e.clientY - rect.top);
+    else {
+      tx -= e.deltaX;
+      ty -= e.deltaY;
+    }
+  }
+
+  /** Bod na ploše zobrazení pod bodem obrazovky. */
+  function toView(clientX: number, clientY: number): [number, number] {
+    const rect = svg!.getBoundingClientRect();
+    return [(clientX - rect.left - tx) / scale, (clientY - rect.top - ty) / scale];
+  }
+
+  /** Střed viditelné části plochy (sem se přidávají nové osoby a komentáře). */
+  function viewCenter(): [number, number] {
+    const rect = svg!.getBoundingClientRect();
+    return toView(rect.left + rect.width / 2 - (BOX_W / 2) * scale, rect.top + rect.height / 2 - (BOX_H / 2) * scale);
+  }
+
+  // ---- tažení ----
+  type Drag =
+    | { kind: "pan"; x: number; y: number; tx: number; ty: number; moved: boolean }
+    | { kind: "select"; x0: number; y0: number; x1: number; y1: number; moved: boolean; base: Set<string> }
+    | { kind: "items"; x: number; y: number; orig: Map<string, [number, number]>; moved: boolean; key: string; shift: boolean };
+  let drag = $state<Drag | null>(null);
+
+  function items(): { key: string; x: number; y: number }[] {
+    return data ? [...data.boxes, ...data.comments] : [];
+  }
+
+  function onBackgroundDown(e: PointerEvent) {
+    if (e.button !== 0) return;
+    if (e.shiftKey) {
+      const [x, y] = toView(e.clientX, e.clientY);
+      drag = { kind: "select", x0: x, y0: y, x1: x, y1: y, moved: false, base: new Set(selection) };
+    } else drag = { kind: "pan", x: e.clientX, y: e.clientY, tx, ty, moved: false };
+  }
+
+  function onItemDown(e: PointerEvent, key: string) {
+    if (e.button !== 0 || !data) return;
+    e.stopPropagation();
+    let sel = selection;
+    if (!sel.has(key) && !e.shiftKey) sel = new Set([key]);
+    else if (!sel.has(key)) sel = new Set([...sel, key]);
+    selection = sel;
+    const orig = new Map<string, [number, number]>();
+    for (const it of items()) if (sel.has(it.key)) orig.set(it.key, [it.x, it.y]);
+    drag = { kind: "items", x: e.clientX, y: e.clientY, orig, moved: false, key, shift: e.shiftKey };
+  }
+
+  function onMove(e: PointerEvent) {
+    if (!drag) return;
+    if (drag.kind === "select") {
+      [drag.x1, drag.y1] = toView(e.clientX, e.clientY);
+      drag.moved = true;
+      const [ax, bx] = [Math.min(drag.x0, drag.x1), Math.max(drag.x0, drag.x1)];
+      const [ay, by] = [Math.min(drag.y0, drag.y1), Math.max(drag.y0, drag.y1)];
+      const next = new Set(drag.base);
+      for (const n of layout?.nodes ?? []) if (n.x < bx && n.x + BOX_W > ax && n.y < by && n.y + BOX_H > ay) next.add(n.key);
+      for (const c of layout?.comments ?? []) if (c.x < bx && c.x + c.w > ax && c.y < by && c.y + c.h > ay) next.add(c.key);
+      selection = next;
+      return;
+    }
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+    if (!drag.moved) svg?.setPointerCapture(e.pointerId);
+    drag.moved = true;
+    if (drag.kind === "pan") {
+      tx = drag.tx + dx;
+      ty = drag.ty + dy;
+    } else {
+      for (const it of items()) {
+        const o = drag.orig.get(it.key);
+        if (!o) continue;
+        it.x = o[0] + dx / scale;
+        it.y = o[1] + dy / scale;
+      }
+    }
+  }
+
+  function onUp() {
+    const d = drag;
+    if (!d) return;
+    if (d.kind === "items" && data) {
+      if (d.moved) {
+        for (const it of items()) if (d.orig.has(it.key)) {
+          it.x = snap(it.x);
+          it.y = snap(it.y);
+        }
+        drag = null;
+        commit();
+        return;
+      }
+      if (d.shift && d.orig.size > 1) {
+        // Shift+klik na vybraný box ho z výběru odebere
+        const next = new Set(selection);
+        next.delete(d.key);
+        selection = next;
+      } else if (!d.shift) {
+        selection = new Set([d.key]);
+        const box = data.boxes.find((b) => b.key === d.key);
+        if (box) onselect(box.person);
+      }
+    } else if (d.kind === "pan" && !d.moved) {
+      selection = new Set();
+    }
+    drag = null;
+  }
+
+  // ---- úpravy ----
+  const selectedBoxes = $derived(data?.boxes.filter((b) => selection.has(b.key)) ?? []);
+  const selectedComments = $derived(data?.comments.filter((c) => selection.has(c.key)) ?? []);
+  const hasSelection = $derived(selectedBoxes.length + selectedComments.length > 0);
+
+  function removeSelected() {
+    if (!data || !hasSelection) return;
+    commit({
+      ...data,
+      boxes: data.boxes.filter((b) => !selection.has(b.key)),
+      comments: data.comments.filter((c) => !selection.has(c.key)),
+    });
+    selection = new Set();
+  }
+
+  function setColor(color: string) {
+    if (!data) return;
+    for (const b of data.boxes) if (selection.has(b.key)) b.color = color || undefined;
+    for (const c of data.comments) if (selection.has(c.key)) c.color = color || undefined;
+    colorMenu = false;
+    commit();
+  }
+  let colorMenu = $state(false);
+
+  function selectAll() {
+    selection = new Set(items().map((i) => i.key));
+  }
+
+  // přidání osoby
+  let picking = $state(false);
+  let picked = $state<number | null>(null);
+  function addPicked() {
+    if (!data || picked === null) return;
+    const [x, y] = viewCenter();
+    const [fx, fy] = freeSpot(x, y, data.boxes);
+    const key = newKey("b");
+    commit({ ...data, boxes: [...data.boxes, { key, person: picked, x: fx, y: fy }] });
+    selection = new Set([key]);
+    picking = false;
+    picked = null;
+  }
+
+  /** Přidá k vybrané osobě její příbuzné, kteří v zobrazení ještě nejsou. */
+  async function addRelatives(kind: "parents" | "partners" | "children" | "siblings") {
+    if (!data || selectedBoxes.length !== 1) return;
+    const box = selectedBoxes[0];
+    const card = await invoke<PersonCard | null>("person_card", { id: box.person }).catch(() => null);
+    if (!card || !data) return;
+    const boxes = [...data.boxes];
+    const added: string[] = [];
+    const present = new Set(boxes.map((b) => b.person));
+    const place = (person: number, x: number, y: number, dir: 1 | -1 = 1) => {
+      if (present.has(person)) return;
+      const [fx, fy] = freeSpot(x, y, boxes, dir);
+      const key = newKey("b");
+      boxes.push({ key, person, x: fx, y: fy });
+      present.add(person);
+      added.push(key);
+    };
+    const step = BOX_W + GAP_X;
+    if (kind === "parents") {
+      const f = card.parents[0];
+      const py = box.y - BOX_H - GAP_Y;
+      if (f?.father) place(f.father.id, box.x - step / 2, py, -1);
+      if (f?.mother) place(f.mother.id, box.x + step / 2, py, 1);
+    } else if (kind === "partners") {
+      card.unions.forEach((u, i) => u.partner && place(u.partner.id, box.x + step * (i + 1), box.y));
+    } else if (kind === "children") {
+      const kids = card.unions.flatMap((u) => u.children);
+      const x0 = box.x + step / 2 - (kids.length * step) / 2;
+      kids.forEach((k, i) => place(k.id, x0 + i * step, box.y + BOX_H + GAP_Y));
+    } else {
+      for (const f of card.parents) for (const s of f.siblings) place(s.id, box.x + step, box.y);
+    }
+    if (!added.length) {
+      const what = { parents: "rodiče", partners: "partneři", children: "děti", siblings: "sourozenci" }[kind];
+      say(`Další ${what} v rodokmenu nejsou, nebo už jsou v zobrazení.`);
+      return;
+    }
+    selection = new Set(added);
+    commit({ ...data, boxes });
+  }
+
+  let sayTimer: ReturnType<typeof setTimeout> | undefined;
+  function say(text: string) {
+    message = text;
+    clearTimeout(sayTimer);
+    sayTimer = setTimeout(() => (message = ""), 3500);
+  }
+
+  // komentáře
+  let editingComment = $state<{ key: string | null; text: string } | null>(null);
+  function saveComment() {
+    if (!data || !editingComment) return;
+    const { key, text } = editingComment;
+    editingComment = null;
+    if (key) {
+      const c = data.comments.find((c) => c.key === key);
+      if (!c || c.text === text) return;
+      if (!text.trim()) {
+        commit({ ...data, comments: data.comments.filter((x) => x.key !== key) });
+        return;
+      }
+      c.text = text;
+      commit();
+    } else if (text.trim()) {
+      const [x, y] = viewCenter();
+      const k = newKey("c");
+      commit({ ...data, comments: [...data.comments, { key: k, text, x: snap(x), y: snap(y) }] });
+      selection = new Set([k]);
+    }
+  }
+
+  function setLines(lines: "square" | "straight") {
+    if (!data || data.options.lines === lines) return;
+    data.options.lines = lines;
+    commit();
+  }
+
+  let printing = $state(false);
+
+  function onKey(e: KeyboardEvent) {
+    if (!data || document.querySelector("[aria-modal]")) return;
+    if ((e.target as HTMLElement).closest("input, textarea, select, [contenteditable]")) return;
+    if ((e.key === "Delete" || e.key === "Backspace") && hasSelection) {
+      e.preventDefault();
+      removeSelected();
+    } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "a") {
+      e.preventDefault();
+      selectAll();
+    } else if (e.key === "Escape") selection = new Set();
+    else if (e.key.startsWith("Arrow") && hasSelection) {
+      // posun vybraných boxů šipkami (s Shiftem o větší krok)
+      e.preventDefault();
+      const d = e.shiftKey ? 40 : 8;
+      const [dx, dy] = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key] ?? [0, 0];
+      for (const it of items()) if (selection.has(it.key)) {
+        it.x = snap(it.x + dx);
+        it.y = snap(it.y + dy);
+      }
+      clearTimeout(arrowTimer);
+      arrowTimer = setTimeout(() => commit(), 400);
+    }
+  }
+  let arrowTimer: ReturnType<typeof setTimeout> | undefined;
+</script>
+
+<svelte:window onkeydown={onKey} />
+
+<div class="views">
+  <div class="toolbar">
+    <select
+      value={current ?? ""}
+      onchange={(e) => (current = Number((e.currentTarget as HTMLSelectElement).value) || null)}
+      disabled={!views.length}
+      title="Uložená zobrazení"
+    >
+      {#each views as v (v.id)}
+        <option value={v.id}>{v.name} ({v.people})</option>
+      {:else}
+        <option value="">žádné zobrazení</option>
+      {/each}
+    </select>
+    <button onclick={() => (naming = { mode: "new", value: "" })}>Nové…</button>
+    <button onclick={() => (naming = { mode: "copy", value: `${name} (kopie)` })} disabled={current === null}>Kopie…</button>
+    <button onclick={() => (naming = { mode: "rename", value: name })} disabled={current === null}>Přejmenovat…</button>
+    <button onclick={deleteView} disabled={current === null}>Smazat</button>
+    <span class="spacer"></span>
+    {#if data}
+      <button onclick={() => zoomCenter(1 / 1.25)} title="Zmenšit">−</button>
+      <button onclick={() => zoomCenter(1.25)} title="Zvětšit">+</button>
+      <button onclick={fitAll}>Celé zobrazení</button>
+      <button onclick={() => (printing = true)} disabled={!layout?.nodes.length && !layout?.comments?.length}>Tisk a export…</button>
+    {/if}
+  </div>
+  {#if data}
+    <div class="toolbar edit">
+      <button onclick={() => (picking = true)}>+ Osoba…</button>
+      <button onclick={() => (editingComment = { key: null, text: "" })}>+ Komentář…</button>
+      <span class="sep"></span>
+      <span class="muted">Přidat k vybrané osobě:</span>
+      <button onclick={() => addRelatives("parents")} disabled={selectedBoxes.length !== 1}>rodiče</button>
+      <button onclick={() => addRelatives("partners")} disabled={selectedBoxes.length !== 1}>partnery</button>
+      <button onclick={() => addRelatives("children")} disabled={selectedBoxes.length !== 1}>děti</button>
+      <button onclick={() => addRelatives("siblings")} disabled={selectedBoxes.length !== 1}>sourozence</button>
+      <span class="sep"></span>
+      <div class="menu-wrap">
+        <button onclick={() => (colorMenu = !colorMenu)} disabled={!hasSelection} aria-expanded={colorMenu}>Barva ▾</button>
+        {#if colorMenu && hasSelection}
+          <div class="menu">
+            {#each COLORS as c (c.value)}
+              <button class="swatch" style:background={c.value || "var(--panel)"} title={c.label} aria-label={c.label} onclick={() => setColor(c.value)}></button>
+            {/each}
+          </div>
+        {/if}
+      </div>
+      <button onclick={removeSelected} disabled={!hasSelection} title="Odebrat ze zobrazení (Delete). Osoba v rodokmenu zůstane.">Odebrat</button>
+      <span class="sep"></span>
+      <label class="muted">Čáry
+        <select value={data.options.lines} onchange={(e) => setLines((e.currentTarget as HTMLSelectElement).value as "square" | "straight")}>
+          <option value="square">pravoúhlé</option>
+          <option value="straight">přímé</option>
+        </select>
+      </label>
+    </div>
+  {/if}
+
+  {#if data}
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <svg
+      bind:this={svg}
+      onwheel={onWheel}
+      onpointerdown={onBackgroundDown}
+      onpointermove={onMove}
+      onpointerup={onUp}
+      onpointercancel={onUp}
+      class:dragging={drag?.moved}
+    >
+      {#if layout}
+        <g transform="translate({tx} {ty}) scale({scale})">
+          {#each layout.edges as e (e.key)}
+            <path d={e.d} class="edge" class:union={e.union} />
+          {/each}
+          {#each data.comments as c (c.key)}
+            {@const lc = layoutComment(c)}
+            <!-- svelte-ignore a11y_click_events_have_key_events -->
+            <g
+              class="comment"
+              class:selected={selection.has(c.key)}
+              transform="translate({c.x} {c.y})"
+              role="button"
+              tabindex="-1"
+              onpointerdown={(e) => onItemDown(e, c.key)}
+              ondblclick={() => (editingComment = { key: c.key, text: c.text })}
+            >
+              <rect width={lc.w} height={lc.h} rx="4" style:fill={c.color || "#fffbd6"} />
+              {#each lc.lines as line, i}
+                <text x="10" y={22 + i * 16}>{line}</text>
+              {/each}
+            </g>
+          {/each}
+          {#each layout.nodes as n (n.key)}
+            {@const [given, surname] = splitName(n.person.name, !!n.person.portrait)}
+            <g
+              class="node {n.person.sex}"
+              class:selected={selection.has(n.key)}
+              class:colored={!!n.color}
+              transform="translate({n.x} {n.y})"
+              role="button"
+              tabindex="-1"
+              onpointerdown={(e) => onItemDown(e, n.key)}
+              ondblclick={() => onopen(n.person.id)}
+            >
+              <rect width={BOX_W} height={BOX_H} rx="8" class="box" style:fill={n.color} />
+              <rect width="4" height={BOX_H - 16} x="0" y="8" class="bar" />
+              {#if n.person.portrait}
+                <clipPath id="vclip-{n.key}"><circle cx="30" cy={BOX_H / 2} r="20" /></clipPath>
+                <image href={mediaUrl(n.person.portrait)} x="10" y={BOX_H / 2 - 20} width="40" height="40" clip-path="url(#vclip-{n.key})" preserveAspectRatio="xMidYMid slice" />
+              {/if}
+              <text x={n.person.portrait ? 58 : 14} y="19" class="given">{given}</text>
+              <text x={n.person.portrait ? 58 : 14} y="35" class="surname">{surname}</text>
+              <text x={n.person.portrait ? 58 : 14} y="50" class="dates">{years(n.person)}</text>
+              <title>{n.person.name}{n.person.birth ? `\n* ${n.person.birth}` : ""}{n.person.death ? `\n† ${n.person.death}` : ""}</title>
+            </g>
+          {/each}
+          {#if drag?.kind === "select" && drag.moved}
+            <rect
+              class="band"
+              x={Math.min(drag.x0, drag.x1)}
+              y={Math.min(drag.y0, drag.y1)}
+              width={Math.abs(drag.x1 - drag.x0)}
+              height={Math.abs(drag.y1 - drag.y0)}
+            />
+          {/if}
+        </g>
+      {/if}
+      {#if !data.boxes.length && !data.comments.length}
+        <text x="50%" y="45%" class="empty-hint">Zobrazení je prázdné. Přidejte osobu tlačítkem „+ Osoba…“.</text>
+      {/if}
+    </svg>
+    <div class="hint">
+      {#if message}<strong>{message}</strong>
+      {:else}Boxy přesunete tažením, Shift+klik nebo Shift+tažení vybere víc boxů, šipky posouvají vybrané. Dvojklik otevře kartu osoby nebo upraví komentář. Delete odebere ze zobrazení. Každá změna se hned ukládá a jde vrátit (⌘Z).{/if}
+    </div>
+  {:else}
+    <div class="empty">
+      <p>Uložené zobrazení je strom, který si sami rozmístíte: přesunete boxy, přidáte komentáře, obarvíte větve a pak ho vytisknete.</p>
+      <p class="muted">Začněte prázdným zobrazením, nebo na záložce Strom použijte „Uložit jako zobrazení…“.</p>
+      <button class="primary" onclick={() => (naming = { mode: "new", value: "" })}>Nové zobrazení…</button>
+    </div>
+  {/if}
+</div>
+
+{#if printing && layout}
+  <PrintDialog {layout} defaultTitle={name} onclose={() => (printing = false)} />
+{/if}
+
+{#if naming}
+  <Modal
+    title={naming.mode === "new" ? "Nové zobrazení" : naming.mode === "copy" ? "Kopie zobrazení" : "Přejmenovat zobrazení"}
+    onclose={() => (naming = null)}
+  >
+    <form
+      onsubmit={(e) => {
+        e.preventDefault();
+        confirmName();
+      }}
+    >
+      <!-- svelte-ignore a11y_autofocus -->
+      <input class="wide" bind:value={naming.value} placeholder="Název zobrazení" autofocus />
+    </form>
+    {#snippet footer()}
+      <button onclick={() => (naming = null)}>Zrušit</button>
+      <button class="primary" onclick={confirmName}>{naming?.mode === "rename" ? "Přejmenovat" : "Vytvořit"}</button>
+    {/snippet}
+  </Modal>
+{/if}
+
+{#if picking}
+  <Modal title="Přidat osobu do zobrazení" onclose={() => (picking = false)}>
+    <PersonPicker {people} exclude={[...inView]} bind:selected={picked} />
+    {#snippet footer()}
+      <button onclick={() => (picking = false)}>Zrušit</button>
+      <button class="primary" onclick={addPicked} disabled={picked === null}>Přidat</button>
+    {/snippet}
+  </Modal>
+{/if}
+
+{#if editingComment}
+  <Modal title={editingComment.key ? "Upravit komentář" : "Nový komentář"} onclose={() => (editingComment = null)}>
+    <!-- svelte-ignore a11y_autofocus -->
+    <textarea class="wide" rows="6" bind:value={editingComment.text} placeholder="Text komentáře" autofocus></textarea>
+    {#snippet footer()}
+      <button onclick={() => (editingComment = null)}>Zrušit</button>
+      <button class="primary" onclick={saveComment}>Uložit</button>
+    {/snippet}
+  </Modal>
+{/if}
+
+<style>
+  .views { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  .toolbar { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); background: var(--panel); flex-wrap: wrap; }
+  .toolbar.edit { padding-top: 0.35rem; padding-bottom: 0.35rem; font-size: 0.9rem; }
+  .toolbar select { max-width: 18rem; }
+  .spacer { flex: 1; }
+  .sep { width: 1px; align-self: stretch; background: var(--border); margin: 0 0.25rem; }
+  label { display: inline-flex; align-items: center; gap: 0.4rem; }
+  .muted { color: var(--muted); }
+  .menu-wrap { position: relative; }
+  .menu { position: absolute; top: 110%; left: 0; z-index: 5; display: grid; grid-template-columns: repeat(4, 1.8rem); gap: 0.3rem; padding: 0.4rem; background: var(--panel); border: 1px solid var(--border); border-radius: 0.4rem; box-shadow: 0 0.4rem 1rem rgb(0 0 0 / 0.15); }
+  .swatch { width: 1.8rem; height: 1.8rem; padding: 0; border-radius: 0.3rem; }
+  svg { flex: 1; width: 100%; min-height: 0; cursor: grab; touch-action: none; user-select: none; background: var(--bg, transparent); }
+  svg.dragging { cursor: grabbing; }
+  .edge { fill: none; stroke: var(--muted); stroke-width: 1.5; opacity: 0.8; }
+  .edge.union { stroke-dasharray: 4 3; }
+  .node, .comment { cursor: move; }
+  .box { fill: var(--panel); stroke: var(--border); stroke-width: 1; }
+  .node.colored text { fill: #1d2025; }
+  .node:hover .box { stroke: var(--accent); }
+  .node.selected .box, .comment.selected rect { stroke: var(--accent); stroke-width: 2.5; }
+  .bar { fill: #9aa1ab; }
+  .node.Male .bar { fill: #4a86e8; }
+  .node.Female .bar { fill: #e06c9f; }
+  text { fill: currentColor; font-size: 13px; }
+  .given { font-size: 12px; fill: var(--muted); }
+  .surname { font-weight: 600; font-size: 14px; }
+  .dates { font-size: 11.5px; fill: var(--muted); }
+  .node.colored .given, .node.colored .dates { fill: #4b5058; }
+  .comment rect { stroke: #d9c98a; stroke-width: 1; }
+  .comment text { fill: #33363b; font-size: 12.5px; }
+  .band { fill: color-mix(in srgb, var(--accent) 12%, transparent); stroke: var(--accent); stroke-dasharray: 4 3; }
+  .empty-hint { text-anchor: middle; fill: var(--muted); font-size: 14px; }
+  .hint { font-size: 0.8rem; color: var(--muted); padding: 0.3rem 0.75rem; border-top: 1px solid var(--border); background: var(--panel); }
+  .hint strong { color: inherit; font-weight: 600; }
+  .empty { margin: 4rem auto; max-width: 32rem; text-align: center; }
+  .wide { width: 100%; box-sizing: border-box; }
+</style>

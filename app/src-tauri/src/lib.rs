@@ -519,6 +519,57 @@ fn tree_graph(
         .tree_graph(root, up.min(30), down.min(30), &options)?)
 }
 
+/// Seznam uložených zobrazení stromů.
+#[tauri::command]
+fn list_views(state: State<AppState>) -> Result<Vec<ancestry_core::views::ViewInfo>, UiError> {
+    let guard = state.tree.lock().expect("zámek stavu");
+    let tree = guard.as_ref().ok_or_else(no_tree)?;
+    Ok(tree.store.views()?)
+}
+
+#[tauri::command]
+fn get_view(
+    id: i64,
+    state: State<AppState>,
+) -> Result<Option<ancestry_core::views::SavedView>, UiError> {
+    let guard = state.tree.lock().expect("zámek stavu");
+    let tree = guard.as_ref().ok_or_else(no_tree)?;
+    Ok(tree.store.view(id)?)
+}
+
+#[tauri::command]
+fn save_view(
+    id: Option<i64>,
+    name: String,
+    data: serde_json::Value,
+    state: State<AppState>,
+) -> Result<Edited<i64>, UiError> {
+    mutate(&state, |s| s.save_view(id, &name, &data))
+}
+
+#[tauri::command]
+fn rename_view(id: i64, name: String, state: State<AppState>) -> Result<Edited<()>, UiError> {
+    mutate(&state, |s| s.rename_view(id, &name))
+}
+
+#[tauri::command]
+fn delete_view(id: i64, state: State<AppState>) -> Result<Edited<()>, UiError> {
+    mutate(&state, |s| s.delete_view(id))
+}
+
+#[tauri::command]
+fn copy_view(id: i64, name: String, state: State<AppState>) -> Result<Edited<i64>, UiError> {
+    mutate(&state, |s| s.copy_view(id, &name))
+}
+
+/// Osoby a vazby mezi nimi pro uložené zobrazení.
+#[tauri::command]
+fn view_graph(ids: Vec<i64>, state: State<AppState>) -> Result<TreeGraph, UiError> {
+    let guard = state.tree.lock().expect("zámek stavu");
+    let tree = guard.as_ref().ok_or_else(no_tree)?;
+    Ok(tree.store.view_graph(&ids)?)
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum ExportFormat {
@@ -708,6 +759,13 @@ pub fn run() {
             check_person,
             check_family,
             tree_graph,
+            list_views,
+            get_view,
+            save_view,
+            rename_view,
+            delete_view,
+            copy_view,
+            view_graph,
             export_svg,
             print_svg,
             undo,

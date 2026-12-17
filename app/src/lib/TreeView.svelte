@@ -6,18 +6,22 @@
   import { mediaUrl } from "./labels";
   import PrintDialog from "./PrintDialog.svelte";
   import type { TreeGraph } from "./types";
+  import { viewFromLayout, type ViewData } from "./viewLayout";
 
   let {
     root,
     version = 0,
     onselect,
     onopen,
+    onsaveview,
   }: {
     root: number;
     /** Mění se po úpravě rodokmenu, aby se strom načetl znovu. */
     version?: number;
     onselect: (id: number) => void;
     onopen: (id: number) => void;
+    /** Uloží strom, jak je právě rozvinutý, jako zobrazení k úpravám. */
+    onsaveview?: (data: ViewData, name: string) => void;
   } = $props();
 
   /** Druhy stromů z Ancestry 1. */
@@ -252,6 +256,9 @@
     <button onclick={() => { const r = svg!.getBoundingClientRect(); zoomAt(1.25, r.width / 2, r.height / 2); }} title="Zvětšit">+</button>
     <button onclick={centerOnRoot}>Na osobu</button>
     <button onclick={fitAll}>Celý strom</button>
+    {#if onsaveview}
+      <button onclick={() => layout && onsaveview(viewFromLayout(layout), printTitle)} disabled={!layout} title="Uloží strom jako zobrazení, ve kterém můžete boxy přesouvat, přidávat komentáře a barvy">Uložit jako zobrazení</button>
+    {/if}
     <button onclick={() => (printing = true)} disabled={!layout}>Tisk a export…</button>
   </div>
   {#if printing && layout}
