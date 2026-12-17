@@ -258,6 +258,7 @@ impl Store {
             // oddělená část rodokmenu chráněného heslem zůstane chráněná stejným heslem
             password: self.password.clone(),
             tracking: None,
+            change_count: 0,
         })
     }
 }

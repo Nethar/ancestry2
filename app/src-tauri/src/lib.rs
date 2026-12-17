@@ -31,6 +31,8 @@ pub(crate) struct OpenTree {
     pub(crate) path: Option<PathBuf>,
     /// Kdy se naposledy pořídila záloha (zálohuje se při otevření a pak průběžně).
     pub(crate) last_backup: Option<std::time::Instant>,
+    /// Počet úprav rodokmenu při poslední záloze (bez změn se znovu nezálohuje).
+    pub(crate) backed_up_changes: Option<u64>,
 }
 
 /// Jak často se při práci pořizuje záloha a kolik jich zůstává.
@@ -43,21 +45,56 @@ fn backups_root(app: &tauri::AppHandle) -> Option<PathBuf> {
 }
 
 /// Záloha otevřeného rodokmenu, pokud je čas. Chyba zálohy nesmí zastavit práci.
+/// Běží záloha na pozadí? Zálohuje se vždy jen jedna najednou.
+static BACKUP_RUNNING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Počká (nejvýš 30 s), až doběhne záloha na pozadí. Volá se před nahrazením
+/// souboru rodokmenu: na Windows nejde přejmenovat soubor, který jiné spojení čte.
+pub(crate) fn wait_for_backup() {
+    let start = std::time::Instant::now();
+    while BACKUP_RUNNING.load(std::sync::atomic::Ordering::Acquire)
+        && start.elapsed() < std::time::Duration::from_secs(30)
+    {
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+}
+
 fn maybe_backup(app: &tauri::AppHandle, tree: &mut OpenTree, force: bool) {
-    let (Some(path), Some(root)) = (tree.path.as_ref(), backups_root(app)) else {
+    use std::sync::atomic::Ordering;
+    const RUNNING: &std::sync::atomic::AtomicBool = &BACKUP_RUNNING;
+    let (Some(path), Some(root)) = (tree.path.clone(), backups_root(app)) else {
         return;
     };
-    if !force && tree.last_backup.is_some_and(|t| t.elapsed() < BACKUP_EVERY) {
+    let changes = tree.store.change_count();
+    if !force
+        && (tree.last_backup.is_some_and(|t| t.elapsed() < BACKUP_EVERY)
+            || tree.backed_up_changes == Some(changes))
+    {
         return;
     }
-    match ancestry_core::safety::Backups::new(&root, path).create(
-        &tree.store,
-        BACKUPS_RECENT,
-        BACKUPS_DAILY,
-    ) {
-        Ok(_) => tree.last_backup = Some(std::time::Instant::now()),
-        Err(e) => eprintln!("Zálohu se nepodařilo pořídit: {e}"),
+    if force {
+        // záloha při otevření nebo změně hesla se nevynechává: počká na běžící
+        wait_for_backup();
     }
+    if RUNNING.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    tree.last_backup = Some(std::time::Instant::now());
+    tree.backed_up_changes = Some(changes);
+    let password = tree.store.password().map(str::to_string);
+    // záloha se čte ze souboru vlastním spojením, takže program mezitím dál pracuje
+    std::thread::spawn(move || {
+        let result = ancestry_core::safety::Backups::new(&root, &path).create_from_file(
+            &path,
+            password.as_deref(),
+            BACKUPS_RECENT,
+            BACKUPS_DAILY,
+        );
+        if let Err(e) = result {
+            eprintln!("Zálohu se nepodařilo pořídit: {e}");
+        }
+        RUNNING.store(false, Ordering::Release);
+    });
 }
 
 #[derive(Serialize)]
@@ -193,6 +230,7 @@ fn open_tree(
                 store: Store::open_with_password(&path, password.as_deref())?,
                 path: Some(path),
                 last_backup: None,
+                backed_up_changes: None,
             },
             None,
         )
@@ -207,6 +245,7 @@ fn open_tree(
                 store,
                 path: None,
                 last_backup: None,
+                backed_up_changes: None,
             },
             Some(report),
         )
@@ -244,6 +283,7 @@ fn restore_backup(
         *guard = None;
     }
     let password = password.as_deref().filter(|p| !p.is_empty());
+    wait_for_backup();
     ancestry_core::safety::Backups::new(&root, &target).restore(
         Path::new(&backup),
         &target,
@@ -253,6 +293,7 @@ fn restore_backup(
         store: Store::open_with_password(&target, password)?,
         path: Some(target),
         last_backup: None,
+        backed_up_changes: None,
     };
     let result = overview(&tree, None)?;
     *guard = Some(tree);
@@ -311,6 +352,7 @@ fn save_tree_as(
         store,
         path: Some(path),
         last_backup: None,
+        backed_up_changes: None,
     };
     maybe_backup(&app, &mut tree, true);
     let result = overview(&tree, None)?;
@@ -511,6 +553,7 @@ pub(crate) fn replace_tree(
         store,
         path: None,
         last_backup: None,
+        backed_up_changes: None,
     };
     let result = overview(&tree, report)?;
     *state.tree.lock().expect("zámek stavu") = Some(tree);

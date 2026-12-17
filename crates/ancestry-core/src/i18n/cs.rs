@@ -1199,6 +1199,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     // část názvu souboru: „Rodokmen před obnovením 2026-12-17 10-00-00.ancestry“
     ("backup.before_restore", "před obnovením"),
+    (
+        "backup.media_missing",
+        "Záloze chybí obsah některých fotek nebo dokumentů, nelze ji obnovit.",
+    ),
     // ── nabídka příčin úmrtí (12 položek, malým písmenem) ──
     // příčina úmrtí jako hodnota v poli „příčina“ u úmrtí
     ("suggest.death_cause.1", "neznámá"),

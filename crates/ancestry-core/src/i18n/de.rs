@@ -1091,6 +1091,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Eine Partnerschaft ohne Partner wurde übersprungen.",
     ),
     ("backup.before_restore", "vor der Wiederherstellung"),
+    (
+        "backup.media_missing",
+        "In dieser Sicherung fehlen Fotos oder Dokumente; sie kann nicht wiederhergestellt werden.",
+    ),
     ("suggest.death_cause.1", "unbekannt"),
     ("suggest.death_cause.2", "natürlicher Tod"),
     ("suggest.death_cause.3", "Altersschwäche"),

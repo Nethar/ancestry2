@@ -47,6 +47,8 @@ pub struct Store {
     pub(crate) password: Option<String>,
     /// Sledování změn pro okno (viz `changes.rs`).
     pub(crate) tracking: Option<crate::changes::Tracking>,
+    /// Počet úprav od otevření (viz `change_count`).
+    pub(crate) change_count: u64,
 }
 
 const SCHEMA: &str = r#"
@@ -349,6 +351,7 @@ impl Store {
             history: Default::default(),
             password: None,
             tracking: None,
+            change_count: 0,
         })
     }
 
