@@ -170,6 +170,17 @@ fn open_tree(
     state: State<AppState>,
 ) -> Result<TreeOverview, UiError> {
     let path = PathBuf::from(path);
+    // Chybějící soubor (přesunutý nebo smazaný, třeba ze seznamu naposledy otevřených)
+    // by SQLite tiše založil jako prázdný rodokmen.
+    if !path.is_file() {
+        return Err(UiError {
+            code: "not_found",
+            message: format!(
+                "Soubor {} neexistuje. Byl přesunut nebo smazán?",
+                path.display()
+            ),
+        });
+    }
     let is_new = path
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case(ancestry_core::FILE_EXTENSION));
@@ -264,6 +275,14 @@ fn open_backups_folder(path: String, app: tauri::AppHandle) -> Result<(), UiErro
         })
 }
 
+/// Jde o tentýž soubor (i při jiném zápisu cesty, na Windows bez ohledu na velikost písmen)?
+fn same_file(a: &Path, b: &Path) -> bool {
+    match (a.canonicalize(), b.canonicalize()) {
+        (Ok(a), Ok(b)) => a == b,
+        _ => a == b,
+    }
+}
+
 /// Uloží otevřený rodokmen do nového souboru `.ancestry` a dál pracuje s ním.
 #[tauri::command]
 fn save_tree_as(
@@ -277,6 +296,11 @@ fn save_tree_as(
     }
     let mut guard = state.tree.lock().expect("zámek stavu");
     let current = guard.as_mut().ok_or_else(no_tree)?;
+    // Uložit jako do právě otevřeného souboru: změny už v něm jsou (ukládají se průběžně).
+    // Přepsat ho nejde: na Windows otevřený soubor nejde nahradit.
+    if current.path.as_deref().is_some_and(|p| same_file(p, &path)) {
+        return overview(current, None);
+    }
     current.store.save_as(&path)?;
     let mut store = Store::open_with_password(&path, current.store.password())?;
     store.take_history_from(&mut current.store);
