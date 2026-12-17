@@ -223,3 +223,12 @@ pub fn set_tree_password(
         saved: tree.path.is_some(),
     })
 }
+
+// ── Nápověda a tipy ──
+
+/// Běží program v testech ovládání (proměnná `ANCESTRY_E2E`)? Pak se při
+/// spuštění neukazuje Tip dne, aby nepřekážel.
+#[tauri::command]
+pub fn automated_test() -> bool {
+    std::env::var_os("ANCESTRY_E2E").is_some()
+}
