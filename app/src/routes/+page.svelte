@@ -29,7 +29,7 @@
   import { personDrag } from "$lib/personDrag";
   import type { ViewData } from "$lib/viewLayout";
   import { fileName, forgetFile, openLastOnStart, recentFiles, rememberFile, setOpenLastOnStart } from "$lib/recent";
-  import { newPersonData } from "$lib/edit";
+  import { applyPeopleDelta, newPersonData } from "$lib/edit";
   import { lifespan } from "$lib/labels";
   import { preferredLanguage, setLanguage, t } from "$lib/i18n";
   import { compareIdent } from "$lib/features/other-settings/prefs.svelte";
@@ -137,15 +137,17 @@
 
   function applyEdited(edited: Edited<unknown>, goTo?: number) {
     if (!tree) return;
-    tree.people = edited.people;
+    // po běžné úpravě posílá jádro jen změněné osoby a jen změněné nabídky
+    if (edited.people) tree.people = edited.people;
+    else if (edited.people_delta) tree.people = applyPeopleDelta(tree.people, edited.people_delta);
     tree.stats = edited.stats;
     tree.history = edited.history;
-    tree.places = edited.places;
-    tree.suggestions = edited.suggestions;
+    if (edited.places) tree.places = edited.places;
+    if (edited.suggestions) tree.suggestions = edited.suggestions;
     if (edited.custom_labels) tree.custom_labels = edited.custom_labels;
     treeVersion++;
     dirty = true;
-    const target = goTo ?? (selected !== null && edited.people.some((p) => p.id === selected) ? selected : edited.people[0]?.id ?? null);
+    const target = goTo ?? (selected !== null && tree.people.some((p) => p.id === selected) ? selected : tree.people[0]?.id ?? null);
     if (target === null) {
       card = null;
       selected = null;
@@ -480,6 +482,7 @@
       {/if}
     {/if}
     <span class="spacer"></span>
+    <div class="header-end">
     <FeatureMenu menu="export" label={t().toolbar.exportMenu} hasTree={!!tree} onopen={(f) => (openFeature = f)} />
     <FeatureMenu menu="tools" label={t().toolbar.toolsMenu} hasTree={!!tree} onopen={(f) => (openFeature = f)} />
     {#if tree}
@@ -494,6 +497,7 @@
     {/if}
     <button onclick={() => (settingsOpen = true)} title={t().toolbar.settings}>⚙</button>
     {#if info}<span class="muted small">{t().toolbar.version(info.app_version)}</span>{/if}
+    </div>
   </header>
   {#if historyOpen && tree}
     <HistoryDialog
@@ -796,12 +800,17 @@
   }
   .app { display: flex; flex-direction: column; height: 100vh; }
   header {
-    display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.5rem; padding: 0.5rem 0.75rem;
     border-bottom: 1px solid var(--border); background: var(--panel);
   }
   .brand { margin-right: 0.5rem; display: inline-flex; align-items: center; gap: 0.4rem; }
   .brand img { display: block; }
-  .title { margin-left: 0.75rem; font-weight: 600; }
+  /* Úzké okno nebo delší texty v jiném jazyce: lišta se zalomí do dalšího řádku,
+     tlačítka se ale nelámou uvnitř. */
+  header :global(button), header span { white-space: nowrap; }
+  /* pravá skupina (Export, Nástroje …) se při zalomení přesune celá */
+  .header-end { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; }
+  .title { margin-left: 0.75rem; font-weight: 600; max-width: 18rem; overflow: hidden; text-overflow: ellipsis; }
   .badge {
     margin-left: 0.5rem; font-size: 0.75rem; font-weight: 500; padding: 0.1rem 0.4rem;
     border-radius: 0.3rem; background: #fff3cd; color: #7a5a00;

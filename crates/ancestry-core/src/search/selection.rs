@@ -251,6 +251,7 @@ impl Store {
             history: Default::default(),
             // oddělená část rodokmenu chráněného heslem zůstane chráněná stejným heslem
             password: self.password.clone(),
+            tracking: None,
         })
     }
 }
