@@ -865,7 +865,21 @@ pub fn run() {
             // ── Hledání, skupiny, hromadné úpravy, kontrola (features/search.rs) ──
 
             // ── Fotky, dokumenty, soubory a spojování rodokmenů (features/media.rs) ──
-
+            features::media::media_of_person,
+            features::media::media_all,
+            features::media::media_detail,
+            features::media::media_add,
+            features::media::media_update,
+            features::media::media_assign,
+            features::media::media_unassign,
+            features::media::media_delete,
+            features::media::media_reorder,
+            features::media::media_relink,
+            features::media::media_replace_paths,
+            features::media::media_embed,
+            features::media::media_save,
+            features::media::media_open,
+            features::media::file_preview,
             // ── Stromy a zobrazení (features/trees.rs) ──
 
             // ── konec funkcí ──
