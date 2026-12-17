@@ -10,6 +10,7 @@
   import PersonEditor from "$lib/PersonEditor.svelte";
   import SettingsDialog from "$lib/SettingsDialog.svelte";
   import BackupsDialog from "$lib/BackupsDialog.svelte";
+  import HistoryDialog from "$lib/HistoryDialog.svelte";
   import { insertSnippet } from "$lib/snippets";
   import TreeView from "$lib/TreeView.svelte";
   import ViewEditor from "$lib/ViewEditor.svelte";
@@ -255,6 +256,7 @@
   }
 
   let settingsOpen = $state(false);
+  let historyOpen = $state(false);
   let backupsFor = $state<{ path: string; damaged: boolean } | null>(null);
 
   function onKey(e: KeyboardEvent) {
@@ -374,6 +376,7 @@
     {#if tree}
       <button onclick={() => historyStep("undo")} disabled={!tree.history.undo} title={tree.history.undo ? `Zpět: ${tree.history.undo} (⌘Z)` : "Zpět"}>↶</button>
       <button onclick={() => historyStep("redo")} disabled={!tree.history.redo} title={tree.history.redo ? `Znovu: ${tree.history.redo} (⇧⌘Z)` : "Znovu"}>↷</button>
+      <button onclick={() => (historyOpen = true)} disabled={!tree.history.undo && !tree.history.redo} title="Historie změn: návrat o více kroků">Historie</button>
       <span class="sep"></span>
       <button onclick={back} disabled={historyPos <= 0} title="Zpět (Alt+←)">←</button>
       <button onclick={forward} disabled={historyPos >= history.length - 1} title="Vpřed (Alt+→)">→</button>
@@ -401,6 +404,16 @@
     <button onclick={() => (settingsOpen = true)} title="Nastavení">⚙</button>
     {#if info}<span class="muted small">verze {info.app_version}</span>{/if}
   </header>
+  {#if historyOpen && tree}
+    <HistoryDialog
+      version={treeVersion}
+      onclose={() => (historyOpen = false)}
+      onchanged={(edited, message) => {
+        applyEdited(edited);
+        if (message) notify(message);
+      }}
+    />
+  {/if}
   {#if settingsOpen}<SettingsDialog onclose={() => (settingsOpen = false)} />{/if}
   {#if backupsFor}
     <BackupsDialog
@@ -464,7 +477,7 @@
         <ul>
           {#each filtered as p (p.id)}
             <li>
-              <button class:active={p.id === selected} onclick={() => go(p.id)}>
+              <button class:active={p.id === selected} onclick={() => { showInfo = false; go(p.id); }}>
                 <span class="sex {p.sex}"></span>
                 <span class="name">
                   {fullName(p)}{#if showBirthSurname && p.birth_surname && p.surname && p.birth_surname !== p.surname}<span class="muted small"> roz. {p.birth_surname}</span>{/if}
@@ -481,9 +494,9 @@
       <div class="right">
       {#if tree.people.length}
         <div class="tabs">
-          <button class:on={view === "card"} onclick={() => (view = "card")}>Karta osoby</button>
-          <button class:on={view === "tree"} onclick={() => (view = "tree")}>Strom</button>
-          <button class:on={view === "views"} onclick={() => (view = "views")} title="Uložená zobrazení stromů: vlastní rozmístění, komentáře a barvy">Zobrazení</button>
+          <button class:on={view === "card" && !showInfo} onclick={() => ((view = "card"), (showInfo = false))}>Karta osoby</button>
+          <button class:on={view === "tree" && !showInfo} onclick={() => ((view = "tree"), (showInfo = false))}>Strom</button>
+          <button class:on={view === "views" && !showInfo} onclick={() => ((view = "views"), (showInfo = false))} title="Uložená zobrazení stromů: vlastní rozmístění, komentáře a barvy">Zobrazení</button>
         </div>
       {/if}
       {#if view === "views" && tree.people.length && !showInfo}
@@ -526,7 +539,8 @@
               <tr>
                 <td>Soubor</td>
                 <td class="small">{tree.path}<br /><button class="copy" onclick={saveAs} disabled={busy}>Uložit kopii jako…</button>
-                  <button class="copy" onclick={() => (backupsFor = { path: tree!.path!, damaged: false })}>Zálohy…</button></td>
+                  <button class="copy" onclick={() => (backupsFor = { path: tree!.path!, damaged: false })}>Zálohy…</button>
+                  <button class="copy" onclick={() => (historyOpen = true)}>Historie změn…</button></td>
               </tr>
             {/if}
           </tbody>
@@ -551,7 +565,7 @@
         {/if}
           </div>
         {/if}
-        {#if card}
+        {#if card && !showInfo}
           <PersonCardView
             {card}
             people={tree.people}
@@ -560,7 +574,7 @@
             onchanged={applyEdited}
             onerror={(m) => (error = m)}
           />
-        {:else if tree.people.length === 0}
+        {:else if tree.people.length === 0 && !showInfo}
           <div class="empty-tree">
             <p class="muted">Rodokmen zatím neobsahuje žádné osoby.</p>
             <button class="primary" onclick={() => (creating = newPersonData())}>Přidat první osobu</button>
