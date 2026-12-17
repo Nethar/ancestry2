@@ -8,8 +8,45 @@ on:
   workflow_dispatch:
 
 jobs:
+  notes:
+    name: Poznámky k vydání
+    runs-on: ubuntu-latest
+    outputs:
+      body: ${{ steps.notes.outputs.body }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Kontrola čísla verze
+        if: github.ref_type == 'tag'
+        run: |
+          version="$(node .github/scripts/version.mjs)"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME neodpovídá verzi $version v souborech (node .github/scripts/version.mjs <verze>)"
+            exit 1
+          fi
+      - name: Co přibylo od předchozí verze
+        id: notes
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          previous="$(git describe --tags --abbrev=0 --match 'v*' HEAD^ 2>/dev/null || git rev-list --max-parents=0 HEAD)"
+          {
+            echo "body<<NOTES_END"
+            echo "Co je nového:"
+            node .github/scripts/release-notes.mjs "$previous" "$GITHUB_SHA"
+            echo
+            echo "Instalační soubory nejsou podepsané: Windows může zobrazit upozornění SmartScreen"
+            echo "(„Další informace“ → „Přesto spustit“), macOS hlášku o neověřeném vývojáři (pravým tlačítkem → Otevřít)."
+            echo "NOTES_END"
+          } >> "$GITHUB_OUTPUT"
+
   build:
     name: Build ${{ matrix.name }}
+    needs: notes
     permissions:
       contents: write
     strategy:
@@ -60,6 +97,7 @@ jobs:
           projectPath: app
           tagName: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
           releaseName: "Ancestry ${{ github.ref_name }}"
+          releaseBody: ${{ needs.notes.outputs.body }}
           releaseDraft: true
           prerelease: ${{ contains(github.ref_name, '-') }}
           args: ${{ matrix.args }}
