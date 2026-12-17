@@ -95,6 +95,16 @@ async function closeAll() {
         .length === 0
     )
       return;
+    // otevřená nabídka se zavře klikem mimo ni (Escape z WebDriveru na Windows okno nedostane)
+    await driver.executeScript(
+      "document.querySelector('[role=menu]')?.previousElementSibling?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))",
+    );
+    await new Promise((r) => setTimeout(r, 200));
+    if (
+      (await driver.findElements(By.css("[aria-modal], [role=menu]")))
+        .length === 0
+    )
+      return;
     await driver.actions().sendKeys(Key.ESCAPE).perform();
     await new Promise((r) => setTimeout(r, 300));
     if (
