@@ -426,7 +426,14 @@ mod tests {
                     continue;
                 }
                 let src = std::fs::read_to_string(&path).unwrap();
-                for mac in ["tr!(\"", "trn!(\"", "trs!(\""] {
+                for mac in [
+                    "tr!(\"",
+                    "trn!(\"",
+                    "trs!(\"",
+                    "i18n::text(\"",
+                    "l10n(\"",
+                    "l10n_sex(\"",
+                ] {
                     let mut parts = src.split(mac);
                     let mut before = parts.next().unwrap_or("");
                     for part in parts {

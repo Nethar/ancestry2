@@ -3,6 +3,7 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 
+use crate::calendar::gregorian::{month_name, weekday_name};
 use crate::date::PartialDate;
 use crate::model::{PersonId, Sex};
 
@@ -34,36 +35,8 @@ pub(crate) fn weekday(y: i32, m: u8, d: u8) -> usize {
     (days + 3).rem_euclid(7) as usize
 }
 
-const MONTHS: [&str; 12] = [
-    "leden",
-    "únor",
-    "březen",
-    "duben",
-    "květen",
-    "červen",
-    "červenec",
-    "srpen",
-    "září",
-    "říjen",
-    "listopad",
-    "prosinec",
-];
-const DAYS: [&str; 7] = [
-    "pondělí",
-    "úterý",
-    "středa",
-    "čtvrtek",
-    "pátek",
-    "sobota",
-    "neděle",
-];
-
 fn years_text(n: i32) -> String {
-    match n {
-        1 => "1 rok".into(),
-        2..=4 => format!("{n} roky"),
-        _ => format!("{n} let"),
-    }
+    trn!("time.years", n as i64)
 }
 
 fn birth(p: &Person) -> Option<PartialDate> {
@@ -126,7 +99,7 @@ fn top_names<'a>(names: impl Iterator<Item = &'a str>, n: usize) -> Vec<(String,
     v
 }
 
-fn bars(title: &str, labels: &[&str], counts: &[usize]) -> String {
+fn bars(title: &str, labels: &[String], counts: &[usize]) -> String {
     let max = counts.iter().copied().max().unwrap_or(0).max(1);
     let total: usize = counts.iter().sum();
     if total == 0 {
@@ -166,35 +139,58 @@ fn record<'a>(best: &mut Option<Extreme<'a>>, value: i32, person: &'a Person, ma
 fn avg(v: &[i32]) -> Option<String> {
     (!v.is_empty()).then(|| {
         let a = v.iter().map(|&x| x as f64).sum::<f64>() / v.len() as f64;
-        format!("{:.1} let", a).replace('.', ",")
+        tr!(
+            "web.stats.avg_years",
+            n = format!("{a:.1}").replace('.', crate::i18n::text("common.decimal_point"))
+        )
     })
 }
 
 /// Obsah stránky statistiky.
 pub(crate) fn render(m: &Model) -> String {
-    let mut s = String::from(r#"<h1>Statistika rodokmenu</h1><div class="grid">"#);
+    let mut s = format!(
+        r#"<h1>{}</h1><div class="grid">"#,
+        h(&tr!("web.stats.title"))
+    );
     let count = |f: &dyn Fn(&Person) -> bool| m.people.iter().filter(|p| f(p)).count();
     let men = count(&|p| p.summary.sex == Sex::Male);
     let women = count(&|p| p.summary.sex == Sex::Female);
     let living = count(&|p| p.living);
     let _ = write!(
         s,
-        r#"<section class="card"><h2>Osoby</h2><dl class="facts">
-<dt>Celkem</dt><dd>{} ({living} naživu)</dd>
-<dt>Muži</dt><dd>{men} ({} naživu)</dd>
-<dt>Ženy</dt><dd>{women} ({} naživu)</dd>
-<dt>Generací</dt><dd>{}</dd>
-<dt>Svazků</dt><dd>{}</dd>
+        r#"<section class="card"><h2>{}</h2><dl class="facts">
+<dt>{}</dt><dd>{}</dd>
+<dt>{}</dt><dd>{}</dd>
+<dt>{}</dt><dd>{}</dd>
+<dt>{}</dt><dd>{}</dd>
+<dt>{}</dt><dd>{}</dd>
 </dl></section>"#,
-        m.people.len(),
-        count(&|p| p.living && p.summary.sex == Sex::Male),
-        count(&|p| p.living && p.summary.sex == Sex::Female),
+        h(&tr!("web.stats.people")),
+        h(&tr!("web.stats.total")),
+        tr!("web.stats.with_living", n = m.people.len(), living = living),
+        h(&tr!("stats.men")),
+        tr!(
+            "web.stats.with_living",
+            n = men,
+            living = count(&|p| p.living && p.summary.sex == Sex::Male)
+        ),
+        h(&tr!("stats.women")),
+        tr!(
+            "web.stats.with_living",
+            n = women,
+            living = count(&|p| p.living && p.summary.sex == Sex::Female)
+        ),
+        h(&tr!("web.stats.generations")),
         generations(m),
+        h(&tr!("web.stats.unions")),
         m.families.len(),
     );
 
     // věk a délka života
-    for (sex, title) in [(Sex::Male, "Muži"), (Sex::Female, "Ženy")] {
+    for (sex, title) in [
+        (Sex::Male, tr!("stats.men")),
+        (Sex::Female, tr!("stats.women")),
+    ] {
         let mut oldest_dead = None;
         let mut youngest_dead = None;
         let mut oldest_living = None;
@@ -250,29 +246,29 @@ pub(crate) fn render(m: &Model) -> String {
         let who =
             |e: &Extreme, text: String| format!("{text} – {}", person_link(&e.person.card.person));
         if let Some(e) = &oldest_dead {
-            row("Nejvyšší věk", who(e, years_text(e.value)));
+            row(&tr!("web.stats.oldest_dead"), who(e, years_text(e.value)));
         }
         if let Some(e) = youngest_dead.as_ref().filter(|y| {
             oldest_dead
                 .as_ref()
                 .is_some_and(|o| o.person.id() != y.person.id())
         }) {
-            row("Nejnižší věk zesnulých", who(e, years_text(e.value)));
+            row(&tr!("web.stats.youngest_dead"), who(e, years_text(e.value)));
         }
         if let Some(e) = &oldest_living {
-            row("Nejstarší žijící", who(e, years_text(e.value)));
+            row(&tr!("web.stats.oldest_living"), who(e, years_text(e.value)));
         }
         if let Some(a) = avg(&lifespans) {
-            row("Průměrná délka života", a);
+            row(&tr!("web.stats.avg_lifespan"), a);
         }
         if let Some(a) = avg(&first_marriage) {
-            row("Průměrný věk při 1. sňatku", a);
+            row(&tr!("web.stats.avg_first_marriage"), a);
         }
         if let Some(a) = avg(&first_child) {
-            row("Průměrný věk při 1. dítěti", a);
+            row(&tr!("web.stats.avg_first_child"), a);
         }
         if let Some(e) = &most_children {
-            row("Nejvíce dětí", who(e, e.value.to_string()));
+            row(&tr!("stats.most_children"), who(e, e.value.to_string()));
         }
         let names = top_names(
             m.people
@@ -283,7 +279,7 @@ pub(crate) fn render(m: &Model) -> String {
         );
         if !names.is_empty() {
             row(
-                "Nejčastější jména",
+                &tr!("web.stats.common_given"),
                 names
                     .iter()
                     .map(|(n, c)| format!("{} ({c}×)", h(n)))
@@ -294,14 +290,19 @@ pub(crate) fn render(m: &Model) -> String {
         if !rows.is_empty() {
             let _ = write!(
                 s,
-                r#"<section class="card"><h2>{title}</h2><dl class="facts">{rows}</dl></section>"#
+                r#"<section class="card"><h2>{}</h2><dl class="facts">{rows}</dl></section>"#,
+                h(&title)
             );
         }
     }
 
     let surnames = top_names(m.people.iter().map(|p| p.surname()), 10);
     if !surnames.is_empty() {
-        s.push_str(r#"<section class="card"><h2>Nejčastější příjmení</h2><ol class="names">"#);
+        let _ = write!(
+            s,
+            r#"<section class="card"><h2>{}</h2><ol class="names">"#,
+            h(&tr!("web.stats.common_surnames"))
+        );
         for (n, c) in surnames {
             let _ = write!(s, "<li>{} <span class=\"years\">{c}×</span></li>", h(&n));
         }
@@ -335,20 +336,28 @@ pub(crate) fn render(m: &Model) -> String {
             add(2, &e.date);
         }
     }
-    for (i, what) in ["Narození", "Úmrtí", "Sňatky"].iter().enumerate() {
-        s.push_str(&bars(
-            &format!("{what} podle měsíců"),
-            &MONTHS,
-            &by_month[i],
-        ));
-        s.push_str(&bars(
-            &format!("{what} podle dnů v týdnu"),
-            &DAYS,
-            &by_day[i],
-        ));
+    let months: Vec<String> = (1..=12).map(month_name).collect();
+    let days: Vec<String> = (0..7).map(weekday_name).collect();
+    let titles = [
+        (
+            tr!("web.stats.births_by_month"),
+            tr!("web.stats.births_by_weekday"),
+        ),
+        (
+            tr!("web.stats.deaths_by_month"),
+            tr!("web.stats.deaths_by_weekday"),
+        ),
+        (
+            tr!("web.stats.marriages_by_month"),
+            tr!("web.stats.marriages_by_weekday"),
+        ),
+    ];
+    for (i, (by_m, by_d)) in titles.iter().enumerate() {
+        s.push_str(&bars(by_m, &months, &by_month[i]));
+        s.push_str(&bars(by_d, &days, &by_day[i]));
     }
     s.push_str("</div>");
-    s.push_str(r#"<p class="note">Údaje bez přesného data jsou přibližné. Statistika počítá jen s údaji zveřejněnými na tomto webu.</p>"#);
+    let _ = write!(s, r#"<p class="note">{}</p>"#, h(&tr!("web.stats.note")));
     s
 }
 

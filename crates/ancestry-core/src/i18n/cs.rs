@@ -690,4 +690,276 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("table.female", "žena"),
     ("table.yes", "ano"),
     ("table.no", "ne"),
+    // ── export webu: barevné motivy ──
+    // názvy motivů v okně Export na web
+    ("web.theme.classic", "Základní"),
+    ("web.theme.garden", "Zahrada"),
+    ("web.theme.chronicle", "Kronika"),
+    ("web.theme.brick", "Cihla"),
+    ("web.theme.night", "Noc"),
+    // ── export webu: skupiny údajů pro ochranu soukromí ──
+    // v okně Export na web, tabulka „co skrýt“
+    ("web.field.birth", "Narození a křest"),
+    ("web.field.death", "Úmrtí a pohřeb"),
+    ("web.field.residence", "Bydliště"),
+    ("web.field.occupation", "Povolání"),
+    ("web.field.education", "Vzdělání"),
+    ("web.field.contact", "E-maily a telefony"),
+    ("web.field.web", "Webové adresy"),
+    ("web.field.religion", "Vyznání"),
+    ("web.field.nationality", "Národnost a občanství"),
+    ("web.field.custom", "Vlastní údaje"),
+    ("web.field.registry", "Informace o matrikách"),
+    ("web.field.notes", "Poznámky a podrobnosti událostí"),
+    ("web.field.portrait", "Portréty"),
+    ("web.field.photos", "Fotografie"),
+    ("web.field.documents", "Dokumenty"),
+    ("web.field.files", "Soubory a doklady"),
+    ("web.field.marriage_date", "Datum sňatku"),
+    ("web.field.marriage_place", "Místo sňatku"),
+    // ── export webu: profily ochrany soukromí ──
+    (
+        "web.profile.relatives",
+        "Pro příbuzné (bez ochrany soukromí)",
+    ),
+    ("web.profile.friends", "Pro známé (mírná ochrana)"),
+    ("web.profile.public", "Pro veřejnost (střední ochrana)"),
+    ("web.profile.public_strict", "Pro veřejnost (velká ochrana)"),
+    // ── podrobnosti událostí, údaje, druhy svazků a rodičů (web, výpisy) ──
+    // malým písmenem, za ním dvojtečka a hodnota (příčina úmrtí)
+    ("detail.cause", "příčina"),
+    ("detail.officiant", "oddávající"),
+    ("detail.witnesses", "svědci"),
+    // kmotr nebo kmotra u křtu
+    ("detail.godparent", "kmotr"),
+    // když uživatel vlastní údaj nepojmenoval
+    ("attr.custom", "Vlastní údaj {n}"),
+    ("attr.email", "E-mail"),
+    ("attr.phone", "Telefon"),
+    ("attr.web", "Web"),
+    ("attr.religion", "Vyznání"),
+    ("attr.nationality", "Národnost"),
+    ("attr.citizenship", "Státní občanství"),
+    // nadpis svazku na stránce rodiny
+    ("union.married", "Manželství"),
+    ("union.divorced", "Rozvedené manželství"),
+    // nesezdaní partneři
+    ("union.partners", "Partnerský svazek"),
+    // druh rodičů u dítěte; vlastní rodiče
+    ("parents.birth", "rodiče"),
+    ("parents.adopted", "adoptivní rodiče"),
+    ("parents.step", "nevlastní rodiče"),
+    ("parents.foster", "pěstouni"),
+    // ── export webu: rámec stránky ──
+    // odkaz u místa, otevře mapu
+    ("web.map", "mapa"),
+    ("web.map_title", "Zobrazit na mapě"),
+    // odkaz pro čtečky obrazovky
+    ("web.skip_to_content", "Přeskočit na obsah"),
+    // tlačítko nabídky na mobilu
+    ("web.menu", "Nabídka"),
+    // pole hledání v hlavičce webu
+    ("web.search_person", "Hledat osobu"),
+    // patička: k jakému dni je web vytvořen
+    ("web.state_as_of", "Stav k {date}"),
+    // patička; {program} je odkaz na Ancestry 2
+    ("web.made_with", "Vytvořeno programem {program}"),
+    ("web.print", "Vytisknout"),
+    // ── export webu: statistika ──
+    // desetinná čárka nebo tečka podle jazyka
+    ("common.decimal_point", ","),
+    ("web.stats.title", "Statistika rodokmenu"),
+    ("web.stats.people", "Osoby"),
+    ("web.stats.total", "Celkem"),
+    // počet osob a z nich žijících
+    ("web.stats.with_living", "{n} ({living} naživu)"),
+    // počet generací v rodokmenu
+    ("web.stats.generations", "Generací"),
+    // počet manželství a partnerských svazků
+    ("web.stats.unions", "Svazků"),
+    // průměrný věk s desetinným místem, např. 72,5 let
+    ("web.stats.avg_years", "{n} let"),
+    // nejvyšší dosažený věk mezi zesnulými
+    ("web.stats.oldest_dead", "Nejvyšší věk"),
+    ("web.stats.youngest_dead", "Nejnižší věk zesnulých"),
+    ("web.stats.oldest_living", "Nejstarší žijící"),
+    ("web.stats.avg_lifespan", "Průměrná délka života"),
+    ("web.stats.avg_first_marriage", "Průměrný věk při 1. sňatku"),
+    // věk rodiče, když se mu narodilo první dítě
+    ("web.stats.avg_first_child", "Průměrný věk při 1. dítěti"),
+    // křestní jména
+    ("web.stats.common_given", "Nejčastější jména"),
+    ("web.stats.common_surnames", "Nejčastější příjmení"),
+    ("web.stats.births_by_month", "Narození podle měsíců"),
+    ("web.stats.births_by_weekday", "Narození podle dnů v týdnu"),
+    ("web.stats.deaths_by_month", "Úmrtí podle měsíců"),
+    ("web.stats.deaths_by_weekday", "Úmrtí podle dnů v týdnu"),
+    ("web.stats.marriages_by_month", "Sňatky podle měsíců"),
+    ("web.stats.marriages_by_weekday", "Sňatky podle dnů v týdnu"),
+    (
+        "web.stats.note",
+        "Údaje bez přesného data jsou přibližné. Statistika počítá jen s údaji zveřejněnými na tomto webu.",
+    ),
+    // ── export webu: stránky ──
+    // položka hlavní nabídky webu a nadpis seznamu
+    ("web.nav.people", "Osoby"),
+    // potomci po generacích (hierarchický seznam)
+    ("web.nav.lineages", "Rody"),
+    ("web.nav.table", "Tabulka"),
+    ("web.nav.tree", "Strom"),
+    ("web.nav.places", "Místa"),
+    ("web.nav.photos", "Fotografie"),
+    ("web.nav.documents", "Dokumenty"),
+    // krátce v nabídce; nadpis stránky je web.files_title
+    ("web.nav.files", "Soubory"),
+    ("web.nav.stats", "Statistika"),
+    ("web.files_title", "Soubory a doklady"),
+    // úvodní řádek titulní stránky: „120 osob (30 žijících), 45 svazků, 12 fotografií a dokumentů“
+    ("web.lead.people#one", "{n} osoba"),
+    ("web.lead.people#few", "{n} osoby"),
+    ("web.lead.people#many", "{n} osob"),
+    (
+        "web.lead.people_living#one",
+        "{n} osoba ({living} žijících)",
+    ),
+    (
+        "web.lead.people_living#few",
+        "{n} osoby ({living} žijících)",
+    ),
+    (
+        "web.lead.people_living#many",
+        "{n} osob ({living} žijících)",
+    ),
+    ("web.lead.unions#one", "{n} svazek"),
+    ("web.lead.unions#few", "{n} svazky"),
+    ("web.lead.unions#many", "{n} svazků"),
+    ("web.lead.media#one", "{n} fotografie nebo dokument"),
+    ("web.lead.media#few", "{n} fotografie a dokumenty"),
+    ("web.lead.media#many", "{n} fotografií a dokumentů"),
+    // tlačítko
+    ("web.search", "Hledat"),
+    ("web.search_by_name", "Hledat osobu podle jména"),
+    ("web.search_title", "Hledání"),
+    // nápověda v poli hledání
+    ("web.search_hint", "Jméno, příjmení nebo rok"),
+    // {list} je odkaz web.person_list
+    (
+        "web.search_needs_js",
+        "Hledání potřebuje JavaScript. Použijte {list}.",
+    ),
+    ("web.person_list", "Seznam osob"),
+    ("web.main_person", "Hlavní osoba"),
+    ("web.show_in_tree", "Zobrazit ve stromu"),
+    // popisky dlaždic na titulní stránce
+    (
+        "web.tile.people",
+        "Abecední seznam všech osob podle příjmení",
+    ),
+    ("web.tile.lineages", "Potomci po generacích"),
+    ("web.tile.table", "Přehledná tabulka s řazením a filtrem"),
+    ("web.tile.tree", "Interaktivní strom předků a potomků"),
+    (
+        "web.tile.places",
+        "Kde se předkové narodili, žili a zemřeli",
+    ),
+    ("web.tile.photos", "Fotografie z rodinného archivu"),
+    ("web.tile.documents", "Dokumenty a matriční záznamy"),
+    ("web.tile.files", "Osobní doklady a další soubory"),
+    ("web.tile.stats", "Délka života, jména, měsíce narození …"),
+    // nadpis s nejčastějšími příjmeními
+    ("web.surnames", "Příjmení"),
+    ("web.list.title", "Osoby podle příjmení"),
+    ("web.list.filter", "Filtrovat seznam"),
+    ("web.no_surname", "(bez příjmení)"),
+    // osoba se v rodu opakuje, podrobnosti jsou uvedeny výše
+    ("web.see_above", "viz výše"),
+    ("web.table.title", "Tabulka osob"),
+    ("web.table.filter", "Filtrovat tabulku"),
+    (
+        "web.table.sort_hint",
+        "Kliknutím na záhlaví sloupce se tabulka seřadí.",
+    ),
+    ("web.tree.ancestors", "Předci"),
+    ("web.tree.descendants", "Potomci"),
+    ("web.tree.zoom_out", "Zmenšit"),
+    ("web.tree.zoom_in", "Zvětšit"),
+    ("web.tree.whole", "Celý strom"),
+    ("web.tree.person_card", "Karta osoby"),
+    // popis stromu pro čtečky obrazovky
+    (
+        "web.tree.aria",
+        "Interaktivní strom: táhnutím posunete, kolečkem myši přiblížíte, kliknutím na osobu ji dáte doprostřed",
+    ),
+    (
+        "web.tree.hint",
+        "Kliknutím na osobu ji dáte doprostřed stromu, dvojklikem otevřete její kartu. Strom lze posouvat tažením a přibližovat kolečkem myši nebo prsty.",
+    ),
+    (
+        "web.tree.needs_js",
+        "Interaktivní strom potřebuje JavaScript.",
+    ),
+    // odkaz na stránku svazku u místa sňatku, v závorce
+    ("web.union_link", "svazek"),
+    ("web.places.filter", "Filtrovat místa"),
+    (
+        "web.places.none",
+        "V rodokmenu nejsou zveřejněná žádná místa.",
+    ),
+    // druh jednoho média
+    ("web.media.photo", "Fotografie"),
+    ("web.media.document", "Dokument"),
+    ("web.media.file", "Soubor"),
+    ("web.media.kind", "Druh"),
+    ("web.media.year", "Rok"),
+    ("web.media.download", "Stáhnout soubor"),
+    // před rodným příjmením pod jménem osoby
+    ("web.person.born_as@m", "rozený"),
+    ("web.person.born_as@f", "rozená"),
+    ("web.person.born_as", "rozený/á"),
+    ("web.person.died_aged@m", "zemřel ve věku {age}"),
+    ("web.person.died_aged@f", "zemřela ve věku {age}"),
+    ("web.person.died_aged", "zemřel(a) ve věku {age}"),
+    ("web.person.events", "Životní události"),
+    ("web.person.facts", "Údaje"),
+    ("web.person.other_names", "Další jména"),
+    // druh dalšího jména v závorce
+    ("web.name.birth", "rodné jméno"),
+    ("web.name.married", "jméno po sňatku"),
+    ("web.name.nickname", "přezdívka"),
+    ("web.person.notes", "Poznámky"),
+    // informace o matričních záznamech
+    ("web.person.registry", "Matriky"),
+    ("web.role.father", "otec"),
+    ("web.role.mother", "matka"),
+    ("web.role.child@m", "syn"),
+    ("web.role.child@f", "dcera"),
+    ("web.role.child", "dítě"),
+    ("web.role.spouse@m", "manžel"),
+    ("web.role.spouse@f", "manželka"),
+    ("web.role.spouse", "manžel/ka"),
+    ("web.role.former_spouse@m", "bývalý manžel"),
+    ("web.role.former_spouse@f", "bývalá manželka"),
+    ("web.role.former_spouse", "bývalý manžel/ka"),
+    ("web.role.partner@m", "partner"),
+    ("web.role.partner@f", "partnerka"),
+    ("web.role.partner", "partner"),
+    ("web.family.title", "Rodina"),
+    ("web.family.siblings", "Sourozenci"),
+    (
+        "web.family.paternal_half_siblings",
+        "Nevlastní sourozenci po otci",
+    ),
+    (
+        "web.family.maternal_half_siblings",
+        "Nevlastní sourozenci po matce",
+    ),
+    ("web.family.events", "Události"),
+    ("web.family.children", "Děti"),
+    // ── export webu: texty skriptu (hledání a strom v prohlížeči) ──
+    ("web.js.nothing_found", "Nic nenalezeno"),
+    ("web.js.empty_tree", "Strom je prázdný."),
+    // popis stromu pro čtečky obrazovky, za ním jméno osoby
+    ("web.js.tree_of", "Strom osoby"),
+    // záhlaví sloupce v tabulce osob na webu
+    ("web.table.age", "Věk"),
 ];

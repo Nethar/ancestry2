@@ -60,13 +60,13 @@ impl Theme {
     }
 
     pub fn label(self) -> &'static str {
-        match self {
-            Theme::Classic => "Základní",
-            Theme::Garden => "Zahrada",
-            Theme::Chronicle => "Kronika",
-            Theme::Brick => "Cihla",
-            Theme::Night => "Noc",
-        }
+        crate::i18n::text(match self {
+            Theme::Classic => "web.theme.classic",
+            Theme::Garden => "web.theme.garden",
+            Theme::Chronicle => "web.theme.chronicle",
+            Theme::Brick => "web.theme.brick",
+            Theme::Night => "web.theme.night",
+        })
     }
 }
 
