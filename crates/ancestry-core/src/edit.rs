@@ -400,7 +400,7 @@ pub(crate) fn prune_families(conn: &Connection) -> Result<(), StoreError> {
 
 /// Bezdětné svazky osoby, která z nich odchází (smazání, odpojení partnera),
 /// zaniknou i s událostmi; `family` omezí úklid na jeden svazek.
-fn drop_childless_unions(
+pub(crate) fn drop_childless_unions(
     conn: &Connection,
     person: PersonId,
     family: Option<FamilyId>,
