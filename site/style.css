@@ -19,7 +19,7 @@ a { color: var(--accent); }
 header.top { background: var(--panel); border-bottom: 1px solid var(--border); }
 header.top .wrap { display: flex; align-items: center; gap: 1.5rem; height: 3.5rem; }
 .brand { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; text-decoration: none; color: inherit; }
-.brand svg { width: 1.6rem; height: 1.6rem; }
+.brand img { width: 1.6rem; height: 1.6rem; }
 nav { display: flex; gap: 1.25rem; margin-left: auto; }
 nav a { color: var(--muted); text-decoration: none; }
 nav a:hover, nav a.on { color: var(--text); }
