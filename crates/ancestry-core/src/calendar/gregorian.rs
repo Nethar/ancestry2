@@ -280,6 +280,8 @@ pub struct DateInfo {
     /// „5. března 1950“
     pub long: String,
     pub weekday: String,
+    /// Znamení zvěrokruhu.
+    pub zodiac: String,
     /// Pořadí dne v roce (1. leden = 1).
     pub day_of_year: i64,
     pub leap_year: bool,
@@ -299,6 +301,7 @@ impl DateInfo {
             text: date.format(),
             long: date.format_long(),
             weekday: WEEKDAYS[date.weekday()].to_string(),
+            zodiac: crate::summary::zodiac(date.month, date.day).to_string(),
             day_of_year: date.to_days() - jan1.to_days() + 1,
             leap_year: is_leap(date.year),
             before_gregorian: date < Ymd::new(1584, 1, 17).expect("platné datum"),
@@ -356,5 +359,6 @@ mod tests {
         assert_eq!(Ymd::parse("31.2.1950"), None);
         assert_eq!(Ymd::parse("1950"), None);
         assert_eq!(Ymd::parse("okolo 5.3.1950"), None);
+        assert_eq!(DateInfo::of(d(1950, 3, 5)).zodiac, "Ryby");
     }
 }

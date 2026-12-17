@@ -260,6 +260,11 @@ fn statistics() {
             .value
             .starts_with("49 let, 11 měsíců")
     );
+    // Eva se narodila po Josefově smrti (děda se nepočítá), Anně bylo 55 let
+    assert!(!s.records.iter().any(|r| r.label == "Nejmladší děda"));
+    assert_eq!(rec("Nejstarší babička").value, "55 let a 4 dny");
+    // jediné skončené manželství: Josef a Anna do Josefovy smrti
+    assert_eq!(rec("Nejkratší manželství").value, "asi 31 let");
     // prosinec: narození Jana, Anny a Evy
     assert_eq!(s.months[11][0], 3);
     assert_eq!(s.months[11][2], 2);

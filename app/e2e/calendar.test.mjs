@@ -1,5 +1,8 @@
 // Výročí, statistika, seznam osob po generacích a kalkulačka dat (nabídka Nástroje).
 import { test } from "node:test";
+import os from "node:os";
+import path from "node:path";
+import { rmSync } from "node:fs";
 import { assert, By, byText, click, containing, driver, el, gone, inModal, modal, type, useApp } from "./helpers.mjs";
 
 useApp();
@@ -22,7 +25,7 @@ test("kalkulačka dat bez rodokmenu", async () => {
   await tool("Kalkulačka dat");
   await type(By.css("#dc-from"), "1.1.2000");
   await type(By.css("#dc-to"), "31.12.2000");
-  await el(containing("sobota, 1. den roku, přestupný rok"));
+  await el(containing("sobota, 1. den roku, přestupný rok, znamení Kozoroh"));
   const diff = await el(By.css('[data-testid="difference"]'));
   await driver.wait(async () => (await diff.getText()).includes("11 měsíců a 30 dní"), 5000);
   assert.match(await diff.getText(), /celkem 365 dní/);
@@ -72,4 +75,29 @@ test("seznam osob po generacích", async () => {
   // klik na jméno přejde na kartu osoby a zavře okno
   await (await inModal(byText("Alois Kalendářní", "button"))).click();
   await gone(By.css("[aria-modal]"));
+});
+
+test("připomenutí výročí po otevření rodokmenu", async () => {
+  // rodokmen uložený do souboru se po obnovení okna otevře jako poslední otevřený
+  const file = path.join(os.tmpdir(), `vyroci-${Date.now()}.ancestry`);
+  await driver.executeAsyncScript(
+    "const done = arguments[arguments.length - 1];" +
+      "window.__TAURI_INTERNALS__.invoke('save_tree_as', { path: arguments[0] }).then(() => {" +
+      "localStorage.setItem('recentFiles', JSON.stringify([{ path: arguments[0], name: 'Výročí' }]));" +
+      "localStorage.setItem('openLastOnStart', 'true');" +
+      "localStorage.removeItem('calendarSettings'); done(); }, (e) => done(String(e)));",
+    file,
+  );
+  await driver.navigate().refresh();
+  await el(By.css('[aria-modal][aria-label="Výročí"]'));
+  await el(byText("Dnes", "h3"));
+  await el(containing("40. narozeniny"));
+  // vypnutí připomínání se pamatuje
+  await (await inModal(By.css(".remind input[type=checkbox]"))).click();
+  await close();
+  await driver.navigate().refresh();
+  await el(containing("Alois Kalendářní", "h1"));
+  await new Promise((r) => setTimeout(r, 1500));
+  assert.equal((await driver.findElements(By.css("[aria-modal]"))).length, 0, "připomenutí je vypnuté");
+  rmSync(file, { force: true });
 });

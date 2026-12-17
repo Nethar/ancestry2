@@ -9,6 +9,7 @@
     text: string;
     long: string;
     weekday: string;
+    zodiac: string;
     day_of_year: number;
     leap_year: boolean;
     before_gregorian: boolean;
@@ -86,7 +87,7 @@
 
 {#snippet described(i: DateInfo | string | null)}
   {#if typeof i === "string"}<span class="error">{i}</span>
-  {:else if i}<span class="muted">{i.weekday}, {i.day_of_year}. den roku{i.leap_year ? ", přestupný rok" : ""}</span>{/if}
+  {:else if i}<span class="muted">{i.weekday}, {i.day_of_year}. den roku{i.leap_year ? ", přestupný rok" : ""}, znamení {i.zodiac}</span>{/if}
 {/snippet}
 
 <Modal title="Kalkulačka dat" {onclose}>

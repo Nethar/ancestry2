@@ -403,6 +403,9 @@ impl Store {
         let mut mother: (Best, Best) = (None, None);
         let mut father: (Best, Best) = (None, None);
         let mut longest: Option<(f64, String, Vec<StatPerson>)> = None;
+        let mut shortest: Option<(f64, String, Vec<StatPerson>)> = None;
+        let mut grandmother: (Best, Best) = (None, None);
+        let mut grandfather: (Best, Best) = (None, None);
         for f in &data.families {
             let partners: Vec<&PersonInfo> =
                 f.partners().filter_map(|id| data.person(id)).collect();
@@ -438,14 +441,48 @@ impl Store {
                         } else {
                             b
                         };
-                        if let Some((years, text)) = age_between(m, end)
-                            && longest.as_ref().is_none_or(|l| years > l.0)
-                        {
-                            longest = Some((
-                                years,
-                                text,
-                                partners.iter().map(|p| stat_person(p)).collect(),
-                            ));
+                        if let Some((years, text)) = age_between(m, end) {
+                            let couple = || partners.iter().map(|p| stat_person(p)).collect();
+                            if longest.as_ref().is_none_or(|l| years > l.0) {
+                                longest = Some((years, text.clone(), couple()));
+                            }
+                            // nejkratší jen u skončeného manželství (úmrtím)
+                            if end != today_p && shortest.as_ref().is_none_or(|l| years < l.0) {
+                                shortest = Some((years, text, couple()));
+                            }
+                        }
+                    }
+                }
+            }
+            // prarodiče: věk při narození vnoučete (prarodič tehdy žil)
+            for (child, own) in &f.children {
+                if !own {
+                    continue;
+                }
+                for &ui in unions.get(child).into_iter().flatten() {
+                    for (grandchild, own2) in &data.families[ui].children {
+                        let Some(gb) = data.person(*grandchild).and_then(|c| c.birth.point())
+                        else {
+                            continue;
+                        };
+                        if !own2 {
+                            continue;
+                        }
+                        for p in &partners {
+                            let alive = p
+                                .death
+                                .point()
+                                .is_none_or(|d| approx_days(d) >= approx_days(gb));
+                            if alive
+                                && let Some(b) = birth(p)
+                                && let Some(age) = age_between(b, gb)
+                            {
+                                match p.sex {
+                                    Sex::Female => consider(&mut grandmother, p, age),
+                                    Sex::Male => consider(&mut grandfather, p, age),
+                                    Sex::Unknown => {}
+                                }
+                            }
                         }
                     }
                 }
@@ -479,17 +516,26 @@ impl Store {
             ("Nejstarší matka", mother.1),
             ("Nejmladší otec", father.0),
             ("Nejstarší otec", father.1),
+            ("Nejmladší babička", grandmother.0),
+            ("Nejstarší babička", grandmother.1),
+            ("Nejmladší děda", grandfather.0),
+            ("Nejstarší děda", grandfather.1),
         ] {
             if let Some(r) = record_age(label, cand) {
                 records.push(r);
             }
         }
-        if let Some((_, text, persons)) = longest {
-            records.push(Record {
-                label: "Nejdelší manželství".into(),
-                value: text,
-                persons,
-            });
+        for (label, m) in [
+            ("Nejdelší manželství", longest),
+            ("Nejkratší manželství", shortest),
+        ] {
+            if let Some((_, text, persons)) = m {
+                records.push(Record {
+                    label: label.into(),
+                    value: text,
+                    persons,
+                });
+            }
         }
         let (surnames, surname_count) = most_common(data.persons.iter().map(|p| {
             if p.birth_surname.is_empty() {
