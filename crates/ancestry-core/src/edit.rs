@@ -26,7 +26,45 @@ pub(crate) struct History {
 
 struct Step {
     label: String,
+    /// Čas úpravy (UTC, ISO 8601).
+    at: String,
     changes: Vec<u8>,
+}
+
+/// Krok v historii úprav.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HistoryEntry {
+    pub label: String,
+    pub at: String,
+}
+
+/// Celá historie úprav: provedené kroky od nejstaršího, vrácené od nejbližšího.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HistoryList {
+    pub done: Vec<HistoryEntry>,
+    pub undone: Vec<HistoryEntry>,
+}
+
+/// Jméno z formuláře pro popis kroku v historii.
+fn data_name(data: &PersonData) -> String {
+    data.names
+        .iter()
+        .find(|n| n.kind == crate::model::NameKind::Primary)
+        .or(data.names.first())
+        .map(|n| {
+            format!("{} {}", n.given.trim(), n.surname.trim())
+                .trim()
+                .to_string()
+        })
+        .unwrap_or_default()
+}
+
+fn with_name(label: &str, name: &str) -> String {
+    if name.is_empty() {
+        label.to_string()
+    } else {
+        format!("{label} {name}")
+    }
 }
 
 /// Stav historie pro tlačítka Zpět a Znovu (popisy kroků).
@@ -517,6 +555,7 @@ impl Store {
                     history.redo.clear();
                     history.undo.push(Step {
                         label: label.to_string(),
+                        at: now_iso(),
                         changes,
                     });
                     if history.undo.len() > HISTORY_LIMIT {
@@ -613,14 +652,55 @@ impl Store {
         }
     }
 
+    /// Celá historie úprav pro panel Historie změn.
+    pub fn history_list(&self) -> HistoryList {
+        let entry = |s: &Step| HistoryEntry {
+            label: s.label.clone(),
+            at: s.at.clone(),
+        };
+        HistoryList {
+            done: self.history.undo.iter().map(entry).collect(),
+            undone: self.history.redo.iter().rev().map(entry).collect(),
+        }
+    }
+
+    /// Posun v historii o `steps` kroků (záporně zpět, kladně znovu).
+    /// Vrací popis posledního provedeného či vráceného kroku.
+    pub fn history_go(&mut self, steps: i64) -> Result<Option<String>, StoreError> {
+        let mut last = None;
+        for _ in 0..steps.unsigned_abs() {
+            let label = if steps < 0 {
+                self.undo()?
+            } else {
+                self.redo()?
+            };
+            match label {
+                Some(l) => last = Some(l),
+                None => break,
+            }
+        }
+        Ok(last)
+    }
+
+    /// Jméno uložené osoby pro popis kroku v historii.
+    fn stored_name(&self, id: PersonId) -> String {
+        self.person_ref(id)
+            .ok()
+            .flatten()
+            .map(|p| p.name)
+            .unwrap_or_default()
+    }
+
     /// Přidá novou osobu bez vazeb.
     pub fn create_person(&mut self, data: &PersonData) -> Result<PersonId, StoreError> {
-        self.edit("přidání osoby", |c| insert_person(c, data))
+        let label = with_name("přidání osoby", &data_name(data));
+        self.edit(&label, |c| insert_person(c, data))
     }
 
     /// Uloží údaje osoby z formuláře (jména, události, další údaje, poznámky).
     pub fn update_person(&mut self, id: PersonId, data: &PersonData) -> Result<(), StoreError> {
-        self.edit("úprava osoby", |c| {
+        let label = with_name("úprava osoby", &data_name(data));
+        self.edit(&label, |c| {
             sex_of(c, id)?;
             write_person(c, id, data)
         })
@@ -628,7 +708,8 @@ impl Store {
 
     /// Smaže osobu i s jejími událostmi; rodiny, které tím ztratí smysl, zaniknou.
     pub fn delete_person(&mut self, id: PersonId) -> Result<(), StoreError> {
-        self.edit("smazání osoby", |c| {
+        let label = with_name("smazání osoby", &self.stored_name(id));
+        self.edit(&label, |c| {
             sex_of(c, id)?;
             c.execute("DELETE FROM person WHERE id = ?1", [id])?;
             prune_families(c)
@@ -649,7 +730,16 @@ impl Store {
             Relative::Child { .. } => "přidání dítěte",
             Relative::Sibling | Relative::HalfSibling { .. } => "přidání sourozence",
         };
-        self.edit(label, |c| {
+        let name = match source {
+            RelativeSource::Existing(id) => self.stored_name(*id),
+            RelativeSource::New(data) => data_name(data),
+        };
+        let label = format!(
+            "{} k osobě {}",
+            with_name(label, &name),
+            self.stored_name(anchor)
+        );
+        self.edit(label.trim_end_matches(" k osobě "), |c| {
             sex_of(c, anchor)?;
             let other = match source {
                 RelativeSource::Existing(id) => {
@@ -780,7 +870,8 @@ impl Store {
     /// Prázdný text vrátí výchozí identifikátor (číslo osoby).
     pub fn set_identifier(&mut self, person: PersonId, ident: &str) -> Result<(), StoreError> {
         let ident = ident.trim();
-        self.edit("změna identifikátoru", |c| {
+        let label = with_name("změna identifikátoru osoby", &self.stored_name(person));
+        self.edit(&label, |c| {
             if !ident.is_empty() {
                 let taken: Option<PersonId> = c
                     .query_row(

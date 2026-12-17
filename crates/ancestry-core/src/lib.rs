@@ -22,7 +22,10 @@ pub mod views;
 pub use card::{MediaContent, PersonCard, PersonRef};
 pub use check::{Warning, check_date};
 pub use date::{DateQualifier, GenDate};
-pub use edit::{AttributeData, EventData, HistoryState, PersonData, Relative, RelativeSource};
+pub use edit::{
+    AttributeData, EventData, HistoryEntry, HistoryList, HistoryState, PersonData, Relative,
+    RelativeSource,
+};
 pub use import::ImportReport;
 pub use model::*;
 pub use store::{Store, StoreError};

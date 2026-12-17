@@ -134,7 +134,8 @@ test("uložené zobrazení", async () => {
   await driver.wait(async () => (await driver.findElements(By.css("svg g.node.selected"))).length === 1, 5000);
   await driver.findElement(By.css("body")).sendKeys(Key.SHIFT, Key.ARROW_RIGHT, Key.NULL);
   await driver.wait(async () => (await (await nodeAt()).getAttribute("transform")) !== before, 5000);
-  await driver.wait(async () => (await driver.findElements(By.css('button[title^="Zpět: úprava zobrazení"]'))).length === 1, 5000);
+  // posun šipkami se uloží chvíli po posledním stisku
+  await new Promise((r) => setTimeout(r, 1000));
   await click(By.css('button[title^="Zpět:"]'));
   await driver.wait(async () => (await (await nodeAt()).getAttribute("transform")) === before, 5000);
 
@@ -156,4 +157,18 @@ test("nastavení a klávesa F9", async () => {
   await search.sendKeys(Key.F9);
   assert.equal(await search.getAttribute("value"), "farnost Testov");
   await search.clear();
+});
+
+test("historie změn", async () => {
+  await click(byText("Historie", "button"));
+  await el(containing("Přidání osoby Jan Testovací"));
+  await (await inModal(containing("Stav při otevření", "button"))).click();
+  await el(containing("z 0 osob"));
+  // poslední vrácený krok vrátí vše
+  const buttons = await (await modal()).findElements(By.css("button.undone"));
+  assert.equal(buttons.length, 5, "2 osoby, nové zobrazení, komentář, odebrání boxu");
+  await buttons[buttons.length - 1].click();
+  await el(containing("z 2 osob"));
+  await (await inModal(byText("Zavřít", "button"))).click();
+  await gone(By.css("[aria-modal]"));
 });

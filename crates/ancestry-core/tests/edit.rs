@@ -96,7 +96,27 @@ fn builds_family_and_undoes_everything() {
     assert!(s.person_card(marie).unwrap().is_none());
     let after = s.person_card(jan).unwrap().unwrap();
     assert!(after.unions[0].partner.is_none());
-    assert_eq!(s.history_state().undo.as_deref(), Some("smazání osoby"));
+    assert_eq!(
+        s.history_state().undo.as_deref(),
+        Some("smazání osoby Marie Nováková")
+    );
+    let list = s.history_list();
+    assert!(list.undone.is_empty());
+    assert_eq!(list.done[0].label, "přidání osoby Jan Novák");
+    assert_eq!(
+        list.done[1].label,
+        "přidání partnera Marie Nováková k osobě Jan Novák"
+    );
+    // skok o několik kroků zpět a zase dopředu
+    let total = list.done.len();
+    s.history_go(-3).unwrap();
+    let list = s.history_list();
+    assert_eq!(list.done.len(), total - 3);
+    assert_eq!(list.undone.len(), 3);
+    s.history_go(2).unwrap();
+    assert_eq!(s.history_list().undone.len(), 1);
+    s.history_go(1).unwrap();
+    assert!(s.person_card(marie).unwrap().is_none());
     s.undo().unwrap();
     assert_eq!(s.person_card(jan).unwrap().unwrap(), before_delete);
     s.redo().unwrap();

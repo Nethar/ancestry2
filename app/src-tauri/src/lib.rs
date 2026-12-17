@@ -715,6 +715,20 @@ fn redo(state: State<AppState>) -> Result<Edited<Option<String>>, UiError> {
     mutate(&state, |s| s.redo())
 }
 
+/// Celá historie úprav (panel Historie změn).
+#[tauri::command]
+fn history_list(state: State<AppState>) -> Result<ancestry_core::HistoryList, UiError> {
+    let guard = state.tree.lock().expect("zámek stavu");
+    let tree = guard.as_ref().ok_or_else(no_tree)?;
+    Ok(tree.store.history_list())
+}
+
+/// Skok v historii o několik kroků (záporně zpět, kladně znovu).
+#[tauri::command]
+fn history_go(steps: i64, state: State<AppState>) -> Result<Edited<Option<String>>, UiError> {
+    mutate(&state, |s| s.history_go(steps))
+}
+
 #[tauri::command]
 fn close_tree(state: State<AppState>) {
     *state.tree.lock().expect("zámek stavu") = None;
@@ -770,6 +784,8 @@ pub fn run() {
             print_svg,
             undo,
             redo,
+            history_list,
+            history_go,
             close_tree
         ])
         .run(tauri::generate_context!())
