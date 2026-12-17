@@ -24,16 +24,17 @@ struct OpenTree {
 
 #[derive(Serialize)]
 struct AppInfo {
-    app_version: &'static str,
+    app_version: String,
     core_version: &'static str,
     file_extension: &'static str,
 }
 
 /// Základní informace o programu pro okno „O programu“.
 #[tauri::command]
-fn app_info() -> AppInfo {
+fn app_info(app: tauri::AppHandle) -> AppInfo {
     AppInfo {
-        app_version: env!("CARGO_PKG_VERSION"),
+        // Verze z tauri.conf.json (testovací buildy mají číslo buildu navíc).
+        app_version: app.package_info().version.to_string(),
         core_version: ancestry_core::VERSION,
         file_extension: ancestry_core::FILE_EXTENSION,
     }
@@ -393,6 +394,8 @@ pub fn run() {
         .manage(AppState::default())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .register_uri_scheme_protocol("media", |ctx, request| {
             media_response(ctx.app_handle(), request.uri().path())
         })

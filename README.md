@@ -46,6 +46,15 @@ Testy jádra: `cargo test --workspace` v kořeni repozitáře.
 Po každé změně ve větvi `main` se aplikace sestaví pro všechny systémy a nahraje
 do předběžného vydání `nightly` (Testovací verze) v GitHub Releases.
 
+## Aktualizace
+
+Aplikace při spuštění hledá novou verzi v `latest.json` testovacího vydání a nabídne
+aktualizaci. Aktualizace jsou podepsané klíčem z `npx tauri signer generate`;
+soukromý klíč a heslo jsou v secrets repozitáře (`TAURI_SIGNING_PRIVATE_KEY`,
+`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`), veřejný klíč v `tauri.conf.json`.
+Lokální `npm run tauri build` proto potřebuje tyto proměnné prostředí;
+`npm run tauri dev` je nepotřebuje.
+
 ## Vydání
 
 Plný build pro Windows, macOS a Linux spustí tag verze:

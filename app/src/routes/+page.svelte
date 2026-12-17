@@ -2,6 +2,8 @@
   import { invoke } from "@tauri-apps/api/core";
   import { ask, open, save } from "@tauri-apps/plugin-dialog";
   import { getCurrentWindow } from "@tauri-apps/api/window";
+  import { check, type Update } from "@tauri-apps/plugin-updater";
+  import { relaunch } from "@tauri-apps/plugin-process";
   import { onMount } from "svelte";
   import Modal from "$lib/Modal.svelte";
   import PersonCardView from "$lib/PersonCardView.svelte";
@@ -51,8 +53,36 @@
     toastTimer = setTimeout(() => (toast = ""), 2500);
   }
 
+  // Automatické aktualizace
+  let update = $state<Update | null>(null);
+  let updating = $state<string | null>(null);
+
+  async function installUpdate() {
+    if (!update || !(await confirmDiscard())) return;
+    try {
+      let total = 0;
+      let done = 0;
+      updating = "Stahuji…";
+      await update.downloadAndInstall((e) => {
+        if (e.event === "Started") total = e.data.contentLength ?? 0;
+        else if (e.event === "Progress") {
+          done += e.data.chunkLength;
+          if (total) updating = `Stahuji… ${Math.round((done / total) * 100)} %`;
+        } else if (e.event === "Finished") updating = "Instaluji…";
+      });
+      await relaunch();
+    } catch (e) {
+      updating = null;
+      error = `Aktualizace se nepodařila: ${e}`;
+    }
+  }
+
   onMount(() => {
     invoke<AppInfo>("app_info").then((i) => (info = i)).catch(() => null);
+    // Kontrola nové verze (v režimu vývoje a bez připojení tiše selže)
+    check()
+      .then((u) => (update = u))
+      .catch(() => null);
     const unlisten = getCurrentWindow().onCloseRequested(async (event) => {
       if (!(await confirmDiscard())) event.preventDefault();
     });
@@ -279,6 +309,11 @@
         O rodokmenu{#if tree.report?.warnings.length}<span class="count-badge" title="Upozornění při převodu">{tree.report.warnings.length}</span>{/if}
       </button>
     {/if}
+    {#if update}
+      <button class="update" onclick={installUpdate} disabled={!!updating} title={update.body ?? ""}>
+        {updating ?? `Aktualizovat na ${update.version}`}
+      </button>
+    {/if}
     {#if info}<span class="muted small">verze {info.app_version}</span>{/if}
   </header>
 
@@ -467,6 +502,7 @@
     border-radius: 0.3rem; background: #fff3cd; color: #7a5a00;
   }
   .spacer { flex: 1; }
+  .update { background: #1a7f37; color: #fff; border-color: #1a7f37; }
   .saved { margin-left: 0.5rem; font-size: 0.85rem; color: #1a7f37; cursor: default; }
   .save { margin-left: 0.25rem; background: var(--accent); color: #fff; border-color: var(--accent); }
   .copy { margin-top: 0.3rem; font-size: 0.85rem; }
