@@ -205,6 +205,20 @@ test("historie změn", async () => {
   await gone(By.css("[aria-modal]"));
 });
 
+test("historie změn", async () => {
+  await click(byText("Historie", "button"));
+  await el(containing("Přidání osoby Jan Testovací"));
+  await (await inModal(containing("Stav při otevření", "button"))).click();
+  await el(containing("z 0 osob"));
+  // poslední vrácený krok vrátí vše
+  const buttons = await (await modal()).findElements(By.css("button.undone"));
+  assert.equal(buttons.length, 5, "2 osoby, nové zobrazení, komentář, odebrání boxu");
+  await buttons[buttons.length - 1].click();
+  await el(containing("z 2 osob"));
+  await (await inModal(byText("Zavřít", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+});
+
 // Až na konci: po kliknutí pravým tlačítkem WebKitWebDriver dál posílá stisk jako pravé tlačítko.
 test("vlastní nabídka na pravém tlačítku", async () => {
   await click(byText("Strom", "button"));
