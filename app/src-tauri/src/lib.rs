@@ -843,9 +843,13 @@ pub fn run() {
             // Samostatné funkce (src/features/*.rs). Každý blok má své vyhrazené místo,
             // aby se úpravy z paralelních větví nepotkaly. Přidávejte jen do svého bloku.
             // ── GEDCOM (features/gedcom.rs) ──
-
+            features::gedcom::gedcom_import,
+            features::gedcom::gedcom_export,
             // ── Webové stránky (features/web.rs) ──
-
+            features::web::export_groups,
+            features::web::table_export_columns,
+            features::web::table_export_preview,
+            features::web::table_export_save,
             // ── Výročí, kalendář, statistika (features/calendar.rs) ──
             features::calendar::calendar_anniversaries,
             features::calendar::calendar_upcoming,

@@ -26,7 +26,7 @@ pub struct ImportReport {
 }
 
 /// Převede datum a čas uložení „d.m.yyyy h:mm:ss“ (nebo americké „m/d/yyyy h:mm:ss AM“) na ISO 8601.
-fn legacy_timestamp(s: &str) -> Option<String> {
+pub(crate) fn legacy_timestamp(s: &str) -> Option<String> {
     let s = s.trim();
     let (date, time) = s.split_once(' ').unwrap_or((s, ""));
     let (d, m, y) = if date.contains('/') {
@@ -54,14 +54,14 @@ fn legacy_timestamp(s: &str) -> Option<String> {
     Some(format!("{y:04}-{m:02}-{d:02}T{h:02}:{mi:02}:{se:02}"))
 }
 
-struct Writer<'a> {
-    tx: Transaction<'a>,
-    places: HashMap<String, i64>,
-    events: usize,
+pub(crate) struct Writer<'a> {
+    pub(crate) tx: Transaction<'a>,
+    pub(crate) places: HashMap<String, i64>,
+    pub(crate) events: usize,
 }
 
 impl Writer<'_> {
-    fn place(&mut self, name: &str) -> Result<Option<i64>, StoreError> {
+    pub(crate) fn place(&mut self, name: &str) -> Result<Option<i64>, StoreError> {
         let name = name.trim();
         if name.is_empty() {
             return Ok(None);
@@ -77,7 +77,7 @@ impl Writer<'_> {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn event(
+    pub(crate) fn event(
         &mut self,
         kind: EventKind,
         person: Option<PersonId>,
@@ -102,7 +102,7 @@ impl Writer<'_> {
         Ok(self.tx.last_insert_rowid())
     }
 
-    fn detail(&self, event: i64, kind: &str, value: &str) -> Result<(), StoreError> {
+    pub(crate) fn detail(&self, event: i64, kind: &str, value: &str) -> Result<(), StoreError> {
         if !value.trim().is_empty() {
             self.tx.execute(
                 "INSERT INTO event_detail (event_id, kind, value) VALUES (?1, ?2, ?3)",
@@ -112,7 +112,7 @@ impl Writer<'_> {
         Ok(())
     }
 
-    fn attribute(
+    pub(crate) fn attribute(
         &self,
         person: PersonId,
         kind: &str,
@@ -128,7 +128,12 @@ impl Writer<'_> {
         Ok(())
     }
 
-    fn note(&self, person: PersonId, kind: &str, lines: &[String]) -> Result<(), StoreError> {
+    pub(crate) fn note(
+        &self,
+        person: PersonId,
+        kind: &str,
+        lines: &[String],
+    ) -> Result<(), StoreError> {
         let text = lines.join("\n");
         if !text.trim().is_empty() {
             self.tx.execute(
@@ -139,7 +144,7 @@ impl Writer<'_> {
         Ok(())
     }
 
-    fn periods(
+    pub(crate) fn periods(
         &mut self,
         person: PersonId,
         kind: EventKind,
