@@ -1,87 +1,22 @@
 // Popisky pro kódy z jádra (druhy událostí, údajů, vztahů).
 import { convertFileSrc } from "@tauri-apps/api/core";
 import type { PersonRef, Sex } from "./types";
+import { t } from "./i18n";
 
-const EVENTS: Record<string, string> = {
-  birth: "Narození",
-  baptism: "Křest",
-  death: "Úmrtí",
-  burial: "Pohřeb",
-  marriage: "Sňatek",
-  divorce: "Rozvod",
-  residence: "Bydliště",
-  occupation: "Povolání",
-  education: "Vzdělání",
-  // další události z GEDCOM
-  cremation: "Kremace",
-  adoption: "Adopce",
-  bar_mitzvah: "Bar micva",
-  bat_mitzvah: "Bat micva",
-  blessing: "Požehnání",
-  adult_christening: "Křest v dospělosti",
-  confirmation: "Biřmování",
-  first_communion: "První svaté přijímání",
-  ordination: "Svěcení",
-  naturalization: "Udělení občanství",
-  emigration: "Vystěhování",
-  immigration: "Přistěhování",
-  census: "Sčítání lidu",
-  probate: "Dědické řízení",
-  will: "Závěť",
-  graduation: "Absolutorium",
-  retirement: "Odchod do důchodu",
-  military: "Vojenská služba",
-  religion: "Vyznání",
-  event: "Událost",
-  engagement: "Zasnoubení",
-  marriage_banns: "Ohlášky",
-  marriage_contract: "Svatební smlouva",
-  marriage_license: "Povolení k sňatku",
-  marriage_settlement: "Předmanželská smlouva",
-  annulment: "Prohlášení manželství za neplatné",
-  divorce_filed: "Žádost o rozvod",
-};
+// Názvy se berou z překladů (i18n), aby byly stejné v oknech, výpisech i PDF.
+const L = () => t().labels;
 
-const DETAILS: Record<string, string> = {
-  cause: "příčina",
-  officiant: "oddávající",
-  witnesses: "svědci",
-  godparent: "kmotr",
-  source: "pramen",
-};
-
-const ATTRIBUTES: Record<string, string> = {
-  email: "E-mail",
-  phone: "Telefon",
-  web: "Web",
-  religion: "Vyznání",
-  nationality: "Národnost",
-  citizenship: "Státní občanství",
-};
-
-const UNIONS: Record<string, string> = {
-  partners: "Partneři",
-  married: "Manželství",
-  divorced: "Rozvedené manželství",
-};
-
-const RELATIONS: Record<string, string> = {
-  birth: "",
-  adopted: "adoptivní",
-  step: "nevlastní",
-  foster: "pěstounská",
-};
-
-export const eventLabel = (kind: string) => EVENTS[kind] ?? kind;
-export const detailLabel = (kind: string) => DETAILS[kind] ?? kind;
-export const unionLabel = (kind: string) => UNIONS[kind] ?? kind;
-export const relationLabel = (kind: string) => RELATIONS[kind] ?? kind;
+export const eventLabel = (kind: string) => L().events[kind] ?? kind;
+export const detailLabel = (kind: string) => L().details[kind] ?? kind;
+export const unionLabel = (kind: string) => L().unions[kind] ?? kind;
+/** Nadpis rodiny podle vztahu dítěte k rodičům (u vlastních rodičů prázdný). */
+export const relationLabel = (kind: string) => L().relations[kind] ?? kind;
 
 export function attributeLabel(kind: string, label: string | null): string {
   if (label) return label;
   const custom = /^custom(\d)$/.exec(kind);
-  if (custom) return `Vlastní údaj ${custom[1]}`;
-  return ATTRIBUTES[kind] ?? kind;
+  if (custom) return L().customField(custom[1]);
+  return L().attributes[kind] ?? kind;
 }
 
 export function lifespan(p: { birth: string | null; death: string | null }): string {
@@ -101,7 +36,7 @@ export function mediaUrl(id: number): string {
 }
 
 export function displayName(p: PersonRef | null): string {
-  return p?.name || "(bez jména)";
+  return p?.name || t().common.noName;
 }
 
 /** Druhy událostí osoby nabízené ve formuláři. */
