@@ -1,0 +1,154 @@
+//! Nabídky hodnot při psaní (jako v Ancestry 1): jména, příjmení, tituly,
+//! příčiny úmrtí, vyznání a další údaje, které už rodokmen obsahuje, doplněné
+//! o běžné české hodnoty. Nejpoužívanější jsou první.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+
+use crate::store::{Store, StoreError};
+
+/// Běžné tituly před jménem (nabízejí se vždy).
+pub const PREFIX_TITLES: &[&str] = &[
+    "Bc.",
+    "BcA.",
+    "doc.",
+    "Dr.",
+    "Ing.",
+    "Ing. arch.",
+    "JUDr.",
+    "MgA.",
+    "Mgr.",
+    "MUDr.",
+    "MVDr.",
+    "MDDr.",
+    "PaedDr.",
+    "PharmDr.",
+    "PhDr.",
+    "prof.",
+    "RNDr.",
+    "ThDr.",
+    "ThLic.",
+    "ThMgr.",
+];
+
+/// Běžné tituly za jménem.
+pub const SUFFIX_TITLES: &[&str] = &[
+    "CSc.",
+    "DiS.",
+    "dr. h. c.",
+    "DrSc.",
+    "Ph.D.",
+    "Th.D.",
+    "MBA",
+    "LL.M.",
+];
+
+/// Běžné příčiny úmrtí.
+pub const DEATH_CAUSES: &[&str] = &[
+    "neznámá",
+    "přirozená",
+    "stáří",
+    "zdravotní problémy",
+    "rakovina",
+    "nehoda",
+    "válka",
+    "vražda",
+    "sebevražda",
+    "při narození",
+    "při porodu",
+    "jiná",
+];
+
+/// Údaje osoby, u kterých nabídka nedává smysl (kontakty).
+const NO_SUGGEST_ATTRIBUTES: &[&str] = &["email", "phone", "web"];
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Suggestions {
+    pub given: Vec<String>,
+    pub surnames: Vec<String>,
+    pub prefix_titles: Vec<String>,
+    pub suffix_titles: Vec<String>,
+    /// Podrobnosti událostí podle druhu (`cause`, `godparent`, `officiant`, `witnesses`).
+    pub details: BTreeMap<String, Vec<String>>,
+    /// Údaje osoby podle druhu (`religion`, `nationality`, `citizenship`, `custom1`…).
+    pub attributes: BTreeMap<String, Vec<String>>,
+    /// Popisy událostí podle druhu (`occupation`, `education`…).
+    pub descriptions: BTreeMap<String, Vec<String>>,
+}
+
+/// Hodnoty z dotazu (hodnota, počet) seřazené podle četnosti, za nimi běžné hodnoty,
+/// které v rodokmenu zatím nejsou.
+fn merge(used: Vec<String>, common: &[&str]) -> Vec<String> {
+    let mut out = used;
+    for c in common {
+        if !out.iter().any(|u| u == c) {
+            out.push((*c).to_owned());
+        }
+    }
+    out
+}
+
+impl Store {
+    fn ranked(&self, sql: &str) -> Result<Vec<String>, StoreError> {
+        let mut stmt = self.conn.prepare(sql)?;
+        let values = stmt
+            .query_map([], |r| r.get::<_, String>(0))?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(values)
+    }
+
+    fn ranked_by_kind(&self, sql: &str) -> Result<BTreeMap<String, Vec<String>>, StoreError> {
+        let mut stmt = self.conn.prepare(sql)?;
+        let rows = stmt
+            .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        for (kind, value) in rows {
+            out.entry(kind).or_default().push(value);
+        }
+        Ok(out)
+    }
+
+    /// Nabídky hodnot pro formuláře.
+    pub fn suggestions(&self) -> Result<Suggestions, StoreError> {
+        let column = |col: &str| {
+            format!(
+                "SELECT trim({col}) AS v FROM person_name WHERE trim({col}) <> ''
+                 GROUP BY v ORDER BY count(*) DESC, v COLLATE NOCASE"
+            )
+        };
+        let given = self.ranked(&column("given"))?;
+        let surnames = self.ranked(&column("surname"))?;
+        let prefix_titles = merge(self.ranked(&column("prefix_title"))?, PREFIX_TITLES);
+        let suffix_titles = merge(self.ranked(&column("suffix_title"))?, SUFFIX_TITLES);
+
+        let mut details = self.ranked_by_kind(
+            "SELECT kind, trim(value) AS v FROM event_detail WHERE trim(value) <> ''
+             GROUP BY kind, v ORDER BY kind, count(*) DESC, v COLLATE NOCASE",
+        )?;
+        let causes = details.remove("cause").unwrap_or_default();
+        details.insert("cause".into(), merge(causes, DEATH_CAUSES));
+
+        let mut attributes = self.ranked_by_kind(
+            "SELECT kind, trim(value) AS v FROM person_attribute WHERE trim(value) <> ''
+             GROUP BY kind, v ORDER BY kind, count(*) DESC, v COLLATE NOCASE",
+        )?;
+        attributes.retain(|k, _| !NO_SUGGEST_ATTRIBUTES.contains(&k.as_str()));
+
+        let descriptions = self.ranked_by_kind(
+            "SELECT kind, trim(description) AS v FROM event WHERE trim(description) <> ''
+             GROUP BY kind, v ORDER BY kind, count(*) DESC, v COLLATE NOCASE",
+        )?;
+
+        Ok(Suggestions {
+            given,
+            surnames,
+            prefix_titles,
+            suffix_titles,
+            details,
+            attributes,
+            descriptions,
+        })
+    }
+}

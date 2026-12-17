@@ -6,7 +6,8 @@ use ancestry_core::legacy::LegacyError;
 use ancestry_core::render::{PdfOptions, RenderError, svg_to_pdf, svg_to_png};
 use ancestry_core::{
     EventData, HistoryState, ImportError, ImportReport, PersonCard, PersonData, PersonSummary,
-    Relative, RelativeSource, Store, TreeGraph, TreeOptions, TreeStats, UnionKind, Warning,
+    Relative, RelativeSource, Store, Suggestions, TreeGraph, TreeOptions, TreeStats, UnionKind,
+    Warning,
 };
 use serde::{Deserialize, Serialize};
 use tauri::http::{Response, StatusCode};
@@ -88,6 +89,7 @@ struct TreeOverview {
     custom_labels: Vec<String>,
     /// Místa pro nabídku při psaní.
     places: Vec<String>,
+    suggestions: Suggestions,
 }
 
 fn overview(tree: &OpenTree, report: Option<ImportReport>) -> Result<TreeOverview, UiError> {
@@ -117,6 +119,7 @@ fn overview(tree: &OpenTree, report: Option<ImportReport>) -> Result<TreeOvervie
             })
             .collect::<Result<_, _>>()?,
         places: store.place_names()?,
+        suggestions: store.suggestions()?,
     })
 }
 
@@ -250,6 +253,7 @@ struct Edited<T> {
     stats: TreeStats,
     history: HistoryState,
     places: Vec<String>,
+    suggestions: Suggestions,
 }
 
 fn no_tree() -> UiError {
@@ -273,6 +277,7 @@ fn mutate<T>(
         stats: tree.store.stats()?,
         history: tree.store.history_state(),
         places: tree.store.place_names()?,
+        suggestions: tree.store.suggestions()?,
     })
 }
 

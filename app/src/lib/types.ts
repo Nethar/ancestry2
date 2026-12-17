@@ -41,6 +41,7 @@ export interface TreeOverview {
   history: HistoryState;
   custom_labels: string[];
   places: string[];
+  suggestions: Suggestions;
 }
 
 export interface UiError {
@@ -174,6 +175,18 @@ export interface Edited<T> {
   stats: TreeStats;
   history: HistoryState;
   places: string[];
+  suggestions: Suggestions;
+}
+
+/** Nabídky hodnot při psaní (nejpoužívanější první). */
+export interface Suggestions {
+  given: string[];
+  surnames: string[];
+  prefix_titles: string[];
+  suffix_titles: string[];
+  details: Record<string, string[]>;
+  attributes: Record<string, string[]>;
+  descriptions: Record<string, string[]>;
 }
 
 export interface Warning {
