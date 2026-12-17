@@ -927,7 +927,11 @@ pub fn run() {
             features::media::merge_apply,
             features::media::merge_close,
             // ── Stromy a zobrazení (features/trees.rs) ──
-
+            features::trees::family_tree,
+            features::trees::box_details,
+            features::trees::union_details,
+            features::trees::person_forms_count,
+            features::trees::person_forms_pdf,
             // ── Soubor a systém: heslo, otevírání souborů, nápověda (features/system.rs) ──
             features::system::take_open_files,
             features::system::has_open_files,

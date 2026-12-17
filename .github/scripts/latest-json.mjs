@@ -39,10 +39,16 @@ for (const [key, test] of Object.entries(PLATFORMS)) {
 }
 if (!Object.keys(platforms).length) throw new Error("Žádné podepsané soubory");
 
+// Do okna aktualizace jen seznam novinek z poznámek k vydání (bez technických řádků).
+function notesFor(release) {
+  const news = (release.body ?? "").split("\n").filter((l) => /^\s*- /.test(l)).map((l) => l.trim().replace(/ \(#\d+\)$/, ""));
+  return news.length ? news.join("\n") : release.name ?? "";
+}
+
 const versioned = release.assets.map((a) => a.name.match(/_(\d+\.\d+\.\d+[^_]*)_/)).find(Boolean);
 if (!versioned) throw new Error("Číslo verze nenalezeno v názvech souborů");
 const json = JSON.stringify(
-  { version: versioned[1], notes: release.name ?? "", pub_date: new Date().toISOString(), platforms },
+  { version: versioned[1], notes: notesFor(release), pub_date: new Date().toISOString(), platforms },
   null,
   2,
 );

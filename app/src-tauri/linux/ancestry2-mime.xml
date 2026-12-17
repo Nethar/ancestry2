@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Typy souborů Ancestry, aby je Linux poznal a otevřel dvojklikem. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-ancestry">
+    <comment>Ancestry family tree</comment>
+    <comment xml:lang="cs">Rodokmen Ancestry</comment>
+    <comment xml:lang="sk">Rodokmeň Ancestry</comment>
+    <glob pattern="*.ancestry"/>
+  </mime-type>
+  <mime-type type="application/x-ancestry-legacy">
+    <comment>Ancestry 1 family tree</comment>
+    <comment xml:lang="cs">Rodokmen ze starší verze Ancestry</comment>
+    <comment xml:lang="sk">Rodokmeň zo staršej verzie Ancestry</comment>
+    <glob pattern="*.rodz"/>
+    <glob pattern="*.rodx"/>
+    <glob pattern="*.rod"/>
+  </mime-type>
+</mime-info>

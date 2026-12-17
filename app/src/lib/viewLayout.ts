@@ -1,6 +1,7 @@
 // Uložená zobrazení stromů: volně rozmístěné boxy osob a komentáře,
 // spojnice mezi osobami se kreslí samy podle vazeb v rodokmenu.
-import { BOX_H, BOX_W, type Edge, type Layout, type LayoutComment, type NodeBox } from "./treeLayout";
+import { boxSize, normalizeStyle, type BoxStyle } from "./boxStyle";
+import { BOX_H as DEFAULT_H, BOX_W as DEFAULT_W, type Edge, type Layout, type LayoutComment, type NodeBox } from "./treeLayout";
 import type { TreeGraph } from "./types";
 
 export interface ViewBox {
@@ -24,6 +25,8 @@ export type LineStyle = "square" | "straight";
 export interface ViewOptions {
   /** Pravoúhlé, nebo přímé spojnice. */
   lines: LineStyle;
+  /** Vzhled boxů zobrazení (bez něj vzhled ze záložky Strom). */
+  box?: BoxStyle;
 }
 
 export interface ViewData {
@@ -71,7 +74,10 @@ export function normalizeView(raw: unknown): ViewData {
     version: 1,
     boxes,
     comments,
-    options: { lines: d.options?.lines === "straight" ? "straight" : "square" },
+    options: {
+      lines: d.options?.lines === "straight" ? "straight" : "square",
+      ...(d.options?.box ? { box: normalizeStyle(d.options.box) } : {}),
+    },
   };
 }
 
@@ -116,7 +122,8 @@ export function layoutComment(c: ViewComment): LayoutComment {
 }
 
 /** Rozvržení uloženého zobrazení pro plochu, tisk i export. */
-export function viewLayout(data: ViewData, graph: TreeGraph | null): Layout {
+export function viewLayout(data: ViewData, graph: TreeGraph | null, style?: BoxStyle): Layout {
+  const { boxW: BOX_W, boxH: BOX_H } = style ? boxSize(style) : { boxW: DEFAULT_W, boxH: DEFAULT_H };
   const people = new Map((graph?.people ?? []).map((p) => [p.id, p]));
   const nodes: NodeBox[] = [];
   const at = new Map<number, NodeBox>();
@@ -169,7 +176,7 @@ export function viewLayout(data: ViewData, graph: TreeGraph | null): Layout {
         ox = mx;
         oy = (ay + by) / 2;
       }
-      edges.push({ key: `u${f.id}`, d, union: true });
+      edges.push({ key: `u${f.id}`, d, union: true, family: f.id, mid: [ox, oy] });
     } else {
       ox = parents[0].x + BOX_W / 2;
       oy = parents[0].y + BOX_H;
@@ -205,7 +212,7 @@ export function viewLayout(data: ViewData, graph: TreeGraph | null): Layout {
     maxX = BOX_W;
     maxY = BOX_H;
   }
-  return { nodes, edges, comments, minX, minY, width: maxX - minX, height: maxY - minY };
+  return { nodes, edges, comments, minX, minY, width: maxX - minX, height: maxY - minY, boxW: BOX_W, boxH: BOX_H };
 }
 
 /** Zobrazení z hotového stromu: každá osoba jednou, na svém místě. */
@@ -226,13 +233,13 @@ export function viewFromLayout(layout: Layout): ViewData {
 }
 
 function overlaps(x: number, y: number, boxes: { x: number; y: number }[]): boolean {
-  return boxes.some((b) => Math.abs(b.x - x) < BOX_W + GAP_X / 2 && Math.abs(b.y - y) < BOX_H + GAP_Y / 4);
+  return boxes.some((b) => Math.abs(b.x - x) < DEFAULT_W + GAP_X / 2 && Math.abs(b.y - y) < DEFAULT_H + GAP_Y / 4);
 }
 
 /** Nejbližší volné místo vpravo od (x, y), kam se vejde nový box. */
 export function freeSpot(x: number, y: number, boxes: { x: number; y: number }[], dir: 1 | -1 = 1): [number, number] {
   let cx = snap(x);
-  for (let i = 0; i < 500 && overlaps(cx, y, boxes); i++) cx += dir * (BOX_W + GAP_X);
+  for (let i = 0; i < 500 && overlaps(cx, y, boxes); i++) cx += dir * (DEFAULT_W + GAP_X);
   return [cx, snap(y)];
 }
 
