@@ -1,0 +1,386 @@
+//! Testy na velkých vygenerovaných rodokmenech: uložení a znovuotevření,
+//! náhodné úpravy se Zpět/Znovu, stromy a rychlost. Data jsou syntetická,
+//! vznikají v kódu z pevného semínka, takže každý běh je stejný.
+
+use std::time::Instant;
+
+use ancestry_core::{
+    AttributeData, EventData, Name, NameKind, PersonData, Relative, RelativeSource, Sex, Store,
+    TreeLine, TreeOptions, UnionKind,
+};
+
+/// Jednoduchý deterministický generátor náhodných čísel (xorshift64*).
+struct Rng(u64);
+
+impl Rng {
+    fn next(&mut self) -> u64 {
+        self.0 ^= self.0 >> 12;
+        self.0 ^= self.0 << 25;
+        self.0 ^= self.0 >> 27;
+        self.0.wrapping_mul(0x2545_F491_4F6C_DD1D)
+    }
+    fn below(&mut self, n: u64) -> u64 {
+        self.next() % n.max(1)
+    }
+    fn chance(&mut self, percent: u64) -> bool {
+        self.below(100) < percent
+    }
+    fn pick<'a>(&mut self, items: &[&'a str]) -> &'a str {
+        items[self.below(items.len() as u64) as usize]
+    }
+}
+
+const MALE: &[&str] = &[
+    "Jan",
+    "Josef",
+    "František",
+    "Karel",
+    "Václav",
+    "Antonín",
+    "Jiří",
+    "Petr",
+    "Tomáš",
+    "Ondřej",
+];
+const FEMALE: &[&str] = &[
+    "Marie",
+    "Anna",
+    "Ludmila",
+    "Božena",
+    "Věra",
+    "Eva",
+    "Jana",
+    "Kateřina",
+    "Alžběta",
+    "Zdeňka",
+];
+const SURNAMES: &[(&str, &str)] = &[
+    ("Novák", "Nováková"),
+    ("Svoboda", "Svobodová"),
+    ("Dvořák", "Dvořáková"),
+    ("Černý", "Černá"),
+    ("Procházka", "Procházková"),
+    ("Kučera", "Kučerová"),
+    ("Veselý", "Veselá"),
+    ("Horák", "Horáková"),
+];
+const PLACES: &[&str] = &[
+    "Brno", "Praha", "Olomouc", "Jihlava", "Tábor", "Kolín", "Písek", "Zlín",
+];
+const JOBS: &[&str] = &[
+    "rolník",
+    "kovář",
+    "učitel",
+    "tkadlena",
+    "mlynář",
+    "švadlena",
+    "úředník",
+];
+
+fn date(rng: &mut Rng, year: i32) -> String {
+    match rng.below(10) {
+        0 => format!("okolo {year}"),
+        1 => format!("{year}"),
+        2 => String::new(),
+        3 => format!("mezi {year} a {}", year + 2),
+        _ => format!("{}.{}.{year}", 1 + rng.below(28), 1 + rng.below(12)),
+    }
+}
+
+fn person(rng: &mut Rng, sex: Sex, surname: usize, born: i32) -> PersonData {
+    let (given, surname) = match sex {
+        Sex::Female => (rng.pick(FEMALE), SURNAMES[surname].1),
+        _ => (rng.pick(MALE), SURNAMES[surname].0),
+    };
+    let dead = born < 1940 || rng.chance(10);
+    let mut events = vec![EventData {
+        kind: "birth".into(),
+        date: date(rng, born),
+        place: if rng.chance(80) {
+            rng.pick(PLACES).into()
+        } else {
+            String::new()
+        },
+        ..Default::default()
+    }];
+    if dead {
+        events.push(EventData {
+            kind: "death".into(),
+            date: {
+                let year = born + 20 + rng.below(70) as i32;
+                date(rng, year)
+            },
+            place: rng.pick(PLACES).into(),
+            ..Default::default()
+        });
+    }
+    if rng.chance(40) {
+        events.push(EventData {
+            kind: "occupation".into(),
+            description: rng.pick(JOBS).into(),
+            ..Default::default()
+        });
+    }
+    if rng.chance(30) {
+        events.push(EventData {
+            kind: "residence".into(),
+            place: rng.pick(PLACES).into(),
+            date: format!("{} - {}", born + 20, born + 40),
+            ..Default::default()
+        });
+    }
+    let mut attributes = Vec::new();
+    if rng.chance(30) {
+        attributes.push(AttributeData {
+            kind: "religion".into(),
+            value: "římskokatolické".into(),
+        });
+    }
+    PersonData {
+        sex: Some(sex),
+        living: !dead,
+        names: vec![Name {
+            given: given.into(),
+            surname: surname.into(),
+            prefix_title: if rng.chance(5) {
+                "Ing.".into()
+            } else {
+                String::new()
+            },
+            kind: NameKind::Primary,
+            ..Default::default()
+        }],
+        events,
+        attributes,
+        ..Default::default()
+    }
+}
+
+/// Vygeneruje rodokmen zhruba o `target` osobách přes běžné úpravy (jako uživatel).
+fn generate(seed: u64, target: usize) -> Store {
+    let mut rng = Rng(seed);
+    let mut s = Store::in_memory().unwrap();
+    // (osoba, pohlaví, příjmení, rok narození)
+    let mut people: Vec<(i64, Sex, usize, i32)> = Vec::new();
+    for i in 0..4 {
+        let sur = i % SURNAMES.len();
+        let id = s
+            .create_person(&person(&mut rng, Sex::Male, sur, 1750))
+            .unwrap();
+        people.push((id, Sex::Male, sur, 1750));
+    }
+    let mut cursor = 0;
+    while people.len() < target && cursor < people.len() {
+        let (id, sex, sur, born) = people[cursor];
+        cursor += 1;
+        if born > 1990 || rng.chance(15) {
+            continue;
+        }
+        let marriages = if rng.chance(12) { 2 } else { 1 };
+        for _ in 0..marriages {
+            let psex = if sex == Sex::Male {
+                Sex::Female
+            } else {
+                Sex::Male
+            };
+            let psur = rng.below(SURNAMES.len() as u64) as usize;
+            let pborn = born + rng.below(7) as i32 - 3;
+            let partner = s
+                .add_relative(
+                    id,
+                    Relative::Partner,
+                    &RelativeSource::New(person(&mut rng, psex, psur, pborn)),
+                )
+                .unwrap();
+            let card = s.person_card(id).unwrap().unwrap();
+            let family = card
+                .unions
+                .iter()
+                .find(|u| u.partner.as_ref().map(|p| p.id) == Some(partner))
+                .unwrap()
+                .family_id;
+            let married = date(&mut rng, born + 22);
+            s.update_family(
+                family,
+                if rng.chance(5) {
+                    UnionKind::Divorced
+                } else {
+                    UnionKind::Married
+                },
+                &[EventData {
+                    kind: "marriage".into(),
+                    date: married,
+                    place: rng.pick(PLACES).into(),
+                    ..Default::default()
+                }],
+            )
+            .unwrap();
+            let child_sur = if sex == Sex::Male { sur } else { psur };
+            for k in 0..rng.below(6) {
+                let csex = if rng.chance(50) {
+                    Sex::Male
+                } else {
+                    Sex::Female
+                };
+                let cborn = born + 23 + 2 * k as i32 + rng.below(2) as i32;
+                let child = s
+                    .add_relative(
+                        id,
+                        Relative::Child {
+                            family: Some(family),
+                        },
+                        &RelativeSource::New(person(&mut rng, csex, child_sur, cborn)),
+                    )
+                    .unwrap();
+                people.push((child, csex, child_sur, cborn));
+            }
+        }
+        // občas nevlastní sourozenec
+        if rng.chance(3) {
+            let card = s.person_card(id).unwrap().unwrap();
+            if let Some(f) = card.parents.first().and_then(|f| f.father.as_ref()) {
+                let half = s
+                    .add_relative(
+                        id,
+                        Relative::HalfSibling { parent: f.id },
+                        &RelativeSource::New(person(&mut rng, Sex::Female, sur, born + 3)),
+                    )
+                    .unwrap();
+                people.push((half, Sex::Female, sur, born + 3));
+            }
+        }
+    }
+    s
+}
+
+/// Pozorovatelný stav celého rodokmenu (seznam a karty všech osob).
+fn snapshot(s: &Store) -> String {
+    let mut out = format!("{:?}\n", s.person_summaries().unwrap());
+    for id in s.person_ids().unwrap() {
+        let mut card = s.person_card(id).unwrap().unwrap();
+        card.changed_at = None;
+        out += &format!("{card:?}\n");
+    }
+    out
+}
+
+#[test]
+fn large_tree_survives_save_and_reopen() {
+    let s = generate(42, 1500);
+    let count = s.stats().unwrap().people;
+    assert!(count >= 1000, "vygenerováno jen {count} osob");
+
+    let dir = std::env::temp_dir().join(format!("ancestry-gen-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("velky.ancestry");
+    std::fs::remove_file(&path).ok();
+    s.save_as(&path).unwrap();
+    let reopened = Store::open(&path).unwrap();
+    assert_eq!(snapshot(&s), snapshot(&reopened));
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn large_tree_is_fast() {
+    let s = generate(7, 3000);
+    let n = s.stats().unwrap().people as usize;
+    let t = Instant::now();
+    let list = s.person_summaries().unwrap();
+    let list_time = t.elapsed();
+    assert_eq!(list.len(), n);
+    assert!(
+        list_time.as_millis() < 1500,
+        "seznam {n} osob trval {list_time:?}"
+    );
+
+    let t = Instant::now();
+    for id in s.person_ids().unwrap().into_iter().take(200) {
+        s.person_card(id).unwrap().unwrap();
+        s.person_summary_text(id).unwrap().unwrap();
+    }
+    assert!(
+        t.elapsed().as_millis() < 3000,
+        "200 karet trvalo {:?}",
+        t.elapsed()
+    );
+
+    let t = Instant::now();
+    let root = list[list.len() / 2].id;
+    for line in [TreeLine::All, TreeLine::Agnatic, TreeLine::Cognatic] {
+        let g = s
+            .tree_graph(
+                root,
+                30,
+                30,
+                &TreeOptions {
+                    siblings: true,
+                    line,
+                },
+            )
+            .unwrap()
+            .unwrap();
+        assert!(g.people.iter().any(|p| p.id == root));
+    }
+    assert!(
+        t.elapsed().as_millis() < 3000,
+        "stromy trvaly {:?}",
+        t.elapsed()
+    );
+}
+
+#[test]
+fn random_edits_undo_to_original() {
+    let mut s = generate(99, 300);
+    let original = snapshot(&s);
+    let mut rng = Rng(1234);
+    let mut done = 0;
+    for _ in 0..150 {
+        let ids = s.person_ids().unwrap();
+        let id = ids[rng.below(ids.len() as u64) as usize];
+        let result = match rng.below(6) {
+            0 => s
+                .add_relative(
+                    id,
+                    Relative::Child { family: None },
+                    &RelativeSource::New(person(&mut rng, Sex::Male, 0, 1900)),
+                )
+                .map(|_| ()),
+            1 => s
+                .add_relative(
+                    id,
+                    Relative::Sibling,
+                    &RelativeSource::New(person(&mut rng, Sex::Female, 1, 1900)),
+                )
+                .map(|_| ()),
+            2 => s.delete_person(id),
+            3 => {
+                let card = s.person_card(id).unwrap().unwrap();
+                match card.unions.first() {
+                    Some(u) => s.move_union(id, u.family_id, 1),
+                    None => s.set_identifier(id, &format!("X{}", rng.below(1000))),
+                }
+            }
+            4 => {
+                let data = person(&mut rng, Sex::Male, 2, 1850);
+                s.update_person(id, &data)
+            }
+            _ => s.set_identifier(id, &format!("G{}", rng.next())),
+        };
+        if result.is_ok() {
+            done += 1;
+        }
+    }
+    assert!(done > 100, "provedeno jen {done} úprav");
+    let edited = snapshot(&s);
+    assert_ne!(edited, original);
+    let mut undone = 0;
+    while snapshot(&s) != original {
+        assert!(undone < done, "Zpět nevrátilo původní stav");
+        s.undo().unwrap();
+        undone += 1;
+    }
+    for _ in 0..undone {
+        s.redo().unwrap();
+    }
+    assert_eq!(snapshot(&s), edited, "Znovu nevrátilo upravený stav");
+}
