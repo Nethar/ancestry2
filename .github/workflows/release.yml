@@ -63,6 +63,8 @@ jobs:
           releaseDraft: true
           prerelease: ${{ contains(github.ref_name, '-') }}
           args: ${{ matrix.args }}
+          # latest.json sestaví až job „updater“ po všech sestaveních
+          uploadUpdaterJson: false
       - name: Uložit instalačky (ruční spuštění bez tagu)
         if: github.ref_type != 'tag'
         uses: actions/upload-artifact@v4
@@ -72,3 +74,18 @@ jobs:
             target/*/release/bundle/**
             target/release/bundle/**
           if-no-files-found: error
+
+  updater:
+    name: Soubor pro automatické aktualizace
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: latest.json
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node .github/scripts/latest-json.mjs "${{ github.ref_name }}"

@@ -96,3 +96,19 @@ jobs:
           releaseDraft: false
           prerelease: true
           args: ${{ matrix.args }}
+          # latest.json sestaví až job „updater“ po všech sestaveních
+          uploadUpdaterJson: false
+
+  updater:
+    name: Soubor pro automatické aktualizace
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: latest.json
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node .github/scripts/latest-json.mjs "nightly"
