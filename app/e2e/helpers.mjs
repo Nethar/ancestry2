@@ -67,7 +67,16 @@ export async function gone(locator, timeout = 10000) {
 
 /** Běží ještě sestavená aplikace (z předchozího souboru testů)? */
 function running() {
+  if (process.platform === "win32") {
+    const out = spawnSync("tasklist", ["/FI", `IMAGENAME eq ${path.basename(exe)}`, "/NH"], { encoding: "utf8" });
+    return (out.stdout ?? "").toLowerCase().includes(path.basename(exe).toLowerCase());
+  }
   return spawnSync("pgrep", ["-f", exe]).status === 0;
+}
+
+function killApp() {
+  if (process.platform === "win32") spawnSync("taskkill", ["/F", "/IM", path.basename(exe)]);
+  else spawnSync("pkill", ["-9", "-f", exe]);
 }
 
 /** Spustí aplikaci před testy souboru a na konci ji zavře. */
@@ -104,10 +113,9 @@ after(async () => {
   await new Promise((r) => setTimeout(r, 1000));
   // Program běží jen v jednom okně: kdyby předchozí instance ještě doběhla,
   // další spuštění by se jen předalo jí a test by čekal na okno. Počká se na její konec.
-  if (process.platform !== "win32") {
-    for (let i = 0; i < 50 && running(); i++) await new Promise((r) => setTimeout(r, 200));
-    if (running()) spawnSync("pkill", ["-9", "-f", exe]);
-  }
+  // (Na Windows stejně: zavření okna přes WebDriver nemusí stihnout ukončit program.)
+  for (let i = 0; i < 50 && running(); i++) await new Promise((r) => setTimeout(r, 200));
+  if (running()) killApp();
 });
 }
 
