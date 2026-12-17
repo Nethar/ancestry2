@@ -299,3 +299,25 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
   }
   return { nodes, edges, minX, minY, width: maxX - minX, height: maxY - minY };
 }
+
+// ---- texty v boxech (strom na obrazovce i při exportu) ----
+
+/** Roky narození a úmrtí do boxu. */
+export function years(p: PersonRef): string {
+  const y = (s: string | null) => (s ? (/\d{4}/.exec(s)?.[0] ?? s) : "");
+  const b = y(p.birth);
+  const d = y(p.death);
+  if (!b && !d) return "";
+  return d ? `${b ? "* " + b : ""} † ${d}`.trim() : `* ${b}`;
+}
+
+function cut(s: string, max: number): string {
+  return s.length > max ? s.slice(0, max - 1) + "…" : s;
+}
+
+export function splitName(name: string, portrait: boolean): [string, string] {
+  const max = portrait ? 15 : 20;
+  const parts = (name || "(bez jména)").split(" ");
+  if (parts.length < 2) return [cut(parts[0], max), ""];
+  return [cut(parts.slice(0, -1).join(" "), max + 2), cut(parts[parts.length - 1], max)];
+}

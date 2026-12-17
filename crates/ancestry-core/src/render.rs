@@ -1,0 +1,393 @@
+//! Tisk a export: převod SVG (např. stromu z uživatelského rozhraní) do PDF
+//! nebo PNG. Písmo Noto Sans je součástí programu, takže výsledek vypadá
+//! stejně na všech systémech.
+//!
+//! Obrázky se v SVG odkazují jako `href="media:ID"` a jejich obsah dodá
+//! volající (z rodokmenu); jiné soubory ani adresy se nenačítají.
+
+use std::sync::Arc;
+
+use krilla::Document;
+use krilla::geom::{PathBuilder, Point, Rect, Size, Transform};
+use krilla::page::PageSettings;
+use krilla::paint::{Fill, FillRule};
+use krilla::text::{Font, TextDirection};
+use krilla_svg::{SurfaceExt, SvgSettings};
+use serde::{Deserialize, Serialize};
+use usvg::{ImageHrefResolver, ImageKind};
+
+const FONT_REGULAR: &[u8] = include_bytes!("../fonts/NotoSans-Regular.ttf");
+const FONT_BOLD: &[u8] = include_bytes!("../fonts/NotoSans-Bold.ttf");
+/// Rodina písma, kterou má SVG používat.
+pub const FONT_FAMILY: &str = "Noto Sans";
+
+/// Body (1/72 palce) na milimetr.
+const PT_PER_MM: f32 = 72.0 / 25.4;
+/// SVG pixel (1/96 palce) v bodech; měřítko 100 % odpovídá velikosti na obrazovce.
+const PT_PER_PX: f32 = 0.75;
+/// Největší strana PNG v pixelech, aby export nevyčerpal paměť.
+const MAX_PNG_SIDE: f32 = 16_384.0;
+
+#[derive(Debug, thiserror::Error)]
+pub enum RenderError {
+    #[error("Neplatné SVG: {0}")]
+    Svg(String),
+    #[error("PDF se nepodařilo vytvořit: {0}")]
+    Pdf(String),
+    #[error("Obrázek se nepodařilo vytvořit.")]
+    Png,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Paper {
+    #[default]
+    A4,
+    A3,
+    A5,
+    Letter,
+}
+
+impl Paper {
+    /// Rozměry na výšku v milimetrech.
+    fn size_mm(self) -> (f32, f32) {
+        match self {
+            Paper::A4 => (210.0, 297.0),
+            Paper::A3 => (297.0, 420.0),
+            Paper::A5 => (148.0, 210.0),
+            Paper::Letter => (215.9, 279.4),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Orientation {
+    /// Podle tvaru obsahu.
+    #[default]
+    Auto,
+    Portrait,
+    Landscape,
+}
+
+/// Jak obsah rozložit na stránky.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PageLayout {
+    /// Celý obsah zmenšený nebo zvětšený na jednu stránku.
+    #[default]
+    Fit,
+    /// Obsah v daném měřítku (1.0 = jako na obrazovce) rozdělený na více stránek.
+    Tiled { scale: f32 },
+    /// Jedna stránka přesně velká jako obsah (pro tisk plakátu).
+    Poster { scale: f32 },
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PdfOptions {
+    pub paper: Paper,
+    pub orientation: Orientation,
+    pub layout: PageLayout,
+    /// Okraj stránky v milimetrech (u plakátu kolem obsahu).
+    pub margin_mm: f32,
+    /// Název dokumentu (metadata PDF).
+    pub title: String,
+}
+
+/// Načte SVG s vestavěným písmem; obrázky `media:ID` dodá `images`.
+fn parse_svg(
+    svg: &str,
+    images: &(dyn Fn(i64) -> Option<Vec<u8>> + Sync),
+) -> Result<usvg::Tree, RenderError> {
+    let mut opt = usvg::Options {
+        font_family: FONT_FAMILY.to_owned(),
+        ..Default::default()
+    };
+    {
+        let db = opt.fontdb_mut();
+        db.load_font_data(FONT_REGULAR.to_vec());
+        db.load_font_data(FONT_BOLD.to_vec());
+        db.set_sans_serif_family(FONT_FAMILY);
+        db.set_serif_family(FONT_FAMILY);
+    }
+    let data_resolver = ImageHrefResolver::default_data_resolver();
+    opt.image_href_resolver = ImageHrefResolver {
+        resolve_string: Box::new(move |href: &str, opts: &usvg::Options| {
+            let id = href.strip_prefix("media:")?.parse().ok()?;
+            let bytes = images(id)?;
+            data_resolver("text/plain", Arc::new(bytes), opts)
+                .filter(|k| !matches!(k, ImageKind::SVG(_)))
+        }),
+        resolve_data: ImageHrefResolver::default_data_resolver(),
+    };
+    usvg::Tree::from_str(svg, &opt).map_err(|e| RenderError::Svg(e.to_string()))
+}
+
+/// Převede SVG do PDF podle `options`.
+pub fn svg_to_pdf(
+    svg: &str,
+    options: &PdfOptions,
+    images: &(dyn Fn(i64) -> Option<Vec<u8>> + Sync),
+) -> Result<Vec<u8>, RenderError> {
+    let tree = parse_svg(svg, images)?;
+    let content = (
+        tree.size().width() * PT_PER_PX,
+        tree.size().height() * PT_PER_PX,
+    );
+    let margin = options.margin_mm.max(0.0) * PT_PER_MM;
+    let mut doc = Document::new();
+    doc.set_metadata(
+        krilla::metadata::Metadata::new()
+            .title(options.title.clone())
+            .creator("Ancestry 2".to_owned()),
+    );
+
+    match options.layout {
+        PageLayout::Poster { scale } => {
+            let scale = scale.clamp(0.05, 20.0);
+            let (w, h) = (
+                content.0 * scale + 2.0 * margin,
+                content.1 * scale + 2.0 * margin,
+            );
+            // PDF dovoluje stranu nejvýš 14 400 bodů (5 m).
+            let fit = (14_400.0 / w.max(h)).min(1.0);
+            let page = page_settings(w * fit, h * fit)?;
+            let mut page = doc.start_page_with(page);
+            let mut surface = page.surface();
+            surface.push_transform(&Transform::from_scale(fit, fit));
+            draw(
+                &mut surface,
+                &tree,
+                margin,
+                margin,
+                content.0 * scale,
+                content.1 * scale,
+            );
+            surface.pop();
+            surface.finish();
+            page.finish();
+        }
+        PageLayout::Fit => {
+            let (pw, ph) = paper_points(options, content.0 > content.1);
+            let (aw, ah) = (pw - 2.0 * margin, ph - 2.0 * margin);
+            let scale = (aw / content.0).min(ah / content.1);
+            let (w, h) = (content.0 * scale, content.1 * scale);
+            let mut page = doc.start_page_with(page_settings(pw, ph)?);
+            let mut surface = page.surface();
+            draw(
+                &mut surface,
+                &tree,
+                margin + (aw - w) / 2.0,
+                margin + (ah - h) / 2.0,
+                w,
+                h,
+            );
+            surface.finish();
+            page.finish();
+        }
+        PageLayout::Tiled { scale } => {
+            let scale = scale.clamp(0.05, 20.0);
+            let (w, h) = (content.0 * scale, content.1 * scale);
+            let (pw, ph) = paper_points(options, w > h);
+            // místo dole na číslo stránky
+            let footer = 14.0;
+            let (aw, ah) = (pw - 2.0 * margin, ph - 2.0 * margin - footer);
+            let (cols, rows) = grid(w, h, aw, ah);
+            // celý obsah vystředěný v mřížce stránek
+            let off_x = (cols as f32 * aw - w) / 2.0;
+            let off_y = (rows as f32 * ah - h) / 2.0;
+            let font = Font::new(FONT_REGULAR.to_vec().into(), 0)
+                .ok_or_else(|| RenderError::Pdf("písmo".into()))?;
+            let total = cols * rows;
+            for row in 0..rows {
+                for col in 0..cols {
+                    let mut page = doc.start_page_with(page_settings(pw, ph)?);
+                    let mut surface = page.surface();
+                    let mut clip = PathBuilder::new();
+                    clip.push_rect(
+                        Rect::from_xywh(margin, margin, aw, ah)
+                            .ok_or_else(|| RenderError::Pdf("rozměr".into()))?,
+                    );
+                    let clip = clip
+                        .finish()
+                        .ok_or_else(|| RenderError::Pdf("rozměr".into()))?;
+                    surface.push_clip_path(&clip, &FillRule::NonZero);
+                    draw(
+                        &mut surface,
+                        &tree,
+                        margin + off_x - col as f32 * aw,
+                        margin + off_y - row as f32 * ah,
+                        w,
+                        h,
+                    );
+                    surface.pop();
+                    if total > 1 {
+                        let label = format!(
+                            "Strana {} z {}  (řada {}, sloupec {})",
+                            row * cols + col + 1,
+                            total,
+                            row + 1,
+                            col + 1
+                        );
+                        surface.set_fill(Some(Fill {
+                            paint: krilla::color::rgb::Color::new(120, 120, 120).into(),
+                            ..Default::default()
+                        }));
+                        surface.draw_text(
+                            Point::from_xy(margin, ph - margin - 2.0),
+                            font.clone(),
+                            8.0,
+                            &label,
+                            false,
+                            TextDirection::Auto,
+                        );
+                        // ořezové značky rohů pro slepení stránek
+                        crop_marks(&mut surface, margin, margin, aw, ah);
+                    }
+                    surface.finish();
+                    page.finish();
+                }
+            }
+        }
+    }
+    doc.finish().map_err(|e| RenderError::Pdf(format!("{e:?}")))
+}
+
+/// Počet sloupců a řad stránek pro obsah `w`×`h` a tiskovou plochu `aw`×`ah`.
+fn grid(w: f32, h: f32, aw: f32, ah: f32) -> (u32, u32) {
+    // drobná tolerance, aby zaokrouhlení nepřidalo prázdnou stránku
+    let n = |c: f32, a: f32| ((c - 0.5) / a).ceil().max(1.0) as u32;
+    (n(w, aw), n(h, ah))
+}
+
+fn paper_points(options: &PdfOptions, wide: bool) -> (f32, f32) {
+    let (w, h) = options.paper.size_mm();
+    let landscape = match options.orientation {
+        Orientation::Auto => wide,
+        Orientation::Portrait => false,
+        Orientation::Landscape => true,
+    };
+    let (w, h) = if landscape { (h, w) } else { (w, h) };
+    (w * PT_PER_MM, h * PT_PER_MM)
+}
+
+fn page_settings(w: f32, h: f32) -> Result<PageSettings, RenderError> {
+    let size = Size::from_wh(w, h).ok_or_else(|| RenderError::Pdf("prázdná stránka".into()))?;
+    Ok(PageSettings::new(size))
+}
+
+fn draw(surface: &mut krilla::surface::Surface, tree: &usvg::Tree, x: f32, y: f32, w: f32, h: f32) {
+    let Some(size) = Size::from_wh(w, h) else {
+        return;
+    };
+    surface.push_transform(&Transform::from_translate(x, y));
+    surface.draw_svg(tree, size, SvgSettings::default());
+    surface.pop();
+}
+
+/// Krátké čáry v rozích tiskové plochy.
+fn crop_marks(surface: &mut krilla::surface::Surface, x: f32, y: f32, w: f32, h: f32) {
+    const LEN: f32 = 8.0;
+    const T: f32 = 0.4;
+    let mut pb = PathBuilder::new();
+    for (cx, cy, dx, dy) in [
+        (x, y, 1.0, 1.0),
+        (x + w, y, -1.0, 1.0),
+        (x, y + h, 1.0, -1.0),
+        (x + w, y + h, -1.0, -1.0),
+    ] {
+        let (hx, hy) = (if dx > 0.0 { cx } else { cx - LEN }, cy - T / 2.0);
+        let (vx, vy) = (cx - T / 2.0, if dy > 0.0 { cy } else { cy - LEN });
+        if let Some(r) = Rect::from_xywh(hx, hy, LEN, T) {
+            pb.push_rect(r);
+        }
+        if let Some(r) = Rect::from_xywh(vx, vy, T, LEN) {
+            pb.push_rect(r);
+        }
+    }
+    if let Some(path) = pb.finish() {
+        surface.set_fill(Some(Fill {
+            paint: krilla::color::rgb::Color::new(150, 150, 150).into(),
+            ..Default::default()
+        }));
+        surface.draw_path(&path);
+    }
+}
+
+/// Převede SVG do PNG; `scale` 1.0 = velikost na obrazovce (zmenší se, je-li obrázek příliš velký).
+pub fn svg_to_png(
+    svg: &str,
+    scale: f32,
+    images: &(dyn Fn(i64) -> Option<Vec<u8>> + Sync),
+) -> Result<Vec<u8>, RenderError> {
+    let tree = parse_svg(svg, images)?;
+    let size = tree.size();
+    let scale = scale
+        .clamp(0.05, 8.0)
+        .min(MAX_PNG_SIDE / size.width().max(size.height()));
+    let w = (size.width() * scale).ceil() as u32;
+    let h = (size.height() * scale).ceil() as u32;
+    let mut pixmap = resvg::tiny_skia::Pixmap::new(w.max(1), h.max(1)).ok_or(RenderError::Png)?;
+    pixmap.fill(resvg::tiny_skia::Color::WHITE);
+    resvg::render(
+        &tree,
+        resvg::tiny_skia::Transform::from_scale(scale, scale),
+        &mut pixmap.as_mut(),
+    );
+    pixmap.encode_png().map_err(|_| RenderError::Png)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SVG: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="600" viewBox="0 0 2000 600">
+        <rect x="10" y="10" width="176" height="66" rx="8" fill="#fff" stroke="#888"/>
+        <text x="20" y="40" font-family="Noto Sans" font-size="14">Žluťoučký kůň Łódź</text>
+        <image href="media:1" x="0" y="100" width="40" height="40"/>
+    </svg>"##;
+
+    fn no_images(_: i64) -> Option<Vec<u8>> {
+        None
+    }
+
+    #[test]
+    fn pdf_layouts() {
+        let fit = svg_to_pdf(SVG, &PdfOptions::default(), &no_images).unwrap();
+        assert!(fit.starts_with(b"%PDF"));
+        let tiled = svg_to_pdf(
+            SVG,
+            &PdfOptions {
+                layout: PageLayout::Tiled { scale: 1.0 },
+                margin_mm: 10.0,
+                ..Default::default()
+            },
+            &no_images,
+        )
+        .unwrap();
+        assert!(tiled.starts_with(b"%PDF"));
+        // 2000 px = 1500 pt; A4 na šířku má tiskovou plochu ~785 pt -> 2 sloupce
+        assert_eq!(grid(1500.0, 450.0, 785.0, 500.0), (2, 1));
+        assert_eq!(grid(785.0, 500.0, 785.0, 500.0), (1, 1));
+        let poster = svg_to_pdf(
+            SVG,
+            &PdfOptions {
+                layout: PageLayout::Poster { scale: 1.0 },
+                ..Default::default()
+            },
+            &no_images,
+        )
+        .unwrap();
+        assert!(poster.starts_with(b"%PDF"));
+    }
+
+    #[test]
+    fn png_export() {
+        let png = svg_to_png(SVG, 1.0, &no_images).unwrap();
+        assert!(png.starts_with(b"\x89PNG"));
+        assert!(matches!(
+            svg_to_pdf("nesmysl", &PdfOptions::default(), &no_images),
+            Err(RenderError::Svg(_))
+        ));
+    }
+}

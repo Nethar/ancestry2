@@ -2,8 +2,9 @@
   // Interaktivní strom: posun tažením nebo dvěma prsty, zoom kolečkem s Ctrl/⌘
   // nebo gestem, klik na osobu ji vybere, dvojklik otevře její kartu.
   import { invoke } from "@tauri-apps/api/core";
-  import { BOX_H, BOX_W, layoutTree, type NodeBox, type TreeLine } from "./treeLayout";
+  import { BOX_H, BOX_W, layoutTree, splitName, years, type NodeBox, type TreeLine } from "./treeLayout";
   import { mediaUrl } from "./labels";
+  import PrintDialog from "./PrintDialog.svelte";
   import type { TreeGraph } from "./types";
 
   let {
@@ -65,6 +66,19 @@
         })
       : null,
   );
+
+  let printing = $state(false);
+  const TITLES: Record<Mode, string> = {
+    relatives: "Strom příbuzenstva",
+    ancestors: "Rodový vývod",
+    agnatic: "Agnátní vývod",
+    cognatic: "Kognátní vývod",
+    descendants: "Rozrod",
+  };
+  const printTitle = $derived.by(() => {
+    const name = graph?.people.find((p) => p.id === graph!.root)?.name ?? "";
+    return name ? `${TITLES[mode]}: ${name}` : TITLES[mode];
+  });
 
   // ---- posun a zoom ----
   let svg = $state<SVGSVGElement | null>(null);
@@ -163,24 +177,6 @@
     else onselect(id);
   }
 
-  function years(p: NodeBox["person"]): string {
-    const y = (s: string | null) => (s ? (/\d{4}/.exec(s)?.[0] ?? s) : "");
-    const b = y(p.birth);
-    const d = y(p.death);
-    if (!b && !d) return "";
-    return d ? `${b ? "* " + b : ""} † ${d}`.trim() : `* ${b}`;
-  }
-
-  function cut(s: string, max: number): string {
-    return s.length > max ? s.slice(0, max - 1) + "…" : s;
-  }
-
-  function splitName(name: string, portrait: boolean): [string, string] {
-    const max = portrait ? 15 : 20;
-    const parts = (name || "(bez jména)").split(" ");
-    if (parts.length < 2) return [cut(parts[0], max), ""];
-    return [cut(parts.slice(0, -1).join(" "), max + 2), cut(parts[parts.length - 1], max)];
-  }
 </script>
 
 <div class="tree">
@@ -204,7 +200,11 @@
     <button onclick={() => { const r = svg!.getBoundingClientRect(); zoomAt(1.25, r.width / 2, r.height / 2); }} title="Zvětšit">+</button>
     <button onclick={centerOnRoot}>Na osobu</button>
     <button onclick={fitAll}>Celý strom</button>
+    <button onclick={() => (printing = true)} disabled={!layout}>Tisk a export…</button>
   </div>
+  {#if printing && layout}
+    <PrintDialog {layout} defaultTitle={printTitle} onclose={() => (printing = false)} />
+  {/if}
 
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <svg
