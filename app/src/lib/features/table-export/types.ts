@@ -19,7 +19,7 @@ export interface TablePreview {
 }
 
 export type TableFormat = "xlsx" | "csv";
-export type Delimiter = "semicolon" | "comma" | "tab";
+export type Delimiter = "semicolon" | "comma" | "tab" | "space";
 
 /** Nastavení, které si okno pamatuje. */
 export interface TableSettings {

@@ -1,0 +1,288 @@
+//! Export webu na vymyšlené rodině: stránky, odkazy a ochrana soukromí.
+
+use ancestry_core::web::site::{Field, FieldRule, Hide, Profile};
+use ancestry_core::web::{SiteOptions, generate, summary};
+use ancestry_core::{
+    AttributeData, EventData, Name, NameKind, PersonData, PersonId, Relative, RelativeSource, Sex,
+    Store,
+};
+
+fn person(
+    given: &str,
+    surname: &str,
+    sex: Sex,
+    living: bool,
+    events: Vec<EventData>,
+) -> PersonData {
+    PersonData {
+        sex: Some(sex),
+        living,
+        names: vec![Name {
+            given: given.into(),
+            surname: surname.into(),
+            kind: NameKind::Primary,
+            ..Default::default()
+        }],
+        events,
+        ..Default::default()
+    }
+}
+
+fn event(kind: &str, date: &str, place: &str) -> EventData {
+    EventData {
+        kind: kind.into(),
+        date: date.into(),
+        place: place.into(),
+        ..Default::default()
+    }
+}
+
+struct Family {
+    store: Store,
+    grandpa: PersonId,
+    living: PersonId,
+}
+
+fn family() -> Family {
+    let mut s = Store::in_memory().unwrap();
+    let grandpa = s
+        .create_person(&person(
+            "Václav",
+            "Vzorový",
+            Sex::Male,
+            false,
+            vec![
+                event("birth", "12.3.1880", "Chrudim"),
+                event("death", "1.2.1950", "Pardubice"),
+                event("occupation", "", "Chrudim"),
+            ],
+        ))
+        .unwrap();
+    s.add_relative(
+        grandpa,
+        Relative::Partner,
+        &RelativeSource::New(person(
+            "Anna",
+            "Vzorová",
+            Sex::Female,
+            false,
+            vec![event("birth", "1885", "Hlinsko")],
+        )),
+    )
+    .unwrap();
+    let card = s.person_card(grandpa).unwrap().unwrap();
+    let fam = card.unions[0].family_id;
+    let father = s
+        .add_relative(
+            grandpa,
+            Relative::Child { family: Some(fam) },
+            &RelativeSource::New(person(
+                "Karel",
+                "Vzorový",
+                Sex::Male,
+                false,
+                vec![event("birth", "5.6.1910", "Chrudim")],
+            )),
+        )
+        .unwrap();
+    let mut living = person(
+        "Žofie",
+        "Vzorová",
+        Sex::Female,
+        true,
+        vec![event("birth", "24.12.1990", "Tajné Město")],
+    );
+    living.attributes = vec![AttributeData {
+        kind: "email".into(),
+        value: "zofie@example.invalid".into(),
+    }];
+    let living = s
+        .add_relative(
+            father,
+            Relative::Child { family: None },
+            &RelativeSource::New(living),
+        )
+        .unwrap();
+    Family {
+        store: s,
+        grandpa,
+        living,
+    }
+}
+
+fn text(site: &ancestry_core::web::Site, path: &str) -> String {
+    let f = site
+        .files
+        .iter()
+        .find(|f| f.path == path)
+        .unwrap_or_else(|| panic!("chybí {path}"));
+    String::from_utf8(f.data.clone()).unwrap()
+}
+
+fn all_text(site: &ancestry_core::web::Site) -> String {
+    site.files
+        .iter()
+        .filter(|f| !f.path.starts_with("media/"))
+        .map(|f| String::from_utf8_lossy(&f.data).into_owned())
+        .collect()
+}
+
+#[test]
+fn site_pages_and_links() {
+    let f = family();
+    let options = SiteOptions {
+        title: "Rod Vzorových".into(),
+        intro: "Úvod <s> značkou".into(),
+        main_person: Some(f.grandpa),
+        ..Default::default()
+    };
+    let site = generate(&f.store, &options).unwrap();
+    assert_eq!(site.people, 4);
+    for path in [
+        "index.html",
+        "osoby.html",
+        "rody.html",
+        "tabulka.html",
+        "strom.html",
+        "mista.html",
+        "statistika.html",
+        "hledani.html",
+        "assets/style.css",
+        "assets/app.js",
+        "assets/data.js",
+    ] {
+        assert!(site.files.iter().any(|x| x.path == path), "chybí {path}");
+    }
+    // žádné fotky → žádná galerie
+    assert!(!site.files.iter().any(|x| x.path == "fotografie.html"));
+
+    let index = text(&site, "index.html");
+    assert!(index.contains("<title>Rod Vzorových</title>"));
+    assert!(index.contains("Úvod &lt;s&gt; značkou"));
+    assert!(index.contains(r#"href="rody.html""#));
+
+    let grandpa = text(&site, &format!("osoba-{}.html", f.grandpa));
+    assert!(grandpa.contains("Václav Vzorový"));
+    assert!(grandpa.contains("12.3.1880"));
+    assert!(grandpa.contains("zemřel ve věku 69 let"));
+    assert!(grandpa.contains("mapy.com"));
+    assert!(grandpa.contains("manželka"));
+    assert!(grandpa.contains("Karel Vzorový"));
+
+    // každý odkaz na stránku osoby vede na existující soubor
+    let all = all_text(&site);
+    for part in all.split("href=\"osoba-").skip(1) {
+        let page = format!("osoba-{}", part.split('"').next().unwrap());
+        assert!(site.files.iter().any(|x| x.path == page), "odkaz na {page}");
+    }
+    let places = text(&site, "mista.html");
+    assert!(places.contains("Chrudim") && places.contains("Hlinsko"));
+    assert!(text(&site, "assets/data.js").contains("\"Žofie Vzorová\""));
+    let stats = text(&site, "statistika.html");
+    assert!(stats.contains("Generací</dt><dd>3"));
+
+    let sum = summary(&f.store, &options).unwrap();
+    assert_eq!(sum.people, 4);
+    assert_eq!(sum.living, 1);
+    let html_pages = site
+        .files
+        .iter()
+        .filter(|x| x.path.ends_with(".html"))
+        .count();
+    assert_eq!(sum.pages, html_pages);
+}
+
+#[test]
+fn lists_by_birth_surname() {
+    let mut f = family();
+    let anna = f.store.person_card(f.grandpa).unwrap().unwrap().unions[0]
+        .partner
+        .clone()
+        .unwrap();
+    let mut data = person("Anna", "Vzorová", Sex::Female, false, vec![]);
+    data.names.push(Name {
+        surname: "Rodná".into(),
+        kind: NameKind::Birth,
+        ..Default::default()
+    });
+    f.store.update_person(anna.id, &data).unwrap();
+    let list = |birth_surnames| {
+        let options = SiteOptions {
+            birth_surnames,
+            ..Default::default()
+        };
+        text(&generate(&f.store, &options).unwrap(), "osoby.html")
+    };
+    assert!(!list(false).contains("<h3>Rodná</h3>"));
+    let by_birth = list(true);
+    assert!(by_birth.contains("<h3>Rodná</h3>"));
+    assert!(by_birth.find("Rodná").unwrap() < by_birth.find("Vzorov").unwrap());
+}
+
+#[test]
+fn privacy_hides_living_details() {
+    let f = family();
+    let mut options = SiteOptions {
+        privacy: Profile::Public.privacy(),
+        ..Default::default()
+    };
+    let site = generate(&f.store, &options).unwrap();
+    let all = all_text(&site);
+    assert!(all.contains("Žofie"), "jméno žijící osoby zůstává");
+    assert!(
+        !all.contains("24.12.1990"),
+        "datum narození žijící osoby skryté"
+    );
+    assert!(
+        !all.contains("Tajné Město"),
+        "místo narození žijící osoby skryté"
+    );
+    assert!(!all.contains("example.invalid"), "kontakty skryté");
+    assert!(all.contains("12.3.1880"), "údaje zemřelých zůstávají");
+
+    // pravidlo „vždy“ skryje údaj i u zemřelých
+    options.privacy.rules.retain(|r| r.field != Field::Birth);
+    options.privacy.rules.push(FieldRule {
+        field: Field::Birth,
+        hide: Hide::Always,
+    });
+    let all = all_text(&generate(&f.store, &options).unwrap());
+    assert!(!all.contains("12.3.1880"));
+    assert!(all.contains("1.2.1950"));
+
+    // žijící osoby vůbec nezveřejnit
+    options.privacy.omit_living = true;
+    let site = generate(&f.store, &options).unwrap();
+    assert_eq!(site.people, 3);
+    let all = all_text(&site);
+    assert!(!all.contains("Žofie"));
+    assert!(
+        !site
+            .files
+            .iter()
+            .any(|x| x.path == format!("osoba-{}.html", f.living))
+    );
+}
+
+#[test]
+fn site_zip_and_folder() {
+    let f = family();
+    let site = generate(&f.store, &SiteOptions::default()).unwrap();
+    let zip = site.to_zip("web").unwrap();
+    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(zip)).unwrap();
+    assert!(archive.by_name("web/index.html").is_ok());
+
+    let dir = std::env::temp_dir().join(format!("ancestry-web-test-{}", std::process::id()));
+    site.write_dir(&dir).unwrap();
+    assert!(dir.join("assets/app.js").is_file());
+    // nový export do stejné složky smaže stránky osob, které už na web nepatří
+    std::fs::write(dir.join("osoba-999.html"), "stará").unwrap();
+    std::fs::write(dir.join("vlastni.html"), "moje").unwrap();
+    site.write_dir(&dir).unwrap();
+    assert!(!dir.join("osoba-999.html").exists());
+    assert!(dir.join("vlastni.html").exists());
+    if let Ok(out) = std::env::var("WEB_OUT") {
+        site.write_dir(std::path::Path::new(&out)).unwrap();
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}

@@ -412,6 +412,8 @@ pub enum Delimiter {
     Semicolon,
     Comma,
     Tab,
+    /// Mezera (jako v exportu TXT Ancestry 1).
+    Space,
 }
 
 impl Delimiter {
@@ -420,6 +422,7 @@ impl Delimiter {
             Delimiter::Semicolon => ';',
             Delimiter::Comma => ',',
             Delimiter::Tab => '\t',
+            Delimiter::Space => ' ',
         }
     }
 }
@@ -473,6 +476,8 @@ mod tests {
         };
         let csv = String::from_utf8(t.to_csv(Delimiter::Semicolon, true)).unwrap();
         assert_eq!(csv, "\u{feff}A;B\r\n\"x;y\";\"řekl \"\"ahoj\"\"\"\r\n");
+        let csv = String::from_utf8(t.to_csv(Delimiter::Space, false)).unwrap();
+        assert_eq!(csv, "\u{feff}x;y \"řekl \"\"ahoj\"\"\"\r\n");
         let csv = String::from_utf8(t.to_csv(Delimiter::Tab, false)).unwrap();
         assert_eq!(csv, "\u{feff}x;y\t\"řekl \"\"ahoj\"\"\"\r\n");
     }

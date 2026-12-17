@@ -850,6 +850,11 @@ pub fn run() {
             features::web::table_export_columns,
             features::web::table_export_preview,
             features::web::table_export_save,
+            features::web::web_export_choices,
+            features::web::web_export_summary,
+            features::web::web_export_save,
+            features::web::web_export_preview,
+            features::web::web_export_open,
             // ── Výročí, kalendář, statistika (features/calendar.rs) ──
 
             // ── Hledání, skupiny, hromadné úpravy, kontrola (features/search.rs) ──
