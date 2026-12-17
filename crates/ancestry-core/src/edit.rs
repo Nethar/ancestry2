@@ -76,6 +76,10 @@ pub enum Relative {
         family: Option<FamilyId>,
     },
     Sibling,
+    /// Nevlastní sourozenec: společný jen tento rodič.
+    HalfSibling {
+        parent: PersonId,
+    },
 }
 
 /// Koho připojit: existující osobu, nebo novou.
@@ -632,7 +636,7 @@ impl Store {
             Relative::Parent => "přidání rodiče",
             Relative::Partner => "přidání partnera",
             Relative::Child { .. } => "přidání dítěte",
-            Relative::Sibling => "přidání sourozence",
+            Relative::Sibling | Relative::HalfSibling { .. } => "přidání sourozence",
         };
         self.edit(label, |c| {
             sex_of(c, anchor)?;
@@ -701,6 +705,35 @@ impl Store {
                     }
                     add_child(c, family, other, ChildRelation::Birth)?;
                 }
+                Relative::HalfSibling { parent } => {
+                    let own = birth_family(c, anchor)?;
+                    let (p1, p2) = match own {
+                        Some(f) => partners(c, f)?,
+                        None => (None, None),
+                    };
+                    if p1 != Some(parent) && p2 != Some(parent) {
+                        return Err(err("Zvolený rodič není rodičem této osoby."));
+                    }
+                    if birth_family(c, other)?.is_some()
+                        && matches!(source, RelativeSource::Existing(_))
+                    {
+                        return Err(err("Tato osoba už rodiče má."));
+                    }
+                    // svazek rodiče s neznámým partnerem, případně nový
+                    let family: Option<FamilyId> = c
+                        .query_row(
+                            "SELECT id FROM family WHERE (partner1 = ?1 AND partner2 IS NULL)
+                             OR (partner2 = ?1 AND partner1 IS NULL) ORDER BY id LIMIT 1",
+                            [parent],
+                            |r| r.get(0),
+                        )
+                        .optional()?;
+                    let family = match family {
+                        Some(f) => f,
+                        None => create_family(c, Some(parent), None, UnionKind::Partners)?,
+                    };
+                    add_child(c, family, other, ChildRelation::Birth)?;
+                }
             }
             Ok(other)
         })
@@ -729,6 +762,41 @@ impl Store {
                 [family, person],
             )?;
             prune_families(c)
+        })
+    }
+
+    /// Posune svazek v pořadí partnerů osoby o jedno místo nahoru (`-1`) nebo dolů (`1`).
+    pub fn move_union(
+        &mut self,
+        person: PersonId,
+        family: FamilyId,
+        delta: i64,
+    ) -> Result<(), StoreError> {
+        self.edit("změna pořadí partnerů", |c| {
+            let mut ids: Vec<FamilyId> = c
+                .prepare(
+                    "SELECT id FROM family WHERE partner1 = ?1 OR partner2 = ?1
+                     ORDER BY CASE WHEN partner1 = ?1 THEN position1 ELSE position2 END, id",
+                )?
+                .query_map([person], |r| r.get(0))?
+                .collect::<Result<_, _>>()?;
+            let Some(from) = ids.iter().position(|&f| f == family) else {
+                return Err(err("Svazek k této osobě nepatří."));
+            };
+            let to = (from as i64 + delta).clamp(0, ids.len() as i64 - 1) as usize;
+            let f = ids.remove(from);
+            ids.insert(to, f);
+            for (i, f) in ids.iter().enumerate() {
+                c.execute(
+                    "UPDATE family SET position1 = ?3 WHERE id = ?1 AND partner1 = ?2",
+                    params![f, person, i as i64],
+                )?;
+                c.execute(
+                    "UPDATE family SET position2 = ?3 WHERE id = ?1 AND partner2 = ?2",
+                    params![f, person, i as i64],
+                )?;
+            }
+            Ok(())
         })
     }
 

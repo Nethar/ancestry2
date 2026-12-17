@@ -329,6 +329,16 @@ fn remove_partner(family: i64, person: i64, state: State<AppState>) -> Result<Ed
 }
 
 #[tauri::command]
+fn move_union(
+    person: i64,
+    family: i64,
+    delta: i64,
+    state: State<AppState>,
+) -> Result<Edited<()>, UiError> {
+    mutate(&state, |s| s.move_union(person, family, delta))
+}
+
+#[tauri::command]
 fn update_family(
     family: i64,
     kind: String,
@@ -535,6 +545,7 @@ pub fn run() {
             remove_child,
             remove_partner,
             update_family,
+            move_union,
             set_tree_name,
             check_person,
             check_family,

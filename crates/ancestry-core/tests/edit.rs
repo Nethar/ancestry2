@@ -471,3 +471,71 @@ fn suggestions_rank_used_values_first() {
     assert!(!sg.attributes.contains_key("email"));
     assert_eq!(sg.descriptions["occupation"], ["rolník"]);
 }
+
+#[test]
+fn half_siblings_and_partner_order() {
+    let mut s = Store::in_memory().unwrap();
+    let petr = s
+        .create_person(&person("Petr", "Novák", Sex::Male, "1920"))
+        .unwrap();
+    let jan = s
+        .add_relative(
+            petr,
+            Relative::Parent,
+            &RelativeSource::New(person("Jan", "Novák", Sex::Male, "1890")),
+        )
+        .unwrap();
+    let marie = s
+        .add_relative(
+            petr,
+            Relative::Parent,
+            &RelativeSource::New(person("Marie", "Nováková", Sex::Female, "1895")),
+        )
+        .unwrap();
+    let karel = s
+        .add_relative(
+            petr,
+            Relative::HalfSibling { parent: jan },
+            &RelativeSource::New(person("Karel", "Novák", Sex::Male, "1930")),
+        )
+        .unwrap();
+    let card = s.person_card(petr).unwrap().unwrap();
+    assert!(card.parents[0].siblings.is_empty());
+    let half: Vec<_> = card.parents[0]
+        .paternal_half_siblings
+        .iter()
+        .map(|p| p.id)
+        .collect();
+    assert_eq!(half, vec![karel]);
+    assert!(card.parents[0].maternal_half_siblings.is_empty());
+    // Karel má jen otce
+    let k = s.person_card(karel).unwrap().unwrap();
+    assert_eq!(k.parents[0].father.as_ref().map(|p| p.id), Some(jan));
+    assert!(k.parents[0].mother.is_none());
+    // rodič, který není rodičem osoby, je chyba
+    assert!(
+        s.add_relative(
+            petr,
+            Relative::HalfSibling { parent: karel },
+            &RelativeSource::New(person("X", "Y", Sex::Male, "")),
+        )
+        .is_err()
+    );
+
+    // Jan má dva svazky: s Marií a s neznámou; pořadí lze změnit
+    let order = |s: &Store| -> Vec<Option<i64>> {
+        s.person_card(jan)
+            .unwrap()
+            .unwrap()
+            .unions
+            .iter()
+            .map(|u| u.partner.as_ref().map(|p| p.id))
+            .collect()
+    };
+    assert_eq!(order(&s), vec![Some(marie), None]);
+    let second = s.person_card(jan).unwrap().unwrap().unions[1].family_id;
+    s.move_union(jan, second, -1).unwrap();
+    assert_eq!(order(&s), vec![None, Some(marie)]);
+    s.undo().unwrap();
+    assert_eq!(order(&s), vec![Some(marie), None]);
+}

@@ -10,13 +10,18 @@
     customLabels = [],
     compact = false,
     check,
+    sexLock = null,
   }: {
     data: PersonData;
     customLabels?: string[];
     compact?: boolean;
     /** Kontrola údajů v jádře (data, časové rozpory s příbuznými). */
     check?: (data: PersonData) => Promise<Warning[]>;
+    /** Důvod, proč nejde změnit pohlaví (osoba má partnera nebo děti), jako v Ancestry 1. */
+    sexLock?: string | null;
   } = $props();
+  const original = data.sex;
+  const sexLocked = $derived(!!sexLock && original !== null);
 
   let warnings = $state<Warning[]>([]);
   let checkTimer: ReturnType<typeof setTimeout> | undefined;
@@ -89,9 +94,10 @@
   {/if}
   <fieldset class="row sex">
     <legend>Pohlaví</legend>
-    <label><input type="radio" bind:group={data.sex} value="Male" /> muž</label>
-    <label><input type="radio" bind:group={data.sex} value="Female" /> žena</label>
-    <label><input type="radio" bind:group={data.sex} value={null} /> neznámé</label>
+    <label title={sexLocked ? sexLock : undefined}><input type="radio" bind:group={data.sex} value="Male" disabled={sexLocked && original !== "Male"} /> muž</label>
+    <label title={sexLocked ? sexLock : undefined}><input type="radio" bind:group={data.sex} value="Female" disabled={sexLocked && original !== "Female"} /> žena</label>
+    <label title={sexLocked ? sexLock : undefined}><input type="radio" bind:group={data.sex} value={null} disabled={sexLocked} /> neznámé</label>
+    {#if sexLocked}<span class="lock-note" title={sexLock}>🔒</span>{/if}
     <span class="spacer"></span>
     <label><input type="checkbox" bind:checked={data.living} /> žijící</label>
     {#if !compact}<label><input type="checkbox" bind:checked={data.locked} /> uzamčeno</label>{/if}
@@ -178,4 +184,5 @@
   .attr { display: grid; grid-template-columns: 9rem 1fr auto; gap: 0.4rem; align-items: center; margin-bottom: 0.3rem; }
   textarea { width: 100%; box-sizing: border-box; resize: vertical; margin-bottom: 0.5rem; }
   .icon { border: none; background: transparent; color: var(--muted); padding: 0.2rem 0.4rem; }
+  .lock-note { font-size: 0.85rem; cursor: help; }
 </style>
