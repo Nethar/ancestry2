@@ -255,7 +255,8 @@ impl TreeData {
 fn read_events(conn: &Connection, owner: &str, id: i64) -> rusqlite::Result<Vec<EventRow>> {
     let mut stmt = conn.prepare_cached(&format!(
         "SELECT e.id, e.kind, e.date_text, e.date_json, e.sort_key, coalesce(pl.name, ''), e.description, e.is_primary
-         FROM event e LEFT JOIN place pl ON pl.id = e.place_id WHERE e.{owner} = ?1 ORDER BY e.id"
+         FROM event e LEFT JOIN place pl ON pl.id = e.place_id WHERE e.{owner} = ?1
+         ORDER BY e.position IS NULL, e.position, e.sort_key IS NULL, e.sort_key, e.id"
     ))?;
     let mut events: Vec<EventRow> = stmt
         .query_map([id], |r| {
@@ -1015,10 +1016,23 @@ fn write_events(
     for id in existing.iter().filter(|id| !keep.contains(id)) {
         conn.execute("DELETE FROM event WHERE id = ?1", [id])?;
     }
+    // hlavní položka: ta, kterou rodokmen už označuje, jinak první daného druhu
     let mut seen: Vec<&str> = Vec::new();
-    for e in events {
-        let primary = !seen.contains(&e.kind.as_str());
-        seen.push(&e.kind);
+    let marked: Vec<&str> = events
+        .iter()
+        .filter(|e| e.primary)
+        .map(|e| e.kind.as_str())
+        .collect();
+    for (position, e) in events.iter().enumerate() {
+        let primary = if marked.contains(&e.kind.as_str()) {
+            e.primary && !seen.contains(&e.kind.as_str())
+        } else {
+            !seen.contains(&e.kind.as_str())
+        };
+        if primary {
+            seen.push(&e.kind);
+        }
+        let position = position as i64;
         let place = place_id(conn, &e.place)?;
         let id = if e.id != 0 && existing.contains(&e.id) {
             conn.execute(
@@ -1039,10 +1053,10 @@ fn write_events(
         } else {
             conn.execute(
                 &format!(
-                    "INSERT INTO event (kind, {owner}, date_text, date_json, sort_key, place_id, description, is_primary)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)"
+                    "INSERT INTO event (kind, {owner}, date_text, date_json, sort_key, place_id, description, is_primary, position)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"
                 ),
-                params![e.kind, owner_id, e.date_text, e.date_json, e.sort_key, place, e.description, primary],
+                params![e.kind, owner_id, e.date_text, e.date_json, e.sort_key, place, e.description, primary, position],
             )?;
             conn.last_insert_rowid()
         };
