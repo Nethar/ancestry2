@@ -25,6 +25,8 @@
   let orientation = $state<Orientation>(saved.orientation ?? "auto");
   let scalePct = $state<number>(saved.scalePct ?? 60);
   let margin = $state<number>(saved.margin ?? 10);
+  // ručně napsaný okraj mimo rozsah pole nebo prázdné pole (null)
+  const marginMm = $derived(Math.min(50, Math.max(0, Number(margin) || 0)));
   let portraits = $state<boolean>(saved.portraits ?? true);
   // nadpis se předvyplní jen při otevření okna
   // svelte-ignore state_referenced_locally
@@ -55,8 +57,8 @@
     let [pw, ph] = PAPER_MM[paper].map((v) => v * PT_PER_MM);
     const landscape = orientation === "auto" ? w > h : orientation === "landscape";
     if (landscape) [pw, ph] = [ph, pw];
-    const aw = pw - 2 * margin * PT_PER_MM;
-    const ah = ph - 2 * margin * PT_PER_MM - 14;
+    const aw = pw - 2 * marginMm * PT_PER_MM;
+    const ah = ph - 2 * marginMm * PT_PER_MM - 14;
     const n = (c: number, a: number) => Math.max(1, Math.ceil((c - 0.5) / a));
     return [n(w, aw), n(h, ah)];
   });
@@ -64,7 +66,7 @@
   const posterSize = $derived.by(() => {
     if (mode !== "poster") return null;
     const scale = Math.max(5, scalePct) / 100;
-    const mm = (px: number) => Math.round((px * PT_PER_PX * scale) / PT_PER_MM + 2 * margin);
+    const mm = (px: number) => Math.round((px * PT_PER_PX * scale) / PT_PER_MM + 2 * marginMm);
     return [mm(layout.width + 48), mm(layout.height + 48 + (title.trim() ? 40 : 0))];
   });
 
@@ -74,7 +76,7 @@
       paper,
       orientation,
       layout: mode === "fit" ? "fit" : mode === "tiled" ? { tiled: { scale } } : { poster: { scale } },
-      margin_mm: margin,
+      margin_mm: marginMm,
       title: title.trim(),
     };
   }

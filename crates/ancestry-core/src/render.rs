@@ -134,7 +134,9 @@ pub fn svg_to_pdf(
         tree.size().width() * PT_PER_PX,
         tree.size().height() * PT_PER_PX,
     );
-    let margin = options.margin_mm.max(0.0) * PT_PER_MM;
+    // okraj nejvýš 40 % kratší strany papíru, aby na obsah zbylo místo
+    let (short, _) = options.paper.size_mm();
+    let margin = options.margin_mm.max(0.0).min(short * 0.4) * PT_PER_MM;
     let mut doc = Document::new();
     doc.set_metadata(
         krilla::metadata::Metadata::new()
@@ -407,6 +409,32 @@ mod tests {
         )
         .unwrap();
         assert!(poster.starts_with(b"%PDF"));
+    }
+
+    #[test]
+    fn oversized_margin_still_prints() {
+        // okraj větší než polovina papíru (napsaný ručně) nesmí dát prázdnou stránku ani chybu
+        let blank = svg_to_pdf(
+            r#"<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>"#,
+            &PdfOptions::default(),
+            &no_images,
+        )
+        .unwrap()
+        .len();
+        for layout in [PageLayout::Fit, PageLayout::Tiled { scale: 1.0 }] {
+            let pdf = svg_to_pdf(
+                SVG,
+                &PdfOptions {
+                    paper: Paper::A5,
+                    margin_mm: 120.0,
+                    layout,
+                    ..Default::default()
+                },
+                &no_images,
+            )
+            .unwrap();
+            assert!(pdf.len() > blank + 1000, "{layout:?}: obsah chybí");
+        }
     }
 
     #[test]
