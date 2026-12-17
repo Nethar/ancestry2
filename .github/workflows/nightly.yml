@@ -2,6 +2,8 @@ name: Testovací verze
 
 # Po každé změně v main sestaví aplikaci pro Windows, macOS a Linux
 # a nahradí jimi předběžné vydání „nightly“ (Testovací verze).
+# Předchozí verze zůstává ke stažení, dokud nejsou nahrané všechny nové soubory;
+# job „finish“ pak smaže staré soubory, posune tag a sestaví latest.json.
 on:
   push:
     branches: [main]
@@ -17,18 +19,8 @@ permissions:
   contents: write
 
 jobs:
-  prepare:
-    name: Smazat předchozí testovací verzi
-    runs-on: ubuntu-latest
-    steps:
-      - name: Smazat vydání a tag nightly
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release delete nightly --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
-
   build:
     name: Build ${{ matrix.name }}
-    needs: prepare
     strategy:
       fail-fast: false
       matrix:
@@ -87,7 +79,7 @@ jobs:
         with:
           projectPath: app
           tagName: nightly
-          commitish: ${{ github.sha }}
+          releaseCommitish: ${{ github.sha }}
           releaseName: "Testovací verze (vývojová)"
           releaseBody: |
             Automaticky sestavená vývojová verze z posledního stavu větve main (${{ github.sha }}).
@@ -97,10 +89,11 @@ jobs:
           prerelease: true
           args: ${{ matrix.args }}
           # latest.json sestaví až job „updater“ po všech sestaveních
-          uploadUpdaterJson: false
+          includeUpdaterJson: false
+          retryAttempts: 3
 
-  updater:
-    name: Soubor pro automatické aktualizace
+  finish:
+    name: Dokončit testovací verzi
     needs: build
     runs-on: ubuntu-latest
     steps:
@@ -108,7 +101,23 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      - name: Smazat soubory předchozích verzí, posunout tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version="$(node -p 'require("./app/src-tauri/tauri.conf.json").version').${GITHUB_RUN_NUMBER}"
+          echo "Verze $version"
+          gh release view nightly --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' |
+            grep -E '[_-][0-9]+\.[0-9]+\.[0-9]+' | grep -vE "[_-]${version//./\\.}[_-]" |
+            while read -r name; do
+              echo "Mažu $name"
+              gh release delete-asset nightly "$name" --repo "$GITHUB_REPOSITORY" --yes
+            done
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/nightly" -f sha="$GITHUB_SHA" -F force=true
+          gh release edit nightly --repo "$GITHUB_REPOSITORY" --notes "Automaticky sestavená vývojová verze $version z posledního stavu větve main ($GITHUB_SHA).
+          Není podepsaná: Windows může zobrazit upozornění SmartScreen („Další informace“ → „Přesto spustit“),
+          macOS hlášku o neověřeném vývojáři (pravým tlačítkem → Otevřít)."
       - name: latest.json
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node .github/scripts/latest-json.mjs "nightly"
+        run: node .github/scripts/latest-json.mjs nightly

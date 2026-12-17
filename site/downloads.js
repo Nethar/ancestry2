@@ -54,7 +54,7 @@
     small.className = "note";
     small.textContent = ` ${main.kind.label}, ${Math.round(main.asset.size / 1e6)} MB`;
     p.append(a, small);
-    box.before(p);
+    document.getElementById("download-main").append(p);
   }
 
   const order = ["Windows", "macOS", "Linux"].sort((a, b) => (b === myOs) - (a === myOs));
