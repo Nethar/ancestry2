@@ -58,6 +58,8 @@ pub(crate) struct Writer<'a> {
     pub(crate) tx: Transaction<'a>,
     pub(crate) places: HashMap<String, i64>,
     pub(crate) events: usize,
+    /// Počet již zapsaných událostí osoby nebo rodiny (pořadí v souboru).
+    pub(crate) positions: HashMap<(Option<PersonId>, Option<i64>), i64>,
 }
 
 impl Writer<'_> {
@@ -93,10 +95,14 @@ impl Writer<'_> {
             .as_ref()
             .map(|d| serde_json::to_string(d).expect("datum jde serializovat"));
         let sort_key = date.as_ref().and_then(GenDate::sort_key);
+        let counter = self.positions.entry((person, family)).or_insert(0);
+        let position = *counter;
+        *counter += 1;
         self.tx.execute(
-            "INSERT INTO event (kind, person_id, family_id, date_text, date_json, sort_key, place_id, description, is_primary)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
-            params![kind.code(), person, family, date_text.trim(), json, sort_key, place_id, description.trim(), primary],
+            // pořadí v souboru se zachová jako ruční pořadí (`position`)
+            "INSERT INTO event (kind, person_id, family_id, date_text, date_json, sort_key, place_id, description, is_primary, position)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+            params![kind.code(), person, family, date_text.trim(), json, sort_key, place_id, description.trim(), primary, position],
         )?;
         self.events += 1;
         Ok(self.tx.last_insert_rowid())
@@ -298,6 +304,7 @@ impl Store {
             tx: self.conn.transaction()?,
             places: HashMap::new(),
             events: 0,
+            positions: HashMap::new(),
         };
 
         // Média

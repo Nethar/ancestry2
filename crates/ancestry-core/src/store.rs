@@ -9,7 +9,7 @@ use crate::date::{DateQualifier, GenDate};
 use crate::model::{Name, NameKind, Person, PersonId, PersonSummary, Sex, TreeStats};
 
 /// Verze schématu databáze. Zvyšuje se při každé změně tabulek.
-pub const SCHEMA_VERSION: i64 = 2;
+pub const SCHEMA_VERSION: i64 = 3;
 
 /// Identifikace souboru Ancestry v hlavičce SQLite (`PRAGMA application_id`, „ANC2“).
 pub const APPLICATION_ID: i32 = 0x414E_4332;
@@ -131,7 +131,9 @@ CREATE TABLE event (
     sort_key    INTEGER,
     place_id    INTEGER REFERENCES place(id),
     description TEXT NOT NULL DEFAULT '',
-    is_primary  INTEGER NOT NULL DEFAULT 0
+    is_primary  INTEGER NOT NULL DEFAULT 0,
+    -- ruční pořadí v seznamu (bydliště, vzdělání …); NULL = podle data
+    position    INTEGER
 );
 CREATE INDEX event_person ON event(person_id);
 CREATE INDEX event_family ON event(family_id);
@@ -193,6 +195,42 @@ pub(crate) fn name_kind_from(code: &str) -> NameKind {
         "nickname" => NameKind::Nickname,
         _ => NameKind::Primary,
     }
+}
+
+/// Převede starší soubor Ancestry 2 na aktuální schéma: postupně po verzích,
+/// vše v jedné transakci (při chybě zůstane soubor beze změny).
+fn migrate(conn: &Connection, from: i64) -> Result<(), StoreError> {
+    conn.execute_batch("BEGIN")?;
+    let result = (|| -> Result<(), StoreError> {
+        if from < 2 {
+            // verze 2: uložená zobrazení stromů
+            conn.execute_batch(crate::views::VIEWS_SCHEMA)?;
+        }
+        if from < 3 && !has_column(conn, "event", "position")? {
+            // verze 3: ruční pořadí událostí (bydliště, vzdělání, zaměstnání)
+            conn.execute_batch("ALTER TABLE event ADD COLUMN position INTEGER")?;
+        }
+        conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+        Ok(())
+    })();
+    match result {
+        Ok(()) => {
+            conn.execute_batch("COMMIT")?;
+            Ok(())
+        }
+        Err(e) => {
+            conn.execute_batch("ROLLBACK").ok();
+            Err(e)
+        }
+    }
+}
+
+fn has_column(conn: &Connection, table: &str, column: &str) -> Result<bool, StoreError> {
+    let mut stmt = conn.prepare(&format!("PRAGMA table_info({table})"))?;
+    let names = stmt
+        .query_map([], |r| r.get::<_, String>(1))?
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(names.iter().any(|n| n == column))
 }
 
 impl Store {
@@ -282,11 +320,7 @@ impl Store {
         } else if app_id != APPLICATION_ID {
             return Err(StoreError::NotAncestry);
         } else if version < SCHEMA_VERSION {
-            // starší soubor Ancestry 2: doplní se nové tabulky v jedné transakci
-            conn.execute_batch(&format!(
-                "BEGIN; {} PRAGMA user_version = {SCHEMA_VERSION}; COMMIT;",
-                crate::views::VIEWS_SCHEMA
-            ))?;
+            migrate(&conn, version)?;
         }
         Ok(Self {
             conn,
