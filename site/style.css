@@ -61,3 +61,7 @@ footer { border-top: 1px solid var(--border); padding: 1.5rem 0; color: var(--mu
   .hero h1 { font-size: 2rem; }
 }
 .main-download { margin: 0.5rem 0 1rem; }
+
+.tips { margin: 0.5rem 0 1rem; padding-left: 1.2rem; }
+.tips li { margin: 0.25rem 0; }
+.contact { font-size: 1.05rem; }
