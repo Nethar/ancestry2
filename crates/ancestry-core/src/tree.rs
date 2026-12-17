@@ -209,7 +209,93 @@ impl Builder<'_> {
     }
 }
 
+/// Svazek osoby k výběru ve stromu „Rodina“.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct UnionChoice {
+    pub id: FamilyId,
+    pub partner: Option<PersonRef>,
+}
+
+/// Strom „Rodina“: jeden svazek osoby s partnery, jejich rodiči a dětmi.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct FamilyTree {
+    pub graph: TreeGraph,
+    /// Zobrazený svazek (žádný, když osoba nemá partnera ani děti).
+    pub family: Option<FamilyId>,
+    /// Všechny svazky osoby v pořadí, ve kterém je osoba má.
+    pub unions: Vec<UnionChoice>,
+}
+
 impl Store {
+    /// Strom „Rodina“ pro osobu: svazek `family` (nebo první svazek osoby),
+    /// oba partneři, rodiče obou partnerů a děti svazku. Bez svazku jen
+    /// osoba a její rodiče.
+    pub fn family_tree(
+        &self,
+        person: PersonId,
+        family: Option<FamilyId>,
+    ) -> Result<Option<FamilyTree>, StoreError> {
+        let mut b = Builder {
+            store: self,
+            people: BTreeMap::new(),
+            families: BTreeMap::new(),
+            more_ancestors: HashSet::new(),
+            more_descendants: HashSet::new(),
+            line: TreeLine::All,
+        };
+        b.person(person)?;
+        if b.people.is_empty() {
+            return Ok(None);
+        }
+        let all = b.unions(person)?;
+        let chosen = family
+            .filter(|f| all.contains(f))
+            .or_else(|| all.first().copied());
+        let mut unions = Vec::new();
+        for &id in &all {
+            let (p1, p2): (Option<PersonId>, Option<PersonId>) = self.conn.query_row(
+                "SELECT partner1, partner2 FROM family WHERE id = ?1",
+                [id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )?;
+            let other = if p1 == Some(person) { p2 } else { p1 };
+            let partner = match other {
+                Some(p) => self.person_ref(p)?,
+                None => None,
+            };
+            unions.push(UnionChoice { id, partner });
+        }
+        let partners = match chosen {
+            Some(f) => {
+                let (p1, p2) = {
+                    let fam = b.family(f)?;
+                    (fam.partner1, fam.partner2)
+                };
+                for child in b.children(f)? {
+                    b.add_child(f, child)?;
+                }
+                [p1, p2].into_iter().flatten().collect()
+            }
+            None => vec![person],
+        };
+        for p in partners {
+            if let Some(&pf) = b.parent_families(p)?.first() {
+                b.add_child(pf, p)?;
+            }
+        }
+        Ok(Some(FamilyTree {
+            graph: TreeGraph {
+                root: person,
+                people: b.people.into_values().collect(),
+                families: b.families.into_values().collect(),
+                more_ancestors: Vec::new(),
+                more_descendants: Vec::new(),
+            },
+            family: chosen,
+            unions,
+        }))
+    }
+
     /// Výřez rodokmenu kolem osoby: `up` generací předků a `down` generací potomků
     /// (u sourozenců také `down` generací).
     pub fn tree_graph(

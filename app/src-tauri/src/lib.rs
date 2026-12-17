@@ -853,7 +853,7 @@ pub fn run() {
             // ── Fotky, dokumenty, soubory a spojování rodokmenů (features/media.rs) ──
 
             // ── Stromy a zobrazení (features/trees.rs) ──
-
+            features::trees::family_tree,
             // ── konec funkcí ──
         ])
         .run(tauri::generate_context!())

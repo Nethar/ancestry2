@@ -38,7 +38,7 @@ pub use import::ImportReport;
 pub use model::*;
 pub use store::{Store, StoreError};
 pub use suggest::Suggestions;
-pub use tree::{TreeFamily, TreeGraph, TreeLine, TreeOptions};
+pub use tree::{FamilyTree, TreeFamily, TreeGraph, TreeLine, TreeOptions, UnionChoice};
 
 /// Verze jádra (shodná s verzí workspace).
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

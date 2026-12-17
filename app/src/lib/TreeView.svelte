@@ -2,11 +2,24 @@
   // Interaktivní strom: posun tažením nebo dvěma prsty, zoom kolečkem s Ctrl/⌘
   // nebo gestem, klik na osobu ji vybere, dvojklik otevře její kartu.
   import { invoke } from "@tauri-apps/api/core";
-  import { BOX_H, BOX_W, layoutTree, mergeGraphs, splitName, years, type NodeBox, type TreeLine } from "./treeLayout";
+  import {
+    BOX_H,
+    BOX_W,
+    handles,
+    layoutFamily,
+    layoutTree,
+    mergeGraphs,
+    splitName,
+    years,
+    type Connectors,
+    type NodeBox,
+    type Orientation,
+    type TreeLine,
+  } from "./treeLayout";
   import { mediaUrl } from "./labels";
   import PrintDialog from "./PrintDialog.svelte";
   import ContextMenu, { type MenuItem } from "./ContextMenu.svelte";
-  import type { TreeGraph } from "./types";
+  import type { PersonRef, TreeGraph } from "./types";
   import { viewFromLayout, type ViewData } from "./viewLayout";
 
   let {
@@ -26,22 +39,41 @@
   } = $props();
 
   /** Druhy stromů z Ancestry 1. */
-  type Mode = "relatives" | "ancestors" | "agnatic" | "cognatic" | "descendants";
+  type Mode = "relatives" | "family" | "ancestors" | "agnatic" | "cognatic" | "descendants";
   const MODES: { id: Mode; label: string; title: string }[] = [
+    { id: "family", label: "Rodina", title: "Rodina: partneři, rodiče obou partnerů a jejich děti" },
     { id: "relatives", label: "Příbuzenstvo", title: "Strom příbuzenstva: předci, sourozenci a potomci" },
     { id: "ancestors", label: "Vývod", title: "Rodový vývod: všichni předci" },
     { id: "agnatic", label: "Agnátní", title: "Agnátní vývod: jen otcové, mužská linie" },
     { id: "cognatic", label: "Kognátní", title: "Kognátní vývod: jen matky, ženská linie" },
     { id: "descendants", label: "Rozrod", title: "Rozrod: všichni potomci" },
   ];
-  let mode = $state<Mode>("relatives");
+  // vzhled stromu si okno pamatuje
+  const look = JSON.parse(localStorage.getItem("treeLook") ?? "{}");
+  let mode = $state<Mode>(MODES.some((m) => m.id === look.mode) ? look.mode : "relatives");
+  let orientation = $state<Orientation>(look.orientation === "horizontal" ? "horizontal" : "vertical");
+  let connectors = $state<Connectors>(look.connectors === "slanted" ? "slanted" : "square");
+  $effect(() => {
+    localStorage.setItem("treeLook", JSON.stringify({ mode, orientation, connectors }));
+  });
   let siblings = $state(true);
-  const showUp = $derived(mode !== "descendants");
+  const isFamily = $derived(mode === "family");
+  const showUp = $derived(mode !== "descendants" && !isFamily);
   const showDown = $derived(mode === "relatives" || mode === "descendants");
+  /** Vývod na šířku začíná vlevo osobou, předci pokračují doprava. */
+  const flip = $derived(mode === "ancestors" || mode === "agnatic" || mode === "cognatic");
   const line = $derived<TreeLine>(mode === "agnatic" ? "agnatic" : mode === "cognatic" ? "cognatic" : "all");
   let up = $state(4);
   let down = $state(3);
   let graph = $state<TreeGraph | null>(null);
+
+  /** Strom „Rodina“: zobrazený svazek a svazky osoby na výběr. */
+  type UnionChoice = { id: number; partner: PersonRef | null };
+  type FamilyTree = { graph: TreeGraph; family: number | null; unions: UnionChoice[] };
+  let family = $state<number | null>(null);
+  let familyShown = $state<number | null>(null);
+  let unions = $state<UnionChoice[]>([]);
+  let familyRoot = -1;
   let collapsedUp = $state(new Set<number>());
   let collapsedDown = $state(new Set<number>());
 
@@ -58,6 +90,28 @@
   }
 
   $effect(() => {
+    if (!isFamily) return;
+    const id = root;
+    void version;
+    if (id !== familyRoot) {
+      familyRoot = id;
+      family = null;
+      fitPending = true;
+    }
+    const want = family;
+    invoke<FamilyTree | null>("family_tree", { person: id, family: want }).then((t) => {
+      if (root !== id || !isFamily || family !== want) return;
+      graph = t?.graph ?? null;
+      familyShown = t?.family ?? null;
+      unions = t?.unions ?? [];
+    });
+  });
+
+  $effect(() => {
+    if (isFamily) {
+      lastKey = "";
+      return;
+    }
     const args = {
       root,
       up: showUp ? up : 0,
@@ -84,20 +138,35 @@
 
   const layout = $derived(
     graph
-      ? layoutTree(graph, {
-          ancestors: showUp,
-          descendants: showDown,
-          siblings: mode === "relatives" && siblings,
-          line,
-          collapsedUp,
-          collapsedDown,
-        })
+      ? isFamily
+        ? graph.families.some((f) => f.id === familyShown) || familyShown === null
+          ? layoutFamily(graph, familyShown, { orientation, connectors })
+          : null
+        : layoutTree(graph, {
+            ancestors: showUp,
+            descendants: showDown,
+            siblings: mode === "relatives" && siblings,
+            line,
+            collapsedUp,
+            collapsedDown,
+            orientation,
+            connectors,
+            flip,
+          })
       : null,
   );
+  const boxW = $derived(layout?.boxW ?? BOX_W);
+  const boxH = $derived(layout?.boxH ?? BOX_H);
+
+  /** Popis svazku do výběru u stromu Rodina. */
+  function unionLabel(u: UnionChoice, i: number): string {
+    return `${i + 1}. ${u.partner ? `s ${u.partner.name || "(bez jména)"}` : "bez partnera"}`;
+  }
 
   let printing = $state(false);
   const TITLES: Record<Mode, string> = {
     relatives: "Strom příbuzenstva",
+    family: "Rodina",
     ancestors: "Rodový vývod",
     agnatic: "Agnátní vývod",
     cognatic: "Kognátní vývod",
@@ -122,8 +191,8 @@
     if (!r) return;
     const rect = svg.getBoundingClientRect();
     scale = 0.9;
-    tx = rect.width / 2 - (r.x + BOX_W / 2) * scale;
-    ty = rect.height / 2 - (r.y + BOX_H / 2) * scale;
+    tx = rect.width / 2 - (r.x + boxW / 2) * scale;
+    ty = rect.height / 2 - (r.y + boxH / 2) * scale;
   }
 
   /** Celý strom do okna. */
@@ -134,6 +203,16 @@
     tx = rect.width / 2 - (layout.minX + layout.width / 2) * scale;
     ty = rect.height / 2 - (layout.minY + layout.height / 2) * scale;
   }
+
+  // po změně druhu nebo vzhledu stromu zpět na osobu
+  let lookKey = "";
+  $effect(() => {
+    const k = `${mode}|${orientation}|${connectors}`;
+    if (k !== lookKey) {
+      if (lookKey) fitPending = true;
+      lookKey = k;
+    }
+  });
 
   $effect(() => {
     if (layout && svg && fitPending) {
@@ -273,6 +352,23 @@
     {#if mode === "relatives"}
       <label class="check"><input type="checkbox" bind:checked={siblings} /> Sourozenci</label>
     {/if}
+    {#if isFamily && unions.length > 1}
+      <label>Svazek
+        <select value={familyShown} onchange={(e) => (family = Number((e.currentTarget as HTMLSelectElement).value))}>
+          {#each unions as u, i (u.id)}<option value={u.id}>{unionLabel(u, i)}</option>{/each}
+        </select>
+      </label>
+    {/if}
+    <div class="seg" role="group" aria-label="Orientace stromu">
+      <button class:on={orientation === "vertical"} onclick={() => (orientation = "vertical")} title="Generace pod sebou">Na výšku</button>
+      <button class:on={orientation === "horizontal"} onclick={() => (orientation = "horizontal")} title="Generace vedle sebe zleva doprava">Na šířku</button>
+    </div>
+    <label>Spojnice
+      <select bind:value={connectors}>
+        <option value="square">kolmé</option>
+        <option value="slanted">šikmé</option>
+      </select>
+    </label>
     <span class="spacer"></span>
     <button onclick={() => { const r = svg!.getBoundingClientRect(); zoomAt(1 / 1.25, r.width / 2, r.height / 2); }} title="Zmenšit">−</button>
     <button onclick={() => { const r = svg!.getBoundingClientRect(); zoomAt(1.25, r.width / 2, r.height / 2); }} title="Zvětšit">+</button>
@@ -316,27 +412,28 @@
             ondblclick={() => onopen(n.person.id)}
             oncontextmenu={(e) => nodeMenu(e, n)}
           >
-            <rect width={BOX_W} height={BOX_H} rx="8" class="box" />
-            <rect width="4" height={BOX_H - 16} x="0" y="8" class="bar" />
+            <rect width={boxW} height={boxH} rx="8" class="box" />
+            <rect width="4" height={boxH - 16} x="0" y="8" class="bar" />
             {#if n.person.portrait}
-              <clipPath id="clip-{n.key}"><circle cx="30" cy={BOX_H / 2} r="20" /></clipPath>
-              <image href={mediaUrl(n.person.portrait)} x="10" y={BOX_H / 2 - 20} width="40" height="40" clip-path="url(#clip-{n.key})" preserveAspectRatio="xMidYMid slice" />
+              <clipPath id="clip-{n.key}"><circle cx="30" cy={boxH / 2} r="20" /></clipPath>
+              <image href={mediaUrl(n.person.portrait)} x="10" y={boxH / 2 - 20} width="40" height="40" clip-path="url(#clip-{n.key})" preserveAspectRatio="xMidYMid slice" />
             {/if}
             <text x={n.person.portrait ? 58 : 14} y="19" class="given">{given}</text>
             <text x={n.person.portrait ? 58 : 14} y="35" class="surname">{surname}</text>
             <text x={n.person.portrait ? 58 : 14} y="50" class="dates">{years(n.person)}</text>
             <title>{n.person.name}{n.person.birth ? `\n* ${n.person.birth}` : ""}{n.person.death ? `\n† ${n.person.death}` : ""}</title>
           </g>
+          {@const h = handles(n, layout)}
           {#if n.hasParents && showUp && (n.root || n.ancestor)}
             <!-- svelte-ignore a11y_click_events_have_key_events -->
-            <g class="toggle" transform="translate({n.x + BOX_W / 2} {n.y})" role="button" tabindex="-1" onclick={(e) => { e.stopPropagation(); toggleUp(n); }}>
+            <g class="toggle" transform="translate({h.up[0]} {h.up[1]})" role="button" tabindex="-1" onclick={(e) => { e.stopPropagation(); toggleUp(n); }}>
               <circle r="8" /><text y="4">{n.parentsShown ? "−" : "+"}</text>
               <title>{n.parentsShown ? "Sbalit předky" : "Zobrazit předky"}</title>
             </g>
           {/if}
           {#if n.hasChildren && showDown && !n.ancestor && !n.partner}
             <!-- svelte-ignore a11y_click_events_have_key_events -->
-            <g class="toggle" transform="translate({n.x + BOX_W / 2} {n.y + BOX_H})" role="button" tabindex="-1" onclick={(e) => { e.stopPropagation(); toggleDown(n); }}>
+            <g class="toggle" transform="translate({h.down[0]} {h.down[1]})" role="button" tabindex="-1" onclick={(e) => { e.stopPropagation(); toggleDown(n); }}>
               <circle r="8" /><text y="4">{n.childrenShown ? "−" : "+"}</text>
               <title>{n.childrenShown ? "Sbalit potomky" : "Zobrazit potomky"}</title>
             </g>

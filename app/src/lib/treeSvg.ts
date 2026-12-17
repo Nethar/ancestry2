@@ -1,7 +1,7 @@
 // Samostatné SVG stromu pro tisk a export: stejné rozvržení jako na obrazovce,
 // světlé barvy pro papír, písmo Noto Sans (je součástí programu) a portréty
 // odkazované jako „media:ID“ (obsah doplní jádro při převodu do PDF/PNG).
-import { BOX_H, BOX_W, splitName, years, type Layout } from "./treeLayout";
+import { BOX_H as DEFAULT_H, BOX_W as DEFAULT_W, splitName, years, type Layout } from "./treeLayout";
 
 const PAD = 24;
 
@@ -47,6 +47,8 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
     });
   }
   let clip = 0;
+  const BOX_W = layout.boxW ?? DEFAULT_W;
+  const BOX_H = layout.boxH ?? DEFAULT_H;
   for (const n of layout.nodes) {
     const p = n.person;
     const portrait = opt.portraits !== false && p.portrait !== null;
