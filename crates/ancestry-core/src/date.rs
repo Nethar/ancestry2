@@ -215,9 +215,11 @@ impl GenDate {
                 });
             }
         }
-        // do Y / TO Y (bis Y)
-        if matches!(words.first(), Some(&("do" | "to" | "bis")))
-            && let Some(to) = parse_simple(&words[1..].join(" "))
+        // do Y / TO Y (bis Y, jusqu'à Y, até Y)
+        if matches!(
+            words.first(),
+            Some(&("do" | "to" | "bis" | "jusqu'a" | "jusqu’a" | "jusqu'au" | "jusqu'en" | "ate"))
+        ) && let Some(to) = parse_simple(&words[1..].join(" "))
         {
             return Some(GenDate::Period {
                 from: None,
@@ -337,13 +339,16 @@ mod legacy_tests {
         for text in ["von 1850 bis 1860", "de 1850 à 1860", "de 1850 a 1860"] {
             assert_eq!(GenDate::parse_legacy(text), Some(period.clone()), "{text}");
         }
-        assert_eq!(
-            GenDate::parse_legacy("bis 1860"),
-            Some(GenDate::Period {
-                from: None,
-                to: Some(PartialDate::year(1860))
-            })
-        );
+        for text in ["bis 1860", "jusqu'à 1860", "jusqu’à 1860", "até 1860"] {
+            assert_eq!(
+                GenDate::parse_legacy(text),
+                Some(GenDate::Period {
+                    from: None,
+                    to: Some(PartialDate::year(1860))
+                }),
+                "{text}"
+            );
+        }
     }
 
     #[test]
