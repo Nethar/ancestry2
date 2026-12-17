@@ -127,7 +127,7 @@ export function localized<T extends object>(
   texts: { cs: T } & Partial<Record<Exclude<Lang, "cs">, DeepPartial<Widen<T>>>>,
 ): () => Widen<T> {
   const cache = new Map<Lang, Widen<T>>();
-  return () => {
+  const get = () => {
     const lang = state.lang;
     let m = cache.get(lang);
     if (!m) {
@@ -137,6 +137,34 @@ export function localized<T extends object>(
     }
     return m;
   };
+  sources.push(() => [texts.cs, get()]);
+  return get;
+}
+
+/** Zdroje textů (společné a funkcí): dvojice čeština – aktuální jazyk. */
+const sources: (() => [object, object])[] = [() => [cs, state.messages]];
+
+/**
+ * Převede text rozhraní v aktuálním jazyce zpět na český zdroj (např. titulek okna
+ * pro výběr kapitoly nápovědy, která počítá s českými názvy). Najde nejdelší přeložený
+ * text, kterým `text` začíná, a nahradí ho českým; zbytek ponechá. Texty s parametry
+ * (funkce) se nepřevádějí.
+ */
+export function toCzech(text: string): string {
+  if (state.lang === "cs") return text;
+  let best: [string, string] | null = null;
+  const walk = (base: unknown, cur: unknown) => {
+    if (typeof cur === "string" && typeof base === "string") {
+      if (cur.length >= 3 && text.startsWith(cur) && (!best || cur.length > best[0].length)) best = [cur, base];
+      return;
+    }
+    if (base && cur && typeof base === "object" && typeof cur === "object") {
+      for (const [k, v] of Object.entries(cur as Record<string, unknown>)) walk((base as Record<string, unknown>)[k], v);
+    }
+  };
+  for (const pair of sources) walk(...pair());
+  const found = best as [string, string] | null;
+  return found ? found[1] + text.slice(found[0].length) : text;
 }
 
 export { pluralCs } from "./plural";

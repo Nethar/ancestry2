@@ -48,3 +48,16 @@ test("F1 otevře nápovědu k aktuálnímu oknu a Tip dne jde vypnout", async ()
   await gone(By.css("[aria-modal]"));
   await driver.executeScript("localStorage.removeItem('tipsAtStart')");
 });
+
+test("F1 najde kapitolu nápovědy i v jiném jazyce", async () => {
+  await driver.executeScript("window.__helpOpened = []");
+  await click(By.css("header button[title='Nastavení']"));
+  await click(By.css("#settings-language option[value='en']"));
+  await el(byText("Settings", "h2"));
+  await pressF1();
+  assert.deepEqual(await opened(), [`${HELP}#nastaveni`]);
+  // náhled jazyka se Zrušit vrátí, další soubory testů začínají česky
+  await (await inModal(byText("Cancel", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  await el(byText("Nástroje ▾", "button"));
+});

@@ -1,6 +1,7 @@
 // Nápověda na webu a výběr kapitoly podle toho, co je právě otevřené.
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { toCzech } from "$lib/i18n";
 import { helpAnchors } from "./texts";
 
 export const HELP_URL = "https://ancestry.nethar.cz/napoveda.html";
@@ -10,12 +11,13 @@ export function helpAnchor(doc: Document = document): string {
   const dialogs = doc.querySelectorAll<HTMLElement>("[aria-modal]");
   const top = dialogs[dialogs.length - 1];
   if (top) {
-    const title = top.getAttribute("aria-label") ?? "";
+    // kapitoly se párují podle českých titulků; v jiném jazyce se titulek převede zpět
+    const title = toCzech(top.getAttribute("aria-label") ?? "");
     return helpAnchors.find(([prefix]) => title.startsWith(prefix))?.[1] ?? "";
   }
   if (!doc.querySelector(".main")) return "otevreni";
   const tab = doc.querySelector<HTMLElement>('[role="tab"][aria-selected="true"], .tabs .active');
-  const name = tab?.textContent?.trim() ?? "";
+  const name = toCzech(tab?.textContent?.trim() ?? "");
   if (name.startsWith("Strom")) return "stromy";
   if (name.startsWith("Zobrazení")) return "zobrazeni";
   return "karta";
