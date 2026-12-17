@@ -50,3 +50,89 @@ export interface AppInfo {
   core_version: string;
   file_extension: string;
 }
+
+export interface PersonRef {
+  id: number;
+  name: string;
+  sex: Sex;
+  living: boolean;
+  birth: string | null;
+  death: string | null;
+  portrait: number | null;
+}
+
+export interface EventDetail {
+  kind: string;
+  value: string;
+}
+
+export interface CardEvent {
+  id: number;
+  kind: string;
+  date: string;
+  place: string;
+  description: string;
+  primary: boolean;
+  details: EventDetail[];
+}
+
+export interface Attribute {
+  kind: string;
+  label: string | null;
+  value: string;
+}
+
+export interface CardNote {
+  kind: "note" | "registry" | string;
+  text: string;
+}
+
+export interface ParentFamily {
+  family_id: number;
+  relation: string;
+  father: PersonRef | null;
+  mother: PersonRef | null;
+  siblings: PersonRef[];
+}
+
+export interface Union {
+  family_id: number;
+  kind: "partners" | "married" | "divorced" | string;
+  partner: PersonRef | null;
+  events: CardEvent[];
+  children: PersonRef[];
+}
+
+export interface MediaInfo {
+  id: number;
+  kind: "photo" | "document" | "file" | string;
+  title: string;
+  year: string;
+  comment: string;
+  file_type: string;
+  linked_path: string | null;
+  has_data: boolean;
+}
+
+export interface Name {
+  given: string;
+  surname: string;
+  prefix_title: string;
+  suffix_title: string;
+  kind: "Primary" | "Birth" | "Married" | "Nickname";
+}
+
+export interface PersonCard {
+  person: PersonRef;
+  names: Name[];
+  locked: boolean;
+  events: CardEvent[];
+  attributes: Attribute[];
+  notes: CardNote[];
+  parents: ParentFamily[];
+  unions: Union[];
+  media: MediaInfo[];
+  groups: string[];
+  created_at: string | null;
+  changed_at: string | null;
+}

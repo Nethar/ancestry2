@@ -2,7 +2,9 @@
   import { invoke } from "@tauri-apps/api/core";
   import { open, save } from "@tauri-apps/plugin-dialog";
   import { onMount } from "svelte";
-  import type { AppInfo, PersonSummary, TreeOverview, UiError } from "$lib/types";
+  import PersonCardView from "$lib/PersonCardView.svelte";
+  import { lifespan } from "$lib/labels";
+  import type { AppInfo, PersonCard, PersonSummary, TreeOverview, UiError } from "$lib/types";
 
   let info = $state<AppInfo | null>(null);
   let tree = $state<TreeOverview | null>(null);
@@ -10,6 +12,11 @@
   let busy = $state(false);
   let query = $state("");
   let selected = $state<number | null>(null);
+  let card = $state<PersonCard | null>(null);
+  let showInfo = $state(false);
+  // Historie procházení pro tlačítka Zpět a Vpřed.
+  let history = $state<number[]>([]);
+  let historyPos = $state(-1);
 
   // Rodokmen chráněný heslem
   let passwordFor = $state<string | null>(null);
@@ -28,11 +35,6 @@
     return [p.surname || p.birth_surname, p.given].filter(Boolean).join(" ") || "(bez jména)";
   }
 
-  function lifespan(p: PersonSummary): string {
-    const b = p.birth ? `* ${p.birth}` : "";
-    const d = p.death ? `† ${p.death}` : "";
-    return [b, d].filter(Boolean).join("  ");
-  }
 
   let filtered = $derived.by(() => {
     if (!tree) return [];
@@ -43,14 +45,51 @@
     );
   });
 
-  let current = $derived(tree?.people.find((p) => p.id === selected) ?? null);
+  async function showPerson(id: number | null) {
+    selected = id;
+    card = id === null ? null : await invoke<PersonCard | null>("person_card", { id }).catch((e) => {
+      error = (e as UiError).message ?? String(e);
+      return null;
+    });
+    document.querySelector(".detail")?.scrollTo({ top: 0 });
+  }
+
+  /** Přejde na osobu a zapíše ji do historie. */
+  function go(id: number) {
+    if (id === selected) return;
+    history = [...history.slice(0, historyPos + 1), id];
+    historyPos = history.length - 1;
+    showPerson(id);
+  }
+
+  function back() {
+    if (historyPos > 0) showPerson(history[--historyPos]);
+  }
+
+  function forward() {
+    if (historyPos < history.length - 1) showPerson(history[++historyPos]);
+  }
+
+  function onKey(e: KeyboardEvent) {
+    if (!e.altKey || !tree) return;
+    if (e.key === "ArrowLeft") back();
+    else if (e.key === "ArrowRight") forward();
+    else return;
+    e.preventDefault();
+  }
 
   async function load(path: string, pw: string | null) {
     busy = true;
     error = "";
     try {
       tree = await invoke<TreeOverview>("open_tree", { path, password: pw });
-      selected = tree.active_person ?? tree.people[0]?.id ?? null;
+      history = [];
+      historyPos = -1;
+      selected = null;
+      showInfo = !!tree.report;
+      const first = tree.active_person ?? tree.people[0]?.id ?? null;
+      if (first !== null) go(first);
+      else card = null;
       query = "";
       passwordFor = null;
       password = "";
@@ -100,18 +139,25 @@
   }
 </script>
 
+<svelte:window onkeydown={onKey} />
+
 <div class="app">
   <header>
     <strong class="brand">Ancestry 2</strong>
     <button onclick={openTree} disabled={busy}>Otevřít rodokmen…</button>
     <button onclick={saveAs} disabled={busy || !tree}>Uložit jako…</button>
     {#if tree}
+      <button onclick={back} disabled={historyPos <= 0} title="Zpět (Alt+←)">←</button>
+      <button onclick={forward} disabled={historyPos >= history.length - 1} title="Vpřed (Alt+→)">→</button>
       <span class="title">
         {tree.name}
         {#if tree.unsaved_import}<span class="badge">převedeno, neuloženo</span>{/if}
       </span>
     {/if}
     <span class="spacer"></span>
+    {#if tree}
+      <button onclick={() => (showInfo = !showInfo)} class:on={showInfo}>O rodokmenu</button>
+    {/if}
     {#if info}<span class="muted small">verze {info.app_version}</span>{/if}
   </header>
 
@@ -144,7 +190,7 @@
         <ul>
           {#each filtered as p (p.id)}
             <li>
-              <button class:active={p.id === selected} onclick={() => (selected = p.id)}>
+              <button class:active={p.id === selected} onclick={() => go(p.id)}>
                 <span class="sex {p.sex}"></span>
                 <span class="name">{fullName(p)}</span>
                 <span class="dates muted small">{lifespan(p)}</span>
@@ -155,15 +201,8 @@
       </aside>
 
       <section class="detail">
-        {#if current}
-          <h1>{[current.given, current.surname].filter(Boolean).join(" ") || "(bez jména)"}</h1>
-          {#if current.birth_surname && current.birth_surname !== current.surname}
-            <p class="muted">rozená {current.birth_surname}</p>
-          {/if}
-          <p>{lifespan(current) || "Data narození a úmrtí nejsou vyplněna."}</p>
-          <p class="muted small">Úplná karta osoby přibude v další etapě.</p>
-        {/if}
-
+        {#if showInfo}
+          <div class="info">
         <h2>Rodokmen</h2>
         <table>
           <tbody>
@@ -192,6 +231,13 @@
           {:else}
             <p class="small">Vše proběhlo bez upozornění.</p>
           {/if}
+        {/if}
+          </div>
+        {/if}
+        {#if card}
+          <PersonCardView {card} onselect={go} />
+        {:else if tree.people.length === 0}
+          <p class="muted">Rodokmen neobsahuje žádné osoby.</p>
         {/if}
       </section>
     </div>
@@ -266,8 +312,12 @@
   .sex.Female { background: #e06c9f; }
   .dates { grid-column: 2; }
   .detail { flex: 1; padding: 1.5rem 2rem; overflow-y: auto; }
-  .detail h1 { margin: 0 0 0.25rem; font-weight: 600; }
-  .detail h2 { margin-top: 2rem; font-size: 1rem; }
+  .info {
+    max-width: 52rem; margin-bottom: 1.5rem; padding: 0.25rem 1rem 1rem; border: 1px solid var(--border);
+    border-radius: 0.6rem; background: var(--panel);
+  }
+  .info h2 { margin-top: 1rem; font-size: 1rem; }
+  header button.on { background: color-mix(in srgb, var(--accent) 18%, var(--panel)); }
   table { border-collapse: collapse; }
   td { padding: 0.2rem 1.5rem 0.2rem 0; }
   td:last-child { font-variant-numeric: tabular-nums; }

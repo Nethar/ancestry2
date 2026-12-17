@@ -4,12 +4,14 @@
 //! práci se souborem `.ancestry` (SQLite) a později importy a exporty
 //! (staré `.rod`/`.rodz`, GEDCOM) a generování PDF.
 
+pub mod card;
 pub mod date;
 pub mod import;
 pub mod legacy;
 pub mod model;
 pub mod store;
 
+pub use card::{MediaContent, PersonCard, PersonRef};
 pub use date::{DateQualifier, GenDate};
 pub use import::ImportReport;
 pub use model::*;
