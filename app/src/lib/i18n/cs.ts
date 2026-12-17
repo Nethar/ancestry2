@@ -740,6 +740,8 @@ export const cs = {
       cause: "příčina",
       officiant: "oddávající",
       witnesses: "svědci",
+      /** Jeden svědek (u sňatku, křtu); „svědci“ výše je starší zápis více jmen v jednom poli. */
+      witness: "svědek",
       /** Kmotr nebo kmotra při křtu. */
       godparent: "kmotr",
       source: "pramen",

@@ -10,6 +10,7 @@ pub mod gedcom;
 pub mod media;
 pub mod person;
 pub mod search;
+pub mod sources;
 pub mod system;
 pub mod trees;
 pub mod web;

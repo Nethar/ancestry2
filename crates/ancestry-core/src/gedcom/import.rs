@@ -200,6 +200,9 @@ struct Ctx<'a> {
     notes: HashMap<&'a str, &'a Node>,
     objects: HashMap<&'a str, &'a Node>,
     sources: HashMap<&'a str, &'a Node>,
+    repos: HashMap<&'a str, &'a Node>,
+    /// Založené prameny podle značky záznamu SOUR (nebo textu u pramene bez záznamu).
+    source_ids: HashMap<String, i64>,
     people: HashMap<String, PersonId>,
     /// Média podle záznamu OBJE nebo cesty, aby se stejný soubor nevložil dvakrát.
     media: HashMap<String, i64>,
@@ -222,6 +225,107 @@ impl<'a> Ctx<'a> {
             Some(rec) => rec.value.clone(),
             None => n.value.clone(),
         }
+    }
+
+    /// Odkaz na web u záznamu (různé programy ho píší různě).
+    fn url_of(n: &Node) -> String {
+        ["_URL", "WWW", "_LINK", "URL"]
+            .iter()
+            .map(|t| n.value_of(t).trim())
+            .find(|v| !v.is_empty())
+            .unwrap_or("")
+            .to_string()
+    }
+
+    /// Pramen v rodokmenu pro citaci `n` (záznam SOUR, nebo text bez záznamu).
+    fn source_id(&mut self, w: &Writer<'_>, n: &Node) -> Result<Option<i64>, StoreError> {
+        let key = match n.pointer() {
+            Some(p) => p.to_string(),
+            None => format!("text:{}", n.value.trim()),
+        };
+        if let Some(&id) = self.source_ids.get(&key) {
+            return Ok(Some(id));
+        }
+        let data = match n.pointer().and_then(|p| self.sources.get(p)).copied() {
+            Some(rec) => {
+                let mut title = rec.value_of("TITL").trim().to_string();
+                if title.is_empty() {
+                    title = rec.value_of("ABBR").trim().to_string();
+                }
+                if title.is_empty() {
+                    title = rec.value.trim().to_string();
+                }
+                let (mut repository, mut call_number) = (String::new(), String::new());
+                if let Some(r) = rec.child("REPO") {
+                    call_number = r.value_of("CALN").trim().to_string();
+                    repository = match r.pointer().and_then(|p| self.repos.get(p)) {
+                        Some(rr) => rr.value_of("NAME").trim().to_string(),
+                        None => r.value.trim().to_string(),
+                    };
+                }
+                let mut notes: Vec<String> = Vec::new();
+                let publ = rec.value_of("PUBL").trim();
+                if !publ.is_empty() {
+                    notes.push(publ.to_string());
+                }
+                for c in rec.children_with("NOTE").chain(rec.children_with("SNOTE")) {
+                    notes.push(self.note_text(c));
+                }
+                let text = rec.value_of("TEXT").trim();
+                if !text.is_empty() {
+                    notes.push(text.to_string());
+                }
+                crate::sources::SourceData {
+                    title,
+                    author: rec.value_of("AUTH").trim().to_string(),
+                    repository,
+                    call_number,
+                    url: Self::url_of(rec),
+                    note: notes.join("\n"),
+                }
+            }
+            None => crate::sources::SourceData {
+                title: n.value.trim().to_string(),
+                ..Default::default()
+            },
+        };
+        if data.title.trim().is_empty() {
+            return Ok(None);
+        }
+        let id = crate::sources::insert_source(&w.tx, &data)?;
+        self.source_ids.insert(key, id);
+        Ok(Some(id))
+    }
+
+    /// Zapíše citaci `n` (SOUR) k události (`event_id`) nebo osobě (`person_id`).
+    fn cite(
+        &mut self,
+        w: &Writer<'_>,
+        n: &Node,
+        column: &str,
+        owner: i64,
+    ) -> Result<(), StoreError> {
+        let Some(source) = self.source_id(w, n)? else {
+            return Ok(());
+        };
+        let mut notes: Vec<String> = Vec::new();
+        if let Some(d) = n.child("DATA") {
+            let t = d.value_of("TEXT").trim();
+            if !t.is_empty() {
+                notes.push(t.to_string());
+            }
+        }
+        for c in n.children_with("NOTE").chain(n.children_with("SNOTE")) {
+            notes.push(self.note_text(c));
+        }
+        let c = crate::sources::Citation {
+            id: None,
+            source,
+            page: n.value_of("PAGE").trim().to_string(),
+            url: Self::url_of(n),
+            note: notes.join("\n"),
+        };
+        crate::sources::add_citation(&w.tx, column, owner, &c)
     }
 
     /// Popis pramene: název záznamu SOUR (nebo text) a stránka.
@@ -480,6 +584,8 @@ impl Store {
             notes: by_tag("NOTE").into_iter().chain(by_tag("SNOTE")).collect(),
             objects: by_tag("OBJE"),
             sources: by_tag("SOUR"),
+            repos: by_tag("REPO"),
+            source_ids: HashMap::new(),
             people: HashMap::new(),
             media: HashMap::new(),
             skipped: BTreeMap::new(),
@@ -532,7 +638,10 @@ impl Store {
             }
         }
         let assoc_name = |n: &Node| -> String {
-            let phrase = n.value_of("PHRASE").trim();
+            let phrase = match n.value_of("PHRASE").trim() {
+                "" => n.value_of("_PHRASE").trim(),
+                p => p,
+            };
             if !phrase.is_empty() {
                 return phrase.to_string();
             }
@@ -540,6 +649,8 @@ impl Store {
                 .and_then(|p| display.get(p).cloned())
                 .unwrap_or_else(|| n.value.trim().to_string())
         };
+        // kmotři, svědci … zadaní odkazem na osobu: propojí se, až budou osoby založené
+        let mut links: Vec<(i64, &str, String, String)> = Vec::new();
         let assoc_role = |n: &Node| -> String {
             let r = n.value_of("ROLE");
             let r = if r.is_empty() { n.value_of("RELA") } else { r };
@@ -703,6 +814,7 @@ impl Store {
             let mut contacts: Vec<(&str, String)> = Vec::new();
             let mut portrait: Option<i64> = None;
             let mut media_links: Vec<i64> = Vec::new();
+            let mut person_sources: Vec<&Node> = Vec::new();
 
             for c in &rec.children {
                 let tag = c.tag.as_str();
@@ -716,12 +828,7 @@ impl Store {
                             None => notes.push(t),
                         }
                     }
-                    "SOUR" => {
-                        let s = ctx.source_text(c);
-                        if !s.is_empty() {
-                            notes.push(format!("Pramen: {s}"));
-                        }
-                    }
+                    "SOUR" => person_sources.push(c),
                     "OBJE" => {
                         if let Some((m, prim)) = ctx.media(&w, c)? {
                             if prim && portrait.is_none() {
@@ -864,21 +971,40 @@ impl Store {
                         )?;
                         w.detail(ev, "cause", c.value_of("CAUS"))?;
                         for s in c.children_with("SOUR") {
-                            let t = ctx.source_text(s);
-                            w.detail(ev, "source", &t)?;
+                            ctx.cite(&w, s, "event_id", ev)?;
                         }
-                        if kind == EventKind::Baptism {
-                            for g in c.children_with("_GODP") {
-                                w.detail(ev, "godparent", &g.value)?;
-                            }
-                            for a in c.children_with("ASSO") {
-                                let role = assoc_role(a);
-                                if role.contains("godp")
-                                    || role.contains("kmot")
-                                    || role.contains("pate")
-                                {
-                                    w.detail(ev, "godparent", &assoc_name(a))?;
-                                }
+                        for g in c.children_with("_GODP") {
+                            w.detail(ev, "godparent", &g.value)?;
+                        }
+                        for o in c.children_with("_OFFI") {
+                            w.detail(ev, "officiant", &o.value)?;
+                        }
+                        for x in c.children_with("_WITN") {
+                            w.detail(ev, "witnesses", &x.value)?;
+                        }
+                        for a in c.children_with("ASSO") {
+                            let role = assoc_role(a);
+                            let kind = if role.contains("godp")
+                                || role.contains("kmot")
+                                || role.contains("pate")
+                            {
+                                "godparent"
+                            } else if role.contains("witn") || role.contains("svěd") {
+                                "witness"
+                            } else if role.contains("offic")
+                                || role.contains("priest")
+                                || role.contains("clergy")
+                                || role.contains("odd")
+                                || role.contains("křt")
+                            {
+                                "officiant"
+                            } else {
+                                continue;
+                            };
+                            let name = assoc_name(a);
+                            w.detail(ev, kind, &name)?;
+                            if let Some(p) = a.pointer() {
+                                links.push((ev, kind, name, p.to_string()));
                             }
                         }
                         for o in c.children_with("OBJE") {
@@ -895,6 +1021,9 @@ impl Store {
             }
             w.note(id, "note", &notes)?;
             w.note(id, "registry", &registry)?;
+            for s in person_sources {
+                ctx.cite(&w, s, "person_id", id)?;
+            }
             if let Some(p) = portrait {
                 w.tx.execute(
                     "UPDATE person SET portrait_media_id = ?1 WHERE id = ?2",
@@ -1022,25 +1151,33 @@ impl Store {
                             marked_primary(c),
                         )?;
                         w.detail(ev, "officiant", c.value_of("_OFFI"))?;
-                        let mut witnesses: Vec<String> = c
+                        let witnesses: Vec<String> = c
                             .children_with("_WITN")
                             .map(|x| x.value.trim().to_string())
                             .collect();
+                        w.detail(ev, "witnesses", &witnesses.join(", "))?;
                         for a in c.children_with("ASSO") {
                             let role = assoc_role(a);
-                            if role.contains("witn") || role.contains("svěd") {
-                                witnesses.push(assoc_name(a));
+                            let kind = if role.contains("witn") || role.contains("svěd") {
+                                // svědek zapsaný odkazem nebo jménem jako samostatná osoba
+                                "witness"
                             } else if role.contains("offic")
                                 || role.contains("priest")
+                                || role.contains("clergy")
                                 || role.contains("odd")
                             {
-                                w.detail(ev, "officiant", &assoc_name(a))?;
+                                "officiant"
+                            } else {
+                                continue;
+                            };
+                            let name = assoc_name(a);
+                            w.detail(ev, kind, &name)?;
+                            if let Some(p) = a.pointer() {
+                                links.push((ev, kind, name, p.to_string()));
                             }
                         }
-                        w.detail(ev, "witnesses", &witnesses.join(", "))?;
                         for s in c.children_with("SOUR") {
-                            let t = ctx.source_text(s);
-                            w.detail(ev, "source", &t)?;
+                            ctx.cite(&w, s, "event_id", ev)?;
                         }
                     }
                 }
@@ -1097,9 +1234,23 @@ impl Store {
         }
         ctx.report.families = fam_ids.len();
 
+        for (ev, kind, value, xref) in links {
+            if let Some(&p) = ctx.people.get(&xref) {
+                w.tx.execute(
+                    "UPDATE event_detail SET person_id = ?4 WHERE id = (
+                         SELECT id FROM event_detail WHERE event_id = ?1 AND kind = ?2
+                           AND value = ?3 AND person_id IS NULL ORDER BY id LIMIT 1)",
+                    rusqlite::params![ev, kind, value.trim(), p],
+                )?;
+            }
+        }
+
         // Záznamy nejvyšší úrovně, které se nepřevádějí
         for r in records {
-            if !matches!(r.tag.as_str(), "INDI" | "FAM" | "NOTE" | "OBJE" | "SOUR") {
+            if !matches!(
+                r.tag.as_str(),
+                "INDI" | "FAM" | "NOTE" | "OBJE" | "SOUR" | "REPO"
+            ) {
                 ctx.skip(&r.tag);
             }
         }

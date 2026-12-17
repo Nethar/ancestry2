@@ -14,6 +14,9 @@
   import PersonChip from "./PersonChip.svelte";
   import PersonEditor from "./PersonEditor.svelte";
   import PersonMedia from "./features/media/PersonMedia.svelte";
+  import CardCitations from "./features/sources/CardCitations.svelte";
+  import CardRoles from "./features/sources/CardRoles.svelte";
+  import { tx as sourcesTx } from "./features/sources/texts";
   import RelativeDialog from "./RelativeDialog.svelte";
   import { surnamePrefill } from "./features/surname-rules/rules";
   import { cardToData, newPersonData } from "./edit";
@@ -208,8 +211,9 @@
         {eventLine(e) || "—"}
         {#if e.primary && list.filter((x) => x.kind === e.kind).length > 1}<span class="main-tag">{t().card.primary}</span>{/if}
         {#each e.details as d}
-          <span class="detail">{detailLabel(d.kind)}: {d.value}</span>
+          <span class="detail">{detailLabel(d.kind)}: {#if d.person}<button class="link" onclick={() => onselect(d.person!)}>{d.value}</button>{:else}{d.value}{/if}</span>
         {/each}
+        {#if e.citations?.length}<CardCitations citations={e.citations} {onerror} />{/if}
       </dd>
     {/each}
   </dl>
@@ -402,6 +406,15 @@
       {#each registry as n}<p class="note">{n.text}</p>{/each}
     </section>
   {/if}
+
+  {#if card.citations?.length}
+    <section>
+      <h2>{sourcesTx().sources}</h2>
+      <CardCitations citations={card.citations} {onerror} />
+    </section>
+  {/if}
+
+  <CardRoles roles={card.roles ?? []} {onselect} />
 
   <PersonMedia {card} {people} {onchanged} {onerror} {onselect} />
 

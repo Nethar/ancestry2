@@ -998,6 +998,13 @@ pub fn run() {
             features::system::set_check_limits,
             // ── Karta osoby a ovládání (features/person.rs) ──
             features::person::set_custom_label,
+            // ── Prameny a citace (features/sources.rs) ──
+            features::sources::sources_list,
+            features::sources::source_create,
+            features::sources::source_update,
+            features::sources::source_delete,
+            features::sources::source_merge,
+            features::sources::source_uses,
             // ── konec funkcí ──
         ])
         .build(context())

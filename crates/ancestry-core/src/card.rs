@@ -21,10 +21,13 @@ pub struct PersonRef {
     pub portrait: Option<MediaId>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct EventDetail {
     pub kind: String,
     pub value: String,
+    /// Osoba v rodokmenu, kterou údaj označuje (kmotr, svědek …), je-li propojená.
+    #[serde(default)]
+    pub person: Option<PersonId>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -37,6 +40,9 @@ pub struct CardEvent {
     pub description: String,
     pub primary: bool,
     pub details: Vec<EventDetail>,
+    /// Prameny, ze kterých údaje události pocházejí.
+    #[serde(default)]
+    pub citations: Vec<crate::sources::Citation>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -109,6 +115,10 @@ pub struct PersonCard {
     pub groups: Vec<String>,
     /// Čísla skupin osoby (pro zaškrtávání ve formuláři).
     pub group_ids: Vec<i64>,
+    /// Prameny k osobě obecně (ne ke konkrétní události).
+    pub citations: Vec<crate::sources::Citation>,
+    /// Kde je osoba zapsaná u cizích událostí (kmotr, svědek …).
+    pub roles: Vec<crate::sources::EventRole>,
     pub created_at: Option<String>,
     pub changed_at: Option<String>,
 }
@@ -184,21 +194,24 @@ impl Store {
                     description: r.get(4)?,
                     primary: r.get(5)?,
                     details: Vec::new(),
+                    citations: Vec::new(),
                 })
             })?
             .collect::<Result<Vec<_>, _>>()?;
-        let mut stmt = self
-            .conn
-            .prepare("SELECT kind, value FROM event_detail WHERE event_id = ?1 ORDER BY id")?;
+        let mut stmt = self.conn.prepare(
+            "SELECT kind, value, person_id FROM event_detail WHERE event_id = ?1 ORDER BY id",
+        )?;
         for e in &mut events {
             e.details = stmt
                 .query_map([e.id], |r| {
                     Ok(EventDetail {
                         kind: r.get(0)?,
                         value: r.get(1)?,
+                        person: r.get(2)?,
                     })
                 })?
                 .collect::<Result<Vec<_>, _>>()?;
+            e.citations = crate::sources::read_citations(&self.conn, "event_id", e.id)?;
         }
         Ok(events)
     }
@@ -403,6 +416,8 @@ impl Store {
             media,
             groups,
             group_ids: self.person_groups(id)?,
+            citations: crate::sources::read_citations(&self.conn, "person_id", id)?,
+            roles: self.event_roles(id)?,
             created_at,
             changed_at,
         }))

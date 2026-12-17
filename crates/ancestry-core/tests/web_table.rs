@@ -41,6 +41,7 @@ fn family() -> Store {
             details: vec![EventDetail {
                 kind: "cause".into(),
                 value: "zápal plic".into(),
+                person: None,
             }],
             ..event("death", "1.1.1970", "Praha", "")
         },
