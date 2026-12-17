@@ -1220,6 +1220,50 @@ pub const TEXTS: &[(&str, &str)] = &[
         "history.merge_persons",
         "scalenie osoby {remove} z osobą {keep}",
     ),
+    // ── místa a prameny ──
+    ("history.place_edit", "edycja miejsca {name}"),
+    ("history.place_add", "dodanie miejsca {name}"),
+    ("history.place_merge", "scalenie miejsc w {name}"),
+    ("history.place_delete", "usunięcie miejsca {name}"),
+    ("places.no_place", "Miejsce nie istnieje."),
+    ("places.empty_name", "Nazwa miejsca nie może być pusta."),
+    (
+        "places.name_taken",
+        "Miejsce o tej nazwie już istnieje. Warianty tego samego miejsca połącz przyciskiem Scal.",
+    ),
+    (
+        "places.cycle",
+        "Miejsce nie może leżeć samo w sobie ani w miejscu sobie podległym.",
+    ),
+    (
+        "places.in_use",
+        "Miejsce jest przypisane do zdarzeń; usunąć można tylko nieużywane miejsce.",
+    ),
+    (
+        "places.bad_coords",
+        "Szerokość geograficzna musi wynosić od −90 do 90, a długość od −180 do 180.",
+    ),
+    (
+        "import.union_with_self",
+        "Związek osoby nr {number} z nią samą został pominięty.",
+    ),
+    (
+        "import.missing_person",
+        "Osoba nr {number} odwołuje się do osoby nr {missing}, której nie ma w pliku; powiązanie zostało pominięte.",
+    ),
+    (
+        "import.own_parent",
+        "Osoba nr {number} była w pliku podana jako własny rodzic; to powiązanie zostało pominięte.",
+    ),
+    ("sources.title_required", "Wpisz tytuł źródła."),
+    ("sources.no_source", "Źródło nie istnieje."),
+    ("history.source_create", "nowe źródło {name}"),
+    ("history.source_edit", "edycja źródła {name}"),
+    ("history.source_delete", "usunięcie źródła {name}"),
+    (
+        "history.source_merge",
+        "scalenie źródła {name} ze źródłem {into}",
+    ),
     // ── životopis a kniha rodu ──
     ("pdf.page_of", "Strona {page} z {total}"),
     ("bio.month_year", "{month} {year}"),
@@ -1317,6 +1361,47 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("bio.sources", "Źródła"),
     ("bio.col.date", "Data"),
     ("bio.col.age", "Wiek"),
-    ("bio.col.event", "Wydarzenie"),
+    ("bio.col.event", "Zdarzenie"),
     ("bio.col.detail", "Szczegóły"),
+    (
+        "bio.married@m",
+        "Ożenił się{date}{place}, jego żoną została {partner}.",
+    ),
+    (
+        "bio.married@f",
+        "Wyszła za mąż{date}{place}, jej mężem został {partner}.",
+    ),
+    (
+        "bio.intro",
+        "Data ani miejsce urodzenia osoby {name} nie są znane.",
+    ),
+    ("bio.living_hidden", "Osoba żyjąca, dane nie są podawane."),
+    (
+        "bio.biography_subtitle",
+        "Życiorys sporządzony na podstawie danych z drzewa",
+    ),
+    // ── mapa ve webovém exportu, souřadnice obcí ──
+    (
+        "history.place_coords#one",
+        "uzupełnienie współrzędnych {n} miejsca",
+    ),
+    (
+        "history.place_coords#few",
+        "uzupełnienie współrzędnych {n} miejsc",
+    ),
+    (
+        "history.place_coords#many",
+        "uzupełnienie współrzędnych {n} miejsc",
+    ),
+    (
+        "web.map.label",
+        "Mapa miejsc (przesuwanie przeciąganiem, powiększanie kółkiem lub przyciskami)",
+    ),
+    ("web.map.zoom_in", "Powiększ"),
+    ("web.map.zoom_out", "Pomniejsz"),
+    ("web.map.fit", "Pokaż wszystkie miejsca"),
+    (
+        "web.map.attribution",
+        "Dane mapy © współtwórcy OpenStreetMap",
+    ),
 ];

@@ -209,6 +209,8 @@ pub fn set_tree_password(
     if password.is_some() && new.is_none() {
         return Err(crate::ui_error(ancestry_core::tr!("app.password_empty")));
     }
+    // soubor se nahradí: záloha na pozadí ho nesmí zrovna číst
+    crate::wait_for_backup();
     tree.store.set_password(tree.path.as_deref(), new)?;
     if let (Some(path), Some(root)) = (tree.path.as_ref(), crate::backups_root(&app)) {
         let backups = ancestry_core::safety::Backups::new(&root, path);

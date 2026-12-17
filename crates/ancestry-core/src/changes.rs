@@ -57,12 +57,20 @@ impl Store {
     }
 
     pub(crate) fn record_changes(&mut self, changes: &[u8]) {
+        if !changes.is_empty() {
+            self.change_count += 1;
+        }
         if let Some(t) = &mut self.tracking {
             t.steps += 1;
             if !changes.is_empty() {
                 t.changesets.push(changes.to_vec());
             }
         }
+    }
+
+    /// Počet úprav (i Zpět a Znovu) od otevření; podle něj se pozná, zda je co zálohovat.
+    pub fn change_count(&self) -> u64 {
+        self.change_count
     }
 
     /// Dopad úprav od `track_changes`. `None`, když neproběhla žádná sledovaná úprava
