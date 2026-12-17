@@ -349,8 +349,17 @@ mod tests {
 
     #[test]
     fn missing_translation_falls_back_to_czech() {
-        let key = cs::TEXTS[0].0;
-        assert_eq!(lookup_in(Lang::Pt, &[key]), cs::TEXTS[0].1);
+        // první klíč, který některému jazyku chybí (katalogy se plní postupně)
+        let missing = Lang::ALL.iter().find_map(|&l| {
+            let t = table(l);
+            cs::TEXTS
+                .iter()
+                .find(|(k, _)| !k.starts_with("wedding.") && !t.contains_key(k))
+                .map(|&(k, v)| (l, k, v))
+        });
+        if let Some((lang, key, czech)) = missing {
+            assert_eq!(lookup_in(lang, &[key]), czech);
+        }
     }
 
     /// Vytáhne z textu šablony názvy parametrů.

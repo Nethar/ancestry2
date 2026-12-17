@@ -388,6 +388,8 @@ impl Graph {
 
 mod cs;
 mod en;
+mod pl;
+mod pt;
 
 /// Pokrevní vztah: osoba `to` je o `gb` generací pod společným předkem, osoba `from` o `ga`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -441,6 +443,8 @@ pub fn relationship_name(rel: &RelName) -> String {
     use crate::i18n::Lang;
     match crate::i18n::language() {
         Lang::Cs | Lang::Sk => cs::name(rel),
+        Lang::Pl => pl::name(rel),
+        Lang::Pt => pt::name(rel),
         _ => en::name(rel),
     }
 }
@@ -450,6 +454,8 @@ pub fn link_label(link: Link) -> String {
     use crate::i18n::Lang;
     match crate::i18n::language() {
         Lang::Cs | Lang::Sk => cs::link(link),
+        Lang::Pl => pl::link(link),
+        Lang::Pt => pt::link(link),
         _ => en::link(link),
     }
 }

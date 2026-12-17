@@ -197,10 +197,10 @@ impl GenDate {
             }
             return Some(GenDate::Text(raw.to_string()));
         }
-        // od X do Y / FROM X TO Y (von X bis Y, de X à Y)
+        // od X do Y / FROM X TO Y (von X bis Y, de X à Y, de X até Y)
         if matches!(words.first(), Some(&("od" | "from" | "von" | "de"))) {
             let rest = words[1..].join(" ");
-            for sep in [" do ", " to ", " bis ", " a "] {
+            for sep in [" do ", " to ", " bis ", " a ", " ate "] {
                 if let Some((a, b)) = rest.split_once(sep) {
                     return Some(GenDate::Period {
                         from: parse_simple(a),
@@ -215,8 +215,8 @@ impl GenDate {
                 });
             }
         }
-        // do Y / TO Y (bis Y)
-        if matches!(words.first(), Some(&("do" | "to" | "bis")))
+        // do Y / TO Y (bis Y, até Y)
+        if matches!(words.first(), Some(&("do" | "to" | "bis" | "ate")))
             && let Some(to) = parse_simple(&words[1..].join(" "))
         {
             return Some(GenDate::Period {
@@ -249,12 +249,13 @@ impl GenDate {
                 | "um" | "etwa" | "ca" | "ca." | "ok." | "vers" | "env." | "environ" | "cerca"
                 | "c."),
             ) => Some(DateQualifier::About),
-            Some(&("odhadem" | "est" | "geschatzt" | "estime" | "estimado")) => {
+            Some(&("odhadem" | "est" | "geschatzt" | "estime" | "estimado" | "szacunkowo")) => {
                 Some(DateQualifier::Estimated)
             }
-            Some(&("spocteno" | "vypocteno" | "cal" | "berechnet" | "calcule" | "calculado")) => {
-                Some(DateQualifier::Calculated)
-            }
+            Some(
+                &("spocteno" | "vypocteno" | "cal" | "berechnet" | "calcule" | "calculado"
+                | "obliczono" | "wyliczono"),
+            ) => Some(DateQualifier::Calculated),
             _ => None,
         };
         let (qualifier, rest) = match qualifier {
@@ -314,6 +315,10 @@ mod legacy_tests {
             ("geschätzt 1890", DateQualifier::Estimated),
             ("estimé 1890", DateQualifier::Estimated),
             ("berechnet 1890", DateQualifier::Calculated),
+            ("szacunkowo 1890", DateQualifier::Estimated),
+            ("obliczono 1890", DateQualifier::Calculated),
+            ("estimado 1890", DateQualifier::Estimated),
+            ("calculado 1890", DateQualifier::Calculated),
         ] {
             assert_eq!(single(text), (PartialDate::year(1890), q), "{text}");
         }
@@ -334,16 +339,81 @@ mod legacy_tests {
             from: Some(PartialDate::year(1850)),
             to: Some(PartialDate::year(1860)),
         };
-        for text in ["von 1850 bis 1860", "de 1850 à 1860", "de 1850 a 1860"] {
+        for text in [
+            "von 1850 bis 1860",
+            "de 1850 à 1860",
+            "de 1850 a 1860",
+            "de 1850 até 1860",
+            "od 1850 do 1860",
+        ] {
             assert_eq!(GenDate::parse_legacy(text), Some(period.clone()), "{text}");
         }
-        assert_eq!(
-            GenDate::parse_legacy("bis 1860"),
-            Some(GenDate::Period {
-                from: None,
-                to: Some(PartialDate::year(1860))
-            })
-        );
+        for text in ["bis 1860", "até 1860"] {
+            assert_eq!(
+                GenDate::parse_legacy(text),
+                Some(GenDate::Period {
+                    from: None,
+                    to: Some(PartialDate::year(1860))
+                }),
+                "{text}"
+            );
+        }
+    }
+
+    /// Slova, kterými program v každém jazyce zapisuje upřesnění data (`gdate.*`),
+    /// musí jít přečíst zpět.
+    #[test]
+    fn reads_back_dates_written_in_every_language() {
+        use crate::i18n::{Lang, lookup_in};
+        let fill = |key: &str, lang: Lang| {
+            lookup_in(lang, &[key])
+                .replace("{date}", "1890")
+                .replace("{from}", "1850")
+                .replace("{to}", "1860")
+        };
+        for lang in Lang::ALL {
+            for (key, q) in [
+                ("gdate.about", DateQualifier::About),
+                ("gdate.estimated", DateQualifier::Estimated),
+                ("gdate.calculated", DateQualifier::Calculated),
+                ("gdate.before", DateQualifier::Before),
+                ("gdate.after", DateQualifier::After),
+            ] {
+                let text = fill(key, lang);
+                assert_eq!(
+                    single(&text),
+                    (PartialDate::year(1890), q),
+                    "{lang:?} {text}"
+                );
+            }
+            let text = fill("gdate.between", lang);
+            assert_eq!(
+                GenDate::parse_legacy(&text),
+                Some(GenDate::Between {
+                    from: PartialDate::year(1850),
+                    to: PartialDate::year(1860)
+                }),
+                "{lang:?} {text}"
+            );
+            let text = fill("gdate.from", lang);
+            assert_eq!(
+                GenDate::parse_legacy(&text),
+                Some(GenDate::Period {
+                    from: Some(PartialDate::year(1890)),
+                    to: None
+                }),
+                "{lang:?} {text}"
+            );
+            let text = fill("gdate.to", lang);
+            assert_eq!(
+                GenDate::parse_legacy(&text),
+                Some(GenDate::Period {
+                    from: None,
+                    to: Some(PartialDate::year(1890))
+                }),
+                "{lang:?} {text}"
+            );
+        }
     }
 
     #[test]
