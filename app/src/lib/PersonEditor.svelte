@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
   // Formulář úprav osoby: pohlaví, jména, události, další údaje a poznámky.
   import EventsEditor from "./EventsEditor.svelte";
   import GroupsEditor from "./features/groups/GroupsEditor.svelte";
@@ -46,10 +47,10 @@
   const general = $derived(warnings.filter((w) => w.event === null));
 
   const NAME_KINDS: { kind: Name["kind"]; label: string }[] = [
-    { kind: "Primary", label: "Jméno" },
-    { kind: "Birth", label: "Rodné jméno" },
-    { kind: "Married", label: "Jméno po sňatku" },
-    { kind: "Nickname", label: "Přezdívka" },
+    { kind: "Primary", get label() { return t().editor.namePrimary; } },
+    { kind: "Birth", get label() { return t().editor.nameBirth; } },
+    { kind: "Married", get label() { return t().editor.nameMarried; } },
+    { kind: "Nickname", get label() { return t().editor.nameNickname; } },
   ];
 
   const attributeKinds = $derived([
@@ -102,27 +103,27 @@
     </ul>
   {/if}
   <fieldset class="row sex">
-    <legend>Pohlaví</legend>
-    <label title={sexLocked ? sexLock : undefined}><input type="radio" bind:group={data.sex} value="Male" disabled={sexLocked && original !== "Male"} /> muž</label>
-    <label title={sexLocked ? sexLock : undefined}><input type="radio" bind:group={data.sex} value="Female" disabled={sexLocked && original !== "Female"} /> žena</label>
-    <label title={sexLocked ? sexLock : undefined}><input type="radio" bind:group={data.sex} value={null} disabled={sexLocked} /> neznámé</label>
+    <legend>{t().editor.sex}</legend>
+    <label title={sexLocked ? sexLock : undefined}><input type="radio" bind:group={data.sex} value="Male" disabled={sexLocked && original !== "Male"} /> {t().editor.male}</label>
+    <label title={sexLocked ? sexLock : undefined}><input type="radio" bind:group={data.sex} value="Female" disabled={sexLocked && original !== "Female"} /> {t().editor.female}</label>
+    <label title={sexLocked ? sexLock : undefined}><input type="radio" bind:group={data.sex} value={null} disabled={sexLocked} /> {t().editor.unknownSex}</label>
     {#if sexLocked}<span class="lock-note" title={sexLock}>🔒</span>{/if}
     <span class="spacer"></span>
-    <label><input type="checkbox" bind:checked={data.living} /> žijící</label>
-    {#if !compact}<label><input type="checkbox" bind:checked={data.locked} /> uzamčeno</label>{/if}
+    <label><input type="checkbox" bind:checked={data.living} /> {t().editor.living}</label>
+    {#if !compact}<label><input type="checkbox" bind:checked={data.locked} /> {t().editor.locked}</label>{/if}
   </fieldset>
 
   <section>
     {#each data.names as n, i (i)}
       <div class="name-head">
         <span class="label">{NAME_KINDS.find((k) => k.kind === n.kind)?.label}</span>
-        {#if i > 0}<button class="icon" title="Odebrat jméno" onclick={() => data.names.splice(i, 1)}>✕</button>{/if}
+        {#if i > 0}<button class="icon" title={t().editor.removeName} onclick={() => data.names.splice(i, 1)}>✕</button>{/if}
       </div>
       <div class="name">
-        <input class="title" bind:value={n.prefix_title} placeholder="Titul" list="sg-prefix" />
-        <input bind:value={n.given} placeholder="Jméno" list="sg-given" />
-        <input bind:value={n.surname} placeholder="Příjmení" list="sg-surname" />
-        <input class="title" bind:value={n.suffix_title} placeholder="Titul za" list="sg-suffix" />
+        <input class="title" bind:value={n.prefix_title} placeholder={t().editor.prefixTitle} list="sg-prefix" />
+        <input bind:value={n.given} placeholder={t().editor.given} list="sg-given" />
+        <input bind:value={n.surname} placeholder={t().editor.surname} list="sg-surname" />
+        <input class="title" bind:value={n.suffix_title} placeholder={t().editor.suffixTitle} list="sg-suffix" />
       </div>
     {/each}
     {#if !compact}
@@ -133,7 +134,7 @@
           addingName = "";
         }}
       >
-        <option value="">+ Další jméno…</option>
+        <option value="">{t().editor.addName}</option>
         {#each NAME_KINDS.slice(1) as k}<option value={k.kind}>{k.label}</option>{/each}
       </select>
     {/if}
@@ -143,7 +144,7 @@
   <PortraitEditor bind:data />
 
   <section>
-    <h3>Události</h3>
+    <h3>{t().editor.events}</h3>
     <EventsEditor bind:events={data.events} kinds={PERSON_EVENT_KINDS} {warnings} exclude={compact ? [] : PERIOD_KINDS} />
   </section>
 
@@ -155,17 +156,17 @@
 
   {#if !compact}
     <section>
-      <h3>Další údaje</h3>
+      <h3>{t().editor.otherDetails}</h3>
       {#each data.attributes as a, i (i)}
         <div class="attr">
           <span class="label">
             {attributeLabel(a.kind, customLabel(a.kind))}
             {#if onedited && /^custom\d$/.test(a.kind)}
-              <button class="icon rename" title="Pojmenovat vlastní údaj" onclick={() => (naming = Number(a.kind.slice(6)))}>✎</button>
+              <button class="icon rename" title={t().editor.nameCustom} onclick={() => (naming = Number(a.kind.slice(6)))}>✎</button>
             {/if}
           </span>
           <input bind:value={a.value} list="sg-attr-{a.kind}" />
-          <button class="icon" title="Odebrat údaj" onclick={() => data.attributes.splice(i, 1)}>✕</button>
+          <button class="icon" title={t().editor.removeDetail} onclick={() => data.attributes.splice(i, 1)}>✕</button>
         </div>
       {/each}
       <select
@@ -175,19 +176,19 @@
           addingAttribute = "";
         }}
       >
-        <option value="">+ Přidat údaj…</option>
+        <option value="">{t().editor.addDetail}</option>
         {#each attributeKinds as k}<option value={k}>{attributeLabel(k, customLabel(k))}</option>{/each}
       </select>
       {#if onedited}
-        <button class="link" onclick={() => (naming = null)}>Názvy vlastních údajů…</button>
+        <button class="link" onclick={() => (naming = null)}>{t().editor.customNames}</button>
       {/if}
     </section>
 
     <section>
-      <h3>Poznámky</h3>
+      <h3>{t().editor.notes}</h3>
       <textarea rows="4" bind:value={noteText} oninput={syncNotes}></textarea>
-      <h3>Matriky</h3>
-      <textarea rows="2" bind:value={registryText} oninput={syncNotes} placeholder="Odkud údaje pocházejí (matrika, kniha, strana)…"></textarea>
+      <h3>{t().editor.registry}</h3>
+      <textarea rows="2" bind:value={registryText} oninput={syncNotes} placeholder={t().editor.registryPlaceholder}></textarea>
     </section>
   {/if}
 </div>

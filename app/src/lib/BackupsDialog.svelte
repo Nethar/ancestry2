@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, t } from "$lib/i18n";
   // Zálohy rodokmenu: seznam, obnovení a složka záloh. Při poškozeném souboru
   // se otevře samo a nabídne obnovení z poslední zálohy.
   import { invoke } from "@tauri-apps/api/core";
@@ -39,7 +40,7 @@
 
   /** Čas zálohy (uložený v UTC) v místním čase. */
   function local(created: string) {
-    return new Date(created.replace(" ", "T") + "Z").toLocaleString("cs-CZ");
+    return new Date(created.replace(" ", "T") + "Z").toLocaleString(locale());
   }
 
   async function restore(b: BackupInfo, pw: string | null = null) {
@@ -52,7 +53,7 @@
       if (err.code === "password_required" || err.code === "wrong_password") {
         confirming = null;
         askPassword = b;
-        if (err.code === "wrong_password") error = "Heslo k záloze není správné.";
+        if (err.code === "wrong_password") error = t().dialogs.wrongBackupPassword;
       } else {
         error = err.message ?? String(e);
       }
@@ -60,24 +61,22 @@
   }
 </script>
 
-<Modal title={damaged ? "Rodokmen je poškozený" : "Zálohy rodokmenu"} {onclose}>
+<Modal title={damaged ? t().dialogs.damagedTitle : t().dialogs.backupsTitle} {onclose}>
   {#if damaged}
-    <p>Soubor <strong>{path.split(/[\\/]/).pop()}</strong> nejde bezpečně otevřít, je poškozený.
-      Obnovte ho prosím ze zálohy. Poškozený soubor se neztratí, odloží se mezi zálohy.</p>
+    <p>{t().dialogs.damagedText(path.split(/[\\/]/).pop() ?? path)}</p>
   {:else}
-    <p class="muted small">Program zálohuje rodokmen při každém otevření a během práce každých 15 minut.
-      Drží posledních 10 záloh a k tomu jednu zálohu z každého z posledních 30 dnů.</p>
+    <p class="muted small">{t().dialogs.backupsHint}</p>
   {/if}
   {#if error}<p class="error-text">{error}</p>{/if}
   {#if loaded && backups.length === 0}
-    <p class="muted">Pro tento rodokmen zatím žádné zálohy nejsou.</p>
+    <p class="muted">{t().dialogs.noBackups}</p>
   {:else}
     <ul class="list">
       {#each backups as b, i (b.path)}
         <li>
-          <span>{local(b.created)}{#if i === 0} <span class="muted small">(nejnovější)</span>{/if}</span>
+          <span>{local(b.created)}{#if i === 0} <span class="muted small">{t().dialogs.newest}</span>{/if}</span>
           <span class="muted small">{(b.size / 1e6).toFixed(1)} MB</span>
-          <button onclick={() => (damaged ? restore(b) : (confirming = b))}>Obnovit</button>
+          <button onclick={() => (damaged ? restore(b) : (confirming = b))}>{t().dialogs.restore}</button>
         </li>
       {/each}
     </ul>
@@ -90,24 +89,24 @@
         restore(askPassword!, password);
       }}
     >
-      <p>Záloha z {local(askPassword.created)} je chráněná heslem. Zadejte heslo, které rodokmen měl v době zálohy.</p>
+      <p>{t().dialogs.backupPassword(local(askPassword.created))}</p>
       <!-- svelte-ignore a11y_autofocus -->
-      <input type="password" name="backup-password" bind:value={password} placeholder="Heslo" autofocus />
-      <button type="button" onclick={() => (askPassword = null)}>Zrušit</button>
-      <button type="submit" class="primary">Obnovit</button>
+      <input type="password" name="backup-password" bind:value={password} placeholder={t().app.password} autofocus />
+      <button type="button" onclick={() => (askPassword = null)}>{t().common.cancel}</button>
+      <button type="submit" class="primary">{t().dialogs.restore}</button>
     </form>
   {/if}
   {#if confirming}
     <div class="confirm">
-      <p>Obnovit rodokmen do stavu z {local(confirming.created)}? Současný stav se předtím odloží mezi zálohy, takže se k němu můžete vrátit.</p>
-      <button onclick={() => (confirming = null)}>Ne</button>
-      <button class="primary" onclick={() => restore(confirming!)}>Obnovit</button>
+      <p>{t().dialogs.restoreQuestion(local(confirming.created))}</p>
+      <button onclick={() => (confirming = null)}>{t().common.no}</button>
+      <button class="primary" onclick={() => restore(confirming!)}>{t().dialogs.restore}</button>
     </div>
   {/if}
   {#snippet footer()}
-    <button onclick={() => invoke("open_backups_folder", { path })}>Otevřít složku záloh</button>
+    <button onclick={() => invoke("open_backups_folder", { path })}>{t().dialogs.openBackupsFolder}</button>
     <span style="flex: 1"></span>
-    <button onclick={onclose}>Zavřít</button>
+    <button onclick={onclose}>{t().common.close}</button>
   {/snippet}
 </Modal>
 

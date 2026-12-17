@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
+  import { tx } from "./texts";
   // Export GEDCOM 5.5.1 nebo 7.0, s fotkami ve složce vedle souboru nebo v balíčku GEDZIP.
   import { invoke } from "@tauri-apps/api/core";
   import { save } from "@tauri-apps/plugin-dialog";
@@ -24,11 +26,11 @@
   let failed = $state("");
 
   async function run() {
-    const name = app.tree?.name || "rodokmen";
+    const name = app.tree?.name || tx().defaultName;
     const ext = gedzip ? "gdz" : "ged";
     const path = await save({
       defaultPath: `${name}.${ext}`,
-      filters: [gedzip ? { name: "Balíček GEDZIP", extensions: ["gdz"] } : { name: "GEDCOM", extensions: ["ged"] }],
+      filters: [gedzip ? { name: tx().gedzipFilter, extensions: ["gdz"] } : { name: "GEDCOM", extensions: ["ged"] }],
     });
     if (!path) return;
     localStorage.setItem("gedcom-export", JSON.stringify({ version, gedzip, embedded, linked, privateLiving }));
@@ -39,8 +41,8 @@
         path,
         options: { version, embedded_media: embedded, linked_media: linked, private_living: privateLiving, media_dir: "" },
       });
-      const files = r.files ? (gedzip ? `, ${r.files} souborů v balíčku` : `, ${r.files} souborů ve složce vedle`) : "";
-      app.notify(`Uloženo: ${r.people} osob, ${r.families} rodin${files}.`);
+      const files = r.files ? (gedzip ? tx().filesInPackage(r.files) : tx().filesBeside(r.files)) : "";
+      app.notify(tx().saved(r.people, r.families, files));
       onclose();
     } catch (e) {
       failed = (e as UiError).message ?? String(e);
@@ -50,25 +52,25 @@
   }
 </script>
 
-<Modal title="Export GEDCOM" {onclose}>
-  <p class="small">GEDCOM je společný formát programů na rodokmeny. Exportují se osoby, jména, události, údaje, poznámky, prameny, rodiny, fotky a soubory.</p>
+<Modal title={tx().title} {onclose}>
+  <p class="small">{tx().intro}</p>
   <fieldset>
-    <legend>Verze</legend>
-    <label><input type="radio" bind:group={version} value="V551" /> GEDCOM 5.5.1 – umí ho téměř každý program (doporučeno)</label>
-    <label><input type="radio" bind:group={version} value="V70" /> GEDCOM 7.0 – nejnovější verze</label>
+    <legend>{tx().version}</legend>
+    <label><input type="radio" bind:group={version} value="V551" /> {tx().v551}</label>
+    <label><input type="radio" bind:group={version} value="V70" /> {tx().v70}</label>
   </fieldset>
   <fieldset>
-    <legend>Fotky a soubory</legend>
-    <label><input type="checkbox" bind:checked={embedded} /> soubory uložené přímo v rodokmenu</label>
-    <label><input type="checkbox" bind:checked={linked} /> odkazy na soubory na disku</label>
-    <label><input type="checkbox" bind:checked={gedzip} /> vše v jednom souboru (balíček GEDZIP .gdz)</label>
-    <p class="muted small">{gedzip ? "GEDCOM i soubory budou v jednom balíčku." : "Soubory se uloží do složky vedle souboru GEDCOM."}</p>
+    <legend>{tx().media}</legend>
+    <label><input type="checkbox" bind:checked={embedded} /> {tx().embedded}</label>
+    <label><input type="checkbox" bind:checked={linked} /> {tx().linked}</label>
+    <label><input type="checkbox" bind:checked={gedzip} /> {tx().gedzip}</label>
+    <p class="muted small">{gedzip ? tx().gedzipHint : tx().folderHint}</p>
   </fieldset>
-  <label><input type="checkbox" bind:checked={privateLiving} /> u žijících osob jen jméno a vazby (ochrana soukromí)</label>
+  <label><input type="checkbox" bind:checked={privateLiving} /> {tx().privateLiving}</label>
   {#if failed}<p class="error-text">{failed}</p>{/if}
   {#snippet footer()}
-    <button onclick={onclose}>Zrušit</button>
-    <button class="primary" onclick={run} disabled={busy}>{busy ? "Ukládám…" : "Uložit…"}</button>
+    <button onclick={onclose}>{t().common.cancel}</button>
+    <button class="primary" onclick={run} disabled={busy}>{busy ? tx().saving : tx().save}</button>
   {/snippet}
 </Modal>
 

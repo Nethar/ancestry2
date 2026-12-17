@@ -3,6 +3,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { mediaUrl } from "$lib/labels";
 import type { Edited, PersonRef } from "$lib/types";
+import { locale } from "$lib/i18n";
+import { tx } from "./texts";
 
 export type MediaKind = "photo" | "document" | "file" | "portrait";
 
@@ -42,18 +44,14 @@ export interface PathFix {
   found: number;
 }
 
-export const KIND_LABELS: Record<string, string> = {
-  photo: "Fotka",
-  document: "Dokument",
-  file: "Soubor",
-  portrait: "Portrét",
-};
+/** Název druhu média v jazyce programu. */
+export function kindLabel(kind: string): string {
+  return tx().kinds[kind] ?? kind;
+}
 
-export const KIND_PLURAL: Record<string, string> = {
-  photo: "Fotky",
-  document: "Dokumenty",
-  file: "Další soubory",
-};
+export function kindPlural(kind: string): string {
+  return tx().kindsPlural[kind] ?? kind;
+}
 
 const IMAGE = /^(jpe?g|png|gif|bmp|webp|svg|avif)$/i;
 
@@ -91,33 +89,26 @@ export function sizeLabel(bytes: number | null): string {
   if (bytes === null) return "";
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} kB`;
-  return `${(bytes / 1024 / 1024).toLocaleString("cs-CZ", { maximumFractionDigits: 1 })} MB`;
+  return `${(bytes / 1024 / 1024).toLocaleString(locale(), { maximumFractionDigits: 1 })} MB`;
 }
 
 /** Popis média do seznamu: název a rok. */
 export function caption(m: Pick<MediaItem, "title" | "year">): string {
-  return [m.title, m.year].filter(Boolean).join(", ") || "(bez názvu)";
+  return [m.title, m.year].filter(Boolean).join(", ") || tx().untitled;
 }
 
 /** Počet osob slovy: „1 osoba“, „3 osoby“, „5 osob“. */
 export function personsLabel(n: number): string {
-  if (n === 1) return "1 osoba";
-  if (n >= 2 && n <= 4) return `${n} osoby`;
-  return `${n} osob`;
+  return tx().persons(n);
 }
 
 export type SortOrder = "own" | "title" | "year" | "type";
 
-export const SORT_LABELS: Record<SortOrder, string> = {
-  own: "vlastní pořadí",
-  title: "abecedně",
-  year: "chronologicky",
-  type: "podle typu",
-};
+export const SORT_ORDERS: SortOrder[] = ["own", "title", "year", "type"];
 
 /** Řazení jako v Ancestry 1: abecedně, chronologicky (podle roku), podle typu souboru. */
 export function sorted<T extends MediaItem>(items: T[], order: SortOrder): T[] {
-  const byTitle = (a: T, b: T) => a.title.localeCompare(b.title, "cs");
+  const byTitle = (a: T, b: T) => a.title.localeCompare(b.title, locale());
   const year = (m: T) => Number(/\d{3,4}/.exec(m.year)?.[0] ?? Infinity);
   switch (order) {
     case "title":
@@ -161,7 +152,7 @@ export async function pickFiles(images = false, multiple = true): Promise<string
   const result = await open({
     multiple,
     filters: images
-      ? [{ name: "Obrázky", extensions: ["jpg", "jpeg", "png", "gif", "bmp", "webp", "tif", "tiff", "heic", "avif"] }]
+      ? [{ name: tx().imagesFilter, extensions: ["jpg", "jpeg", "png", "gif", "bmp", "webp", "tif", "tiff", "heic", "avif"] }]
       : undefined,
   });
   if (!result) return [];

@@ -1,6 +1,7 @@
 // Uložená zobrazení stromů: volně rozmístěné boxy osob a komentáře,
 // spojnice mezi osobami se kreslí samy podle vazeb v rodokmenu.
 import { boxSize, normalizeStyle, type BoxStyle } from "./boxStyle";
+import { t } from "./i18n";
 import { BOX_H as DEFAULT_H, BOX_W as DEFAULT_W, type Edge, type Layout, type LayoutComment, type NodeBox } from "./treeLayout";
 import type { TreeGraph } from "./types";
 
@@ -38,14 +39,14 @@ export interface ViewData {
 
 /** Barvy pozadí boxů a komentářů (světlé, aby text zůstal čitelný i v tisku). */
 export const COLORS: { value: string; label: string }[] = [
-  { value: "", label: "Bez barvy" },
-  { value: "#fff4c2", label: "Žlutá" },
-  { value: "#ffe0c2", label: "Oranžová" },
-  { value: "#ffd6d6", label: "Červená" },
-  { value: "#f3d9f7", label: "Fialová" },
-  { value: "#d6e6ff", label: "Modrá" },
-  { value: "#d4f2e4", label: "Zelená" },
-  { value: "#e4e6ea", label: "Šedá" },
+  { value: "", get label() { return t().views.colors.none; } },
+  { value: "#fff4c2", get label() { return t().views.colors.yellow; } },
+  { value: "#ffe0c2", get label() { return t().views.colors.orange; } },
+  { value: "#ffd6d6", get label() { return t().views.colors.red; } },
+  { value: "#f3d9f7", get label() { return t().views.colors.purple; } },
+  { value: "#d6e6ff", get label() { return t().views.colors.blue; } },
+  { value: "#d4f2e4", get label() { return t().views.colors.green; } },
+  { value: "#e4e6ea", get label() { return t().views.colors.gray; } },
 ];
 
 export const GAP_X = 18;

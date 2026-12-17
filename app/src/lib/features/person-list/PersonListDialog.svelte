@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
+  import { tx } from "./texts";
   // Seznam osob po generacích vzhledem ke zvolené osobě (nebo abecedně či
   // chronologicky) s volbou sloupců, tiskem, PDF a uložením pro Excel.
   import { invoke } from "@tauri-apps/api/core";
@@ -31,16 +33,24 @@
   }
   type ColumnKey = Exclude<keyof ListPerson, "id" | "sex" | "name">;
 
-  const COLUMNS: { key: ColumnKey; label: string; width: number }[] = [
-    { key: "ident", label: "ID", width: 0.6 },
-    { key: "birth", label: "Narození", width: 1.2 },
-    { key: "birth_place", label: "Místo narození", width: 1.4 },
-    { key: "death", label: "Úmrtí", width: 1.2 },
-    { key: "death_place", label: "Místo úmrtí", width: 1.4 },
-    { key: "residence", label: "Bydliště", width: 1.4 },
-    { key: "education", label: "Vzdělání", width: 1.4 },
-    { key: "occupation", label: "Povolání", width: 1.4 },
-  ];
+  const COLUMNS: { key: ColumnKey; readonly label: string; width: number }[] = (
+    [
+      ["ident", 0.6],
+      ["birth", 1.2],
+      ["birth_place", 1.4],
+      ["death", 1.2],
+      ["death_place", 1.4],
+      ["residence", 1.4],
+      ["education", 1.4],
+      ["occupation", 1.4],
+    ] as [ColumnKey, number][]
+  ).map(([key, width]) => ({
+    key,
+    width,
+    get label() {
+      return tx().columns[key];
+    },
+  }));
 
   let { app, onclose }: FeatureProps = $props();
 
@@ -80,7 +90,7 @@
   }
 
   function title(): string {
-    const base = order === "generations" ? "Seznam osob po generacích" : order === "alphabetical" ? "Seznam osob abecedně" : "Seznam osob chronologicky";
+    const base = tx().titles[order];
     return `${base} – ${app.tree?.name ?? ""}`;
   }
 
@@ -90,20 +100,20 @@
       if (g.label) blocks.push({ type: "heading", text: `${g.label} (${g.persons.length})` });
       blocks.push({
         type: "table",
-        columns: [{ title: "Jméno", width: 2.6 }, ...cols.map((c) => ({ title: c.label, width: c.width }))],
+        columns: [{ title: tx().name, width: 2.6 }, ...cols.map((c) => ({ title: c.label, width: c.width }))],
         rows: g.persons.map((p) => [p.name, ...cols.map((c) => p[c.key])]),
       });
     }
     return {
       title: title(),
-      subtitle: order === "generations" && list?.root ? `Hlavní osoba: ${list.root}` : `Počet osob: ${count}`,
+      subtitle: order === "generations" && list?.root ? tx().mainPerson(list.root) : tx().personCount(count),
       landscape: cols.length > 4,
       blocks,
     };
   }
 
   function tsv(): string {
-    const head = [...(order === "generations" ? ["Generace"] : []), "Jméno", ...cols.map((c) => c.label)];
+    const head = [...(order === "generations" ? [tx().generation] : []), tx().name, ...cols.map((c) => c.label)];
     const clean = (s: string) => s.replace(/[\t\r\n]+/g, " ");
     const rows = (list?.groups ?? []).flatMap((g) =>
       g.persons.map((p) => [...(order === "generations" ? [g.label] : []), p.name, ...cols.map((c) => p[c.key])].map(clean).join("\t")),
@@ -117,37 +127,37 @@
   }
 </script>
 
-<Modal title="Seznam osob" {onclose} wide>
+<Modal title={tx().title} {onclose} wide>
   <div class="controls">
-    <select bind:value={order} aria-label="Řazení">
-      <option value="generations">Po generacích</option>
-      <option value="alphabetical">Abecedně</option>
-      <option value="chronological">Chronologicky</option>
+    <select bind:value={order} aria-label={tx().sortLabel}>
+      <option value="generations">{tx().orders.generations}</option>
+      <option value="alphabetical">{tx().orders.alphabetical}</option>
+      <option value="chronological">{tx().orders.chronological}</option>
     </select>
     {#if order === "generations"}
-      <span>vzhledem k osobě</span>
-      <button onclick={() => (picking = !picking)}>{rootName ? `${rootName.given} ${rootName.surname || rootName.birth_surname}` : "vybrat…"} ▾</button>
+      <span>{tx().relativeTo}</span>
+      <button onclick={() => (picking = !picking)}>{rootName ? `${rootName.given} ${rootName.surname || rootName.birth_surname}` : tx().pick} ▾</button>
     {/if}
   </div>
   {#if picking}
     <div class="picker">
       <PersonPicker people={app.people} bind:selected={root} />
-      <button onclick={() => (picking = false)}>Hotovo</button>
+      <button onclick={() => (picking = false)}>{tx().done}</button>
     </div>
   {/if}
   <div class="columns">
-    <span class="muted">Sloupce:</span>
+    <span class="muted">{tx().columnsLabel}</span>
     {#each COLUMNS as c (c.key)}
       <label><input type="checkbox" checked={shown.includes(c.key)} onchange={() => toggle(c.key)} /> {c.label}</label>
     {/each}
   </div>
   {#if error}<p class="error">{error}</p>{/if}
   {#if !list}
-    <p class="muted">Načítám…</p>
+    <p class="muted">{tx().loading}</p>
   {:else}
     <div class="scroll">
       <table>
-        <thead><tr><th>Jméno</th>{#each cols as c (c.key)}<th>{c.label}</th>{/each}</tr></thead>
+        <thead><tr><th>{tx().name}</th>{#each cols as c (c.key)}<th>{c.label}</th>{/each}</tr></thead>
         {#each list.groups as g, gi (gi)}
           <tbody>
             {#if g.label}<tr class="group"><th colspan={cols.length + 1}>{g.label} <span class="muted">({g.persons.length})</span></th></tr>{/if}
@@ -161,13 +171,13 @@
         {/each}
       </table>
     </div>
-    <p class="muted small">{count} {count === 1 ? "osoba" : count > 1 && count < 5 ? "osoby" : "osob"}</p>
+    <p class="muted small">{tx().persons(count)}</p>
   {/if}
   {#snippet footer()}
-    <button onclick={() => saveText(app, tsv(), title(), "tsv")} disabled={!list}>Uložit pro Excel…</button>
-    <button onclick={() => savePdf(app, doc())} disabled={!list}>Uložit PDF…</button>
-    <button onclick={() => printPdf(app, doc())} disabled={!list}>Tisk…</button>
-    <button class="primary" onclick={onclose}>Zavřít</button>
+    <button onclick={() => saveText(app, tsv(), title(), "tsv")} disabled={!list}>{tx().saveExcel}</button>
+    <button onclick={() => savePdf(app, doc())} disabled={!list}>{tx().savePdf}</button>
+    <button onclick={() => printPdf(app, doc())} disabled={!list}>{tx().print}</button>
+    <button class="primary" onclick={onclose}>{t().common.close}</button>
   {/snippet}
 </Modal>
 

@@ -2,6 +2,7 @@
 // (jako „vzor řádků“ v Ancestry 1), šířka boxu, portrét barevně, černobíle
 // nebo bez a popisek svatby u spojnice partnerů.
 import { invoke } from "@tauri-apps/api/core";
+import { t } from "./i18n";
 import { BOX_H, BOX_W, splitName, years, type Layout } from "./treeLayout";
 import type { PersonRef } from "./types";
 
@@ -63,9 +64,9 @@ export const UNION_TOKENS: { token: string; key: string }[] = [
 
 /** Hotové šablony k rychlému výběru. */
 export const PRESETS: { label: string; style: Partial<BoxStyle> }[] = [
-  { label: "Jméno a roky", style: { lines: DEFAULT_BOX.lines } },
+  { get label() { return t().boxStyle.presetNameYears; }, style: { lines: DEFAULT_BOX.lines } },
   {
-    label: "Data a místa",
+    get label() { return t().boxStyle.presetDates; },
     style: {
       lines: [
         { text: "{titul před} {jméno} {titul za}" },
@@ -77,12 +78,12 @@ export const PRESETS: { label: string; style: Partial<BoxStyle> }[] = [
     },
   },
   {
-    label: "S povoláním",
+    get label() { return t().boxStyle.presetOccupation; },
     style: {
       lines: [{ text: "{jméno} {příjmení}", bold: true }, { text: "{roky}" }, { text: "{povolání}" }],
     },
   },
-  { label: "Jen jméno", style: { lines: [{ text: "{jméno}" }, { text: "{příjmení}", bold: true }] } },
+  { get label() { return t().boxStyle.presetName; }, style: { lines: [{ text: "{jméno}" }, { text: "{příjmení}", bold: true }] } },
 ];
 
 export function normalizeStyle(raw: unknown): BoxStyle {
@@ -146,8 +147,42 @@ export function fillLine(template: string, value: (token: string) => string): st
 
 export type Fields = Record<string, string>;
 
-const personKey = new Map(PERSON_TOKENS.map((t) => [t.token, t.key]));
-const unionKey = new Map(UNION_TOKENS.map((t) => [t.token, t.key]));
+const csKey = new Map([...PERSON_TOKENS, ...UNION_TOKENS].map((t) => [t.token, t.key]));
+const csToken = new Map([...PERSON_TOKENS, ...UNION_TOKENS].map((t) => [t.key, t.token]));
+
+/** Název údaje v jazyce programu (šablony se ukládají česky). */
+export function tokenName(key: string): string {
+  return t().boxTokens[key] ?? csToken.get(key) ?? key;
+}
+
+/** Klíč údaje podle jeho názvu česky nebo v jazyce programu. */
+function tokenKey(token: string): string | undefined {
+  const k = csKey.get(token);
+  if (k) return k;
+  for (const [key, name] of Object.entries(t().boxTokens)) if (name === token) return key;
+  return undefined;
+}
+
+function mapTokens(text: string, to: (key: string) => string): string {
+  return text.replace(TOKEN, (all, raw: string) => {
+    const key = tokenKey(raw.trim());
+    return key ? `{${to(key)}}` : all;
+  });
+}
+
+/** Šablona s názvy údajů v jazyce programu (pro úpravy v okně). */
+export function localizeStyle(style: BoxStyle): BoxStyle {
+  return { ...style, lines: style.lines.map((l) => ({ ...l, text: mapTokens(l.text, tokenName) })), wedding: style.wedding.map((w) => mapTokens(w, tokenName)) };
+}
+
+/** Šablona s českými názvy údajů (tak se ukládá). */
+export function canonicalStyle(style: BoxStyle): BoxStyle {
+  const cs = (k: string) => csToken.get(k) ?? k;
+  return { ...style, lines: style.lines.map((l) => ({ ...l, text: mapTokens(l.text, cs) })), wedding: style.wedding.map((w) => mapTokens(w, cs)) };
+}
+
+const personKey = { get: tokenKey };
+const unionKey = { get: tokenKey };
 
 /** Hodnota údaje osoby; bez načtených údajů aspoň jméno a roky z odkazu na osobu. */
 function personValue(p: PersonRef, f: Fields | undefined, token: string): string {

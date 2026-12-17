@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
   // Vzhled boxů: které údaje box ukazuje (šablona řádků s údaji ve složených
   // závorkách), šířka boxu, portrét barevně / černobíle / bez a popisek svatby.
   import Modal from "./Modal.svelte";
@@ -8,9 +9,12 @@
     DEFAULT_BOX,
     fillLine,
     normalizeStyle,
+    canonicalStyle,
+    localizeStyle,
     PERSON_TOKENS,
     personLines,
     PRESETS,
+    tokenName,
     UNION_TOKENS,
     type BoxStyle,
   } from "./boxStyle";
@@ -18,13 +22,13 @@
 
   let {
     style,
-    title = "Vzhled boxů",
+    title,
     onapply,
     onclose,
   }: { style: BoxStyle; title?: string; onapply: (s: BoxStyle) => void; onclose: () => void } = $props();
 
   // svelte-ignore state_referenced_locally
-  let draft = $state<BoxStyle>(normalizeStyle(structuredClone($state.snapshot(style))));
+  let draft = $state<BoxStyle>(localizeStyle(normalizeStyle(structuredClone($state.snapshot(style)))));
   /** Pole, do kterého se vkládá údaj kliknutím (osoba: číslo řádku, svatba: "w0"/"w1"). */
   let focused = $state<number | string>(0);
   const inputs: Record<string, HTMLInputElement | null> = $state({});
@@ -61,12 +65,12 @@
   }
 
   function preset(p: Partial<BoxStyle>) {
-    draft = normalizeStyle({ ...$state.snapshot(draft), wide: false, ...structuredClone(p) });
+    draft = localizeStyle(normalizeStyle({ ...$state.snapshot(draft), wide: false, ...structuredClone(p) }));
   }
 
   const weddingOn = $derived(draft.wedding.some((l) => l.trim()));
   function setWedding(on: boolean) {
-    draft.wedding = on ? ["⚭ {svatba}", "{místo svatby}"] : [];
+    draft.wedding = on ? [`⚭ {${tokenName("wedding")}}`, `{${tokenName("wedding_place")}}`] : [];
   }
 
   // náhled se smyšlenou osobou
@@ -83,9 +87,9 @@
     death_cause: "",
     burial_place: "Praha-Olšany",
     age: "74",
-    occupation: "kovář",
-    occupation_all: "kovář, sedlář",
-    education: "měšťanská škola",
+    get occupation() { return t().boxStyle.sampleOccupation; },
+    get occupation_all() { return t().boxStyle.sampleOccupations; },
+    get education() { return t().boxStyle.sampleEducation; },
     residence: "Brno",
     ident: "42",
   };
@@ -106,21 +110,21 @@
     };
     const wedding = draft.wedding
       .filter((l) => l.trim())
-      .map((l) => fillLine(l, (t) => ({ svatba: "1.5.1925", "místo svatby": "Olomouc" })[t] ?? ""));
+      .map((l) => fillLine(l, (tok) => (tok === tokenName("wedding") ? "1.5.1925" : tok === tokenName("wedding_place") ? "Olomouc" : "")));
     return { node, ...size, wedding };
   });
 </script>
 
-<Modal {title} {onclose} wide>
+<Modal title={title ?? t().boxStyle.title} {onclose} wide>
   <div class="cols">
     <div class="form">
       <div class="presets">
-        <span class="muted">Hotové šablony:</span>
+        <span class="muted">{t().boxStyle.presets}</span>
         {#each PRESETS as p (p.label)}<button class="small" onclick={() => preset(p.style)}>{p.label}</button>{/each}
       </div>
 
       <fieldset>
-        <legend>Řádky boxu osoby</legend>
+        <legend>{t().boxStyle.lines}</legend>
         {#each draft.lines as line, i (i)}
           <div class="line">
             <input
@@ -128,32 +132,32 @@
               bind:value={line.text}
               onfocus={() => (focused = i)}
               class:active={focused === i}
-              placeholder="např. * {'{narození}'} {'{místo narození}'}"
-              aria-label="Řádek {i + 1}"
+              placeholder={t().boxStyle.linePlaceholder}
+              aria-label={t().boxStyle.line(i + 1)}
             />
-            <label class="check" title="Tučně a větším písmem"><input type="checkbox" bind:checked={line.bold} /> tučně</label>
-            <button class="icon" onclick={() => draft.lines.splice(i, 1)} disabled={draft.lines.length < 2} title="Odebrat řádek" aria-label="Odebrat řádek">✕</button>
+            <label class="check" title={t().boxStyle.boldTitle}><input type="checkbox" bind:checked={line.bold} /> {t().boxStyle.bold}</label>
+            <button class="icon" onclick={() => draft.lines.splice(i, 1)} disabled={draft.lines.length < 2} title={t().boxStyle.removeLine} aria-label={t().boxStyle.removeLine}>✕</button>
           </div>
         {/each}
-        <button class="small" onclick={addLine} disabled={draft.lines.length >= 8}>+ Řádek</button>
-        <p class="muted small">Kliknutím vložíte údaj do vybraného řádku. Řádek, ve kterém není žádný údaj vyplněný, zůstane prázdný.</p>
+        <button class="small" onclick={addLine} disabled={draft.lines.length >= 8}>{t().boxStyle.addLine}</button>
+        <p class="muted small">{t().boxStyle.tokensHint}</p>
         <div class="tokens">
-          {#each PERSON_TOKENS as t (t.key)}
-            <button class="chip" onclick={() => insert(t.token)} disabled={typeof focused !== "number"}>{t.token}</button>
+          {#each PERSON_TOKENS as tk (tk.key)}
+            <button class="chip" onclick={() => insert(tokenName(tk.key))} disabled={typeof focused !== "number"}>{tokenName(tk.key)}</button>
           {/each}
         </div>
       </fieldset>
 
       <div class="row">
-        <label class="check"><input type="checkbox" bind:checked={draft.wide} /> Široké boxy</label>
-        <span class="muted">Portrét:</span>
-        <label class="check"><input type="radio" bind:group={draft.photo} value="color" /> barevně</label>
-        <label class="check"><input type="radio" bind:group={draft.photo} value="gray" /> černobíle</label>
-        <label class="check"><input type="radio" bind:group={draft.photo} value="none" /> bez</label>
+        <label class="check"><input type="checkbox" bind:checked={draft.wide} /> {t().boxStyle.wide}</label>
+        <span class="muted">{t().boxStyle.portrait}</span>
+        <label class="check"><input type="radio" bind:group={draft.photo} value="color" /> {t().boxStyle.color}</label>
+        <label class="check"><input type="radio" bind:group={draft.photo} value="gray" /> {t().boxStyle.gray}</label>
+        <label class="check"><input type="radio" bind:group={draft.photo} value="none" /> {t().boxStyle.none}</label>
       </div>
 
       <fieldset>
-        <legend><label class="check"><input type="checkbox" checked={weddingOn} onchange={(e) => setWedding((e.currentTarget as HTMLInputElement).checked)} /> Popisek svatby u partnerů</label></legend>
+        <legend><label class="check"><input type="checkbox" checked={weddingOn} onchange={(e) => setWedding((e.currentTarget as HTMLInputElement).checked)} /> {t().boxStyle.wedding}</label></legend>
         {#if weddingOn}
           {#each [0, 1] as i (i)}
             <input
@@ -165,12 +169,12 @@
               }}
               onfocus={() => (focused = `w${i}`)}
               class:active={focused === `w${i}`}
-              aria-label="Popisek svatby, řádek {i + 1}"
+              aria-label={t().boxStyle.weddingLine(i + 1)}
             />
           {/each}
           <div class="tokens">
-            {#each UNION_TOKENS as t (t.key)}
-              <button class="chip" onclick={() => insert(t.token)} disabled={typeof focused === "number"}>{t.token}</button>
+            {#each UNION_TOKENS as tk (tk.key)}
+              <button class="chip" onclick={() => insert(tokenName(tk.key))} disabled={typeof focused === "number"}>{tokenName(tk.key)}</button>
             {/each}
           </div>
         {/if}
@@ -178,7 +182,7 @@
     </div>
 
     <div class="preview">
-      <span class="muted small">Náhled</span>
+      <span class="muted small">{t().boxStyle.preview}</span>
       <svg width={preview.boxW + 2} height={preview.boxH + 2 + (preview.wedding.length ? 44 : 0)}>
         <g class="node Male" transform="translate(1 1)">
           <TreeBox node={preview.node} w={preview.boxW} h={preview.boxH} photo={draft.photo} clipId="preview-clip" />
@@ -191,10 +195,10 @@
   </div>
 
   {#snippet footer()}
-    <button onclick={() => (draft = normalizeStyle(structuredClone(DEFAULT_BOX)))}>Výchozí</button>
+    <button onclick={() => (draft = localizeStyle(normalizeStyle(structuredClone(DEFAULT_BOX))))}>{t().boxStyle.default}</button>
     <span class="spacer"></span>
-    <button onclick={onclose}>Zrušit</button>
-    <button class="primary" onclick={() => onapply(normalizeStyle($state.snapshot(draft)))}>Použít</button>
+    <button onclick={onclose}>{t().common.cancel}</button>
+    <button class="primary" onclick={() => onapply(canonicalStyle(normalizeStyle($state.snapshot(draft))))}>{t().boxStyle.apply}</button>
   {/snippet}
 </Modal>
 
