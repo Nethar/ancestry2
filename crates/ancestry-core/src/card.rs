@@ -312,7 +312,7 @@ impl Store {
                     )?
                     .query_map(params![parent.id, family_id, id], |r| r.get(0))?
                     .collect::<Result<_, _>>()?;
-                self.refs(ids.into_iter())
+                self.refs(ids)
             };
             let paternal_half_siblings = half(&father)?;
             let maternal_half_siblings = half(&mother)?;
