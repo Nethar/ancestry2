@@ -7,6 +7,7 @@
   import type { FeatureProps } from "../types";
   import { errorText } from "../search/api";
   import PeopleSelection from "../bulk/PeopleSelection.svelte";
+  import ConfirmButton from "../groups/ConfirmButton.svelte";
 
   let { app, onclose }: FeatureProps = $props();
   // na začátku vybraná osoba z hlavního okna
@@ -16,7 +17,6 @@
 
   async function split() {
     error = "";
-    if (!(await app.confirmDiscard())) return;
     try {
       const tree = await invoke<TreeOverview>("extract_tree", { ids: [...selected] });
       app.showTree(tree);
@@ -37,7 +37,18 @@
   {#if error}<p class="error">{error}</p>{/if}
   {#snippet footer()}
     <button onclick={onclose}>Zavřít</button>
-    <button class="primary" disabled={!selected.size} onclick={split}>Vytvořit nový rodokmen ({selected.size})</button>
+    {#if app.tree?.unsaved_import}
+      <!-- neuložený rodokmen by se nahrazením ztratil: zeptat se přímo tady -->
+      <ConfirmButton
+        label={`Vytvořit nový rodokmen (${selected.size})`}
+        question="Otevřený rodokmen není uložený a jeho změny se ztratí. Pokračovat?"
+        yes="Pokračovat"
+        disabled={!selected.size}
+        onconfirm={split}
+      />
+    {:else}
+      <button class="primary" disabled={!selected.size} onclick={split}>Vytvořit nový rodokmen ({selected.size})</button>
+    {/if}
   {/snippet}
 </Modal>
 

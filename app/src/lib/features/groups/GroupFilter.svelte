@@ -29,6 +29,8 @@
   let selectValue = $derived(listFilter.value === null ? "" : String(listFilter.value));
 </script>
 
+<div class="row">
+<span class="muted small">Zobrazit</span>
 <select
   class="filter"
   value={selectValue}
@@ -47,7 +49,11 @@
     </optgroup>
   {/if}
 </select>
+</div>
 
 <style>
-  .filter { font-size: 0.8rem; padding: 0.1rem 0.2rem; max-width: 9rem; }
+  .row { display: flex; align-items: center; gap: 0.4rem; padding: 0 0.5rem 0.3rem 0.75rem; }
+  .filter { flex: 1; min-width: 0; font-size: 0.8rem; padding: 0.1rem 0.2rem; }
+  .muted { color: var(--muted); }
+  .small { font-size: 0.8rem; }
 </style>

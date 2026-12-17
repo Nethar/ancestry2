@@ -509,10 +509,10 @@
           <input class="search" type="search" bind:value={query} placeholder="Hledat osobu…" />
           <button onclick={() => (creating = newPersonData())} title="Přidat osobu bez vazeb">+ Osoba</button>
         </div>
+        <GroupFilter version={treeVersion} />
         <div class="list-tools muted small">
           <span>{filtered.length} z {tree.people.length} osob</span>
           <span class="spacer"></span>
-          <GroupFilter version={treeVersion} />
           <select bind:value={sortBy} title="Řazení seznamu">
             <option value="name">podle jména</option>
             <option value="birth">podle narození</option>
