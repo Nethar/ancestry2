@@ -1,1 +1,160 @@
 //! Rozšířené hledání, skupiny, hromadné úpravy a mazání, kontrola rodokmenu.
+
+use ancestry_core::check::TreeIssue;
+use ancestry_core::search::groups::FillReport;
+use ancestry_core::search::{
+    DateQuery, Expand, FillField, GroupFill, GroupId, GroupInfo, SearchResult, TextQuery,
+};
+use tauri::State;
+
+use crate::{AppState, Edited, TreeOverview, UiError, mutate, read_tree, replace_tree};
+
+/// Hledání slov ve zvolených polích.
+#[tauri::command]
+pub(crate) fn search_text(
+    query: TextQuery,
+    state: State<AppState>,
+) -> Result<SearchResult, UiError> {
+    read_tree(&state, |s| s.search_text(&query))
+}
+
+/// Hledání podle dat událostí.
+#[tauri::command]
+pub(crate) fn search_dates(
+    query: DateQuery,
+    state: State<AppState>,
+) -> Result<SearchResult, UiError> {
+    read_tree(&state, |s| s.search_dates(&query))
+}
+
+#[tauri::command]
+pub(crate) fn list_groups(state: State<AppState>) -> Result<Vec<GroupInfo>, UiError> {
+    read_tree(&state, |s| s.groups())
+}
+
+#[tauri::command]
+pub(crate) fn group_members(id: GroupId, state: State<AppState>) -> Result<Vec<i64>, UiError> {
+    read_tree(&state, |s| s.group_members(id))
+}
+
+#[tauri::command]
+pub(crate) fn create_group(
+    name: String,
+    state: State<AppState>,
+) -> Result<Edited<GroupId>, UiError> {
+    mutate(&state, |s| s.create_group(&name))
+}
+
+#[tauri::command]
+pub(crate) fn copy_group(
+    id: GroupId,
+    name: String,
+    state: State<AppState>,
+) -> Result<Edited<GroupId>, UiError> {
+    mutate(&state, |s| s.copy_group(id, &name))
+}
+
+#[tauri::command]
+pub(crate) fn rename_group(
+    id: GroupId,
+    name: String,
+    state: State<AppState>,
+) -> Result<Edited<()>, UiError> {
+    mutate(&state, |s| s.rename_group(id, &name))
+}
+
+#[tauri::command]
+pub(crate) fn delete_group(id: GroupId, state: State<AppState>) -> Result<Edited<()>, UiError> {
+    mutate(&state, |s| s.delete_group(id))
+}
+
+#[tauri::command]
+pub(crate) fn clear_group(id: GroupId, state: State<AppState>) -> Result<Edited<()>, UiError> {
+    mutate(&state, |s| s.clear_group(id))
+}
+
+#[tauri::command]
+pub(crate) fn set_group_member(
+    id: GroupId,
+    person: i64,
+    member: bool,
+    state: State<AppState>,
+) -> Result<Edited<()>, UiError> {
+    mutate(&state, |s| s.set_group_member(id, person, member))
+}
+
+#[tauri::command]
+pub(crate) fn fill_group(
+    id: GroupId,
+    how: GroupFill,
+    state: State<AppState>,
+) -> Result<Edited<usize>, UiError> {
+    mutate(&state, |s| s.fill_group(id, &how))
+}
+
+#[tauri::command]
+pub(crate) fn set_group_locked(
+    id: GroupId,
+    locked: bool,
+    state: State<AppState>,
+) -> Result<Edited<usize>, UiError> {
+    mutate(&state, |s| s.set_group_locked(id, locked))
+}
+
+/// Hromadné vyplnění údaje skupině (`group` prázdné = všem osobám).
+#[tauri::command]
+pub(crate) fn fill_field(
+    group: Option<GroupId>,
+    field: FillField,
+    value: String,
+    state: State<AppState>,
+) -> Result<Edited<FillReport>, UiError> {
+    mutate(&state, |s| s.fill_field(group, field, &value))
+}
+
+#[tauri::command]
+pub(crate) fn unconnected_persons(state: State<AppState>) -> Result<Vec<i64>, UiError> {
+    read_tree(&state, |s| s.unconnected_persons())
+}
+
+#[tauri::command]
+pub(crate) fn expand_selection(
+    ids: Vec<i64>,
+    how: Expand,
+    state: State<AppState>,
+) -> Result<Vec<i64>, UiError> {
+    read_tree(&state, |s| s.expand_selection(&ids, how))
+}
+
+/// Smaže vybrané osoby jedním krokem historie.
+#[tauri::command]
+pub(crate) fn delete_persons(
+    ids: Vec<i64>,
+    state: State<AppState>,
+) -> Result<Edited<usize>, UiError> {
+    mutate(&state, |s| s.delete_persons(&ids))
+}
+
+/// Nový (neuložený) rodokmen z vybraných osob; nahradí otevřený rodokmen v okně.
+#[tauri::command]
+pub(crate) fn extract_tree(ids: Vec<i64>, state: State<AppState>) -> Result<TreeOverview, UiError> {
+    let store = read_tree(&state, |s| {
+        let name = s.meta("name")?.unwrap_or_else(|| "Rodokmen".into());
+        let part = s.extract(&ids)?;
+        part.set_meta("name", &format!("{name} – výběr"))?;
+        let first = part.person_ids()?.first().copied();
+        if let Some(first) = first {
+            let active = s.meta("active_person")?.and_then(|a| a.parse::<i64>().ok());
+            let keep = active.filter(|a| ids.contains(a)).unwrap_or(first);
+            part.set_meta("active_person", &keep.to_string())?;
+        }
+        Ok(part)
+    })?;
+    replace_tree(store, None, &state)
+}
+
+/// Kontrola celého rodokmenu.
+#[tauri::command]
+pub(crate) fn check_tree(state: State<AppState>) -> Result<Vec<TreeIssue>, UiError> {
+    read_tree(&state, |s| s.check_tree())
+}
