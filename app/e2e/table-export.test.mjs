@@ -24,7 +24,10 @@ test("Náhled tabulky a volba sloupců", async () => {
   // CSV nabízí oddělovač
   const format = await inModal(By.xpath(".//label[contains(., 'Formát')]/select"));
   await format.sendKeys("CSV");
-  await el(By.xpath("//label[contains(., 'Oddělovač')]"));
+  const delimiter = await inModal(By.xpath(".//label[contains(., 'Oddělovač')]/select"));
+  // oddělovače jako v Ancestry 1 (mezera, tabulátor) i pro Excel (středník, čárka)
+  const options = await delimiter.findElements(By.css("option"));
+  assert.deepEqual(await Promise.all(options.map((o) => o.getText())), ["středník (Excel v češtině)", "čárka", "tabulátor", "mezera"]);
 
   const note = await (await el(By.css(".preview .note"))).getText();
   assert.match(note, /celkem 1 osoba/);
