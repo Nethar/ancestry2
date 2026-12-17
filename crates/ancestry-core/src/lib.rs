@@ -9,6 +9,7 @@ pub mod check;
 pub mod date;
 pub mod edit;
 pub mod import;
+pub mod kin;
 pub mod legacy;
 pub mod model;
 pub mod render;
