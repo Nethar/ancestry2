@@ -53,4 +53,4 @@ spustit i ručně v záložce Actions („Vydání“ → „Run workflow“).
 
 ## Licence
 
-[GPL-3.0-or-later](LICENSE). © Martin Doležal (Nethar)
+[GPL-3.0-or-later](LICENSE). © Martin "Nethar" Doležal
