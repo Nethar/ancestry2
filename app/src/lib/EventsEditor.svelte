@@ -2,6 +2,8 @@
   import { t } from "$lib/i18n";
   // Seznam událostí ve formuláři: druh, datum, místo, popis a doplňující údaje.
   import { emptyEvent } from "./edit";
+  import CitationsEditor from "./features/sources/CitationsEditor.svelte";
+  import PersonLink from "./features/sources/PersonLink.svelte";
   import { EVENT_DETAILS, detailLabel, eventLabel } from "./labels";
   import type { EventData, Warning } from "./types";
 
@@ -29,6 +31,9 @@
   function detailKinds(e: EventData): string[] {
     return EVENT_DETAILS[e.kind] ?? [];
   }
+
+  /** Údaje, které jsou osobou (dají se propojit s osobou rodokmenu). */
+  const PERSON_DETAILS = ["godparent", "officiant", "witness", "witnesses"];
 </script>
 
 <div class="events">
@@ -55,9 +60,13 @@
         <div class="row indent">
           <span class="detail-label">{detailLabel(d.kind)}</span>
           <input bind:value={d.value} list="sg-detail-{d.kind}" />
+          {#if PERSON_DETAILS.includes(d.kind)}<PersonLink bind:detail={e.details[j]} />{/if}
           <button class="icon" title={t().editor.removeDetail} onclick={() => e.details.splice(j, 1)}>✕</button>
         </div>
       {/each}
+      <div class="indent citations">
+        <CitationsEditor bind:citations={e.citations} />
+      </div>
       {#if detailKinds(e).length}
         <div class="row indent add-detail">
           {#each detailKinds(e) as k}
@@ -84,6 +93,7 @@
   .kind { width: 6.5rem; flex: none !important; font-weight: 500; }
   .detail-label { width: 6rem; color: var(--muted); font-size: 0.85rem; }
   .add-detail { gap: 0.75rem; }
+  .citations { display: flex; flex-direction: column; gap: 0.3rem; }
   .icon { border: none; background: transparent; color: var(--muted); padding: 0.2rem 0.4rem; }
   .link { border: none; background: transparent; color: var(--accent); padding: 0; font-size: 0.85rem; }
   select { align-self: flex-start; }

@@ -168,6 +168,20 @@ impl Out {
     }
 }
 
+/// Citace pramene (`SOUR @SR…@` se stranou, odkazem na snímek a poznámkou).
+fn write_citation(out: &mut Out, level: usize, c: &crate::sources::Citation) {
+    out.raw(level, "SOUR", &format!("@SR{}@", c.source));
+    if !c.page.is_empty() {
+        out.line(level + 1, "PAGE", &c.page);
+    }
+    if !c.url.is_empty() {
+        out.line(level + 1, "_URL", &c.url);
+    }
+    if !c.note.is_empty() {
+        out.line(level + 1, "NOTE", &c.note);
+    }
+}
+
 fn is_pointer(s: &str) -> bool {
     s.len() > 2 && s.starts_with('@') && s.ends_with('@') && !s[1..s.len() - 1].contains(' ')
 }
@@ -312,7 +326,7 @@ impl Store {
             out.raw(1, "CHAR", "UTF-8");
         } else {
             out.raw(1, "SCHMA", "");
-            for tag in ["_PRIM", "_YEAR"] {
+            for tag in ["_PRIM", "_YEAR", "_URL"] {
                 out.raw(
                     2,
                     "TAG",
@@ -471,8 +485,9 @@ impl Store {
              ORDER BY CASE e.kind WHEN 'birth' THEN 0 WHEN 'baptism' THEN 1 WHEN 'death' THEN 8 WHEN 'burial' THEN 9 ELSE 5 END,
                       e.position IS NULL, e.position, e.sort_key IS NULL, e.sort_key, e.id",
         )?;
-        let mut details_stmt =
-            conn.prepare("SELECT kind, value FROM event_detail WHERE event_id = ?1 ORDER BY id")?;
+        let mut details_stmt = conn.prepare(
+            "SELECT kind, value, person_id FROM event_detail WHERE event_id = ?1 ORDER BY id",
+        )?;
         let mut attrs_stmt = conn.prepare(
             "SELECT kind, value FROM person_attribute WHERE person_id = ?1 ORDER BY kind, position",
         )?;
@@ -489,15 +504,17 @@ impl Store {
          -> Result<(), StoreError> {
             let (id, kind, date_text, date_json, place, desc, marked_primary) = ev;
             let (tag, custom) = event_tag(kind);
-            let details: Vec<(String, String)> = details_stmt
-                .query_map([id], |r| Ok((r.get(0)?, r.get(1)?)))?
+            let details: Vec<(String, String, Option<i64>)> = details_stmt
+                .query_map([id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
                 .collect::<Result<_, _>>()?;
+            let citations = crate::sources::read_citations(conn, "event_id", *id)?;
             let desc = desc.trim();
             let has_date = date_json.is_some() || !date_text.trim().is_empty();
             let value_in_line = matches!(tag, "OCCU" | "EDUC");
             let empty = !has_date
                 && place.is_empty()
                 && details.is_empty()
+                && citations.is_empty()
                 && (desc.is_empty() || value_in_line);
             match tag {
                 "OCCU" | "EDUC" => {
@@ -538,12 +555,33 @@ impl Store {
                 _ => desc.to_string(),
             };
             let mut witnesses: Vec<String> = Vec::new();
-            for (k, v) in &details {
+            for (k, v, person) in &details {
+                // osoba z rodokmenu v roli: odkaz na její záznam
+                if let Some(p) = person {
+                    let role = match k.as_str() {
+                        "godparent" => Some(("GODP", "godparent")),
+                        "officiant" => Some(("OFFICIATOR", "officiant")),
+                        "witness" | "witnesses" => Some(("WITN", "witness")),
+                        _ => None,
+                    };
+                    if let Some((role7, rela)) = role {
+                        out.raw(2, "ASSO", &format!("@I{p}@"));
+                        if out.v7 {
+                            out.line(3, "PHRASE", v);
+                            out.raw(3, "ROLE", role7);
+                        } else {
+                            out.line(3, "RELA", rela);
+                            // jméno tak, jak je zapsané v matrice (může se lišit od záznamu osoby)
+                            out.line(3, "_PHRASE", v);
+                        }
+                        continue;
+                    }
+                }
                 match k.as_str() {
                     "cause" => out.line(2, "CAUS", v),
                     "godparent" => out.assoc(2, v, "GODP", "_GODP"),
                     "officiant" => out.assoc(2, v, "OFFICIATOR", "_OFFI"),
-                    "witnesses" => witnesses.push(v.clone()),
+                    "witnesses" | "witness" => witnesses.push(v.clone()),
                     "source" => {
                         if out.v7 {
                             let r = source_ref(v);
@@ -557,6 +595,9 @@ impl Store {
             }
             for w in witnesses {
                 out.assoc(2, &w, "WITN", "_WITN");
+            }
+            for c in &citations {
+                write_citation(out, 2, c);
             }
             if !rest.trim().is_empty() {
                 out.line(2, "NOTE", rest.trim());
@@ -694,6 +735,9 @@ impl Store {
                     } else {
                         out.line(1, "NOTE", t);
                     }
+                }
+                for c in crate::sources::read_citations(conn, "person_id", *id)? {
+                    write_citation(&mut out, 1, &c);
                 }
                 if let Some(p) = portrait
                     && media.contains_key(p)
@@ -907,6 +951,39 @@ impl Store {
         for (i, s) in sources.iter().enumerate() {
             out.raw(0, &format!("@S{}@", i + 1), "SOUR");
             out.line(1, "TITL", s);
+        }
+        // Prameny rodokmenu a archivy, kde jsou uložené
+        let mut repos: Vec<String> = Vec::new();
+        for src in self.sources()? {
+            let d = &src.data;
+            out.raw(0, &format!("@SR{}@", src.id), "SOUR");
+            out.line(1, "TITL", &d.title);
+            if !d.author.is_empty() {
+                out.line(1, "AUTH", &d.author);
+            }
+            if !d.repository.is_empty() || !d.call_number.is_empty() {
+                let i = match repos.iter().position(|r| *r == d.repository) {
+                    Some(i) => i,
+                    None => {
+                        repos.push(d.repository.clone());
+                        repos.len() - 1
+                    }
+                };
+                out.raw(1, "REPO", &format!("@R{}@", i + 1));
+                if !d.call_number.is_empty() {
+                    out.line(2, "CALN", &d.call_number);
+                }
+            }
+            if !d.url.is_empty() {
+                out.line(1, "_URL", &d.url);
+            }
+            if !d.note.is_empty() {
+                out.line(1, "NOTE", &d.note);
+            }
+        }
+        for (i, r) in repos.iter().enumerate() {
+            out.raw(0, &format!("@R{}@", i + 1), "REPO");
+            out.line(1, "NAME", r);
         }
         if !v7 || !author.trim().is_empty() {
             out.raw(0, "@U1@", "SUBM");

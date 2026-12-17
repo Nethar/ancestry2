@@ -4,6 +4,8 @@
   import EventsEditor from "./EventsEditor.svelte";
   import GroupsEditor from "./features/groups/GroupsEditor.svelte";
   import PortraitEditor from "./features/media/PortraitEditor.svelte";
+  import CitationsEditor from "./features/sources/CitationsEditor.svelte";
+  import { tx as sourcesTx } from "./features/sources/texts";
   import PeriodsEditor from "./features/person-fields/PeriodsEditor.svelte";
   import CustomLabelsDialog from "./features/person-fields/CustomLabelsDialog.svelte";
   import { PERIOD_KINDS } from "./features/person-fields/periods";
@@ -189,6 +191,8 @@
       <textarea rows="4" bind:value={noteText} oninput={syncNotes}></textarea>
       <h3>{t().editor.registry}</h3>
       <textarea rows="2" bind:value={registryText} oninput={syncNotes} placeholder={t().editor.registryPlaceholder}></textarea>
+      <h3>{sourcesTx().personSources}</h3>
+      <div class="citations"><CitationsEditor bind:citations={data.citations} /></div>
     </section>
   {/if}
 </div>
@@ -204,6 +208,7 @@
   }
   .form { display: flex; flex-direction: column; gap: 1rem; }
   fieldset { border: none; padding: 0; margin: 0; }
+  .citations { display: flex; flex-direction: column; gap: 0.3rem; }
   legend { float: left; margin-right: 0.75rem; color: var(--muted); }
   .row { display: flex; gap: 0.9rem; align-items: center; flex-wrap: wrap; }
   .spacer { flex: 1; }

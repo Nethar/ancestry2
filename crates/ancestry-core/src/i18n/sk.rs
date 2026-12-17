@@ -1227,4 +1227,14 @@ pub const TEXTS: &[(&str, &str)] = &[
         "history.merge_persons",
         "zlúčenie osoby {remove} do osoby {keep}",
     ),
+    // prameny
+    ("sources.title_required", "Vyplňte názov prameňa."),
+    ("sources.no_source", "Prameň neexistuje."),
+    ("history.source_create", "nový prameň {name}"),
+    ("history.source_edit", "úprava prameňa {name}"),
+    ("history.source_delete", "zmazanie prameňa {name}"),
+    (
+        "history.source_merge",
+        "zlúčenie prameňa {name} do prameňa {into}",
+    ),
 ];

@@ -159,12 +159,21 @@ fn imports_file_from_other_program() {
     let ev = |kind: &str| josef.events.iter().find(|e| e.kind == kind).unwrap();
     assert_eq!(ev("birth").date, "okolo 1850");
     assert_eq!(ev("birth").place, "Tábor, Jihočeský kraj");
-    assert_eq!(
-        ev("birth").details[0].value,
-        "Fara Tábor: Matrika narozených, fol. 12"
-    );
+    // pramen se převede na pramen rodokmenu a citaci se stranou
+    let citation = &ev("birth").citations[0];
+    assert_eq!(citation.page, "fol. 12");
+    let source = store
+        .sources()
+        .unwrap()
+        .into_iter()
+        .find(|s| s.id == citation.source)
+        .unwrap();
+    assert_eq!(source.data.title, "Matrika narozených");
+    assert_eq!(source.data.author, "Fara Tábor");
+    // kmotr zadaný odkazem je propojený s osobou
     assert_eq!(ev("baptism").details[0].kind, "godparent");
     assert_eq!(ev("baptism").details[0].value, "Anna Kmotrová");
+    assert_eq!(ev("baptism").details[0].person, Some(id("Anna")));
     assert_eq!(ev("occupation").description, "kovář");
     assert_eq!(ev("occupation").date, "1870 – 1900");
     assert_eq!(ev("residence").place, "Hlavní 1, Písek");
@@ -196,7 +205,9 @@ fn imports_file_from_other_program() {
     let union = &marie.unions[0];
     assert_eq!(union.kind, "married");
     assert_eq!(union.events[0].date, "4.2.1878");
-    assert_eq!(union.events[0].details[0].kind, "witnesses");
+    // svědek zadaný odkazem: samostatný svědek propojený s osobou
+    assert_eq!(union.events[0].details[0].kind, "witness");
+    assert_eq!(union.events[0].details[0].person, Some(id("Anna")));
     assert_eq!(union.children.len(), 1);
 
     let anna = store.person_card(id("Anna")).unwrap().unwrap();
