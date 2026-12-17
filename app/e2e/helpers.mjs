@@ -21,9 +21,20 @@ export const byText = (text, tag = "*") => By.xpath(`//${tag}[normalize-space(.)
 export const containing = (text, tag = "*") => By.xpath(`//${tag}[contains(normalize-space(.), ${JSON.stringify(text)})]`);
 
 export async function el(locator, timeout = 10000) {
-  const e = await driver.wait(until.elementLocated(locator), timeout);
-  await driver.wait(until.elementIsVisible(e), timeout);
-  return e;
+  try {
+    const e = await driver.wait(until.elementLocated(locator), timeout);
+    await driver.wait(until.elementIsVisible(e), timeout);
+    return e;
+  } catch (err) {
+    // pro ladění v CI: co okno právě ukazuje
+    if (err.name === "TimeoutError") {
+      const shown = await driver
+        .executeScript("return `${location.href} ${innerWidth}x${innerHeight} | ` + document.body.innerText.slice(0, 600)")
+        .catch((e) => `(obsah okna nejde přečíst: ${e.message})`);
+      console.log("nenalezeno:", locator.toString(), "| okno:", String(shown).replace(/\s+/g, " "));
+    }
+    throw err;
+  }
 }
 export async function click(locator) {
   // Okno se mezi nalezením a kliknutím může překreslit (načtení dat, na Windows
@@ -83,8 +94,9 @@ function running() {
   return spawnSync("pgrep", ["-f", exe]).status === 0;
 }
 
+/** Násilně ukončí zbylou instanci aplikace. */
 function killApp() {
-  if (process.platform === "win32") spawnSync("taskkill", ["/F", "/IM", path.basename(exe)]);
+  if (process.platform === "win32") spawnSync("taskkill", ["/F", "/T", "/IM", path.basename(exe)]);
   else spawnSync("pkill", ["-9", "-f", exe]);
 }
 
@@ -92,6 +104,8 @@ function killApp() {
 export function useApp() {
 before(async () => {
   assert.ok(existsSync(exe), `chybí sestavená aplikace ${exe} (npm run e2e:build)`);
+  // zbytek předchozího běhu by převzal spuštění (program běží jen v jednom okně)
+  if (running()) killApp();
   // Na Windows potřebuje tauri-driver msedgedriver odpovídající verzi WebView2.
   const args = process.env.NATIVE_DRIVER ? ["--native-driver", process.env.NATIVE_DRIVER] : [];
   // Na Linuxu vlastní skupina procesů: na konci se ukončí i aplikace, která by
@@ -106,8 +120,32 @@ before(async () => {
   const caps = new Capabilities();
   caps.set("tauri:options", { application: exe });
   caps.setBrowserName("wry");
-  driver = await new Builder().withCapabilities(caps).usingServer("http://127.0.0.1:4444/").build();
-});
+  // Na Windows se relace občas nevytvoří („DevToolsActivePort file doesn't exist“),
+  // typicky když je runner zrovna vytížený. Pak se zbylá instance ukončí a zkusí se to znovu.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      driver = await new Builder().withCapabilities(caps).usingServer("http://127.0.0.1:4444/").build();
+      break;
+    } catch (e) {
+      if (attempt >= 3 || e.name !== "SessionNotCreatedError") throw e;
+      console.log(`relace se nevytvořila (${e.message}), pokus ${attempt + 1}`);
+      killApp();
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+  }
+  // Relace může vzniknout dřív, než okno načte stránku programu (na Windows je pak
+  // chvíli about:blank); testy začnou až s načteným hlavním oknem.
+  await driver.wait(
+    () =>
+      driver
+        .executeScript(
+          "return location.href !== 'about:blank' && document.readyState === 'complete' && !!document.querySelector('button')",
+        )
+        .catch(() => false),
+    60000,
+    "okno programu se nenačetlo",
+  );
+}, { timeout: 300000 });
 
 after(async () => {
   await driver?.quit().catch(() => {});
@@ -122,9 +160,12 @@ after(async () => {
   await new Promise((r) => setTimeout(r, 1000));
   // Program běží jen v jednom okně: kdyby předchozí instance ještě doběhla,
   // další spuštění by se jen předalo jí a test by čekal na okno. Počká se na její konec.
-  // (Na Windows stejně: zavření okna přes WebDriver nemusí stihnout ukončit program.)
+  // Na Windows jinak WebView2 nové instance hned skončí („target frame detached“).
   for (let i = 0; i < 50 && running(); i++) await new Promise((r) => setTimeout(r, 200));
-  if (running()) killApp();
+  if (running()) {
+    killApp();
+    for (let i = 0; i < 25 && running(); i++) await new Promise((r) => setTimeout(r, 200));
+  }
 });
 }
 

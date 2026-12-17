@@ -1,5 +1,5 @@
 // Texty exportu GEDCOM.
-import { localized } from "$lib/i18n";
+import { localized, pluralCs } from "$lib/i18n";
 
 export const tx = localized({
   cs: {
@@ -24,5 +24,53 @@ export const tx = localized({
     privateLiving: "u žijících osob jen jméno a vazby (ochrana soukromí)",
     saving: "Ukládám…",
     save: "Uložit…",
+  },
+  sk: {
+    menu: "GEDCOM…",
+    menuTitle: "Uložiť rodokmeň pre iné programy (GEDCOM 5.5.1 alebo 7.0)",
+    title: "Export GEDCOM",
+    defaultName: "rodokmen",
+    gedzipFilter: "Balík GEDZIP",
+    filesInPackage: (n) => `, ${n} ${pluralCs(n, "súbor", "súbory", "súborov")} v balíku`,
+    filesBeside: (n) => `, ${n} ${pluralCs(n, "súbor", "súbory", "súborov")} v priečinku vedľa`,
+    saved: (people, families, files) =>
+      `Uložené: ${people} ${pluralCs(people, "osoba", "osoby", "osôb")}, ${families} ${pluralCs(families, "rodina", "rodiny", "rodín")}${files}.`,
+    intro: "GEDCOM je spoločný formát programov na rodokmene. Exportujú sa osoby, mená, udalosti, údaje, poznámky, pramene, rodiny, fotografie a súbory.",
+    version: "Verzia",
+    v551: "GEDCOM 5.5.1 – pozná ho takmer každý program (odporúčané)",
+    v70: "GEDCOM 7.0 – najnovšia verzia",
+    media: "Fotografie a súbory",
+    embedded: "súbory uložené priamo v rodokmeni",
+    linked: "odkazy na súbory na disku",
+    gedzip: "všetko v jednom súbore (balík GEDZIP .gdz)",
+    gedzipHint: "GEDCOM aj súbory budú v jednom balíku.",
+    folderHint: "Súbory sa uložia do priečinka vedľa súboru GEDCOM.",
+    privateLiving: "pri žijúcich osobách len meno a väzby (ochrana súkromia)",
+    saving: "Ukladám…",
+    save: "Uložiť…",
+  },
+  en: {
+    menu: "GEDCOM…",
+    menuTitle: "Save the family tree for other programs (GEDCOM 5.5.1 or 7.0)",
+    title: "Export GEDCOM",
+    defaultName: "family tree",
+    gedzipFilter: "GEDZIP package",
+    filesInPackage: (n) => `, ${n} ${n === 1 ? "file" : "files"} in the package`,
+    filesBeside: (n) => `, ${n} ${n === 1 ? "file" : "files"} in a folder alongside`,
+    saved: (people, families, files) =>
+      `Saved: ${people} ${people === 1 ? "person" : "people"}, ${families} ${families === 1 ? "family" : "families"}${files}.`,
+    intro: "GEDCOM is the common file format of genealogy programs. People, names, events, details, notes, sources, families, photos and files are exported.",
+    version: "Version",
+    v551: "GEDCOM 5.5.1 – read by almost every program (recommended)",
+    v70: "GEDCOM 7.0 – the latest version",
+    media: "Photos and files",
+    embedded: "files stored inside the family tree",
+    linked: "links to files on disk",
+    gedzip: "everything in one file (GEDZIP package .gdz)",
+    gedzipHint: "The GEDCOM and the files will be in one package.",
+    folderHint: "The files will be saved to a folder next to the GEDCOM file.",
+    privateLiving: "name and relationships only for living people (privacy)",
+    saving: "Saving…",
+    save: "Save…",
   },
 });
