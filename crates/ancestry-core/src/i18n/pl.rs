@@ -1220,4 +1220,48 @@ pub const TEXTS: &[(&str, &str)] = &[
         "history.merge_persons",
         "scalenie osoby {remove} z osobą {keep}",
     ),
+    // ── místa a prameny ──
+    ("history.place_edit", "edycja miejsca {name}"),
+    ("history.place_add", "dodanie miejsca {name}"),
+    ("history.place_merge", "scalenie miejsc w {name}"),
+    ("history.place_delete", "usunięcie miejsca {name}"),
+    ("places.no_place", "Miejsce nie istnieje."),
+    ("places.empty_name", "Nazwa miejsca nie może być pusta."),
+    (
+        "places.name_taken",
+        "Miejsce o tej nazwie już istnieje. Warianty tego samego miejsca połącz przyciskiem Scal.",
+    ),
+    (
+        "places.cycle",
+        "Miejsce nie może leżeć samo w sobie ani w miejscu sobie podległym.",
+    ),
+    (
+        "places.in_use",
+        "Miejsce jest przypisane do zdarzeń; usunąć można tylko nieużywane miejsce.",
+    ),
+    (
+        "places.bad_coords",
+        "Szerokość geograficzna musi wynosić od −90 do 90, a długość od −180 do 180.",
+    ),
+    (
+        "import.union_with_self",
+        "Związek osoby nr {number} z nią samą został pominięty.",
+    ),
+    (
+        "import.missing_person",
+        "Osoba nr {number} odwołuje się do osoby nr {missing}, której nie ma w pliku; powiązanie zostało pominięte.",
+    ),
+    (
+        "import.own_parent",
+        "Osoba nr {number} była w pliku podana jako własny rodzic; to powiązanie zostało pominięte.",
+    ),
+    ("sources.title_required", "Wpisz tytuł źródła."),
+    ("sources.no_source", "Źródło nie istnieje."),
+    ("history.source_create", "nowe źródło {name}"),
+    ("history.source_edit", "edycja źródła {name}"),
+    ("history.source_delete", "usunięcie źródła {name}"),
+    (
+        "history.source_merge",
+        "scalenie źródła {name} ze źródłem {into}",
+    ),
 ];

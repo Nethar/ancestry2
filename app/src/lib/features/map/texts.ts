@@ -198,8 +198,8 @@ export const tx = localized({
       (paths ? `, ${paths} ${pluralPl(paths, "osoba się przeprowadzała", "osoby się przeprowadzały", "osób się przeprowadzało")}` : ""),
     empty: "Żadne miejsce nie ma jeszcze współrzędnych. Uzupełnisz je w Narzędzia → Zarządzanie miejscami.",
     missing: (n: number) =>
-      `${n} ${pluralPl(n, "wydarzenie jest", "wydarzenia są", "wydarzeń jest")} w miejscach bez współrzędnych (uzupełnij w Zarządzaniu miejscami):`,
-    help: "Kliknij miejsce, aby zobaczyć osoby i wydarzenia.",
+      `${n} ${pluralPl(n, "zdarzenie jest", "zdarzenia są", "zdarzeń jest")} w miejscach bez współrzędnych (uzupełnij w Zarządzaniu miejscami):`,
+    help: "Kliknij miejsce, aby zobaczyć osoby i zdarzenia.",
     osm: "Dane mapy © współtwórcy OpenStreetMap",
   },
   pt: {
@@ -230,8 +230,8 @@ export const tx = localized({
       (paths ? `, ${paths} ${paths === 1 ? "pessoa mudou de residência" : "pessoas mudaram de residência"}` : ""),
     empty: "Nenhum local tem ainda coordenadas. Pode acrescentá-las em Ferramentas → Gestão de locais.",
     missing: (n: number) =>
-      `${n} ${n === 1 ? "evento está" : "eventos estão"} em locais sem coordenadas (complete-as na Gestão de locais):`,
-    help: "Clique num local para ver as pessoas e os eventos.",
+      `${n} ${n === 1 ? "acontecimento está" : "acontecimentos estão"} em locais sem coordenadas (complete-as na Gestão de locais):`,
+    help: "Clique num local para ver as pessoas e os acontecimentos.",
     osm: "Dados do mapa © contribuidores do OpenStreetMap",
   },
 });

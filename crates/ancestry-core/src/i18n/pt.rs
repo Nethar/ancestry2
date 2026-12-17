@@ -1238,4 +1238,48 @@ pub const TEXTS: &[(&str, &str)] = &[
         "marcadas como pessoas diferentes: {names}",
     ),
     ("history.merge_persons", "fusão de {remove} em {keep}"),
+    // ── místa a prameny ──
+    ("history.place_edit", "edição do local {name}"),
+    ("history.place_add", "adição do local {name}"),
+    ("history.place_merge", "fusão de locais em {name}"),
+    ("history.place_delete", "eliminação do local {name}"),
+    ("places.no_place", "O local não existe."),
+    ("places.empty_name", "O nome do local não pode ficar vazio."),
+    (
+        "places.name_taken",
+        "Já existe um local com este nome. Junte as variantes do mesmo local com o botão Fundir.",
+    ),
+    (
+        "places.cycle",
+        "Um local não pode estar dentro de si próprio nem de um local que lhe pertence.",
+    ),
+    (
+        "places.in_use",
+        "O local é usado em acontecimentos; só é possível eliminar um local não usado.",
+    ),
+    (
+        "places.bad_coords",
+        "A latitude tem de estar entre −90 e 90 e a longitude entre −180 e 180.",
+    ),
+    (
+        "import.union_with_self",
+        "A união da pessoa n.º {number} consigo própria foi ignorada.",
+    ),
+    (
+        "import.missing_person",
+        "A pessoa n.º {number} remete para a pessoa n.º {missing}, que não está no ficheiro; a ligação foi omitida.",
+    ),
+    (
+        "import.own_parent",
+        "A pessoa n.º {number} aparecia no ficheiro como progenitor de si própria; essa ligação foi omitida.",
+    ),
+    ("sources.title_required", "Indique o título da fonte."),
+    ("sources.no_source", "A fonte não existe."),
+    ("history.source_create", "nova fonte {name}"),
+    ("history.source_edit", "edição da fonte {name}"),
+    ("history.source_delete", "eliminação da fonte {name}"),
+    (
+        "history.source_merge",
+        "fusão da fonte {name} com a fonte {into}",
+    ),
 ];
