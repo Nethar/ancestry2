@@ -35,13 +35,24 @@ async function addPerson(button, given, surname) {
   await gone(By.css("[aria-modal]"));
 }
 
+/** Klik na tlačítko v okně; když ho zakrývá oznámení dole v okně, klikne se skriptem. */
+async function press(button) {
+  await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' })", button);
+  try {
+    await button.click();
+  } catch (e) {
+    if (e.name !== "ElementClickInterceptedError") throw e;
+    await driver.executeScript("arguments[0].click()", button);
+  }
+}
+
 async function edit() {
   await click(byText("Upravit", "button"));
   await modal();
 }
 
 async function saveEdit() {
-  await (await inModal(byText("Uložit", "button"))).click();
+  await press(await inModal(byText("Uložit", "button")));
   await gone(By.css("[aria-modal]"));
 }
 
@@ -57,6 +68,8 @@ test("rodokmen se třemi osobami", async () => {
   await addPerson("+ Přidat otce", "Adam", "Cibulka");
   await addPerson("+ Přidat matku", "Eva", "Dýňová");
   await el(containing("3 z 3 osob"));
+  // výzva k heslu (otevření posledního rodokmenu po spuštění) s novým rodokmenem zmizí
+  assert.equal((await driver.findElements(By.css("form.password"))).length, 0);
 });
 
 test("bydliště: pořadí a hlavní položka", async () => {
@@ -92,7 +105,7 @@ test("bydliště: pořadí a hlavní položka", async () => {
   rows = await (await inModal(By.css('.periods[data-kind="residence"]'))).findElements(By.css(".row:not(.second)"));
   assert.equal(await (await rows[0].findElement(By.css('input[aria-label="Od"]'))).getAttribute("value"), "1990");
   assert.equal(await (await rows[1].findElement(By.css('input[aria-label="Hlavní"]'))).isSelected(), true);
-  await (await inModal(By.xpath('.//button[normalize-space(.)="Zrušit"]'))).click();
+  await press(await inModal(By.xpath('.//button[normalize-space(.)="Zrušit"]')));
   await gone(By.css("[aria-modal]"));
 });
 
