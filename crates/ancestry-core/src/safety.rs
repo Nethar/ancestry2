@@ -305,6 +305,8 @@ pub struct BackupInfo {
     /// Čas pořízení `YYYY-MM-DD HH:MM:SS` (UTC).
     pub created: String,
     pub size: u64,
+    /// Stav rodokmenu odložený těsně před obnovením jiné zálohy.
+    pub before_restore: bool,
 }
 
 impl Backups {
@@ -341,11 +343,24 @@ impl Backups {
             .flatten()
             .filter_map(|e| {
                 let name = e.file_name().to_string_lossy().into_owned();
-                let stamp = name
+                let rest = name
                     .strip_prefix(&format!("{} ", self.stem))?
-                    .strip_suffix(".ancestry")?
-                    .to_string();
-                if stamp.len() != 19 {
+                    .strip_suffix(".ancestry")?;
+                // Název končí časem pořízení; text před ním (v jazyce programu) mají
+                // stavy odložené při obnovení. I ty jdou obnovit (vrátit obnovení zpět).
+                let split = rest.len().checked_sub(19)?;
+                if !rest.is_char_boundary(split) {
+                    return None;
+                }
+                let (label, stamp) = rest.split_at(split);
+                let before_restore = !label.is_empty();
+                // 2026-12-17 13-40-05
+                let ok = stamp.bytes().enumerate().all(|(i, b)| match i {
+                    4 | 7 | 13 | 16 => b == b'-',
+                    10 => b == b' ',
+                    _ => b.is_ascii_digit(),
+                });
+                if !ok {
                     return None;
                 }
                 let created = format!("{} {}", &stamp[..10], stamp[11..].replace('-', ":"));
@@ -353,6 +368,7 @@ impl Backups {
                     path: e.path().to_string_lossy().into_owned(),
                     created,
                     size: e.metadata().map(|m| m.len()).unwrap_or(0),
+                    before_restore,
                 })
             })
             .collect();
@@ -379,7 +395,12 @@ impl Backups {
     }
 
     fn rotate(&self, recent: usize, daily: usize) {
-        let list = self.list();
+        // stav odložený před obnovením se nemaže sám (může to být jediná kopie poškozeného souboru)
+        let list: Vec<BackupInfo> = self
+            .list()
+            .into_iter()
+            .filter(|b| !b.before_restore)
+            .collect();
         let mut keep_days: Vec<&str> = Vec::new();
         for (i, b) in list.iter().enumerate() {
             let day = &b.created[..10];
