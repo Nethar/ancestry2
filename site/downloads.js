@@ -93,3 +93,13 @@
     info.append(" Pro odvážné je k dispozici i ", a, ".");
   }
 })();
+
+// E-mail skládaný až v prohlížeči, aby ho nesbíraly roboti z HTML.
+for (const el of document.querySelectorAll(".mail")) {
+  const rev = (s) => s.split("").reverse().join("");
+  const addr = rev(el.dataset.u) + "\u0040" + rev(el.dataset.d);
+  const a = document.createElement("a");
+  a.href = "mai" + "lto:" + addr + "?subject=" + encodeURIComponent("Ancestry 2");
+  a.textContent = addr;
+  el.replaceChildren(a);
+}
