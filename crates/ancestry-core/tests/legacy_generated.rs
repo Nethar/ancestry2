@@ -65,7 +65,13 @@ fn sample_xml() -> String {
          <General><Name>Vygenerovaný rodokmen</Name><ActivePerson>1</ActivePerson></General>\
          <Photos>{photos}</Photos><Documents/><Files/>\
          <Groups><Group><Name>Skupina</Name><Members><MemberNumber>1</MemberNumber><MemberNumber>2</MemberNumber></Members></Group></Groups>\
-         <People>\n{people}</People><Partnerships>\n{partnerships}</Partnerships><Trees/></Ancestry>"
+         <People>\n{people}</People><Partnerships>\n{partnerships}</Partnerships><Trees><Tree><Name>Rodiče</Name><FreeID>9</FreeID><Entities>\
+         <EntityPerson X=\"0\" Y=\"0\"><ID>1</ID><Person>5</Person><Background>16777215</Background><Border>0</Border><Head>false</Head><Font/></EntityPerson>\
+         <EntityPerson X=\"140\" Y=\"0\"><ID>2</ID><Person>6</Person><Background>8454143</Background><Border>0</Border><Head>false</Head><Font/></EntityPerson>\
+         <EntityPerson X=\"70\" Y=\"90\"><ID>3</ID><Person>10</Person><Background>-16777211</Background><Border>0</Border><Head>false</Head><Font/></EntityPerson>\
+         <EntityComment X=\"300\" Y=\"10\"><ID>4</ID><Lines><TextLine>první řádek</TextLine><TextLine>druhý</TextLine></Lines><Background>12632256</Background><Border>0</Border><Font/></EntityComment>\
+         <EntityLine><ID>5</ID><Color>0</Color><Entity1>1</Entity1><Entity2>3</Entity2></EntityLine>\
+         </Entities></Tree></Trees></Ancestry>"
     )
 }
 
@@ -147,6 +153,36 @@ fn check_import(path: &std::path::Path, password: Option<&str>, media: usize) {
     let pair = s.person_card(by_ident("9")).unwrap().unwrap();
     assert_eq!(pair.unions.len(), 1);
     assert_eq!(pair.unions[0].children.len(), 3);
+
+    // uložené zobrazení: osoby, barvy, komentář, rozestupy podle větších boxů
+    let views = s.views().unwrap();
+    assert_eq!(views.len(), 1);
+    assert_eq!(views[0].name, "Rodiče");
+    assert_eq!(views[0].people, 3);
+    let data = s.view(views[0].id).unwrap().unwrap().data;
+    let boxes = data["boxes"].as_array().unwrap();
+    assert_eq!(boxes[0]["person"].as_i64(), Some(by_ident("5")));
+    assert!(boxes[0].get("color").is_none(), "bílá = bez barvy");
+    assert_eq!(boxes[1]["color"], "#ffff80");
+    assert!(
+        boxes[2].get("color").is_none(),
+        "systémová barva = bez barvy"
+    );
+    assert!(
+        boxes[1]["x"].as_f64().unwrap() >= 194.0,
+        "boxy se nepřekrývají"
+    );
+    assert!(boxes[2]["y"].as_f64().unwrap() >= 106.0);
+    assert_eq!(data["comments"][0]["text"], "první řádek\ndruhý");
+    let graph = s
+        .view_graph(
+            &boxes
+                .iter()
+                .map(|b| b["person"].as_i64().unwrap())
+                .collect::<Vec<_>>(),
+        )
+        .unwrap();
+    assert_eq!(graph.families.len(), 1);
 }
 
 #[test]

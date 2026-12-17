@@ -12,6 +12,8 @@
   import BackupsDialog from "$lib/BackupsDialog.svelte";
   import { insertSnippet } from "$lib/snippets";
   import TreeView from "$lib/TreeView.svelte";
+  import ViewEditor from "$lib/ViewEditor.svelte";
+  import type { ViewData } from "$lib/viewLayout";
   import { fileName, forgetFile, openLastOnStart, recentFiles, rememberFile, setOpenLastOnStart } from "$lib/recent";
   import { newPersonData } from "$lib/edit";
   import { lifespan } from "$lib/labels";
@@ -33,7 +35,9 @@
   let selected = $state<number | null>(null);
   let card = $state<PersonCard | null>(null);
   let showInfo = $state(false);
-  let view = $state<"card" | "tree">("card");
+  let view = $state<"card" | "tree" | "views">("card");
+  /** Otevřené uložené zobrazení. */
+  let currentView = $state<number | null>(null);
   /** Zvyšuje se po každé úpravě, aby se strom načetl znovu. */
   let treeVersion = $state(0);
   // Historie procházení pro tlačítka Zpět a Vpřed.
@@ -127,6 +131,18 @@
     else go(target);
   }
 
+  async function saveTreeAsView(data: ViewData, name: string) {
+    try {
+      const edited = await invoke<Edited<number>>("save_view", { id: null, name, data });
+      currentView = edited.value;
+      applyEdited(edited as Edited<unknown>);
+      view = "views";
+      notify("Strom je uložený jako zobrazení. Boxy teď můžete přesouvat.");
+    } catch (e) {
+      error = (e as UiError).message ?? String(e);
+    }
+  }
+
   async function historyStep(cmd: "undo" | "redo") {
     if (!tree) return;
     try {
@@ -141,6 +157,7 @@
   async function newTree() {
     if (!(await confirmDiscard())) return;
     tree = await invoke<TreeOverview>("new_tree");
+    currentView = null;
     dirty = false;
     history = [];
     historyPos = -1;
@@ -270,6 +287,7 @@
     error = "";
     try {
       tree = await invoke<TreeOverview>("open_tree", { path, password: pw });
+      currentView = null;
       recent = rememberFile(path, tree.name);
       history = [];
       historyPos = -1;
@@ -340,7 +358,13 @@
   }
 </script>
 
-<svelte:window onkeydown={onKey} />
+<svelte:window
+  onkeydown={onKey}
+  oncontextmenu={(e) => {
+    // systémová nabídka prohlížeče (Přeložit, Zkontrolovat prvek…) jen v textových polích
+    if (!(e.target as HTMLElement).closest("input, textarea, [contenteditable]")) e.preventDefault();
+  }}
+/>
 
 <div class="app">
   <header>
@@ -459,9 +483,23 @@
         <div class="tabs">
           <button class:on={view === "card"} onclick={() => (view = "card")}>Karta osoby</button>
           <button class:on={view === "tree"} onclick={() => (view = "tree")}>Strom</button>
+          <button class:on={view === "views"} onclick={() => (view = "views")} title="Uložená zobrazení stromů: vlastní rozmístění, komentáře a barvy">Zobrazení</button>
         </div>
       {/if}
-      {#if view === "tree" && selected !== null && !showInfo}
+      {#if view === "views" && tree.people.length && !showInfo}
+        <ViewEditor
+          bind:current={currentView}
+          version={treeVersion}
+          people={tree.people}
+          onselect={go}
+          onopen={(id) => {
+            go(id);
+            view = "card";
+          }}
+          onchanged={applyEdited}
+          onerror={(m) => (error = m)}
+        />
+      {:else if view === "tree" && selected !== null && !showInfo}
         <TreeView
           root={selected}
           version={treeVersion}
@@ -470,6 +508,7 @@
             go(id);
             view = "card";
           }}
+          onsaveview={saveTreeAsView}
         />
       {:else}
       <section class="detail">
@@ -659,6 +698,7 @@
   .toast {
     position: fixed; bottom: 1.25rem; left: 50%; transform: translateX(-50%); z-index: 30;
     padding: 0.5rem 1rem; border-radius: 0.5rem; background: #1f2328; color: #fff; font-size: 0.9rem;
+    pointer-events: none;
   }
   .count { padding: 0 0.75rem 0.25rem; }
   .list-tools { display: flex; align-items: center; gap: 0.3rem; padding: 0 0.5rem 0.3rem 0.75rem; }

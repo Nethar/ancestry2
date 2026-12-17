@@ -38,6 +38,14 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
       `<path d="${e.d}" fill="none" stroke="#8a8f98" stroke-width="1.5"${e.union ? ' stroke-dasharray="4 3"' : ""}/>`,
     );
   }
+  for (const c of layout.comments ?? []) {
+    out.push(
+      `<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="4" fill="${c.color || "#fffbd6"}" stroke="#d9c98a"/>`,
+    );
+    c.lines.forEach((line, i) => {
+      out.push(`<text x="${c.x + 10}" y="${c.y + 22 + i * 16}" font-size="12.5" fill="#33363b">${esc(line)}</text>`);
+    });
+  }
   let clip = 0;
   for (const n of layout.nodes) {
     const p = n.person;
@@ -47,7 +55,7 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
     const bar = p.sex === "Male" ? "#4a86e8" : p.sex === "Female" ? "#e06c9f" : "#9aa1ab";
     out.push(`<g transform="translate(${n.x} ${n.y})">`);
     out.push(
-      `<rect width="${BOX_W}" height="${BOX_H}" rx="8" fill="${n.root ? "#fffbe6" : "#ffffff"}" stroke="${n.root ? "#c9a227" : "#b9bec6"}" stroke-width="${n.root ? 2 : 1}"/>`,
+      `<rect width="${BOX_W}" height="${BOX_H}" rx="8" fill="${n.color ?? (n.root ? "#fffbe6" : "#ffffff")}" stroke="${n.root ? "#c9a227" : "#b9bec6"}" stroke-width="${n.root ? 2 : 1}"/>`,
     );
     out.push(`<rect x="0" y="8" width="4" height="${BOX_H - 16}" fill="${bar}"/>`);
     if (portrait) {

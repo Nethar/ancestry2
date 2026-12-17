@@ -20,6 +20,8 @@ pub struct ImportReport {
     pub events: usize,
     pub media: usize,
     pub groups: usize,
+    #[serde(default)]
+    pub views: usize,
     pub warnings: Vec<String>,
 }
 
@@ -510,6 +512,20 @@ impl Store {
             }
         }
         report.groups = tree.groups.len();
+
+        // Uložená zobrazení stromů
+        for (i, v) in tree.views.iter().enumerate() {
+            let name = match v.name.trim() {
+                "" => format!("Zobrazení {}", i + 1),
+                n => n.to_string(),
+            };
+            let data = crate::views::legacy_view_data(v, &ids);
+            w.tx.execute(
+                "INSERT INTO tree_view (name, data, created_at, changed_at) VALUES (?1, ?2, NULL, NULL)",
+                params![name, data.to_string()],
+            )?;
+        }
+        report.views = tree.views.len();
 
         // Údaje o rodokmenu
         let g = &tree.general;

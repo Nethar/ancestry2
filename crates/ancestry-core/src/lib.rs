@@ -17,6 +17,7 @@ pub mod store;
 pub mod suggest;
 pub mod summary;
 pub mod tree;
+pub mod views;
 
 pub use card::{MediaContent, PersonCard, PersonRef};
 pub use check::{Warning, check_date};

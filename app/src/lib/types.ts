@@ -223,3 +223,17 @@ export interface TreeGraph {
   more_ancestors: number[];
   more_descendants: number[];
 }
+
+/** Uložené zobrazení v seznamu. */
+export interface ViewInfo {
+  id: number;
+  name: string;
+  changed_at: string | null;
+  people: number;
+}
+
+export interface SavedView {
+  id: number;
+  name: string;
+  data: unknown;
+}

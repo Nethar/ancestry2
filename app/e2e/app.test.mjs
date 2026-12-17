@@ -38,6 +38,20 @@ async function modal() {
 async function inModal(locator) {
   return (await modal()).findElement(locator);
 }
+/** Klik na prvek grafu (SVG); při překrytí vypíše, co je nad ním, a klikne myší na jeho místo. */
+async function clickSvg(element) {
+  try {
+    await element.click();
+  } catch (e) {
+    if (e.name !== "ElementClickInterceptedError") throw e;
+    const over = await driver.executeScript(
+      "const r = arguments[0].getBoundingClientRect(); const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return [innerWidth, innerHeight, Math.round(r.x), Math.round(r.y), e?.tagName, e?.getAttribute('class')].join(' ')",
+      element,
+    );
+    console.log("překryto:", over);
+    await driver.actions().move({ origin: element }).click().perform();
+  }
+}
 async function gone(locator, timeout = 10000) {
   await driver.wait(async () => (await driver.findElements(locator)).length === 0, timeout);
 }
@@ -110,6 +124,45 @@ test("strom", async () => {
   await click(byText("Karta osoby", "button"));
 });
 
+test("uložené zobrazení", async () => {
+  await click(byText("Strom", "button"));
+  await driver.wait(async () => (await driver.findElements(By.css("svg g.node"))).length >= 2, 10000);
+  await click(byText("Uložit jako zobrazení", "button"));
+  // otevře se záložka Zobrazení s oběma osobami
+  await el(byText("+ Komentář…", "button"));
+  await driver.wait(async () => (await driver.findElements(By.css("svg g.node"))).length === 2, 10000);
+  const edges = await driver.findElements(By.css("svg path.edge"));
+  assert.ok(edges.length >= 1, "spojnice otec – syn");
+
+  // komentář
+  await click(byText("+ Komentář…", "button"));
+  await (await inModal(By.css("textarea"))).sendKeys("Testovací poznámka");
+  await (await inModal(byText("Uložit", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  await driver.wait(async () => (await driver.findElements(By.css("svg g.comment"))).length === 1, 10000);
+
+  // vybraný box jde posunout šipkami, posun se uloží a jde vrátit
+  const nodeAt = async () => (await driver.findElements(By.css("svg g.node")))[0];
+  await gone(By.css(".toast"));
+  await click(byText("Celé zobrazení", "button"));
+  const before = await (await nodeAt()).getAttribute("transform");
+  await clickSvg(await (await nodeAt()).findElement(By.css("rect.box")));
+  await driver.wait(async () => (await driver.findElements(By.css("svg g.node.selected"))).length === 1, 5000);
+  await driver.findElement(By.css("body")).sendKeys(Key.SHIFT, Key.ARROW_RIGHT, Key.NULL);
+  await driver.wait(async () => (await (await nodeAt()).getAttribute("transform")) !== before, 5000);
+  // posun šipkami se uloží chvíli po posledním stisku
+  await new Promise((r) => setTimeout(r, 1000));
+  await click(By.css('button[title^="Zpět:"]'));
+  await driver.wait(async () => (await (await nodeAt()).getAttribute("transform")) === before, 5000);
+
+  // odebrání vybraného boxu ze zobrazení
+  await clickSvg(await (await nodeAt()).findElement(By.css("rect.box")));
+  await click(byText("Odebrat", "button"));
+  await driver.wait(async () => (await driver.findElements(By.css("svg g.node"))).length === 1, 5000);
+  await click(byText("Karta osoby", "button"));
+  await el(containing("2 z 2 osob"));
+});
+
 test("nastavení a klávesa F9", async () => {
   await click(By.css('button[title="Nastavení"]'));
   await type(By.id("snippet-F9"), "farnost Testov");
@@ -120,4 +173,15 @@ test("nastavení a klávesa F9", async () => {
   await search.sendKeys(Key.F9);
   assert.equal(await search.getAttribute("value"), "farnost Testov");
   await search.clear();
+});
+
+// Až na konci: po kliknutí pravým tlačítkem WebKitWebDriver dál posílá stisk jako pravé tlačítko.
+test("vlastní nabídka na pravém tlačítku", async () => {
+  await click(byText("Strom", "button"));
+  await driver.wait(async () => (await driver.findElements(By.css("svg g.node"))).length >= 2, 10000);
+  // vlastní nabídka na pravém tlačítku místo systémové
+  await driver.actions().contextClick(await driver.findElement(By.css("svg g.node rect.box"))).perform();
+  await el(byText("Otevřít kartu osoby", "button"));
+  await driver.actions().sendKeys(Key.ESCAPE).perform();
+  await gone(By.css("[role=menu]"));
 });

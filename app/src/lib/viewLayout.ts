@@ -1,0 +1,241 @@
+// Uložená zobrazení stromů: volně rozmístěné boxy osob a komentáře,
+// spojnice mezi osobami se kreslí samy podle vazeb v rodokmenu.
+import { BOX_H, BOX_W, type Edge, type Layout, type LayoutComment, type NodeBox } from "./treeLayout";
+import type { TreeGraph } from "./types";
+
+export interface ViewBox {
+  key: string;
+  person: number;
+  x: number;
+  y: number;
+  color?: string;
+}
+
+export interface ViewComment {
+  key: string;
+  text: string;
+  x: number;
+  y: number;
+  color?: string;
+}
+
+export type LineStyle = "square" | "straight";
+
+export interface ViewOptions {
+  /** Pravoúhlé, nebo přímé spojnice. */
+  lines: LineStyle;
+}
+
+export interface ViewData {
+  version: 1;
+  boxes: ViewBox[];
+  comments: ViewComment[];
+  options: ViewOptions;
+}
+
+/** Barvy pozadí boxů a komentářů (světlé, aby text zůstal čitelný i v tisku). */
+export const COLORS: { value: string; label: string }[] = [
+  { value: "", label: "Bez barvy" },
+  { value: "#fff4c2", label: "Žlutá" },
+  { value: "#ffe0c2", label: "Oranžová" },
+  { value: "#ffd6d6", label: "Červená" },
+  { value: "#f3d9f7", label: "Fialová" },
+  { value: "#d6e6ff", label: "Modrá" },
+  { value: "#d4f2e4", label: "Zelená" },
+  { value: "#e4e6ea", label: "Šedá" },
+];
+
+export const GAP_X = 18;
+export const GAP_Y = 64;
+export const GRID = 8;
+
+export function emptyView(): ViewData {
+  return { version: 1, boxes: [], comments: [], options: { lines: "square" } };
+}
+
+/** Data ze souboru do tvaru, se kterým pracuje editor (chybějící části doplní). */
+export function normalizeView(raw: unknown): ViewData {
+  const d = (raw && typeof raw === "object" ? raw : {}) as Partial<ViewData>;
+  const seen = new Set<number>();
+  const boxes = (Array.isArray(d.boxes) ? d.boxes : [])
+    .filter((b) => typeof b?.person === "number" && !seen.has(b.person) && seen.add(b.person))
+    .map((b, i) => ({ ...b, key: b.key || `b${i}-${b.person}`, x: Number(b.x) || 0, y: Number(b.y) || 0 }));
+  const comments = (Array.isArray(d.comments) ? d.comments : []).map((c, i) => ({
+    ...c,
+    key: c.key || `c${i}`,
+    text: String(c.text ?? ""),
+    x: Number(c.x) || 0,
+    y: Number(c.y) || 0,
+  }));
+  return {
+    version: 1,
+    boxes,
+    comments,
+    options: { lines: d.options?.lines === "straight" ? "straight" : "square" },
+  };
+}
+
+let keyCounter = 0;
+export function newKey(prefix: string): string {
+  return `${prefix}${Date.now().toString(36)}${(keyCounter++).toString(36)}`;
+}
+
+const LINE_H = 16;
+const COMMENT_PAD = 10;
+const COMMENT_CHARS = 34;
+
+/** Rozdělí text komentáře na řádky (zalomí dlouhé řádky po slovech). */
+export function commentLines(text: string): string[] {
+  const out: string[] = [];
+  for (const para of (text || " ").split("\n")) {
+    let line = "";
+    for (const word of para.split(/\s+/)) {
+      if (!word) continue;
+      if (line && (line + " " + word).length > COMMENT_CHARS) {
+        out.push(line);
+        line = word;
+      } else line = line ? `${line} ${word}` : word;
+    }
+    out.push(line);
+  }
+  return out;
+}
+
+export function layoutComment(c: ViewComment): LayoutComment {
+  const lines = commentLines(c.text);
+  const longest = Math.max(6, ...lines.map((l) => l.length));
+  return {
+    key: c.key,
+    x: c.x,
+    y: c.y,
+    w: Math.min(COMMENT_CHARS, longest) * 7 + 2 * COMMENT_PAD,
+    h: lines.length * LINE_H + 2 * COMMENT_PAD - 4,
+    lines,
+    color: c.color,
+  };
+}
+
+/** Rozvržení uloženého zobrazení pro plochu, tisk i export. */
+export function viewLayout(data: ViewData, graph: TreeGraph | null): Layout {
+  const people = new Map((graph?.people ?? []).map((p) => [p.id, p]));
+  const nodes: NodeBox[] = [];
+  const at = new Map<number, NodeBox>();
+  for (const b of data.boxes) {
+    const person = people.get(b.person);
+    if (!person) continue;
+    const n: NodeBox = {
+      key: b.key,
+      person,
+      x: b.x,
+      y: b.y,
+      root: false,
+      hasParents: false,
+      hasChildren: false,
+      parentsShown: false,
+      childrenShown: false,
+      color: b.color || undefined,
+    };
+    nodes.push(n);
+    at.set(b.person, n);
+  }
+  const edges: Edge[] = [];
+  const straight = data.options.lines === "straight";
+  for (const f of graph?.families ?? []) {
+    const parents = [f.partner1, f.partner2].map((p) => (p === null ? undefined : at.get(p))).filter((n): n is NodeBox => !!n);
+    const kids = f.children.map((c) => at.get(c)).filter((n): n is NodeBox => !!n);
+    if (!parents.length) continue;
+    let ox: number;
+    let oy: number;
+    if (parents.length === 2) {
+      const [a, b] = parents[0].x <= parents[1].x ? parents : [parents[1], parents[0]];
+      const ax = a.x + BOX_W;
+      const ay = a.y + BOX_H / 2;
+      const bx = b.x;
+      const by = b.y + BOX_H / 2;
+      let d: string;
+      if (bx < ax) {
+        // boxy nad sebou či přes sebe: spojnice mezi středy spodní a horní hrany
+        const [t, u] = a.y <= b.y ? [a, b] : [b, a];
+        d = `M${t.x + BOX_W / 2},${t.y + BOX_H} L${u.x + BOX_W / 2},${u.y}`;
+        ox = (t.x + u.x) / 2 + BOX_W / 2;
+        oy = (t.y + BOX_H + u.y) / 2;
+      } else if (straight || ay === by) {
+        d = `M${ax},${ay} L${bx},${by}`;
+        ox = (ax + bx) / 2;
+        oy = (ay + by) / 2;
+      } else {
+        const mx = (ax + bx) / 2;
+        d = `M${ax},${ay} H${mx} V${by} H${bx}`;
+        ox = mx;
+        oy = (ay + by) / 2;
+      }
+      edges.push({ key: `u${f.id}`, d, union: true });
+    } else {
+      ox = parents[0].x + BOX_W / 2;
+      oy = parents[0].y + BOX_H;
+    }
+    if (!kids.length) continue;
+    const tops = kids.map((k) => [k.x + BOX_W / 2, k.y] as const);
+    let d = "";
+    if (straight) {
+      for (const [x, y] of tops) d += `M${ox},${oy} L${x},${y} `;
+    } else {
+      const minTop = Math.min(...tops.map((t) => t[1]));
+      const barY = minTop - GAP_Y / 2 > oy ? minTop - GAP_Y / 2 : (oy + minTop) / 2;
+      const xs = tops.map((t) => t[0]);
+      d = `M${ox},${oy} V${barY} M${Math.min(ox, ...xs)},${barY} H${Math.max(ox, ...xs)}`;
+      for (const [x, y] of tops) d += ` M${x},${barY} V${y}`;
+    }
+    edges.push({ key: `c${f.id}`, d: d.trim() });
+  }
+  const comments = data.comments.map(layoutComment);
+
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const r of [...nodes.map((n) => ({ x: n.x, y: n.y, w: BOX_W, h: BOX_H })), ...comments]) {
+    minX = Math.min(minX, r.x);
+    minY = Math.min(minY, r.y);
+    maxX = Math.max(maxX, r.x + r.w);
+    maxY = Math.max(maxY, r.y + r.h);
+  }
+  if (minX === Infinity) {
+    minX = minY = 0;
+    maxX = BOX_W;
+    maxY = BOX_H;
+  }
+  return { nodes, edges, comments, minX, minY, width: maxX - minX, height: maxY - minY };
+}
+
+/** Zobrazení z hotového stromu: každá osoba jednou, na svém místě. */
+export function viewFromLayout(layout: Layout): ViewData {
+  const data = emptyView();
+  const seen = new Set<number>();
+  for (const n of layout.nodes) {
+    if (seen.has(n.person.id)) continue;
+    seen.add(n.person.id);
+    data.boxes.push({
+      key: newKey("b"),
+      person: n.person.id,
+      x: Math.round(n.x - layout.minX),
+      y: Math.round(n.y - layout.minY),
+    });
+  }
+  return data;
+}
+
+function overlaps(x: number, y: number, boxes: { x: number; y: number }[]): boolean {
+  return boxes.some((b) => Math.abs(b.x - x) < BOX_W + GAP_X / 2 && Math.abs(b.y - y) < BOX_H + GAP_Y / 4);
+}
+
+/** Nejbližší volné místo vpravo od (x, y), kam se vejde nový box. */
+export function freeSpot(x: number, y: number, boxes: { x: number; y: number }[], dir: 1 | -1 = 1): [number, number] {
+  let cx = snap(x);
+  for (let i = 0; i < 500 && overlaps(cx, y, boxes); i++) cx += dir * (BOX_W + GAP_X);
+  return [cx, snap(y)];
+}
+
+export function snap(v: number): number {
+  return Math.round(v / GRID) * GRID;
+}

@@ -24,6 +24,8 @@ export interface NodeBox {
   ancestor?: boolean;
   /** Partner potomka (jen vedle svazku, bez vlastních větví). */
   partner?: boolean;
+  /** Barva pozadí boxu (uložená zobrazení). */
+  color?: string;
 }
 
 export interface Edge {
@@ -33,9 +35,21 @@ export interface Edge {
   union?: boolean;
 }
 
+/** Komentář (poznámka) na ploše uloženého zobrazení. */
+export interface LayoutComment {
+  key: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  lines: string[];
+  color?: string;
+}
+
 export interface Layout {
   nodes: NodeBox[];
   edges: Edge[];
+  comments?: LayoutComment[];
   width: number;
   height: number;
   minX: number;

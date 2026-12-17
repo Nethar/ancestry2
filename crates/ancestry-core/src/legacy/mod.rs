@@ -74,6 +74,32 @@ pub struct LegacyMedia {
     pub data: Option<Vec<u8>>,
 }
 
+/// Uložené zobrazení stromu: rozmístěné boxy osob a komentáře.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct LegacyView {
+    pub name: String,
+    pub boxes: Vec<LegacyViewBox>,
+    pub comments: Vec<LegacyViewComment>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct LegacyViewBox {
+    /// Číslo osoby.
+    pub person: i64,
+    pub x: i64,
+    pub y: i64,
+    /// Barva pozadí jako `TColor` (0x00BBGGRR).
+    pub background: Option<i64>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct LegacyViewComment {
+    pub lines: Vec<String>,
+    pub x: i64,
+    pub y: i64,
+    pub background: Option<i64>,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct LegacyGroup {
     pub name: String,
@@ -162,6 +188,8 @@ pub struct LegacyTree {
     pub groups: Vec<LegacyGroup>,
     pub people: Vec<LegacyPerson>,
     pub partnerships: Vec<LegacyPartnership>,
+    /// Uložená zobrazení stromů.
+    pub views: Vec<LegacyView>,
     /// Upozornění vzniklá při načítání (chybějící soubory apod.).
     pub warnings: Vec<String>,
 }
