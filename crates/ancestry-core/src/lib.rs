@@ -12,6 +12,7 @@ pub mod import;
 pub mod legacy;
 pub mod model;
 pub mod render;
+pub mod safety;
 pub mod store;
 pub mod suggest;
 pub mod summary;

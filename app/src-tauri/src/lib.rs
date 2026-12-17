@@ -1,6 +1,9 @@
 use std::collections::HashMap;
-use std::path::PathBuf;
-use std::sync::Mutex;
+use std::path::{Path, PathBuf};
+use std::sync::{Mutex, OnceLock};
+
+/// Handle aplikace pro zálohy z míst, kam se nepředává.
+static APP: OnceLock<tauri::AppHandle> = OnceLock::new();
 
 use ancestry_core::legacy::LegacyError;
 use ancestry_core::render::{PdfOptions, RenderError, svg_to_pdf, svg_to_png};
@@ -24,6 +27,35 @@ struct OpenTree {
     store: Store,
     /// Soubor `.ancestry`, do kterého se ukládá (u převedeného rodokmenu zatím žádný).
     path: Option<PathBuf>,
+    /// Kdy se naposledy pořídila záloha (zálohuje se při otevření a pak průběžně).
+    last_backup: Option<std::time::Instant>,
+}
+
+/// Jak často se při práci pořizuje záloha a kolik jich zůstává.
+const BACKUP_EVERY: std::time::Duration = std::time::Duration::from_secs(15 * 60);
+const BACKUPS_RECENT: usize = 10;
+const BACKUPS_DAILY: usize = 30;
+
+fn backups_root(app: &tauri::AppHandle) -> Option<PathBuf> {
+    app.path().app_data_dir().ok().map(|d| d.join("Zálohy"))
+}
+
+/// Záloha otevřeného rodokmenu, pokud je čas. Chyba zálohy nesmí zastavit práci.
+fn maybe_backup(app: &tauri::AppHandle, tree: &mut OpenTree, force: bool) {
+    let (Some(path), Some(root)) = (tree.path.as_ref(), backups_root(app)) else {
+        return;
+    };
+    if !force && tree.last_backup.is_some_and(|t| t.elapsed() < BACKUP_EVERY) {
+        return;
+    }
+    match ancestry_core::safety::Backups::new(&root, path).create(
+        &tree.store,
+        BACKUPS_RECENT,
+        BACKUPS_DAILY,
+    ) {
+        Ok(_) => tree.last_backup = Some(std::time::Instant::now()),
+        Err(e) => eprintln!("Zálohu se nepodařilo pořídit: {e}"),
+    }
 }
 
 #[derive(Serialize)]
@@ -68,7 +100,11 @@ impl From<ImportError> for UiError {
 impl From<ancestry_core::StoreError> for UiError {
     fn from(e: ancestry_core::StoreError) -> Self {
         UiError {
-            code: "error",
+            code: if matches!(e, ancestry_core::StoreError::Damaged(_)) {
+                "damaged"
+            } else {
+                "error"
+            },
             message: e.to_string(),
         }
     }
@@ -128,6 +164,7 @@ fn overview(tree: &OpenTree, report: Option<ImportReport>) -> Result<TreeOvervie
 fn open_tree(
     path: String,
     password: Option<String>,
+    app: tauri::AppHandle,
     state: State<AppState>,
 ) -> Result<TreeOverview, UiError> {
     let path = PathBuf::from(path);
@@ -139,21 +176,89 @@ fn open_tree(
             OpenTree {
                 store: Store::open(&path)?,
                 path: Some(path),
+                last_backup: None,
             },
             None,
         )
     } else {
         let (store, report) = ancestry_core::import_legacy_file(&path, password.as_deref())?;
-        (OpenTree { store, path: None }, Some(report))
+        (
+            OpenTree {
+                store,
+                path: None,
+                last_backup: None,
+            },
+            Some(report),
+        )
     };
+    let mut tree = tree;
+    // záloha hned při otevření, ještě před první úpravou
+    maybe_backup(&app, &mut tree, true);
     let result = overview(&tree, report)?;
     *state.tree.lock().expect("zámek stavu") = Some(tree);
     Ok(result)
 }
 
+/// Zálohy rodokmenu (od nejnovější).
+#[tauri::command]
+fn list_backups(path: String, app: tauri::AppHandle) -> Vec<ancestry_core::safety::BackupInfo> {
+    backups_root(&app)
+        .map(|root| ancestry_core::safety::Backups::new(&root, Path::new(&path)).list())
+        .unwrap_or_default()
+}
+
+/// Obnoví rodokmen ze zálohy (současný soubor se odloží mezi zálohy) a otevře ho.
+#[tauri::command]
+fn restore_backup(
+    backup: String,
+    path: String,
+    app: tauri::AppHandle,
+    state: State<AppState>,
+) -> Result<TreeOverview, UiError> {
+    let root = backups_root(&app).ok_or_else(no_tree)?;
+    let target = PathBuf::from(&path);
+    // otevřený rodokmen se musí zavřít, jinak by soubor držel
+    let mut guard = state.tree.lock().expect("zámek stavu");
+    if guard.as_ref().and_then(|t| t.path.as_ref()) == Some(&target) {
+        *guard = None;
+    }
+    ancestry_core::safety::Backups::new(&root, &target).restore(Path::new(&backup), &target)?;
+    let tree = OpenTree {
+        store: Store::open(&target)?,
+        path: Some(target),
+        last_backup: None,
+    };
+    let result = overview(&tree, None)?;
+    *guard = Some(tree);
+    Ok(result)
+}
+
+/// Otevře složku se zálohami rodokmenu ve správci souborů.
+#[tauri::command]
+fn open_backups_folder(path: String, app: tauri::AppHandle) -> Result<(), UiError> {
+    let root = backups_root(&app).ok_or_else(no_tree)?;
+    let dir = ancestry_core::safety::Backups::new(&root, Path::new(&path))
+        .dir()
+        .to_path_buf();
+    std::fs::create_dir_all(&dir).map_err(|e| UiError {
+        code: "error",
+        message: e.to_string(),
+    })?;
+    app.opener()
+        .open_path(dir.to_string_lossy(), None::<&str>)
+        .map_err(|e| UiError {
+            code: "error",
+            message: e.to_string(),
+        })
+}
+
 /// Uloží otevřený rodokmen do nového souboru `.ancestry` a dál pracuje s ním.
 #[tauri::command]
-fn save_tree_as(path: String, state: State<AppState>) -> Result<TreeOverview, UiError> {
+fn save_tree_as(
+    path: String,
+    app: tauri::AppHandle,
+    state: State<AppState>,
+) -> Result<TreeOverview, UiError> {
     let mut path = PathBuf::from(path);
     if path.extension().is_none() {
         path.set_extension(ancestry_core::FILE_EXTENSION);
@@ -163,10 +268,12 @@ fn save_tree_as(path: String, state: State<AppState>) -> Result<TreeOverview, Ui
     current.store.save_as(&path)?;
     let mut store = Store::open(&path)?;
     store.take_history_from(&mut current.store);
-    let tree = OpenTree {
+    let mut tree = OpenTree {
         store,
         path: Some(path),
+        last_backup: None,
     };
+    maybe_backup(&app, &mut tree, true);
     let result = overview(&tree, None)?;
     *guard = Some(tree);
     Ok(result)
@@ -207,9 +314,11 @@ fn summary_text(
 /// Uloží text do souboru (shrnutí, výpisy).
 #[tauri::command]
 fn save_text(path: String, text: String) -> Result<(), UiError> {
-    std::fs::write(&path, text).map_err(|e| UiError {
-        code: "error",
-        message: format!("Soubor se nepodařilo uložit: {e}"),
+    ancestry_core::safety::write_bytes_atomic(Path::new(&path), text.as_bytes()).map_err(|e| {
+        UiError {
+            code: "error",
+            message: format!("Soubor se nepodařilo uložit: {e}"),
+        }
     })
 }
 
@@ -297,6 +406,9 @@ fn mutate<T>(
     let mut guard = state.tree.lock().expect("zámek stavu");
     let tree = guard.as_mut().ok_or_else(no_tree)?;
     let value = f(&mut tree.store)?;
+    if let Some(app) = APP.get() {
+        maybe_backup(app, tree, false);
+    }
     Ok(Edited {
         value,
         people: tree.store.person_summaries()?,
@@ -313,6 +425,7 @@ fn new_tree(state: State<AppState>) -> Result<TreeOverview, UiError> {
     let tree = OpenTree {
         store: Store::in_memory()?,
         path: None,
+        last_backup: None,
     };
     let result = overview(&tree, None)?;
     *state.tree.lock().expect("zámek stavu") = Some(tree);
@@ -468,7 +581,7 @@ async fn export_svg(
     state: State<'_, AppState>,
 ) -> Result<(), UiError> {
     let data = render(&svg, format, &options, png_scale, &state)?;
-    std::fs::write(&path, data).map_err(|e| UiError {
+    ancestry_core::safety::write_bytes_atomic(Path::new(&path), &data).map_err(|e| UiError {
         code: "error",
         message: format!("Soubor se nepodařilo uložit: {e}"),
     })
@@ -560,6 +673,10 @@ fn close_tree(state: State<AppState>) {
 pub fn run() {
     tauri::Builder::default()
         .manage(AppState::default())
+        .setup(|app| {
+            let _ = APP.set(app.handle().clone());
+            Ok(())
+        })
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -581,6 +698,9 @@ pub fn run() {
             remove_partner,
             update_family,
             move_union,
+            list_backups,
+            restore_backup,
+            open_backups_folder,
             set_identifier,
             summary_text,
             save_text,
