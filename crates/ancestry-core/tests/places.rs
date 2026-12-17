@@ -367,3 +367,43 @@ fn map_data_places_paths_and_missing() {
     assert_eq!(births.places.len(), 2);
     assert!(births.paths.is_empty());
 }
+
+#[test]
+fn offline_coordinates_from_gazetteer() {
+    let mut s = Store::in_memory().unwrap();
+    s.create_person(&person(
+        "Jan",
+        vec![
+            event("birth", "Tábor", "1900"),
+            event("residence", "Lhota", "1930"),
+            event("death", "Kocourkov", "1950"),
+        ],
+    ))
+    .unwrap();
+    let proposals = s.coordinate_proposals().unwrap();
+    let tabor = proposals.iter().find(|p| p.place_name == "Tábor").unwrap();
+    assert!(!tabor.ambiguous);
+    assert!((tabor.hit.lat - 49.41).abs() < 0.05, "{tabor:?}");
+    let lhota = proposals.iter().find(|p| p.place_name == "Lhota").unwrap();
+    assert!(lhota.ambiguous, "Lhot je mnoho");
+    assert!(proposals.iter().all(|p| p.place_name != "Kocourkov"));
+
+    let items: Vec<(i64, f64, f64, String)> = vec![(
+        tabor.place,
+        tabor.hit.lat,
+        tabor.hit.lon,
+        tabor.hit.kind.clone(),
+    )];
+    s.set_place_coordinates(&items).unwrap();
+    let places = s.places_overview().unwrap();
+    assert_eq!(place(&places, "Tábor").data.lat, Some(tabor.hit.lat));
+    assert_eq!(place(&places, "Tábor").data.kind, "town");
+    assert!(
+        s.coordinate_proposals()
+            .unwrap()
+            .iter()
+            .all(|p| p.place_name != "Tábor")
+    );
+    s.undo().unwrap();
+    assert_eq!(place(&s.places_overview().unwrap(), "Tábor").data.lat, None);
+}

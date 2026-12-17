@@ -41,6 +41,11 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.place_add", "add place {name}"),
     ("history.place_merge", "merge places into {name}"),
     ("history.place_delete", "delete place {name}"),
+    ("history.place_coords#one", "add coordinates to {n} place"),
+    (
+        "history.place_coords#other",
+        "add coordinates to {n} places",
+    ),
     ("places.no_place", "The place does not exist."),
     ("places.empty_name", "The place name cannot be empty."),
     (
@@ -801,6 +806,14 @@ pub const TEXTS: &[(&str, &str)] = &[
         "web.places.none",
         "No places are published in this family tree.",
     ),
+    (
+        "web.map.label",
+        "Map of places (drag to pan, wheel or buttons to zoom)",
+    ),
+    ("web.map.zoom_in", "Zoom in"),
+    ("web.map.zoom_out", "Zoom out"),
+    ("web.map.fit", "Show all places"),
+    ("web.map.attribution", "Map © OpenStreetMap contributors"),
     ("web.media.photo", "Photo"),
     ("web.media.document", "Document"),
     ("web.media.file", "File"),

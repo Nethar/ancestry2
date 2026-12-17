@@ -1045,6 +1045,9 @@ pub fn run() {
             features::places::place_merge,
             features::places::place_delete,
             features::places::map_data,
+            features::places::place_lookup,
+            features::places::place_coord_proposals,
+            features::places::place_set_coords,
             // ── konec funkcí ──
         ])
         .build(context())

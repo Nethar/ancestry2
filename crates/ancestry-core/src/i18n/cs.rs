@@ -36,6 +36,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.place_add", "přidání místa {name}"),
     ("history.place_merge", "sloučení míst do {name}"),
     ("history.place_delete", "smazání místa {name}"),
+    ("history.place_coords#one", "doplnění souřadnic {n} místa"),
+    ("history.place_coords#few", "doplnění souřadnic {n} míst"),
+    ("history.place_coords#many", "doplnění souřadnic {n} míst"),
+    ("history.place_coords#other", "doplnění souřadnic {n} míst"),
     // ── správa míst: chyby ──
     ("places.no_place", "Místo neexistuje."),
     ("places.empty_name", "Název místa nesmí být prázdný."),
@@ -929,6 +933,14 @@ pub const TEXTS: &[(&str, &str)] = &[
         "web.places.none",
         "V rodokmenu nejsou zveřejněná žádná místa.",
     ),
+    (
+        "web.map.label",
+        "Mapa míst (posun tažením, přiblížení kolečkem nebo tlačítky)",
+    ),
+    ("web.map.zoom_in", "Přiblížit"),
+    ("web.map.zoom_out", "Oddálit"),
+    ("web.map.fit", "Zobrazit všechna místa"),
+    ("web.map.attribution", "Mapa © přispěvatelé OpenStreetMap"),
     // druh jednoho média
     ("web.media.photo", "Fotografie"),
     ("web.media.document", "Dokument"),

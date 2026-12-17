@@ -11,7 +11,14 @@
   import type { FeatureProps } from "../types";
   import { fold } from "../search/api";
   import { formatCoords, parseCoords } from "./coords";
-  import { PLACE_KINDS, type PlaceData, type PlaceInfo, type PlaceUse } from "./types";
+  import {
+    PLACE_KINDS,
+    type CoordinateProposal,
+    type GazetteerHit,
+    type PlaceData,
+    type PlaceInfo,
+    type PlaceUse,
+  } from "./types";
 
   let { app, onclose }: FeatureProps = $props();
 
@@ -33,6 +40,10 @@
   let uses = $state<PlaceUse[]>([]);
   let mergeChecked = $state<Set<number>>(new Set());
   let mergeName = $state("");
+  // seznam obcí (souřadnice bez internetu)
+  let hits = $state<GazetteerHit[] | null>(null);
+  let proposals = $state<CoordinateProposal[] | null>(null);
+  let accepted = $state<Set<number>>(new Set());
 
   const byId = $derived(new Map(places.map((p) => [p.id, p])));
   const place = $derived(current === null ? null : (byId.get(current) ?? null));
@@ -94,6 +105,7 @@
 
   async function select(id: number | null) {
     current = id;
+    hits = null;
     error = "";
     mergeChecked = new Set();
     mergeName = "";
@@ -184,6 +196,51 @@
     return Number.isFinite(n) ? n : null;
   }
 
+  async function findCoords() {
+    const parents = place?.parents ?? [];
+    hits = await invoke<GazetteerHit[]>("place_lookup", { query: [form.name, ...parents].join(", ") }).catch(() => []);
+  }
+
+  function useHit(hit: GazetteerHit) {
+    coordsText = formatCoords(hit.lat, hit.lon);
+    if (!form.kind) form.kind = hit.kind;
+    const known = new Set([form.name, ...form.names.map((n) => n.name)]);
+    for (const n of hit.names) if (!known.has(n.name)) form.names.push({ ...n });
+    if (hit.name !== form.name && !known.has(hit.name)) form.names.push({ name: hit.name, lang: "", from_year: null, to_year: null });
+    hits = null;
+  }
+
+  function hitArea(hit: GazetteerHit) {
+    return [hit.district, hit.region, hit.country].filter(Boolean).join(", ");
+  }
+
+  async function openProposals() {
+    error = "";
+    try {
+      proposals = await invoke<CoordinateProposal[]>("place_coord_proposals");
+      accepted = new Set(proposals.filter((p) => !p.ambiguous).map((p) => p.place));
+    } catch (e) {
+      error = errorText(e);
+    }
+  }
+
+  function toggleProposal(id: number) {
+    const s = new Set(accepted);
+    if (s.has(id)) s.delete(id);
+    else s.add(id);
+    accepted = s;
+  }
+
+  async function applyProposals() {
+    const items = (proposals ?? [])
+      .filter((p) => accepted.has(p.place))
+      .map((p) => [p.place, p.hit.lat, p.hit.lon, p.hit.kind]);
+    if (items.length && (await run("place_set_coords", { items }, tx().coordsAdded))) {
+      await openProposals();
+      select(current);
+    }
+  }
+
   function goTo(id: number) {
     onclose();
     app.go(id);
@@ -215,10 +272,35 @@
       </ul>
       <div class="count">{tx().count(shown.length)}</div>
       <button onclick={addPlace}>{tx().newPlace}</button>
+      <button title={tx().fillCoordsTitle} onclick={openProposals}>{tx().fillCoords}</button>
     </section>
 
     <section class="detail">
-      {#if !place}
+      {#if proposals}
+        <button class="link" onclick={() => (proposals = null)}>{tx().back}</button>
+        <h3>{tx().proposalsTitle}</h3>
+        {#if proposals.length}
+          <p class="hint">{tx().proposalsHint}</p>
+          <table class="proposals">
+            <tbody>
+              {#each proposals as p (p.place)}
+                <tr class:unsure={p.ambiguous}>
+                  <td><input type="checkbox" checked={accepted.has(p.place)} onchange={() => toggleProposal(p.place)} aria-label={p.place_name} /></td>
+                  <td>{p.place_name} <span class="n">{p.events}×</span></td>
+                  <td>
+                    {p.hit.name} <span class="sub">{hitArea(p.hit)}</span>
+                    {#if p.ambiguous}<span class="sub warn">({tx().ambiguous})</span>{/if}
+                  </td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+          <button class="primary" disabled={accepted.size === 0} onclick={applyProposals}>{tx().applyCoords(accepted.size)}</button>
+        {:else}
+          <p class="hint">{tx().proposalsNone}</p>
+        {/if}
+        <p class="sub">{tx().source}</p>
+      {:else if !place}
         <p class="hint">{tx().nothingSelected}</p>
       {:else}
         <div class="grid">
@@ -236,14 +318,29 @@
           </div>
           <label for="place-coords">{tx().coords}</label>
           <div>
-            <input
-              id="place-coords"
-              bind:value={coordsText}
-              placeholder={tx().coordsPlaceholder}
-              title={tx().coordsHint}
-              class:bad={coordsBad}
-            />
+            <div class="row">
+              <input
+                id="place-coords"
+                bind:value={coordsText}
+                placeholder={tx().coordsPlaceholder}
+                title={tx().coordsHint}
+                class:bad={coordsBad}
+              />
+              <button title={tx().findTitle} onclick={findCoords}>{tx().find}</button>
+            </div>
             <div class="sub">{coordsBad ? tx().coordsBad : tx().coordsHint}</div>
+            {#if hits}
+              {#if hits.length}
+                <ul class="hits">
+                  {#each hits as hit}
+                    <li><button class="link" onclick={() => useHit(hit)}>{hit.name}</button> <span class="sub">{hitArea(hit)}</span></li>
+                  {/each}
+                </ul>
+              {:else}
+                <div class="sub">{tx().noHits}</div>
+              {/if}
+              <div class="sub">{tx().source}</div>
+            {/if}
           </div>
           <label for="place-note">{tx().note}</label>
           <textarea id="place-note" rows="2" bind:value={form.note}></textarea>
@@ -364,5 +461,13 @@
   .link { border: none; background: transparent; padding: 0; color: var(--accent, inherit); text-decoration: underline; }
   .spacer { flex: 1; }
   .danger:not(:disabled) { color: #b42318; }
+  .row { display: flex; gap: 0.4rem; }
+  .row input { flex: 1; }
+  .hits { margin: 0.3rem 0; }
+  .hits li { padding: 0.1rem 0; }
+  table.proposals { border-collapse: collapse; margin: 0.4rem 0; width: 100%; }
+  table.proposals td { padding: 0.15rem 0.4rem 0.15rem 0; vertical-align: baseline; font-size: 0.9rem; }
+  tr.unsure td { color: var(--muted); }
+  .warn { color: #b45309; }
   .error { color: #b42318; }
 </style>

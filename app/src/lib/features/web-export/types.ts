@@ -47,6 +47,8 @@ export interface Sections {
   hierarchy: boolean;
   table: boolean;
   places: boolean;
+  /** Mapa míst na stránce míst (místa se souřadnicemi). */
+  map: boolean;
   statistics: boolean;
   photos: boolean;
   documents: boolean;

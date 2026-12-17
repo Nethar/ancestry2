@@ -407,3 +407,170 @@
   window.addEventListener("resize", function () { apply(); });
   draw(false);
 })();
+
+// Mapa míst (stránka míst): podklad OpenStreetMap, body míst, klepnutí přejde na místo v seznamu.
+(function () {
+  "use strict";
+  var host = document.getElementById("mapa");
+  var P = window.ANCESTRY_MAP;
+  if (!host || !P || !P.length) return;
+  var TILE = 256, MIN = 2, MAX = 17;
+  var view = { z: 7, cx: 0, cy: 0 };
+  var maxCount = Math.max.apply(null, P.map(function (p) { return p[3]; }).concat([1]));
+
+  function project(lat, lon, z) {
+    var size = TILE * Math.pow(2, z);
+    var s = Math.sin(Math.max(-85, Math.min(85, lat)) * Math.PI / 180);
+    return [(lon + 180) / 360 * size, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * size];
+  }
+  function unproject(x, y, z) {
+    var size = TILE * Math.pow(2, z);
+    var n = Math.PI - 2 * Math.PI * y / size;
+    return [180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))), x / size * 360 - 180];
+  }
+
+  var tiles = document.createElement("div");
+  tiles.className = "map-tiles";
+  var svgNs = "http://www.w3.org/2000/svg";
+  var svg = document.createElementNS(svgNs, "svg");
+  host.appendChild(tiles);
+  host.appendChild(svg);
+  var tools = document.createElement("div");
+  tools.className = "map-tools";
+  [["+", host.dataset.zoomIn, function () { setZoom(view.z + 1); }],
+   ["−", host.dataset.zoomOut, function () { setZoom(view.z - 1); }],
+   ["⤢", host.dataset.fit, fit]].forEach(function (b) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = b[0];
+    btn.title = b[1] || "";
+    btn.setAttribute("aria-label", b[1] || b[0]);
+    btn.addEventListener("click", b[2]);
+    btn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+    tools.appendChild(btn);
+  });
+  host.appendChild(tools);
+  var attr = document.createElement("div");
+  attr.className = "map-attribution";
+  var link = document.createElement("a");
+  link.href = "https://www.openstreetmap.org/copyright";
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.textContent = host.dataset.attribution || "© OpenStreetMap";
+  attr.appendChild(link);
+  host.appendChild(attr);
+
+  function size() { return [host.clientWidth || 600, host.clientHeight || 400]; }
+
+  function fit() {
+    var wh = size();
+    var z = MAX - 4;
+    for (; z > MIN; z--) {
+      var xs = [], ys = [];
+      P.forEach(function (p) { var q = project(p[1], p[2], z); xs.push(q[0]); ys.push(q[1]); });
+      if (Math.max.apply(null, xs) - Math.min.apply(null, xs) <= wh[0] - 60 &&
+          Math.max.apply(null, ys) - Math.min.apply(null, ys) <= wh[1] - 60) break;
+    }
+    if (P.length === 1) z = 11;
+    var lats = P.map(function (p) { return p[1]; }), lons = P.map(function (p) { return p[2]; });
+    var c = project((Math.min.apply(null, lats) + Math.max.apply(null, lats)) / 2,
+      (Math.min.apply(null, lons) + Math.max.apply(null, lons)) / 2, z);
+    view = { z: z, cx: c[0], cy: c[1] };
+    draw();
+  }
+
+  function setZoom(z, ax, ay) {
+    var wh = size();
+    z = Math.max(MIN, Math.min(MAX, z));
+    if (z === view.z) return;
+    if (ax == null) { ax = wh[0] / 2; ay = wh[1] / 2; }
+    var ll = unproject(view.cx - wh[0] / 2 + ax, view.cy - wh[1] / 2 + ay, view.z);
+    var q = project(ll[0], ll[1], z);
+    view = { z: z, cx: q[0] - ax + wh[0] / 2, cy: q[1] - ay + wh[1] / 2 };
+    draw();
+  }
+
+  function draw() {
+    var wh = size(), w = wh[0], h = wh[1], n = Math.pow(2, view.z);
+    tiles.textContent = "";
+    var x0 = Math.floor((view.cx - w / 2) / TILE), x1 = Math.floor((view.cx + w / 2) / TILE);
+    var y0 = Math.max(0, Math.floor((view.cy - h / 2) / TILE)), y1 = Math.min(n - 1, Math.floor((view.cy + h / 2) / TILE));
+    for (var x = x0; x <= x1; x++) {
+      for (var y = y0; y <= y1; y++) {
+        var img = document.createElement("img");
+        img.alt = "";
+        img.draggable = false;
+        // bez internetu se dlaždice neukáže (zůstane jen podklad a body míst)
+        img.onerror = function () { this.style.visibility = "hidden"; };
+        img.src = "https://tile.openstreetmap.org/" + view.z + "/" + (((x % n) + n) % n) + "/" + y + ".png";
+        img.style.left = (x * TILE - view.cx + w / 2) + "px";
+        img.style.top = (y * TILE - view.cy + h / 2) + "px";
+        tiles.appendChild(img);
+      }
+    }
+    svg.setAttribute("width", w);
+    svg.setAttribute("height", h);
+    svg.textContent = "";
+    P.forEach(function (p) {
+      var q = project(p[1], p[2], view.z);
+      var x = q[0] - view.cx + w / 2, y = q[1] - view.cy + h / 2;
+      if (x < -20 || y < -20 || x > w + 20 || y > h + 20) return;
+      var r = 4 + 8 * Math.sqrt(p[3] / maxCount);
+      var a = document.createElementNS(svgNs, "a");
+      a.setAttribute("href", "#" + p[4]);
+      var c = document.createElementNS(svgNs, "circle");
+      c.setAttribute("cx", x);
+      c.setAttribute("cy", y);
+      c.setAttribute("r", r);
+      var t = document.createElementNS(svgNs, "title");
+      t.textContent = p[0];
+      c.appendChild(t);
+      a.appendChild(c);
+      if (view.z >= 9) {
+        var l = document.createElementNS(svgNs, "text");
+        l.setAttribute("x", x + r + 3);
+        l.setAttribute("y", y + 4);
+        l.textContent = p[0];
+        a.appendChild(l);
+      }
+      svg.appendChild(a);
+    });
+  }
+
+  var drag = null;
+  host.addEventListener("pointerdown", function (e) {
+    if (e.button !== 0 || e.target.closest("a")) return;
+    drag = { x: e.clientX, y: e.clientY };
+    host.setPointerCapture(e.pointerId);
+  });
+  host.addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    view.cx -= e.clientX - drag.x;
+    view.cy -= e.clientY - drag.y;
+    drag = { x: e.clientX, y: e.clientY };
+    draw();
+  });
+  host.addEventListener("pointerup", function () { drag = null; });
+  var acc = 0;
+  host.addEventListener("wheel", function (e) {
+    e.preventDefault();
+    acc += e.deltaY;
+    if (Math.abs(acc) < 40) return;
+    var r = host.getBoundingClientRect();
+    setZoom(view.z + (acc < 0 ? 1 : -1), e.clientX - r.left, e.clientY - r.top);
+    acc = 0;
+  }, { passive: false });
+  host.addEventListener("keydown", function (e) {
+    var k = e.key;
+    if (k === "+" || k === "=") setZoom(view.z + 1);
+    else if (k === "-") setZoom(view.z - 1);
+    else if (k === "ArrowLeft") { view.cx -= 80; draw(); }
+    else if (k === "ArrowRight") { view.cx += 80; draw(); }
+    else if (k === "ArrowUp") { view.cy -= 80; draw(); }
+    else if (k === "ArrowDown") { view.cy += 80; draw(); }
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener("resize", draw);
+  fit();
+})();

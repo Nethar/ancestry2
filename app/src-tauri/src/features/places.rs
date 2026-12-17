@@ -73,6 +73,32 @@ pub(crate) fn place_delete(
     })
 }
 
+/// Hledání v přibaleném seznamu obcí ČR a SR (souřadnice bez internetu).
+#[tauri::command]
+pub(crate) fn place_lookup(query: String) -> Vec<ancestry_core::places::gazetteer::GazetteerHit> {
+    ancestry_core::places::gazetteer::lookup(&query, 12)
+}
+
+/// Návrhy souřadnic pro místa bez souřadnic.
+#[tauri::command]
+pub(crate) fn place_coord_proposals(
+    state: State<AppState>,
+) -> Result<Vec<ancestry_core::places::gazetteer::CoordinateProposal>, UiError> {
+    read_tree(&state, |s| s.coordinate_proposals())
+}
+
+/// Doplní souřadnice vybraným místům (id, šířka, délka, druh) jedním krokem.
+#[tauri::command]
+pub(crate) fn place_set_coords(
+    items: Vec<(i64, f64, f64, String)>,
+    state: State<AppState>,
+) -> Result<Edited<Vec<PlaceInfo>>, UiError> {
+    mutate(&state, |s| {
+        s.set_place_coordinates(&items)?;
+        s.places_overview()
+    })
+}
+
 /// Mapa: místa se souřadnicemi a stěhování vybraných osob (`None` = všech).
 #[tauri::command]
 pub(crate) fn map_data(

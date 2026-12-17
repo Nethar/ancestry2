@@ -159,13 +159,26 @@ pub(crate) fn person_link(r: &PersonRef) -> String {
 }
 
 /// Odkaz na hledání místa v mapě.
-pub(crate) fn map_link(place: &str, provider: MapProvider) -> String {
+pub(crate) fn map_link(place: &str, coords: Option<(f64, f64)>, provider: MapProvider) -> String {
     let q = url_encode(place);
-    let url = match provider {
-        MapProvider::None => return String::new(),
-        MapProvider::MapyCz => format!("https://mapy.com/fnc/v1/search?query={q}"),
-        MapProvider::Google => format!("https://www.google.com/maps/search/?api=1&query={q}"),
-        MapProvider::OpenStreetMap => format!("https://www.openstreetmap.org/search?query={q}"),
+    let url = match (provider, coords) {
+        (MapProvider::None, _) => return String::new(),
+        (MapProvider::MapyCz, Some((lat, lon))) => {
+            format!("https://mapy.com/fnc/v1/showmap?center={lon:.5},{lat:.5}&zoom=13&marker=true")
+        }
+        (MapProvider::Google, Some((lat, lon))) => {
+            format!("https://www.google.com/maps/search/?api=1&query={lat:.5},{lon:.5}")
+        }
+        (MapProvider::OpenStreetMap, Some((lat, lon))) => format!(
+            "https://www.openstreetmap.org/?mlat={lat:.5}&mlon={lon:.5}#map=13/{lat:.5}/{lon:.5}"
+        ),
+        (MapProvider::MapyCz, None) => format!("https://mapy.com/fnc/v1/search?query={q}"),
+        (MapProvider::Google, None) => {
+            format!("https://www.google.com/maps/search/?api=1&query={q}")
+        }
+        (MapProvider::OpenStreetMap, None) => {
+            format!("https://www.openstreetmap.org/search?query={q}")
+        }
     };
     format!(
         r#" <a class="map" href="{}" target="_blank" rel="noopener" title="{}">{}</a>"#,

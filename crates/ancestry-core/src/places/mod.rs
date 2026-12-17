@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::store::{Store, StoreError};
 
+pub mod gazetteer;
 pub mod map;
 pub use map::{MapData, MapEvent, MapPath, MapPlace};
 
@@ -386,6 +387,48 @@ impl Store {
             conn.execute("DELETE FROM place WHERE id = ?1", [id])?;
             Ok(())
         })
+    }
+
+    /// Souřadnice podle názvu místa; místo bez vlastních převezme souřadnice
+    /// nejbližšího nadřazeného místa (pro web a odkazy do map).
+    pub fn place_coordinates(&self) -> Result<HashMap<String, (f64, f64)>, StoreError> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT id, name, lat, lon, parent FROM place")?;
+        let rows = stmt.query_map([], |r| {
+            let lat: Option<f64> = r.get(2)?;
+            let lon: Option<f64> = r.get(3)?;
+            Ok((
+                r.get::<_, i64>(0)?,
+                (
+                    r.get::<_, String>(1)?,
+                    lat.zip(lon),
+                    r.get::<_, Option<i64>>(4)?,
+                ),
+            ))
+        })?;
+        let all: HashMap<i64, map::PlaceCoords> = rows.collect::<Result<_, _>>()?;
+        let mut out = HashMap::new();
+        for (name, ll, parent) in all.values() {
+            let mut found = *ll;
+            let mut next = *parent;
+            let mut depth = 0;
+            while found.is_none()
+                && let Some(p) = next
+                && depth < 30
+            {
+                let Some((_, pll, pp)) = all.get(&p) else {
+                    break;
+                };
+                found = *pll;
+                next = *pp;
+                depth += 1;
+            }
+            if let Some(ll) = found {
+                out.insert(name.clone(), ll);
+            }
+        }
+        Ok(out)
     }
 
     /// Skupiny míst, která jsou nejspíš variantami téhož (liší se jen velikostí
