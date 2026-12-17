@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS tree_view (
 ";
 
 /// Osoby uvedené v datech zobrazení (`boxes[].person`).
-fn people_in(data: &serde_json::Value) -> BTreeSet<PersonId> {
+pub(crate) fn people_in(data: &serde_json::Value) -> BTreeSet<PersonId> {
     data.get("boxes")
         .and_then(|b| b.as_array())
         .map(|boxes| {

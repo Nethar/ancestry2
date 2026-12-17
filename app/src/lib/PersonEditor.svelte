@@ -1,6 +1,7 @@
 <script lang="ts">
   // Formulář úprav osoby: pohlaví, jména, události, další údaje a poznámky.
   import EventsEditor from "./EventsEditor.svelte";
+  import GroupsEditor from "./features/groups/GroupsEditor.svelte";
   import PortraitEditor from "./features/media/PortraitEditor.svelte";
   import PeriodsEditor from "./features/person-fields/PeriodsEditor.svelte";
   import CustomLabelsDialog from "./features/person-fields/CustomLabelsDialog.svelte";
@@ -138,6 +139,7 @@
     {/if}
   </section>
 
+  <GroupsEditor bind:groups={data.groups} />
   <PortraitEditor bind:data />
 
   <section>

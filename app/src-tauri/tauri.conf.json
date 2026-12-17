@@ -41,7 +41,22 @@
     "createUpdaterArtifacts": true,
     "windows": {
       "nsis": {
-        "installMode": "currentUser"
+        "installMode": "currentUser",
+        "languages": [
+          "Czech",
+          "Slovak",
+          "English",
+          "German",
+          "Polish",
+          "French",
+          "Portuguese"
+        ],
+        "customLanguageFiles": {
+          "Czech": "nsis/czech.nsh",
+          "Slovak": "nsis/slovak.nsh"
+        },
+        "displayLanguageSelector": false,
+        "startMenuFolder": "Ancestry 2"
       }
     },
     "fileAssociations": [
@@ -67,7 +82,30 @@
         "mimeType": "application/x-ancestry-legacy",
         "rank": "Default"
       }
-    ]
+    ],
+    "publisher": "Martin „Nethar“ Doležal",
+    "copyright": "© Martin „Nethar“ Doležal, licence GPL-3.0-or-later",
+    "homepage": "https://ancestry.nethar.cz/",
+    "license": "GPL-3.0-or-later",
+    "category": "Reference",
+    "shortDescription": "Program pro tvorbu a správu rodokmenu",
+    "longDescription": "Ancestry 2 je program pro tvorbu a správu rodokmenu: osoby a rodiny, interaktivní stromy, tisk a PDF, GEDCOM, webové stránky z rodokmenu. Otevře i rodokmeny z Ancestry 1.",
+    "linux": {
+      "deb": {
+        "section": "misc",
+        "files": {
+          "/usr/share/mime/packages/ancestry2.xml": "linux/ancestry2-mime.xml"
+        }
+      },
+      "rpm": {
+        "files": {
+          "/usr/share/mime/packages/ancestry2.xml": "linux/ancestry2-mime.xml"
+        }
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "10.15"
+    }
   },
   "plugins": {
     "updater": {

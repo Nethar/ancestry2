@@ -17,11 +17,16 @@
   import TreeInfoPanel from "$lib/TreeInfoPanel.svelte";
   import { insertSnippet } from "$lib/snippets";
   import FeatureMenu from "$lib/features/FeatureMenu.svelte";
+  import GroupFilter from "$lib/features/groups/GroupFilter.svelte";
+  import { listFilter } from "$lib/features/groups/state.svelte";
+  import KinSettings from "$lib/features/highlight/KinSettings.svelte";
+  import { kinOf, kinStyle, kinTitle } from "$lib/features/highlight/kin.svelte";
   import { backgrounds, featureAfterOpen } from "$lib/features/registry";
   import { hasFilesToOpen } from "$lib/features/open-files";
   import type { AppApi, Feature } from "$lib/features/types";
   import TreeView from "$lib/TreeView.svelte";
   import ViewEditor from "$lib/ViewEditor.svelte";
+  import { personDrag } from "$lib/personDrag";
   import type { ViewData } from "$lib/viewLayout";
   import { fileName, forgetFile, openLastOnStart, recentFiles, rememberFile, setOpenLastOnStart } from "$lib/recent";
   import { newPersonData } from "$lib/edit";
@@ -233,6 +238,7 @@
           fold(`${p.given} ${p.surname} ${p.birth_surname} ${p.birth ?? ""} ${p.ident}`).includes(q),
         )
       : [...tree.people];
+    if (listFilter.ids) list = list.filter((p) => listFilter.ids!.has(p.id));
     if (sortBy === "id") {
       list.sort((a, b) => a.ident.localeCompare(b.ident, "cs", { numeric: true }));
     } else if (sortBy !== "name") {
@@ -247,6 +253,8 @@
     }
     return list;
   });
+
+  const kin = $derived(kinOf(card));
 
   async function showPerson(id: number | null) {
     selected = id;
@@ -550,6 +558,7 @@
           />
           <button onclick={() => (creating = newPersonData())} title="Přidat osobu bez vazeb">+ Osoba</button>
         </div>
+        <GroupFilter version={treeVersion} />
         <div class="list-tools muted small">
           <span>{filtered.length} z {tree.people.length} osob</span>
           <span class="spacer"></span>
@@ -567,12 +576,13 @@
             <label><input type="checkbox" bind:checked={showBirthSurname} /> rodné příjmení</label>
             <label><input type="checkbox" bind:checked={showId} /> ID</label>
             <label><input type="checkbox" bind:checked={showFilled} /> % vyplněných údajů</label>
+            <KinSettings />
           </div>
         {/if}
         <ul class="people" bind:this={peopleList} use:listKeys={{ select: (id) => { showInfo = false; go(id); } }}>
           {#each filtered as p (p.id)}
             <li>
-              <button data-id={p.id} class:active={p.id === selected} onclick={() => { showInfo = false; go(p.id); }}>
+              <button data-id={p.id} class:active={p.id === selected} style={kinStyle(kin, p.id)} title={kinTitle(kin, p.id)} onclick={() => { showInfo = false; go(p.id); }} use:personDrag={p.id}>
                 <span class="sex {p.sex}"></span>
                 <span class="name">
                   {fullName(p)}{#if showBirthSurname && p.birth_surname && p.surname && p.birth_surname !== p.surname}<span class="muted small"> roz. {p.birth_surname}</span>{/if}

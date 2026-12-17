@@ -8,8 +8,19 @@
   import PersonPicker from "./PersonPicker.svelte";
   import PrintDialog from "./PrintDialog.svelte";
   import ContextMenu, { type MenuItem } from "./ContextMenu.svelte";
-  import { mediaUrl } from "./labels";
-  import { BOX_H, BOX_W, splitName, years } from "./treeLayout";
+  import TreeBox from "./TreeBox.svelte";
+  import BoxStyleDialog from "./BoxStyleDialog.svelte";
+  import {
+    boxSize,
+    decorate,
+    emptyDetails,
+    LABEL_LINE,
+    loadDetails,
+    needsDetails,
+    savedTreeStyle,
+    type BoxStyle,
+    type Details,
+  } from "./boxStyle";
   import {
     COLORS,
     GAP_X,
@@ -23,6 +34,7 @@
     emptyView,
     type ViewData,
   } from "./viewLayout";
+  import type { PersonDropDetail } from "./personDrag";
   import type { Edited, PersonCard, PersonSummary, SavedView, TreeGraph, UiError, ViewInfo } from "./types";
 
   let {
@@ -103,7 +115,35 @@
       .catch(fail);
   });
 
-  const layout = $derived(data ? viewLayout(data, graph) : null);
+  // vzhled boxů: vlastní v zobrazení, jinak jako na záložce Strom
+  const boxStyle = $derived<BoxStyle>(data?.options.box ?? savedTreeStyle());
+  const BOX_W = $derived(boxSize(boxStyle).boxW);
+  const BOX_H = $derived(boxSize(boxStyle).boxH);
+  let editingStyle = $state(false);
+  function applyStyle(style: BoxStyle) {
+    editingStyle = false;
+    if (!data) return;
+    commit({ ...data, options: { ...data.options, box: style } });
+  }
+
+  const rawLayout = $derived(data ? viewLayout(data, graph, boxStyle) : null);
+  let details = $state<Details>(emptyDetails());
+  let detailsVersion = -1;
+  $effect(() => {
+    const l = rawLayout;
+    const v = version;
+    if (!l) return;
+    const base = v !== detailsVersion ? emptyDetails() : details;
+    detailsVersion = v;
+    const people = needsDetails(boxStyle) ? l.nodes.map((n) => n.person.id) : [];
+    const unions = boxStyle.wedding.some((x) => x.trim()) ? l.edges.filter((e) => e.union && e.family !== undefined).map((e) => e.family!) : [];
+    loadDetails(base, people, unions)
+      .then((d) => {
+        if (d !== details) details = d;
+      })
+      .catch(() => {});
+  });
+  const layout = $derived(rawLayout ? decorate(rawLayout, boxStyle, details) : null);
   const inView = $derived(new Set(data?.boxes.map((b) => b.person) ?? []));
 
   /** Uloží zobrazení do rodokmenu (jeden krok historie Zpět/Znovu). */
@@ -335,6 +375,81 @@
     selection = new Set(items().map((i) => i.key));
   }
 
+  /** Výběry jako v Ancestry 1: podle pohlaví, žijící a zesnulí, doplněk … */
+  type Pick = "all" | "none" | "invert" | "people" | "men" | "women" | "living" | "deceased" | "comments";
+  const PICKS: { id: Pick; label: string }[] = [
+    { id: "all", label: "Vše" },
+    { id: "none", label: "Nic" },
+    { id: "invert", label: "Obrátit výběr" },
+    { id: "people", label: "Všechny osoby" },
+    { id: "men", label: "Muži" },
+    { id: "women", label: "Ženy" },
+    { id: "living", label: "Žijící" },
+    { id: "deceased", label: "Zesnulí" },
+    { id: "comments", label: "Komentáře" },
+  ];
+  let pickMenu = $state(false);
+  function pick(kind: Pick) {
+    pickMenu = false;
+    if (!data || !layout) return;
+    const nodes = layout.nodes;
+    const keys = (f: (n: (typeof nodes)[number]) => boolean) => nodes.filter(f).map((n) => n.key);
+    let next: string[];
+    switch (kind) {
+      case "all":
+        next = items().map((i) => i.key);
+        break;
+      case "none":
+        next = [];
+        break;
+      case "invert":
+        next = items().map((i) => i.key).filter((k) => !selection.has(k));
+        break;
+      case "people":
+        next = keys(() => true);
+        break;
+      case "men":
+        next = keys((n) => n.person.sex === "Male");
+        break;
+      case "women":
+        next = keys((n) => n.person.sex === "Female");
+        break;
+      case "living":
+        next = keys((n) => n.person.living);
+        break;
+      case "deceased":
+        next = keys((n) => !n.person.living);
+        break;
+      case "comments":
+        next = data.comments.map((c) => c.key);
+        break;
+    }
+    selection = new Set(next);
+    if (kind !== "none") say(next.length ? `Vybráno: ${next.length}` : "Nic takového v zobrazení není.");
+  }
+
+  // osoba přetažená ze seznamu vlevo
+  $effect(() => {
+    const el = svg;
+    if (!el) return;
+    const drop = (e: CustomEvent<PersonDropDetail>) => {
+      if (!data) return;
+      const { id, clientX, clientY } = e.detail;
+      const have = data.boxes.find((b) => b.person === id);
+      if (have) {
+        selection = new Set([have.key]);
+        say("Osoba už v zobrazení je, je vybraná.");
+        return;
+      }
+      const [x, y] = toView(clientX, clientY);
+      const key = newKey("b");
+      commit({ ...data, boxes: [...data.boxes, { key, person: id, x: snap(x - BOX_W / 2), y: snap(y - BOX_H / 2) }] });
+      selection = new Set([key]);
+    };
+    el.addEventListener("persondrop", drop);
+    return () => el.removeEventListener("persondrop", drop);
+  });
+
   // přidání osoby
   let picking = $state(false);
   let picked = $state<number | null>(null);
@@ -518,6 +633,7 @@
       <button onclick={() => zoomCenter(1 / 1.25)} title="Zmenšit">−</button>
       <button onclick={() => zoomCenter(1.25)} title="Zvětšit">+</button>
       <button onclick={fitAll}>Celé zobrazení</button>
+      <button onclick={() => (editingStyle = true)} title="Které údaje boxy v tomto zobrazení ukazují, portréty a popisky svateb">Vzhled boxů…</button>
       <button onclick={() => (printing = true)} disabled={!layout?.nodes.length && !layout?.comments?.length}>Tisk a export…</button>
     {/if}
   </div>
@@ -538,6 +654,16 @@
           <div class="menu">
             {#each COLORS as c (c.value)}
               <button class="swatch" style:background={c.value || "var(--panel)"} title={c.label} aria-label={c.label} onclick={() => setColor(c.value)}></button>
+            {/each}
+          </div>
+        {/if}
+      </div>
+      <div class="menu-wrap">
+        <button onclick={() => (pickMenu = !pickMenu)} aria-expanded={pickMenu} title="Vybrat boxy podle druhu">Vybrat ▾</button>
+        {#if pickMenu}
+          <div class="menu list" role="menu">
+            {#each PICKS as p (p.id)}
+              <button role="menuitem" onclick={() => pick(p.id)}>{p.label}</button>
             {/each}
           </div>
         {/if}
@@ -570,6 +696,17 @@
           {#each layout.edges as e (e.key)}
             <path d={e.d} class="edge" class:union={e.union} />
           {/each}
+          {#each layout.edges as e (e.key)}
+            {#if e.label?.length && e.mid}
+              {#each e.label as line, i}
+                {#if line}
+                  {@const y = e.label.length > 1 ? (i === 0 ? e.mid[1] - 5 : e.mid[1] + 13) : e.mid[1] + 4 + i * LABEL_LINE}
+                  <rect class="label-bg" x={e.mid[0] - (line.length * 5.6 + 8) / 2} y={y - 10} width={line.length * 5.6 + 8} height="13" />
+                  <text class="label" x={e.mid[0]} {y}>{line}</text>
+                {/if}
+              {/each}
+            {/if}
+          {/each}
           {#each data.comments as c (c.key)}
             {@const lc = layoutComment(c)}
             <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -590,7 +727,6 @@
             </g>
           {/each}
           {#each layout.nodes as n (n.key)}
-            {@const [given, surname] = splitName(n.person.name, !!n.person.portrait)}
             <g
               class="node {n.person.sex}"
               class:selected={selection.has(n.key)}
@@ -602,16 +738,7 @@
               ondblclick={() => onopen(n.person.id)}
               oncontextmenu={(e) => itemMenu(e, n.key, n.person.id)}
             >
-              <rect width={BOX_W} height={BOX_H} rx="8" class="box" style:fill={n.color} />
-              <rect width="4" height={BOX_H - 16} x="0" y="8" class="bar" />
-              {#if n.person.portrait}
-                <clipPath id="vclip-{n.key}"><circle cx="30" cy={BOX_H / 2} r="20" /></clipPath>
-                <image href={mediaUrl(n.person.portrait)} x="10" y={BOX_H / 2 - 20} width="40" height="40" clip-path="url(#vclip-{n.key})" preserveAspectRatio="xMidYMid slice" />
-              {/if}
-              <text x={n.person.portrait ? 58 : 14} y="19" class="given">{given}</text>
-              <text x={n.person.portrait ? 58 : 14} y="35" class="surname">{surname}</text>
-              <text x={n.person.portrait ? 58 : 14} y="50" class="dates">{years(n.person)}</text>
-              <title>{n.person.name}{n.person.birth ? `\n* ${n.person.birth}` : ""}{n.person.death ? `\n† ${n.person.death}` : ""}</title>
+              <TreeBox node={n} w={BOX_W} h={BOX_H} photo={layout.photo} clipId="vclip-{n.key}" />
             </g>
           {/each}
           {#if drag?.kind === "select" && drag.moved}
@@ -631,7 +758,7 @@
     </svg>
     <div class="hint">
       {#if message}<strong>{message}</strong>
-      {:else}Boxy přesunete tažením, Shift+klik nebo Shift+tažení vybere víc boxů, šipky posouvají vybrané. Dvojklik otevře kartu osoby nebo upraví komentář. Delete odebere ze zobrazení. Každá změna se hned ukládá a jde vrátit (⌘Z).{/if}
+      {:else}Osobu přidáte přetažením ze seznamu vlevo. Boxy přesunete tažením, Shift+klik nebo Shift+tažení vybere víc boxů, šipky posouvají vybrané. Dvojklik otevře kartu osoby nebo upraví komentář. Delete odebere ze zobrazení. Každá změna se hned ukládá a jde vrátit (⌘Z).{/if}
     </div>
   {:else}
     <div class="empty">
@@ -643,6 +770,10 @@
 </div>
 
 {#if menu}<ContextMenu {...menu} onclose={() => (menu = null)} />{/if}
+
+{#if editingStyle}
+  <BoxStyleDialog style={boxStyle} title="Vzhled boxů v zobrazení" onapply={applyStyle} onclose={() => (editingStyle = false)} />
+{/if}
 
 {#if printing && layout}
   <PrintDialog {layout} defaultTitle={name} onclose={() => (printing = false)} />
@@ -701,25 +832,20 @@
   .muted { color: var(--muted); }
   .menu-wrap { position: relative; }
   .menu { position: absolute; top: 110%; left: 0; z-index: 5; display: grid; grid-template-columns: repeat(4, 1.8rem); gap: 0.3rem; padding: 0.4rem; background: var(--panel); border: 1px solid var(--border); border-radius: 0.4rem; box-shadow: 0 0.4rem 1rem rgb(0 0 0 / 0.15); }
+  .menu.list { display: flex; flex-direction: column; gap: 0; padding: 0.25rem; min-width: 10rem; }
+  .menu.list button { border: none; background: transparent; text-align: left; padding: 0.3rem 0.6rem; border-radius: 0.3rem; }
+  .menu.list button:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
   .swatch { width: 1.8rem; height: 1.8rem; padding: 0; border-radius: 0.3rem; }
   svg { flex: 1; width: 100%; min-height: 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; background: var(--bg, transparent); }
   svg.dragging { cursor: grabbing; }
   .edge { fill: none; stroke: var(--muted); stroke-width: 1.5; opacity: 0.8; }
   .edge.union { stroke-dasharray: 4 3; }
   .node, .comment { cursor: move; }
-  .box { fill: var(--panel); stroke: var(--border); stroke-width: 1; }
-  .node.colored text { fill: #1d2025; }
-  .node:hover .box { stroke: var(--accent); }
-  .node.selected .box, .comment.selected rect { stroke: var(--accent); stroke-width: 2.5; }
-  .bar { fill: #9aa1ab; }
-  .node.Male .bar { fill: #4a86e8; }
-  .node.Female .bar { fill: #e06c9f; }
   text { fill: currentColor; font-size: 13px; }
-  .given { font-size: 12px; fill: var(--muted); }
-  .surname { font-weight: 600; font-size: 14px; }
-  .dates { font-size: 11.5px; fill: var(--muted); }
-  .node.colored .given, .node.colored .dates { fill: #4b5058; }
+  .comment.selected rect { stroke: var(--accent); stroke-width: 2.5; }
   .comment rect { stroke: #d9c98a; stroke-width: 1; }
+  .label { font-size: 10.5px; fill: var(--muted); text-anchor: middle; }
+  .label-bg { fill: var(--bg, var(--panel)); }
   .comment text { fill: #33363b; font-size: 12.5px; }
   .band { fill: color-mix(in srgb, var(--accent) 12%, transparent); stroke: var(--accent); stroke-dasharray: 4 3; }
   .empty-hint { text-anchor: middle; fill: var(--muted); font-size: 14px; }
