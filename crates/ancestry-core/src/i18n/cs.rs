@@ -426,4 +426,61 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("ics.category_weddings", "Svatby"),
     // rodné příjmení za jménem: „Marie Nováková (roz. Dvořáková)“
     ("common.born_surname", " (roz. {surname})"),
+    // ── formulář osoby (PDF k vyplnění) ──
+    ("form.title", "Formulář osoby"),
+    ("form.title_of", "Formulář osoby: {name}"),
+    ("form.male", "muž"),
+    ("form.female", "žena"),
+    // nadpis oddílu
+    ("form.person", "Osoba"),
+    ("form.full_name", "Jméno a příjmení"),
+    ("form.birth_surname", "Rodné příjmení"),
+    ("form.sex", "Pohlaví"),
+    // identifikátor osoby v rodokmenu
+    ("form.number", "Číslo"),
+    // nadpis oddílu
+    ("form.birth_death", "Narození a úmrtí"),
+    ("form.birth_date", "Datum narození"),
+    ("form.place", "Místo"),
+    ("form.baptism_date", "Datum křtu"),
+    ("form.death_date", "Datum úmrtí"),
+    ("form.death_cause", "Příčina úmrtí"),
+    ("form.burial_date", "Datum pohřbu"),
+    // nadpis oddílu
+    ("form.parents", "Rodiče"),
+    ("form.father", "Otec"),
+    ("form.mother", "Matka"),
+    // nadpis oddílu
+    ("form.partners", "Partneři a sňatky"),
+    ("form.partner", "Partner"),
+    ("form.wedding_date", "Datum sňatku"),
+    ("form.officiant", "Oddávající"),
+    ("form.witnesses", "Svědci"),
+    ("form.divorce_date", "Datum rozvodu"),
+    // nadpis oddílu
+    ("form.children", "Děti"),
+    ("form.residence", "Bydliště"),
+    ("form.education", "Vzdělání"),
+    ("form.occupation", "Povolání"),
+    // nadpis oddílu
+    ("form.notes", "Poznámky"),
+    // záhlaví další stránky
+    ("form.continued", "{title} (pokračování)"),
+    // v patičce za „Ancestry 2“
+    ("form.filled", " · vyplněno {percent} % důležitých údajů"),
+    // v patičce
+    ("form.page", " · strana {page} z {total}"),
+    // popisek listu u stromu tištěného na víc listů
+    (
+        "pdf.poster_page",
+        "Strana {page} z {total}  (řada {row}, sloupec {col})",
+    ),
+    ("history.rename_view", "přejmenování zobrazení"),
+    ("history.delete_view", "smazání zobrazení"),
+    ("history.edit_tree_info", "úprava údajů o rodokmenu"),
+    ("history.edit_view", "úprava zobrazení"),
+    ("history.new_view", "nové zobrazení"),
+    // název zobrazení bez vyplněného názvu
+    ("views.default_name", "Zobrazení"),
+    ("views.missing", "Zobrazení neexistuje."),
 ];
