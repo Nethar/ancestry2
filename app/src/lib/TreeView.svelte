@@ -2,7 +2,7 @@
   // Interaktivní strom: posun tažením nebo dvěma prsty, zoom kolečkem s Ctrl/⌘
   // nebo gestem, klik na osobu ji vybere, dvojklik otevře její kartu.
   import { invoke } from "@tauri-apps/api/core";
-  import { BOX_H, BOX_W, layoutTree, splitName, years, type NodeBox, type TreeLine } from "./treeLayout";
+  import { BOX_H, BOX_W, layoutTree, mergeGraphs, splitName, years, type NodeBox, type TreeLine } from "./treeLayout";
   import { mediaUrl } from "./labels";
   import PrintDialog from "./PrintDialog.svelte";
   import type { TreeGraph } from "./types";
@@ -40,17 +40,40 @@
   let collapsedUp = $state(new Set<number>());
   let collapsedDown = $state(new Set<number>());
 
+  /** Větve rozbalené za hranici počtu generací (dočtou se zvlášť a sloučí). */
+  type Extra = { id: number; dir: "up" | "down" };
+  let extras: Extra[] = [];
+  let lastKey = "";
+
+  function fetchGraph(id: number, gUp: number, gDown: number, sib: boolean) {
+    return invoke<TreeGraph | null>("tree_graph", { root: id, up: gUp, down: gDown, options: { siblings: sib, line } });
+  }
+  function fetchExtra(e: Extra) {
+    return fetchGraph(e.id, e.dir === "up" ? Math.max(up, 1) : 0, e.dir === "down" ? Math.max(down, 1) : 0, false);
+  }
+
   $effect(() => {
     const args = {
       root,
       up: showUp ? up : 0,
       down: showDown ? down : 0,
-      options: { siblings: mode === "relatives" && siblings, line },
+      siblings: mode === "relatives" && siblings,
+      line,
     };
     void version;
-    invoke<TreeGraph | null>("tree_graph", args).then((g) => {
-      graph = g;
-      fitPending = true;
+    const key = JSON.stringify(args);
+    const changed = key !== lastKey;
+    if (changed) {
+      lastKey = key;
+      extras = [];
+      collapsedUp = new Set();
+      collapsedDown = new Set();
+    }
+    const ex = [...extras];
+    Promise.all([fetchGraph(args.root, args.up, args.down, args.siblings), ...ex.map(fetchExtra)]).then(([g, ...more]) => {
+      if (key !== lastKey) return;
+      graph = g ? more.reduce<TreeGraph>((acc, m) => (m ? mergeGraphs(acc, m) : acc), g) : null;
+      if (changed) fitPending = true;
     });
   });
 
@@ -164,17 +187,46 @@
     return next;
   }
 
-  /** Sbalí nebo rozbalí předky; pokud nejsou ve výřezu, strom se přenese na osobu. */
+  /** Osoba, která má po rozbalení či sbalení zůstat na obrazovce na stejném místě. */
+  let anchor: { id: number; ancestor: boolean; sx: number; sy: number } | null = null;
+  function keepInPlace(n: NodeBox) {
+    anchor = { id: n.person.id, ancestor: !!n.ancestor, sx: tx + n.x * scale, sy: ty + n.y * scale };
+  }
+  $effect(() => {
+    if (!layout || !anchor) return;
+    const a = anchor;
+    const n = layout.nodes.find((m) => m.person.id === a.id && !!m.ancestor === a.ancestor) ?? layout.nodes.find((m) => m.person.id === a.id);
+    anchor = null;
+    if (!n) return;
+    tx = a.sx - n.x * scale;
+    ty = a.sy - n.y * scale;
+  });
+
+  async function expand(n: NodeBox, dir: "up" | "down") {
+    if (!graph) return;
+    const e: Extra = { id: n.person.id, dir };
+    const g = await fetchExtra(e);
+    if (!g || !graph) return;
+    extras = [...extras, e];
+    keepInPlace(n);
+    graph = mergeGraphs(graph, g);
+  }
+
+  /** Sbalí nebo rozbalí předky přímo ve stromě, strom zůstane stát. */
   function toggleUp(n: NodeBox) {
     const id = n.person.id;
-    if (n.parentsShown || collapsedUp.has(id)) collapsedUp = toggle(collapsedUp, id);
-    else onselect(id);
+    if (n.parentsShown || collapsedUp.has(id)) {
+      keepInPlace(n);
+      collapsedUp = toggle(collapsedUp, id);
+    } else expand(n, "up");
   }
 
   function toggleDown(n: NodeBox) {
     const id = n.person.id;
-    if (n.childrenShown || collapsedDown.has(id)) collapsedDown = toggle(collapsedDown, id);
-    else onselect(id);
+    if (n.childrenShown || collapsedDown.has(id)) {
+      keepInPlace(n);
+      collapsedDown = toggle(collapsedDown, id);
+    } else expand(n, "down");
   }
 
 </script>
@@ -244,16 +296,16 @@
             <text x={n.person.portrait ? 58 : 14} y="50" class="dates">{years(n.person)}</text>
             <title>{n.person.name}{n.person.birth ? `\n* ${n.person.birth}` : ""}{n.person.death ? `\n† ${n.person.death}` : ""}</title>
           </g>
-          {#if n.hasParents && showUp}
+          {#if n.hasParents && showUp && (n.root || n.ancestor)}
             <!-- svelte-ignore a11y_click_events_have_key_events -->
-            <g class="toggle" transform="translate({n.x + BOX_W / 2} {n.y})" role="button" tabindex="-1" onclick={() => toggleUp(n)}>
+            <g class="toggle" transform="translate({n.x + BOX_W / 2} {n.y})" role="button" tabindex="-1" onclick={(e) => { e.stopPropagation(); toggleUp(n); }}>
               <circle r="8" /><text y="4">{n.parentsShown ? "−" : "+"}</text>
               <title>{n.parentsShown ? "Sbalit předky" : "Zobrazit předky"}</title>
             </g>
           {/if}
-          {#if n.hasChildren && showDown && (n.childrenShown || !n.parentsShown || n.root)}
+          {#if n.hasChildren && showDown && !n.ancestor && !n.partner}
             <!-- svelte-ignore a11y_click_events_have_key_events -->
-            <g class="toggle" transform="translate({n.x + BOX_W / 2} {n.y + BOX_H})" role="button" tabindex="-1" onclick={() => toggleDown(n)}>
+            <g class="toggle" transform="translate({n.x + BOX_W / 2} {n.y + BOX_H})" role="button" tabindex="-1" onclick={(e) => { e.stopPropagation(); toggleDown(n); }}>
               <circle r="8" /><text y="4">{n.childrenShown ? "−" : "+"}</text>
               <title>{n.childrenShown ? "Sbalit potomky" : "Zobrazit potomky"}</title>
             </g>
@@ -262,7 +314,7 @@
       </g>
     {/if}
   </svg>
-  <div class="hint">Klik vybere osobu a strom se na ni přenese, dvojklik otevře kartu. Posun tažením, zoom s ⌘/Ctrl a kolečkem.</div>
+  <div class="hint">Klik vybere osobu a strom se na ni přenese, dvojklik otevře kartu. Kolečka +/− rozbalí nebo sbalí předky či potomky. Posun tažením, zoom s ⌘/Ctrl a kolečkem.</div>
 </div>
 
 <style>
