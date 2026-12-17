@@ -384,3 +384,78 @@ fn random_edits_undo_to_original() {
     }
     assert_eq!(snapshot(&s), edited, "Znovu nevrátilo upravený stav");
 }
+
+/// Export do GEDCOM 5.5.1 i 7.0 a zpětný import zachová celý rodokmen.
+#[test]
+fn large_tree_roundtrips_through_gedcom() {
+    use ancestry_core::gedcom::{
+        GedcomExportOptions, GedcomImportOptions, GedcomVersion, MediaSource, parse::parse,
+    };
+    let original = generate(7, 400);
+    let expected = snapshot(&original);
+    for version in [GedcomVersion::V551, GedcomVersion::V70] {
+        let export = original
+            .export_gedcom(&GedcomExportOptions {
+                version,
+                ..Default::default()
+            })
+            .unwrap();
+        let file = parse(export.text.as_bytes());
+        assert!(file.warnings.is_empty(), "{:?}", file.warnings);
+        let mut copy = Store::in_memory().unwrap();
+        let report = copy
+            .import_gedcom(
+                &file,
+                "kopie",
+                MediaSource::None,
+                &GedcomImportOptions {
+                    keep_ids: false,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        assert!(
+            report.warnings.is_empty(),
+            "{version:?}: {:?}",
+            report.warnings
+        );
+        let mut got = without_event_ids(&snapshot(&copy));
+        let mut expected = without_event_ids(&expected);
+        if version == GedcomVersion::V551 {
+            // GEDCOM 5.5.1 neumí u času pásmo UTC
+            got = got.replace("Z\")", "\")");
+            expected = expected.replace("Z\")", "\")");
+        }
+        if got != expected {
+            let (e, g): (Vec<_>, Vec<_>) = (expected.lines().collect(), got.lines().collect());
+            for (a, b) in e.iter().zip(g.iter()) {
+                if a != b {
+                    let i = a.bytes().zip(b.bytes()).take_while(|(x, y)| x == y).count();
+                    let i = a.floor_char_boundary(i.saturating_sub(150));
+                    let (a, b) = (&a[i..], &b[i..]);
+                    let cut = |s: &str| s.chars().take(400).collect::<String>();
+                    panic!(
+                        "{version:?}\nočekáváno: …{}\nmáme:      …{}",
+                        cut(a),
+                        cut(b)
+                    );
+                }
+            }
+            panic!("{version:?}: jiný počet řádků");
+        }
+    }
+}
+
+/// Čísla událostí se při převodu mění; pro porovnání se vynechají.
+fn without_event_ids(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut rest = s;
+    while let Some(i) = rest.find("CardEvent { id: ") {
+        let start = i + "CardEvent { id: ".len();
+        out.push_str(&rest[..start]);
+        rest = rest[start..].trim_start_matches(|c: char| c.is_ascii_digit());
+        out.push('_');
+    }
+    out.push_str(rest);
+    out
+}

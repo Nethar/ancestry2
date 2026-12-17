@@ -1,1 +1,71 @@
 //! Import a export GEDCOM.
+
+use std::path::{Path, PathBuf};
+
+use ancestry_core::gedcom::{self, GedcomExportOptions, GedcomImportOptions};
+use serde::Serialize;
+use tauri::State;
+
+use crate::{AppState, TreeOverview, UiError, read_tree, replace_tree, ui_error};
+
+/// Načte GEDCOM (`.ged`, `.gdz`) jako nový, zatím neuložený rodokmen.
+#[tauri::command]
+pub fn gedcom_import(
+    path: String,
+    options: GedcomImportOptions,
+    state: State<AppState>,
+) -> Result<TreeOverview, UiError> {
+    let (store, report) = gedcom::import_file(&path, &options)?;
+    replace_tree(store, Some(report), &state)
+}
+
+#[derive(Serialize)]
+pub struct GedcomExportResult {
+    people: usize,
+    families: usize,
+    files: usize,
+}
+
+/// Uloží rodokmen jako GEDCOM. U `.gdz` vše v jednom balíčku, jinak fotky
+/// a soubory do složky vedle souboru.
+#[tauri::command]
+pub fn gedcom_export(
+    path: String,
+    mut options: GedcomExportOptions,
+    state: State<AppState>,
+) -> Result<GedcomExportResult, UiError> {
+    let path = PathBuf::from(path);
+    let gedzip = path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("gdz") || e.eq_ignore_ascii_case("zip"));
+    if !gedzip {
+        let stem = path
+            .file_stem()
+            .map(|s| s.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "rodokmen".into());
+        options.media_dir = format!("{stem}_soubory");
+    } else {
+        options.media_dir = "soubory".into();
+    }
+    let export = read_tree(&state, |s| s.export_gedcom(&options))?;
+    let io = |e: std::io::Error| ui_error(format!("Soubor nelze uložit: {e}"));
+    if gedzip {
+        let data = export.to_gedzip()?;
+        std::fs::write(&path, data).map_err(io)?;
+    } else {
+        std::fs::write(&path, export.text.as_bytes()).map_err(io)?;
+        let dir = path.parent().unwrap_or(Path::new("."));
+        for (rel, data) in &export.files {
+            let target = dir.join(rel);
+            if let Some(parent) = target.parent() {
+                std::fs::create_dir_all(parent).map_err(io)?;
+            }
+            std::fs::write(target, data).map_err(io)?;
+        }
+    }
+    Ok(GedcomExportResult {
+        people: export.people,
+        families: export.families,
+        files: export.files.len(),
+    })
+}
