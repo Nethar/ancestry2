@@ -51,6 +51,14 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.place_add", "ajout du lieu {name}"),
     ("history.place_merge", "fusion de lieux dans {name}"),
     ("history.place_delete", "suppression du lieu {name}"),
+    (
+        "history.place_coords#one",
+        "ajout des coordonnées de {n} lieu",
+    ),
+    (
+        "history.place_coords#other",
+        "ajout des coordonnées de {n} lieux",
+    ),
     ("places.no_place", "Ce lieu n’existe pas."),
     ("places.empty_name", "Le nom du lieu ne peut pas être vide."),
     (
@@ -887,6 +895,14 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.union_link", "union"),
     ("web.places.filter", "Filtrer les lieux"),
     ("web.places.none", "Aucun lieu n’est publié dans l’arbre."),
+    (
+        "web.map.label",
+        "Carte des lieux (glisser pour déplacer, molette ou boutons pour zoomer)",
+    ),
+    ("web.map.zoom_in", "Zoom avant"),
+    ("web.map.zoom_out", "Zoom arrière"),
+    ("web.map.fit", "Afficher tous les lieux"),
+    ("web.map.attribution", "Carte © contributeurs OpenStreetMap"),
     ("web.media.photo", "Photo"),
     ("web.media.document", "Document"),
     ("web.media.file", "Fichier"),
@@ -1403,4 +1419,25 @@ pub const TEXTS: &[(&str, &str)] = &[
         "marqués comme personnes différentes : {names}",
     ),
     ("history.merge_persons", "fusion de {remove} dans {keep}"),
+    (
+        "import.union_with_self",
+        "L’union de la personne numéro {number} avec elle-même a été ignorée.",
+    ),
+    (
+        "import.missing_person",
+        "La personne numéro {number} renvoie à la personne numéro {missing}, absente du fichier ; le lien a été omis.",
+    ),
+    (
+        "import.own_parent",
+        "La personne numéro {number} figurait dans le fichier comme son propre parent ; ce lien a été omis.",
+    ),
+    ("sources.title_required", "Saisissez le titre de la source."),
+    ("sources.no_source", "La source n’existe pas."),
+    ("history.source_create", "ajout de la source {name}"),
+    ("history.source_edit", "modification de la source {name}"),
+    ("history.source_delete", "suppression de la source {name}"),
+    (
+        "history.source_merge",
+        "fusion de la source {name} dans {into}",
+    ),
 ];

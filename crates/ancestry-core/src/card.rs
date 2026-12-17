@@ -432,7 +432,7 @@ impl Store {
                 params![id],
                 |r| {
                     Ok(MediaContent {
-                        file_type: r.get(0)?,
+                        file_type: crate::media::paths::safe_ext(&r.get::<_, String>(0)?),
                         data: r.get(1)?,
                     })
                 },

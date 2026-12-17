@@ -318,3 +318,73 @@ fn bulk_delete_drops_childless_marriages_and_view_boxes() {
     assert_eq!(s.stats().unwrap().families, 2);
     assert_eq!(s.views().unwrap()[0].people, 1);
 }
+
+/// Přípona souboru z cizího rodokmenu nesmí vést mimo složku (`..`, oddělovače).
+#[test]
+fn foreign_media_types_cannot_escape_folders() {
+    use ancestry_core::gedcom::{
+        GedcomExportOptions, GedcomImportOptions, MediaSource, parse::parse,
+    };
+    // GEDCOM: soubor bez přípony, druh souboru jen ve FORM
+    let ged = parse(
+        b"0 HEAD\n0 @I1@ INDI\n1 NAME Jan /Testovac\xc3\xad/\n1 OBJE @M1@\n\
+          0 @M1@ OBJE\n1 FILE foto\n2 FORM ..\\..\\..\\zlo\n0 TRLR\n",
+    );
+    let files = std::collections::HashMap::from([("foto".to_string(), b"data".to_vec())]);
+    let mut s = Store::in_memory().unwrap();
+    s.import_gedcom(
+        &ged,
+        "x",
+        MediaSource::Files(&files),
+        &GedcomImportOptions::default(),
+    )
+    .unwrap();
+    let media = s.all_media().unwrap();
+    assert_eq!(media.len(), 1);
+    assert!(
+        media[0]
+            .file_type
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric())
+    );
+    let content = s.media_content(media[0].id).unwrap().unwrap();
+    assert!(content.file_type.chars().all(|c| c.is_ascii_alphanumeric()));
+    let export = s
+        .export_gedcom(&GedcomExportOptions {
+            embedded_media: true,
+            media_dir: "soubory".into(),
+            ..Default::default()
+        })
+        .unwrap();
+    assert_eq!(export.files.len(), 1);
+    for (rel, _) in &export.files {
+        assert!(
+            std::path::Path::new(rel)
+                .components()
+                .all(|c| matches!(c, std::path::Component::Normal(_)))
+                && !rel.contains('\\'),
+            "{rel}"
+        );
+    }
+
+    // Ancestry 1: druh souboru z <Type>
+    let tree = damaged_v1(
+        &v1_person(1, "<Files><FileNumber>1</FileNumber></Files>"),
+        "",
+    );
+    let mut tree = tree;
+    tree.media.push(ancestry_core::legacy::LegacyMedia {
+        kind: ancestry_core::legacy::LegacyMediaKind::File,
+        number: 1,
+        name: "Dopis".into(),
+        file_type: "../../../.bashrc".into(),
+        year: String::new(),
+        comment: Vec::new(),
+        linked_path: None,
+        data: Some(b"x".to_vec()),
+    });
+    let mut s = Store::in_memory().unwrap();
+    s.import_legacy(&tree).unwrap();
+    let media = s.all_media().unwrap();
+    assert_eq!(media[0].file_type, "bashrc");
+}

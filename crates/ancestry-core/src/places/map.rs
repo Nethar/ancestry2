@@ -46,7 +46,7 @@ pub struct MapData {
 }
 
 /// Název, vlastní souřadnice a nadřazené místo.
-type PlaceCoords = (String, Option<(f64, f64)>, Option<i64>);
+pub(crate) type PlaceCoords = (String, Option<(f64, f64)>, Option<i64>);
 /// Zastávka osoby: (pořadí, místo).
 type Stop = ((i64, i64), i64);
 

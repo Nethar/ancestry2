@@ -1380,4 +1380,28 @@ pub const TEXTS: &[(&str, &str)] = &[
         "bio.biography_subtitle",
         "Życiorys sporządzony na podstawie danych z drzewa",
     ),
+    // ── mapa ve webovém exportu, souřadnice obcí ──
+    (
+        "history.place_coords#one",
+        "uzupełnienie współrzędnych {n} miejsca",
+    ),
+    (
+        "history.place_coords#few",
+        "uzupełnienie współrzędnych {n} miejsc",
+    ),
+    (
+        "history.place_coords#many",
+        "uzupełnienie współrzędnych {n} miejsc",
+    ),
+    (
+        "web.map.label",
+        "Mapa miejsc (przesuwanie przeciąganiem, powiększanie kółkiem lub przyciskami)",
+    ),
+    ("web.map.zoom_in", "Powiększ"),
+    ("web.map.zoom_out", "Pomniejsz"),
+    ("web.map.fit", "Pokaż wszystkie miejsca"),
+    (
+        "web.map.attribution",
+        "Dane mapy © współtwórcy OpenStreetMap",
+    ),
 ];

@@ -92,3 +92,28 @@ test("smazání nepoužitého místa", async () => {
   assert.equal(await (await inModal(byText("Smazat místo", "button"))).isEnabled(), false);
   await closeModal();
 });
+
+test("souřadnice ze seznamu obcí", async () => {
+  await addResidence("Tábor");
+  await openTool("Správa míst…");
+  await (await inModal(byText("Doplnit souřadnice…", "button"))).click();
+  // návrhy se načítají až po otevření (Windows bývá pomalejší)
+  const box = await el(By.css('table.proposals input[aria-label="Tábor"]'));
+  assert.equal(await box.isSelected(), true);
+  await (await inModal(By.xpath('.//button[starts-with(normalize-space(.), "Doplnit") and contains(., "místu")]'))).click();
+  await el(containing("Pro místa bez souřadnic se v seznamu obcí nic nenašlo"));
+  await (await inModal(byText("← Zpět na místo", "button"))).click();
+  await selectPlace("Tábor");
+  const coords = await (await inModal(By.id("place-coords"))).getAttribute("value");
+  assert.match(coords, /^49\.4\d*, 14\.6/);
+
+  // hledání u jednoho místa doplní i historické názvy
+  // smazání pole tak, aby se o tom okno dozvědělo (clear() nevyvolá událost input)
+  await driver.executeScript(
+    "const i = document.getElementById('place-coords'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true }))",
+  );
+  await (await inModal(byText("Najít", "button"))).click();
+  await (await el(By.xpath('//ul[contains(@class, "hits")]//button[normalize-space(.)="Tábor"]'))).click();
+  assert.match(await (await inModal(By.id("place-coords"))).getAttribute("value"), /^49\.4/);
+  await closeModal();
+});

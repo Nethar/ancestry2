@@ -54,6 +54,14 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.place_add", "Anlegen des Ortes {name}"),
     ("history.place_merge", "Zusammenführen von Orten zu {name}"),
     ("history.place_delete", "Löschen des Ortes {name}"),
+    (
+        "history.place_coords#one",
+        "Koordinaten für {n} Ort ergänzen",
+    ),
+    (
+        "history.place_coords#other",
+        "Koordinaten für {n} Orte ergänzen",
+    ),
     ("places.no_place", "Der Ort existiert nicht."),
     ("places.empty_name", "Der Ortsname darf nicht leer sein."),
     (
@@ -844,6 +852,14 @@ pub const TEXTS: &[(&str, &str)] = &[
         "web.places.none",
         "Im Stammbaum sind keine Orte veröffentlicht.",
     ),
+    (
+        "web.map.label",
+        "Ortskarte (verschieben durch Ziehen, zoomen mit Mausrad oder Schaltflächen)",
+    ),
+    ("web.map.zoom_in", "Vergrößern"),
+    ("web.map.zoom_out", "Verkleinern"),
+    ("web.map.fit", "Alle Orte anzeigen"),
+    ("web.map.attribution", "Karte © OpenStreetMap-Mitwirkende"),
     ("web.media.photo", "Foto"),
     ("web.media.document", "Dokument"),
     ("web.media.file", "Datei"),
@@ -1341,5 +1357,29 @@ pub const TEXTS: &[(&str, &str)] = &[
     (
         "history.merge_persons",
         "Zusammenführung von {remove} mit {keep}",
+    ),
+    (
+        "import.union_with_self",
+        "Die Verbindung der Person Nummer {number} mit sich selbst wurde übersprungen.",
+    ),
+    (
+        "import.missing_person",
+        "Die Person Nummer {number} verweist auf die Person Nummer {missing}, die in der Datei fehlt; die Verknüpfung wurde ausgelassen.",
+    ),
+    (
+        "import.own_parent",
+        "Die Person Nummer {number} war in der Datei als ihr eigener Elternteil angegeben; diese Verknüpfung wurde ausgelassen.",
+    ),
+    (
+        "sources.title_required",
+        "Bitte geben Sie den Titel der Quelle ein.",
+    ),
+    ("sources.no_source", "Die Quelle existiert nicht."),
+    ("history.source_create", "Neue Quelle {name}"),
+    ("history.source_edit", "Bearbeitung der Quelle {name}"),
+    ("history.source_delete", "Löschen der Quelle {name}"),
+    (
+        "history.source_merge",
+        "Zusammenführen der Quelle {name} mit {into}",
     ),
 ];

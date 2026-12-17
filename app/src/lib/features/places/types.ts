@@ -47,3 +47,24 @@ export const PLACE_KINDS = [
   "address",
   "other",
 ] as const;
+
+/** Místo ze seznamu obcí ČR a SR (ancestry_core::places::gazetteer). */
+export interface GazetteerHit {
+  name: string;
+  lat: number;
+  lon: number;
+  kind: string;
+  district: string;
+  region: string;
+  country: string;
+  population: number;
+  names: PlaceName[];
+}
+
+export interface CoordinateProposal {
+  place: number;
+  place_name: string;
+  events: number;
+  hit: GazetteerHit;
+  ambiguous: boolean;
+}

@@ -88,6 +88,8 @@ pub struct Sections {
     pub hierarchy: bool,
     pub table: bool,
     pub places: bool,
+    /// Mapa míst na stránce míst (jen místa se souřadnicemi).
+    pub map: bool,
     pub statistics: bool,
     pub photos: bool,
     pub documents: bool,
@@ -101,6 +103,7 @@ impl Default for Sections {
             hierarchy: true,
             table: true,
             places: true,
+            map: true,
             statistics: true,
             photos: true,
             documents: true,

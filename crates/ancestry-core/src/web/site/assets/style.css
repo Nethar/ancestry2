@@ -226,3 +226,22 @@ ol.names { margin: 0; padding-left: 1.4rem; }
   .tree { height: auto; min-height: 18cm; border: 0; }
   .bottom { border: 0; }
 }
+
+/* mapa míst */
+.site-map {
+  position: relative; overflow: hidden; height: 26rem; margin: 0 0 1.5rem;
+  border: 1px solid var(--border); border-radius: var(--radius); background: #e8eef2;
+  cursor: grab; touch-action: none; user-select: none;
+}
+.site-map .map-tiles img { position: absolute; width: 256px; height: 256px; pointer-events: none; }
+.site-map svg { position: absolute; inset: 0; }
+.site-map circle { fill: var(--accent); fill-opacity: 0.8; stroke: #fff; stroke-width: 1.5; cursor: pointer; }
+.site-map a:hover circle, .site-map a:focus circle { fill: rgb(220 90 20 / 0.9); }
+.site-map text { font-size: 12px; fill: #222; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+.site-map .map-tools { position: absolute; top: 0.5rem; right: 0.5rem; display: flex; flex-direction: column; gap: 0.2rem; }
+.site-map .map-tools button { width: 2rem; height: 2rem; padding: 0; font-size: 1.1rem; cursor: pointer; }
+.site-map .map-attribution {
+  position: absolute; right: 0; bottom: 0; padding: 0.1rem 0.4rem; font-size: 0.7rem;
+  background: rgb(255 255 255 / 0.85);
+}
+.place:target { outline: 2px solid rgb(220 90 20 / 0.7); outline-offset: 4px; border-radius: 0.3rem; }

@@ -56,6 +56,14 @@ pub fn gedcom_export(
         std::fs::write(&path, export.text.as_bytes()).map_err(io)?;
         let dir = path.parent().unwrap_or(Path::new("."));
         for (rel, data) in &export.files {
+            // jen soubory uvnitř složky vedle GEDCOM (žádné `..` ani absolutní cesty)
+            let rel = Path::new(rel);
+            if !rel
+                .components()
+                .all(|c| matches!(c, std::path::Component::Normal(_)))
+            {
+                continue;
+            }
             let target = dir.join(rel);
             if let Some(parent) = target.parent() {
                 std::fs::create_dir_all(parent).map_err(io)?;
