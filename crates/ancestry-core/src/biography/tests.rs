@@ -1,0 +1,321 @@
+use super::*;
+use crate::edit::{EventData, PersonData, Relative, RelativeSource};
+use crate::model::{Name, NameKind, UnionKind};
+
+fn name(given: &str, surname: &str) -> Name {
+    Name {
+        kind: NameKind::Primary,
+        given: given.into(),
+        surname: surname.into(),
+        prefix_title: String::new(),
+        suffix_title: String::new(),
+    }
+}
+
+fn event(kind: &str, date: &str, place: &str) -> EventData {
+    EventData {
+        kind: kind.into(),
+        date: date.into(),
+        place: place.into(),
+        ..Default::default()
+    }
+}
+
+fn person(sex: Sex, given: &str, surname: &str, events: Vec<EventData>) -> PersonData {
+    PersonData {
+        sex: Some(sex),
+        living: false,
+        names: vec![name(given, surname)],
+        events,
+        ..Default::default()
+    }
+}
+
+/// Jan (1850–1922) s manželkou Marií, dvěma dětmi a vnukem; kmotr u křtu
+/// je propojený s osobou, sňatek má citaci pramene.
+fn family() -> (Store, PersonId, PersonId, PersonId) {
+    let mut s = Store::in_memory().unwrap();
+    let mut jan = person(
+        Sex::Male,
+        "Jan",
+        "Novák",
+        vec![
+            event("birth", "3.3.1850", "Mirotice"),
+            event("baptism", "4.3.1850", "Mirotice"),
+            event("occupation", "", ""),
+            event("death", "10.5.1922", "Písek"),
+            event("burial", "13.5.1922", "Písek"),
+        ],
+    );
+    jan.events[2].description = "truhlář".into();
+    jan.events[3].details = vec![crate::card::EventDetail {
+        kind: "cause".into(),
+        value: "stáří".into(),
+        person: None,
+    }];
+    let jan = s.create_person(&jan).unwrap();
+    let marie = s
+        .add_relative(
+            jan,
+            Relative::Partner,
+            &RelativeSource::New(person(
+                Sex::Female,
+                "Marie",
+                "Dvořáková",
+                vec![event("birth", "1855", "")],
+            )),
+        )
+        .unwrap();
+    let family = s.person_card(jan).unwrap().unwrap().unions[0].family_id;
+    s.update_family(
+        family,
+        UnionKind::Married,
+        &[event("marriage", "5.6.1875", "Mirotice")],
+    )
+    .unwrap();
+    let anna = s
+        .add_relative(
+            jan,
+            Relative::Child {
+                family: Some(family),
+            },
+            &RelativeSource::New(person(
+                Sex::Female,
+                "Anna",
+                "Nováková",
+                vec![event("birth", "1876", "")],
+            )),
+        )
+        .unwrap();
+    let josef = s
+        .add_relative(
+            jan,
+            Relative::Child {
+                family: Some(family),
+            },
+            &RelativeSource::New(person(
+                Sex::Male,
+                "Josef",
+                "Novák",
+                vec![event("birth", "okolo 1878", ""), event("death", "1900", "")],
+            )),
+        )
+        .unwrap();
+    s.add_relative(
+        anna,
+        Relative::Child { family: None },
+        &RelativeSource::New(person(Sex::Male, "Karel", "Novák", vec![])),
+    )
+    .unwrap();
+    // kmotr Josef stál u Janova křtu (jen pro test, roky nesedí)
+    let baptism: i64 = s
+        .conn
+        .query_row(
+            "SELECT id FROM event WHERE person_id = ?1 AND kind = 'baptism'",
+            [jan],
+            |r| r.get(0),
+        )
+        .unwrap();
+    s.conn
+        .execute(
+            "INSERT INTO event_detail (event_id, kind, value, person_id) VALUES (?1, 'godparent', 'Josef Novák', ?2)",
+            [baptism, josef],
+        )
+        .unwrap();
+    let marriage: i64 = s
+        .conn
+        .query_row(
+            "SELECT id FROM event WHERE family_id = ?1 AND kind = 'marriage'",
+            [family],
+            |r| r.get(0),
+        )
+        .unwrap();
+    s.conn
+        .execute_batch(&format!(
+            "INSERT INTO source (id, title, repository) VALUES (1, 'Matrika O 1870–1890', 'SOA Třeboň');
+             INSERT INTO citation (source_id, event_id, page, url) VALUES (1, {marriage}, 'fol. 12', 'https://example.org/sken');
+             INSERT INTO event_detail (event_id, kind, value) VALUES ({marriage}, 'witnesses', 'Petr Malý, Pavel Velký');"
+        ))
+        .unwrap();
+    let _ = marie;
+    (s, jan, anna, josef)
+}
+
+#[test]
+fn czech_biography_reads_naturally() {
+    let (s, jan, _, josef) = family();
+    let bio = s
+        .biography(jan, &BiographyOptions::default())
+        .unwrap()
+        .unwrap();
+    let text = bio.paragraphs.join("\n");
+    assert_eq!(bio.title, "Jan Novák (1850–1922)");
+    assert!(
+        text.contains("Jan Novák se narodil 3. března 1850 v místě Mirotice."),
+        "{text}"
+    );
+    assert!(text.contains("Pokřtěn byl 4. března 1850 v místě Mirotice."));
+    assert!(
+        text.contains("Za kmotra stál Josef Novák (1878–1900)."),
+        "{text}"
+    );
+    assert!(text.contains("Povoláním byl truhlář."));
+    assert!(
+        text.contains("Oženil se 5. června 1875 v místě Mirotice, jeho manželkou se stala Marie Dvořáková (* 1855) [1]."),
+        "{text}"
+    );
+    assert!(
+        text.contains("Svědky byli Petr Malý a Pavel Velký."),
+        "{text}"
+    );
+    assert!(
+        text.contains("Měli spolu 2 děti: Anna Nováková (* 1876) a Josef Novák (1878–1900)."),
+        "{text}"
+    );
+    assert!(
+        text.contains("Zemřel 10. května 1922 v místě Písek ve věku 72 let."),
+        "{text}"
+    );
+    assert!(text.contains("Příčina úmrtí: stáří."));
+    assert!(text.contains("Pohřben byl 13. května 1922 v místě Písek."));
+    assert_eq!(bio.sources.len(), 1);
+    assert_eq!(
+        bio.sources[0].text,
+        "Matrika O 1870–1890, SOA Třeboň, str. fol. 12"
+    );
+    assert_eq!(bio.sources[0].url, "https://example.org/sken");
+
+    // kmotr vidí, u čí události stál
+    let godparent = s
+        .biography(josef, &BiographyOptions::default())
+        .unwrap()
+        .unwrap();
+    let text = godparent.paragraphs.join("\n");
+    assert!(
+        text.contains("Za kmotra stál: Jan Novák (křest 1850)."),
+        "{text}"
+    );
+    assert!(text.contains("se narodil přibližně roku 1878"), "{text}");
+}
+
+#[test]
+fn timeline_has_family_events_in_order() {
+    let (s, jan, _, _) = family();
+    let bio = s
+        .biography(jan, &BiographyOptions::default())
+        .unwrap()
+        .unwrap();
+    let rows: Vec<(String, Option<i64>, String)> = bio
+        .timeline
+        .iter()
+        .map(|t| (t.date.clone(), t.age, t.text.clone()))
+        .collect();
+    let pos = |text: &str| rows.iter().position(|r| r.2 == text).expect(text);
+    assert_eq!(rows[0], ("3.3.1850".into(), Some(0), "Narození".into()));
+    assert!(pos("Sňatek") < pos("Narodila se dcera Anna Nováková"));
+    assert!(pos("Narodila se dcera Anna Nováková") < pos("Zemřel syn Josef Novák"));
+    assert_eq!(rows[pos("Zemřel syn Josef Novák")].1, Some(50));
+    assert_eq!(rows.last().unwrap().2, "Pohřeb");
+}
+
+#[test]
+fn living_people_can_be_hidden_and_dates_have_qualifiers() {
+    let mut s = Store::in_memory().unwrap();
+    let mut data = person(
+        Sex::Female,
+        "Eva",
+        "Malá",
+        vec![event("birth", "před 1990", "Brno")],
+    );
+    data.living = true;
+    let eva = s.create_person(&data).unwrap();
+    let shown = s
+        .biography(eva, &BiographyOptions::default())
+        .unwrap()
+        .unwrap();
+    assert!(
+        shown.paragraphs[0].contains("Eva Malá se narodila před 1990 v místě Brno."),
+        "{:?}",
+        shown.paragraphs
+    );
+    let hidden = s
+        .biography(
+            eva,
+            &BiographyOptions {
+                hide_living: true,
+                ..Default::default()
+            },
+        )
+        .unwrap()
+        .unwrap();
+    assert!(hidden.hidden);
+    assert!(!hidden.paragraphs.join(" ").contains("Brno"));
+    assert_eq!(date_phrase("3.1850"), "v březnu 1850");
+    assert_eq!(date_phrase("mezi 1850 a 1860"), "mezi 1850 a 1860");
+    assert_eq!(date_phrase("od 1850 do 1860"), "od 1850 do 1860");
+}
+
+#[test]
+fn family_book_numbers_descendants_and_links_children() {
+    let (s, jan, anna, _) = family();
+    let people = s.book_people(jan, 10).unwrap();
+    let numbers: Vec<Vec<String>> = people
+        .iter()
+        .map(|l| l.iter().map(|(_, n)| n.clone()).collect())
+        .collect();
+    assert_eq!(numbers, vec![vec!["1"], vec!["1.1", "1.2"], vec!["1.1.1"]]);
+    assert_eq!(s.book_count(jan, 2).unwrap(), 3);
+    let doc = s
+        .family_book(jan, &BookOptions::default())
+        .unwrap()
+        .unwrap();
+    assert_eq!(doc.title, "Kniha rodu – Jan Novák");
+    let texts: Vec<String> = doc
+        .blocks
+        .iter()
+        .filter_map(|b| match b {
+            Block::Heading { text } | Block::Text { text } | Block::Note { text } => {
+                Some(text.clone())
+            }
+            _ => None,
+        })
+        .collect();
+    let all = texts.join("\n");
+    assert!(all.contains("1. generace"));
+    assert!(all.contains("3. generace"));
+    assert!(all.contains("1.1  Anna Nováková (* 1876)"), "{all}");
+    assert!(all.contains("Anna Nováková (* 1876), viz 1.1"), "{all}");
+    assert!(all.contains("[1] Matrika O 1870–1890"), "{all}");
+    let pages = crate::calendar::doc::layout_pages(&doc);
+    assert!(pages.len() >= 3);
+    assert!(pages[0].contains("Strana 1 z"));
+    let pdf = crate::render::svgs_to_pdf(&pages, &doc.title, &|_| None).unwrap();
+    assert!(pdf.starts_with(b"%PDF"));
+    // jen jedna osoba: bez čísel a generací, název podle osoby
+    let single = s
+        .family_book(
+            anna,
+            &BookOptions {
+                generations: 1,
+                timeline: true,
+                ..Default::default()
+            },
+        )
+        .unwrap()
+        .unwrap();
+    assert_eq!(single.title, "Anna Nováková (* 1876)");
+    assert!(
+        single
+            .blocks
+            .iter()
+            .any(|b| matches!(b, Block::Table { .. }))
+    );
+    assert!(
+        !single
+            .blocks
+            .iter()
+            .any(|b| matches!(b, Block::Heading { .. }))
+    );
+}
+
+use crate::calendar::doc::Block;

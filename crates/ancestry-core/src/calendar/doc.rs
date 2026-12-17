@@ -71,6 +71,17 @@ pub enum Block {
     },
     /// Konec stránky.
     PageBreak,
+    /// Řada obrázků z rodokmenu (`media:ID`) ve čtvercích o straně `size` px,
+    /// zarovnaných vlevo; co se nevejde na řádek, pokračuje na dalším.
+    Photos {
+        media: Vec<i64>,
+        #[serde(default = "photo_size")]
+        size: f32,
+    },
+}
+
+fn photo_size() -> f32 {
+    120.0
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -283,6 +294,24 @@ impl Layout {
         }
     }
 
+    fn photos(&mut self, media: &[i64], size: f32) {
+        let size = size.clamp(20.0, self.content_w());
+        let gap = 8.0;
+        let per_row = (((self.content_w() + gap) / (size + gap)).floor() as usize).max(1);
+        for row in media.chunks(per_row) {
+            self.ensure(size + gap);
+            let mut x = MARGIN;
+            for id in row {
+                self.push(&format!(
+                    r#"<image href="media:{id}" x="{x:.1}" y="{:.1}" width="{size:.1}" height="{size:.1}" preserveAspectRatio="xMinYMin meet"/>"#,
+                    self.y
+                ));
+                x += size + gap;
+            }
+            self.y += size + gap;
+        }
+    }
+
     fn bars(&mut self, bars: &[Bar]) {
         const SIZE: f32 = 9.0;
         let h = SIZE * LINE + 3.0;
@@ -352,6 +381,7 @@ pub fn layout_pages(doc: &PdfDocument) -> Vec<String> {
                 let next_need = match blocks.peek() {
                     Some(Block::Table { .. }) => 9.0 * LINE * 3.0 + 4.0 * PAD,
                     Some(Block::Bars { .. }) | Some(Block::Text { .. }) => 9.0 * LINE * 2.0,
+                    Some(Block::Photos { size, .. }) => size + 8.0,
                     _ => 0.0,
                 };
                 l.y += if l.y > MARGIN + 1.0 { 8.0 } else { 0.0 };
@@ -370,6 +400,7 @@ pub fn layout_pages(doc: &PdfDocument) -> Vec<String> {
                 l.bars(bars);
                 l.y += 6.0;
             }
+            Block::Photos { media, size } => l.photos(media, *size),
             Block::PageBreak => {
                 if l.y > MARGIN + 0.5 {
                     l.new_page();
@@ -384,14 +415,14 @@ pub fn layout_pages(doc: &PdfDocument) -> Vec<String> {
         .map(|(i, p)| {
             let fy = h - MARGIN - 10.0;
             format!(
-                r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" font-family="{FONT_FAMILY}"><rect width="{w}" height="{h}" fill="#fff"/>{}<line x1="{MARGIN}" y1="{:.1}" x2="{:.1}" y2="{:.1}" stroke="#ccc" stroke-width="0.6"/><text x="{MARGIN}" y="{fy:.1}" font-size="8" fill="#888">{}</text><text x="{:.1}" y="{fy:.1}" font-size="8" fill="#888" text-anchor="end">Strana {} z {total}</text></svg>"##,
+                r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" font-family="{FONT_FAMILY}"><rect width="{w}" height="{h}" fill="#fff"/>{}<line x1="{MARGIN}" y1="{:.1}" x2="{:.1}" y2="{:.1}" stroke="#ccc" stroke-width="0.6"/><text x="{MARGIN}" y="{fy:.1}" font-size="8" fill="#888">{}</text><text x="{:.1}" y="{fy:.1}" font-size="8" fill="#888" text-anchor="end">{}</text></svg>"##,
                 p.body,
                 fy - 11.0,
                 w - MARGIN,
                 fy - 11.0,
                 esc(&doc.title),
                 w - MARGIN,
-                i + 1,
+                esc(&tr!("pdf.page_of", page = i + 1, total = total)),
             )
         })
         .collect()
