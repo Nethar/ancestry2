@@ -224,3 +224,24 @@ impl Backups {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Atomický zápis nový soubor vytvoří a existující nahradí; dočasný soubor nezůstane.
+    /// Běží i na Windows (testy ovládání), kde `sync_file` potřebuje právo zápisu.
+    #[test]
+    fn atomic_write_creates_and_replaces() {
+        let dir = std::env::temp_dir().join(format!("ancestry-atomic-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let target = dir.join("výstup.txt");
+        write_bytes_atomic(&target, b"prvni").unwrap();
+        assert_eq!(std::fs::read(&target).unwrap(), b"prvni");
+        write_bytes_atomic(&target, b"druhy obsah").unwrap();
+        assert_eq!(std::fs::read(&target).unwrap(), b"druhy obsah");
+        let left: Vec<_> = std::fs::read_dir(&dir).unwrap().flatten().collect();
+        assert_eq!(left.len(), 1, "zůstal dočasný soubor");
+        std::fs::remove_dir_all(&dir).ok();
+    }
+}
