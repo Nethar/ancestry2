@@ -1,0 +1,80 @@
+name: Testovací verze
+
+# Po každé změně v main sestaví aplikaci pro Windows, macOS a Linux
+# a nahradí jimi předběžné vydání „nightly“ (Testovací verze).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: nightly
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    name: Smazat předchozí testovací verzi
+    runs-on: ubuntu-latest
+    steps:
+      - name: Smazat vydání a tag nightly
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release delete nightly --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
+
+  build:
+    name: Build ${{ matrix.name }}
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS (Apple Silicon)
+            platform: macos-latest
+            args: --target aarch64-apple-darwin
+          - name: macOS (Intel)
+            platform: macos-latest
+            args: --target x86_64-apple-darwin
+          - name: Linux
+            platform: ubuntu-22.04
+            args: ""
+          - name: Windows
+            platform: windows-latest
+            args: ""
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Systémové knihovny pro Tauri (Linux)
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ startsWith(matrix.platform, 'macos') && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Závislosti frontendu
+        working-directory: app
+        run: npm ci
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: app
+          tagName: nightly
+          commitish: ${{ github.sha }}
+          releaseName: "Testovací verze (vývojová)"
+          releaseBody: |
+            Automaticky sestavená vývojová verze z posledního stavu větve main (${{ github.sha }}).
+            Není podepsaná: Windows může zobrazit upozornění SmartScreen („Další informace“ → „Přesto spustit“),
+            macOS hlášku o neověřeném vývojáři (pravým tlačítkem → Otevřít).
+          releaseDraft: false
+          prerelease: true
+          args: ${{ matrix.args }}
