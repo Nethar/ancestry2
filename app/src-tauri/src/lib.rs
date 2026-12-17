@@ -152,13 +152,7 @@ pub(crate) fn overview(
         people: store.person_summaries()?,
         active_person: store.meta("active_person")?.and_then(|s| s.parse().ok()),
         history: store.history_state(),
-        custom_labels: (1..=5)
-            .map(|i| {
-                store
-                    .meta(&format!("custom{i}_label"))
-                    .map(Option::unwrap_or_default)
-            })
-            .collect::<Result<_, _>>()?,
+        custom_labels: store.custom_labels()?,
         places: store.place_names()?,
         suggestions: store.suggestions()?,
     })
@@ -394,6 +388,8 @@ pub(crate) struct Edited<T> {
     history: HistoryState,
     places: Vec<String>,
     suggestions: Suggestions,
+    /// Názvy vlastních údajů custom1–custom5 (mění se i tlačítkem Zpět).
+    custom_labels: Vec<String>,
 }
 
 pub(crate) fn no_tree() -> UiError {
@@ -418,6 +414,7 @@ pub(crate) fn mutate<T>(
         history: tree.store.history_state(),
         places: tree.store.place_names()?,
         suggestions: tree.store.suggestions()?,
+        custom_labels: tree.store.custom_labels()?,
     })
 }
 
@@ -935,6 +932,8 @@ pub fn run() {
             // ── Soubor a systém: heslo, otevírání souborů, nápověda (features/system.rs) ──
             features::system::take_open_files,
             features::system::has_open_files,
+            // ── Karta osoby a ovládání (features/person.rs) ──
+            features::person::set_custom_label,
             // ── konec funkcí ──
         ])
         .build(tauri::generate_context!())

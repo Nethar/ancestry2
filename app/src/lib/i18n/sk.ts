@@ -84,6 +84,7 @@ const messages: Translation = {
     filled: "% vyplnených údajov",
     born: "rod.",
     filledTitle: (p) => `Vyplnených ${p} % dôležitých údajov`,
+    widthLabel: "Šírka zoznamu osôb",
   },
   tabs: {
     card: "Karta osoby",
