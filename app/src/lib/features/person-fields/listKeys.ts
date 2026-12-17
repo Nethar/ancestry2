@@ -1,0 +1,119 @@
+// Ovládání seznamu osob klávesnicí jako v Ancestry 1: šipky, PageUp/PageDown,
+// Home/End a skok na osobu napsáním začátku jména. Seznam je <ul> s tlačítky
+// <button data-id="…">; vybraná osoba má třídu „active“.
+
+export interface ListKeysOptions {
+  /** Vybere osobu (zobrazí její kartu). */
+  select: (id: number) => void;
+}
+
+const fold = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+/** Čas, po kterém se psaný text pro skok začne znovu (ms). */
+const TYPE_RESET = 900;
+
+export function listKeys(node: HTMLElement, options: ListKeysOptions) {
+  let opts = options;
+  let typed = "";
+  let typedAt = 0;
+
+  const buttons = () => Array.from(node.querySelectorAll<HTMLButtonElement>("button[data-id]"));
+
+  function current(list: HTMLButtonElement[]): number {
+    const focused = list.indexOf(document.activeElement as HTMLButtonElement);
+    if (focused >= 0) return focused;
+    return list.findIndex((b) => b.classList.contains("active"));
+  }
+
+  function pick(b: HTMLButtonElement | undefined) {
+    if (!b) return;
+    b.focus({ preventScroll: true });
+    b.scrollIntoView({ block: "nearest" });
+    const id = Number(b.dataset.id);
+    if (!b.classList.contains("active")) opts.select(id);
+  }
+
+  function pageSize(list: HTMLButtonElement[]): number {
+    const h = list[0]?.offsetHeight || 1;
+    return Math.max(1, Math.floor(node.clientHeight / h) - 1);
+  }
+
+  function onkeydown(e: KeyboardEvent) {
+    if (e.altKey || e.metaKey || e.ctrlKey) return;
+    const list = buttons();
+    if (!list.length) return;
+    const i = current(list);
+    const last = list.length - 1;
+    let target: number | null = null;
+    switch (e.key) {
+      case "ArrowDown":
+        target = i < 0 ? 0 : Math.min(last, i + 1);
+        break;
+      case "ArrowUp":
+        target = i < 0 ? 0 : Math.max(0, i - 1);
+        break;
+      case "PageDown":
+        target = Math.min(last, Math.max(i, 0) + pageSize(list));
+        break;
+      case "PageUp":
+        target = Math.max(0, Math.max(i, 0) - pageSize(list));
+        break;
+      case "Home":
+        target = 0;
+        break;
+      case "End":
+        target = last;
+        break;
+      default:
+        if (e.key.length === 1 && e.key !== " ") {
+          const now = Date.now();
+          typed = now - typedAt > TYPE_RESET ? e.key : typed + e.key;
+          typedAt = now;
+          target = findTyped(list, i);
+          if (target === null) return;
+        } else {
+          return;
+        }
+    }
+    e.preventDefault();
+    pick(list[target]);
+  }
+
+  /** První osoba, jejíž jméno (jak je v seznamu) začíná napsaným textem. */
+  function findTyped(list: HTMLButtonElement[], from: number): number | null {
+    const q = fold(typed);
+    const name = (b: HTMLButtonElement) => fold(b.querySelector(".name")?.textContent?.trim() ?? b.textContent ?? "");
+    // opakované stisknutí stejného písmene projde osoby na toto písmeno postupně
+    const repeat = q.length > 1 && [...q].every((c) => c === q[0]);
+    const needle = repeat ? q[0] : q;
+    const start = repeat || q.length === 1 ? from + 1 : Math.max(from, 0);
+    for (let k = 0; k < list.length; k++) {
+      const j = (start + k) % list.length;
+      if (name(list[j]).startsWith(needle)) return j;
+    }
+    return null;
+  }
+
+  node.addEventListener("keydown", onkeydown);
+  return {
+    update(next: ListKeysOptions) {
+      opts = next;
+    },
+    destroy() {
+      node.removeEventListener("keydown", onkeydown);
+    },
+  };
+}
+
+/** Přesune kurzor z hledání do seznamu (na vybranou osobu, jinak na první). */
+export function focusList(list: HTMLElement | null) {
+  const target =
+    list?.querySelector<HTMLButtonElement>("button[data-id].active") ??
+    list?.querySelector<HTMLButtonElement>("button[data-id]");
+  target?.focus();
+  target?.scrollIntoView({ block: "nearest" });
+}
