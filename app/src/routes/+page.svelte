@@ -9,6 +9,7 @@
   import PersonCardView from "$lib/PersonCardView.svelte";
   import PersonEditor from "$lib/PersonEditor.svelte";
   import TreeView from "$lib/TreeView.svelte";
+  import { fileName, forgetFile, openLastOnStart, recentFiles, rememberFile, setOpenLastOnStart } from "$lib/recent";
   import { newPersonData } from "$lib/edit";
   import { lifespan } from "$lib/labels";
   import type {
@@ -79,6 +80,7 @@
 
   onMount(() => {
     invoke<AppInfo>("app_info").then((i) => (info = i)).catch(() => null);
+    if (openLast && recent.length && !tree) load(recent[0].path, null, true);
     // Kontrola nové verze; při vývoji (`tauri dev`) ne, verze tam nemá číslo sestavení.
     // Bez připojení tiše selže.
     if (!import.meta.env.DEV) {
@@ -219,11 +221,15 @@
     e.preventDefault();
   }
 
-  async function load(path: string, pw: string | null) {
+  let recent = $state(recentFiles());
+  let openLast = $state(openLastOnStart());
+
+  async function load(path: string, pw: string | null, quiet = false) {
     busy = true;
     error = "";
     try {
       tree = await invoke<TreeOverview>("open_tree", { path, password: pw });
+      recent = rememberFile(path, tree.name);
       history = [];
       historyPos = -1;
       dirty = false;
@@ -241,12 +247,19 @@
       if (err.code === "password_required" || err.code === "wrong_password") {
         passwordFor = path;
         passwordError = err.code === "wrong_password" ? "Heslo není správné." : "";
+      } else if (quiet) {
+        // poslední rodokmen při spuštění už neexistuje nebo nejde otevřít: jen ho nenabízet
+        recent = forgetFile(path);
       } else {
         error = err.message ?? String(e);
       }
     } finally {
       busy = false;
     }
+  }
+
+  async function openRecent(path: string) {
+    if (await confirmDiscard()) await load(path, null);
   }
 
   async function openTree() {
@@ -273,6 +286,7 @@
     try {
       const report = tree.report;
       tree = { ...(await invoke<TreeOverview>("save_tree_as", { path })), report };
+      recent = rememberFile(path, tree.name);
       dirty = false;
       notify("Uloženo. Každá další změna se do souboru uloží sama.");
     } catch (e) {
@@ -443,6 +457,26 @@
       <h1>Ancestry 2</h1>
       <p>Otevřete rodokmen. Program umí i soubory ze staré verze Ancestry (.rodz, .rodx, .rod).</p>
       <button class="primary" onclick={openTree} disabled={busy}>Otevřít rodokmen…</button>
+      {#if recent.length}
+        <div class="recent">
+          <h2>Naposledy otevřené</h2>
+          <ul>
+            {#each recent as f (f.path)}
+              <li>
+                <button class="link" onclick={() => openRecent(f.path)} disabled={busy} title={f.path}>
+                  <strong>{f.name || fileName(f.path)}</strong>
+                  <span>{fileName(f.path)}</span>
+                </button>
+                <button class="forget" onclick={() => (recent = forgetFile(f.path))} title="Odebrat ze seznamu" aria-label="Odebrat ze seznamu">✕</button>
+              </li>
+            {/each}
+          </ul>
+          <label class="auto">
+            <input type="checkbox" bind:checked={openLast} onchange={() => setOpenLastOnStart(openLast)} />
+            Po spuštění otevřít poslední rodokmen
+          </label>
+        </div>
+      {/if}
     </div>
   {/if}
 </div>
@@ -564,4 +598,15 @@
   td:last-child { font-variant-numeric: tabular-nums; }
   .warnings { max-height: 16rem; overflow-y: auto; }
   .empty { margin: auto; text-align: center; max-width: 30rem; }
+  .recent { margin-top: 2rem; text-align: left; }
+  .recent h2 { font-size: 0.9rem; color: var(--muted); font-weight: 600; margin: 0 0 0.4rem; }
+  .recent ul { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 0.5rem; overflow: hidden; }
+  .recent li { display: flex; align-items: stretch; border-top: 1px solid var(--border); }
+  .recent li:first-child { border-top: none; }
+  .recent .link { text-decoration: none; color: inherit; flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; border: none; border-radius: 0; background: transparent; padding: 0.5rem 0.75rem; text-align: left; }
+  .recent .link:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .recent .link span { font-size: 0.8rem; color: var(--muted); }
+  .recent .forget { border: none; border-radius: 0; background: transparent; color: var(--muted); padding: 0 0.75rem; }
+  .recent .forget:hover { color: #c0392b; }
+  .recent .auto { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.6rem; font-size: 0.85rem; color: var(--muted); }
 </style>

@@ -1,14 +1,17 @@
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
 
 use ancestry_core::legacy::LegacyError;
+use ancestry_core::render::{PdfOptions, RenderError, svg_to_pdf, svg_to_png};
 use ancestry_core::{
     EventData, HistoryState, ImportError, ImportReport, PersonCard, PersonData, PersonSummary,
     Relative, RelativeSource, Store, TreeGraph, TreeOptions, TreeStats, UnionKind, Warning,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::http::{Response, StatusCode};
 use tauri::{Manager, State};
+use tauri_plugin_opener::OpenerExt;
 
 /// Otevřený rodokmen. Převedený starý rodokmen je jen v paměti, dokud se neuloží.
 #[derive(Default)]
@@ -198,6 +201,22 @@ fn mime_type(file_type: &str) -> &'static str {
 }
 
 /// Obsah fotky, dokumentu nebo portrétu pro adresu `media://localhost/<id>`.
+/// Obsah obrázku nebo dokumentu: vložený v rodokmenu, nebo propojený soubor na disku.
+fn media_bytes(store: &Store, id: i64) -> Option<(String, Vec<u8>)> {
+    match store.media_content(id) {
+        Ok(Some(c)) => Some((c.file_type, c.data)),
+        _ => {
+            let linked = store.media_linked_path(id).ok()??;
+            let data = std::fs::read(&linked).ok()?;
+            let ext = std::path::Path::new(&linked)
+                .extension()
+                .map(|e| e.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            Some((ext, data))
+        }
+    }
+}
+
 fn media_response(app: &tauri::AppHandle, path: &str) -> Response<Vec<u8>> {
     let not_found = || {
         Response::builder()
@@ -213,21 +232,8 @@ fn media_response(app: &tauri::AppHandle, path: &str) -> Response<Vec<u8>> {
     let Some(tree) = guard.as_ref() else {
         return not_found();
     };
-    let (file_type, data) = match tree.store.media_content(id) {
-        Ok(Some(c)) => (c.file_type, c.data),
-        _ => match tree.store.media_linked_path(id) {
-            Ok(Some(linked)) => match std::fs::read(&linked) {
-                Ok(data) => {
-                    let ext = std::path::Path::new(&linked)
-                        .extension()
-                        .map(|e| e.to_string_lossy().into_owned())
-                        .unwrap_or_default();
-                    (ext, data)
-                }
-                Err(_) => return not_found(),
-            },
-            _ => return not_found(),
-        },
+    let Some((file_type, data)) = media_bytes(&tree.store, id) else {
+        return not_found();
     };
     Response::builder()
         .header("Content-Type", mime_type(&file_type))
@@ -350,6 +356,115 @@ fn tree_graph(
         .tree_graph(root, up.min(30), down.min(30), &options)?)
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum ExportFormat {
+    Pdf,
+    Png,
+    Svg,
+}
+
+impl From<RenderError> for UiError {
+    fn from(e: RenderError) -> Self {
+        UiError {
+            code: "error",
+            message: e.to_string(),
+        }
+    }
+}
+
+/// Obrázky `media:ID` použité v SVG, načtené předem (převod běží bez zámku rodokmenu).
+fn svg_images(svg: &str, state: &State<AppState>) -> HashMap<i64, Vec<u8>> {
+    let guard = state.tree.lock().expect("zámek stavu");
+    let mut out = HashMap::new();
+    let Some(tree) = guard.as_ref() else {
+        return out;
+    };
+    for part in svg.split("\"media:").skip(1) {
+        if let Some(id) = part.split('"').next().and_then(|n| n.parse().ok())
+            && !out.contains_key(&id)
+            && let Some((_, data)) = media_bytes(&tree.store, id)
+        {
+            out.insert(id, data);
+        }
+    }
+    out
+}
+
+fn render(
+    svg: &str,
+    format: ExportFormat,
+    options: &PdfOptions,
+    png_scale: f32,
+    state: &State<AppState>,
+) -> Result<Vec<u8>, UiError> {
+    let images = svg_images(svg, state);
+    let get = |id: i64| images.get(&id).cloned();
+    Ok(match format {
+        ExportFormat::Pdf => svg_to_pdf(svg, options, &get)?,
+        ExportFormat::Png => svg_to_png(svg, png_scale, &get)?,
+        ExportFormat::Svg => svg.as_bytes().to_vec(),
+    })
+}
+
+/// Uloží SVG (strom) jako PDF, PNG nebo SVG.
+#[tauri::command]
+async fn export_svg(
+    svg: String,
+    format: ExportFormat,
+    options: PdfOptions,
+    png_scale: f32,
+    path: String,
+    state: State<'_, AppState>,
+) -> Result<(), UiError> {
+    let data = render(&svg, format, &options, png_scale, &state)?;
+    std::fs::write(&path, data).map_err(|e| UiError {
+        code: "error",
+        message: format!("Soubor se nepodařilo uložit: {e}"),
+    })
+}
+
+/// Vytvoří PDF do dočasné složky a otevře ho v prohlížeči PDF, odkud se vytiskne.
+#[tauri::command]
+async fn print_svg(
+    svg: String,
+    options: PdfOptions,
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<(), UiError> {
+    let data = render(&svg, ExportFormat::Pdf, &options, 1.0, &state)?;
+    let io = |e: std::io::Error| UiError {
+        code: "error",
+        message: format!("Tisk se nepodařilo připravit: {e}"),
+    };
+    let dir = std::env::temp_dir().join("ancestry2-tisk");
+    std::fs::create_dir_all(&dir).map_err(io)?;
+    let name: String = options
+        .title
+        .chars()
+        .map(|c| {
+            if c.is_alphanumeric() || c == ' ' || c == '-' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    let name = if name.trim().is_empty() {
+        "Ancestry".to_owned()
+    } else {
+        name.trim().to_owned()
+    };
+    let path = dir.join(format!("{name}.pdf"));
+    std::fs::write(&path, data).map_err(io)?;
+    app.opener()
+        .open_path(path.to_string_lossy(), None::<&str>)
+        .map_err(|e| UiError {
+            code: "error",
+            message: format!("PDF se nepodařilo otevřít: {e}"),
+        })
+}
+
 /// Upozornění k údajům osoby ve formuláři (data a časové rozpory).
 #[tauri::command]
 fn check_person(
@@ -419,6 +534,8 @@ pub fn run() {
             check_person,
             check_family,
             tree_graph,
+            export_svg,
+            print_svg,
             undo,
             redo,
             close_tree

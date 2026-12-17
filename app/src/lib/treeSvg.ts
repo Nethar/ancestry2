@@ -1,0 +1,68 @@
+// Samostatné SVG stromu pro tisk a export: stejné rozvržení jako na obrazovce,
+// světlé barvy pro papír, písmo Noto Sans (je součástí programu) a portréty
+// odkazované jako „media:ID“ (obsah doplní jádro při převodu do PDF/PNG).
+import { BOX_H, BOX_W, splitName, years, type Layout } from "./treeLayout";
+
+const PAD = 24;
+
+function esc(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+export interface TreeSvgOptions {
+  /** Nadpis nad stromem (prázdný = bez nadpisu). */
+  title?: string;
+  /** Portréty v boxech. */
+  portraits?: boolean;
+  /** Odkazy na portréty pro prohlížeč (export SVG) místo „media:ID“. */
+  imageUrl?: (mediaId: number) => string;
+}
+
+export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
+  const titleH = opt.title ? 40 : 0;
+  const w = Math.ceil(layout.width + 2 * PAD);
+  const h = Math.ceil(layout.height + 2 * PAD + titleH);
+  const dx = PAD - layout.minX;
+  const dy = PAD + titleH - layout.minY;
+  const out: string[] = [];
+  out.push(
+    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="Noto Sans">`,
+  );
+  out.push(`<rect width="${w}" height="${h}" fill="#ffffff"/>`);
+  if (opt.title) {
+    out.push(`<text x="${PAD}" y="${PAD + 18}" font-size="22" font-weight="bold" fill="#222">${esc(opt.title)}</text>`);
+  }
+  out.push(`<g transform="translate(${dx} ${dy})">`);
+  for (const e of layout.edges) {
+    out.push(
+      `<path d="${e.d}" fill="none" stroke="#8a8f98" stroke-width="1.5"${e.union ? ' stroke-dasharray="4 3"' : ""}/>`,
+    );
+  }
+  let clip = 0;
+  for (const n of layout.nodes) {
+    const p = n.person;
+    const portrait = opt.portraits !== false && p.portrait !== null;
+    const [given, surname] = splitName(p.name, portrait);
+    const tx = portrait ? 58 : 14;
+    const bar = p.sex === "Male" ? "#4a86e8" : p.sex === "Female" ? "#e06c9f" : "#9aa1ab";
+    out.push(`<g transform="translate(${n.x} ${n.y})">`);
+    out.push(
+      `<rect width="${BOX_W}" height="${BOX_H}" rx="8" fill="${n.root ? "#fffbe6" : "#ffffff"}" stroke="${n.root ? "#c9a227" : "#b9bec6"}" stroke-width="${n.root ? 2 : 1}"/>`,
+    );
+    out.push(`<rect x="0" y="8" width="4" height="${BOX_H - 16}" fill="${bar}"/>`);
+    if (portrait) {
+      const id = `c${clip++}`;
+      const href = opt.imageUrl ? opt.imageUrl(p.portrait!) : `media:${p.portrait}`;
+      out.push(`<clipPath id="${id}"><circle cx="30" cy="${BOX_H / 2}" r="20"/></clipPath>`);
+      out.push(
+        `<image href="${esc(href)}" xlink:href="${esc(href)}" x="10" y="${BOX_H / 2 - 20}" width="40" height="40" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice"/>`,
+      );
+    }
+    out.push(`<text x="${tx}" y="19" font-size="12" fill="#5f6670">${esc(given)}</text>`);
+    out.push(`<text x="${tx}" y="35" font-size="14" font-weight="bold" fill="#1d2025">${esc(surname)}</text>`);
+    out.push(`<text x="${tx}" y="50" font-size="11.5" fill="#5f6670">${esc(years(p))}</text>`);
+    out.push(`</g>`);
+  }
+  out.push(`</g></svg>`);
+  return out.join("\n");
+}

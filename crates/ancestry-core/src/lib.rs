@@ -11,6 +11,7 @@ pub mod edit;
 pub mod import;
 pub mod legacy;
 pub mod model;
+pub mod render;
 pub mod store;
 pub mod tree;
 

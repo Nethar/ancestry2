@@ -15,6 +15,11 @@ rusqlite = { version = "0.44", features = ["bundled", "session"] }
 quick-xml = "0.42"
 zip = "9"
 encoding_rs = "0.8"
+# tisk a export stromů (SVG -> PDF, PNG)
+krilla = "0.8"
+krilla-svg = "0.8"
+usvg = { version = "0.47", default-features = false, features = ["text"] }
+resvg = { version = "0.47", default-features = false, features = ["text", "raster-images"] }
 
 [profile.release]
 codegen-units = 1
