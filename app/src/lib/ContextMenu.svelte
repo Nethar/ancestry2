@@ -1,0 +1,49 @@
+<script lang="ts">
+  // Vlastní nabídka na pravém tlačítku (místo systémové nabídky prohlížeče).
+  export interface MenuItem {
+    label: string;
+    action: () => void;
+    disabled?: boolean;
+  }
+
+  let { x, y, items, onclose }: { x: number; y: number; items: MenuItem[]; onclose: () => void } = $props();
+
+  let menu = $state<HTMLDivElement | null>(null);
+  // nabídka se nevejde-li dolů či doprava, otočí se
+  const pos = $derived.by(() => {
+    const w = menu?.offsetWidth ?? 200;
+    const h = menu?.offsetHeight ?? 32 * items.length;
+    return {
+      left: Math.max(4, Math.min(x, window.innerWidth - w - 4)),
+      top: Math.max(4, Math.min(y, window.innerHeight - h - 4)),
+    };
+  });
+</script>
+
+<svelte:window onkeydown={(e) => e.key === "Escape" && onclose()} onblur={onclose} />
+
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div class="backdrop" onpointerdown={onclose} oncontextmenu={(e) => { e.preventDefault(); onclose(); }}></div>
+<div class="menu" role="menu" bind:this={menu} style:left="{pos.left}px" style:top="{pos.top}px">
+  {#each items as item (item.label)}
+    <button
+      role="menuitem"
+      disabled={item.disabled}
+      onclick={() => {
+        onclose();
+        item.action();
+      }}>{item.label}</button
+    >
+  {/each}
+</div>
+
+<style>
+  .backdrop { position: fixed; inset: 0; z-index: 40; }
+  .menu {
+    position: fixed; z-index: 41; min-width: 12rem; padding: 0.25rem; display: flex; flex-direction: column;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 0.45rem;
+    box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.18);
+  }
+  button { border: none; background: transparent; text-align: left; padding: 0.35rem 0.7rem; border-radius: 0.3rem; }
+  button:not(:disabled):hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+</style>

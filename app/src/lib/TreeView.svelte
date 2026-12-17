@@ -5,6 +5,7 @@
   import { BOX_H, BOX_W, layoutTree, mergeGraphs, splitName, years, type NodeBox, type TreeLine } from "./treeLayout";
   import { mediaUrl } from "./labels";
   import PrintDialog from "./PrintDialog.svelte";
+  import ContextMenu, { type MenuItem } from "./ContextMenu.svelte";
   import type { TreeGraph } from "./types";
   import { viewFromLayout, type ViewData } from "./viewLayout";
 
@@ -179,6 +180,27 @@
     setTimeout(() => (drag = null));
   }
 
+  let menu = $state<{ x: number; y: number; items: MenuItem[] } | null>(null);
+  function nodeMenu(e: MouseEvent, n: NodeBox) {
+    e.preventDefault();
+    const id = n.person.id;
+    menu = {
+      x: e.clientX,
+      y: e.clientY,
+      items: [
+        { label: "Otevřít kartu osoby", action: () => onopen(id) },
+        { label: "Strom od této osoby", action: () => onselect(id), disabled: n.root },
+        ...(n.hasParents && showUp && (n.root || n.ancestor)
+          ? [{ label: n.parentsShown ? "Sbalit předky" : "Zobrazit předky", action: () => toggleUp(n) }]
+          : []),
+        ...(n.hasChildren && showDown && !n.ancestor && !n.partner
+          ? [{ label: n.childrenShown ? "Sbalit potomky" : "Zobrazit potomky", action: () => toggleDown(n) }]
+          : []),
+        { label: "Celý strom do okna", action: fitAll },
+      ],
+    };
+  }
+
   function clickNode(n: NodeBox) {
     if (drag?.moved) return;
     onselect(n.person.id);
@@ -261,6 +283,7 @@
     {/if}
     <button onclick={() => (printing = true)} disabled={!layout}>Tisk a export…</button>
   </div>
+  {#if menu}<ContextMenu {...menu} onclose={() => (menu = null)} />{/if}
   {#if printing && layout}
     <PrintDialog {layout} defaultTitle={printTitle} onclose={() => (printing = false)} />
   {/if}
@@ -291,6 +314,7 @@
             tabindex="-1"
             onclick={() => clickNode(n)}
             ondblclick={() => onopen(n.person.id)}
+            oncontextmenu={(e) => nodeMenu(e, n)}
           >
             <rect width={BOX_W} height={BOX_H} rx="8" class="box" />
             <rect width="4" height={BOX_H - 16} x="0" y="8" class="bar" />
@@ -336,7 +360,7 @@
   label input { width: 3.5rem; }
   label.check input { width: auto; }
   .spacer { flex: 1; }
-  svg { flex: 1; width: 100%; min-height: 0; cursor: grab; touch-action: none; user-select: none; background: var(--bg, transparent); }
+  svg { flex: 1; width: 100%; min-height: 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; background: var(--bg, transparent); }
   svg.dragging { cursor: grabbing; }
   .edge { fill: none; stroke: var(--muted); stroke-width: 1.5; opacity: 0.7; }
   .edge.union { stroke-dasharray: 4 3; }
