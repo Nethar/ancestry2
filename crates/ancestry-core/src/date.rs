@@ -249,12 +249,14 @@ impl GenDate {
                 | "um" | "etwa" | "ca" | "ca." | "ok." | "vers" | "env." | "environ" | "cerca"
                 | "c."),
             ) => Some(DateQualifier::About),
-            Some(&("odhadem" | "est" | "geschatzt" | "estime" | "estimado")) => {
-                Some(DateQualifier::Estimated)
-            }
-            Some(&("spocteno" | "vypocteno" | "cal" | "berechnet" | "calcule" | "calculado")) => {
-                Some(DateQualifier::Calculated)
-            }
+            Some(
+                &("odhadem" | "odhadom" | "est" | "estimated" | "geschatzt" | "estime"
+                | "estimado"),
+            ) => Some(DateQualifier::Estimated),
+            Some(
+                &("spocteno" | "vypocteno" | "vypocitane" | "cal" | "calculated" | "berechnet"
+                | "calcule" | "calculado"),
+            ) => Some(DateQualifier::Calculated),
             _ => None,
         };
         let (qualifier, rest) = match qualifier {
@@ -314,6 +316,10 @@ mod legacy_tests {
             ("geschätzt 1890", DateQualifier::Estimated),
             ("estimé 1890", DateQualifier::Estimated),
             ("berechnet 1890", DateQualifier::Calculated),
+            ("odhadom 1890", DateQualifier::Estimated),
+            ("estimated 1890", DateQualifier::Estimated),
+            ("vypočítané 1890", DateQualifier::Calculated),
+            ("calculated 1890", DateQualifier::Calculated),
         ] {
             assert_eq!(single(text), (PartialDate::year(1890), q), "{text}");
         }
