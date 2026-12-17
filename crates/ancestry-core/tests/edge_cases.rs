@@ -278,3 +278,43 @@ fn union_with_unknown_partner_survives_other_edits() {
     s.undo().unwrap();
     assert_eq!(unions(&s, ids[0]), 1);
 }
+
+#[test]
+fn bulk_delete_drops_childless_marriages_and_view_boxes() {
+    // dvě manželství se sňatkem bez dětí; hromadně se smaže jeden z manželů
+    let tree = damaged_v1(
+        &(v1_person(1, "") + &v1_person(2, "") + &v1_person(3, "") + &v1_person(4, "")),
+        &(v1_union(1, 2, "1.6.1900") + &v1_union(3, 4, "1.6.1910")),
+    );
+    let mut s = Store::in_memory().unwrap();
+    s.import_legacy(&tree).unwrap();
+    let ids: Vec<_> = s.person_summaries().unwrap().iter().map(|p| p.id).collect();
+    let last = *ids.iter().max().unwrap();
+    let view = s
+        .save_view(
+            None,
+            "Manželé",
+            &serde_json::json!({"version": 1, "boxes": [{"key": "b", "person": last, "x": 0, "y": 0}]}),
+        )
+        .unwrap();
+    // oddělení části rodokmenu bez manželů: sňatky s nimi se nepřenesou
+    let part = s.extract(&[ids[0], ids[2]]).unwrap();
+    assert_eq!(part.stats().unwrap().families, 0);
+    s.delete_persons(&[ids[1], last]).unwrap();
+    // manželé smazaných osob nezůstanou se „sňatkem s neznámým partnerem“
+    assert_eq!(s.stats().unwrap().families, 0);
+    assert_eq!(s.views().unwrap()[0].people, 0);
+    let novy = s.create_person(&PersonData::default()).unwrap();
+    let data = s.view(view).unwrap().unwrap().data;
+    assert!(
+        data["boxes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|b| b["person"] != serde_json::json!(novy))
+    );
+    s.undo().unwrap();
+    s.undo().unwrap();
+    assert_eq!(s.stats().unwrap().families, 2);
+    assert_eq!(s.views().unwrap()[0].people, 1);
+}
