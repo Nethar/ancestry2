@@ -1,0 +1,10 @@
+/target
+.DS_Store
+
+# Testovací rodokmeny se nikdy necommitují (soukromá rodinná data)
+*.rod
+*.rodz
+*.rodx
+*.ged
+*.ancestry
+/test-data/

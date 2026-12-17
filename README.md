@@ -1,0 +1,56 @@
+# Ancestry 2
+
+Program pro tvorbu a správu rodokmenů pro Windows, macOS a Linux. Nástupce
+programu Ancestry 1.0 (Borland C++Builder, jen Windows), napsaný znovu od
+základu.
+
+> Stav: kostra projektu. Program zatím nic neumí.
+
+## Technologie
+
+- **Tauri 2**: nativní aplikace pro všechny tři systémy z jednoho kódu.
+- **Rust** (`crates/ancestry-core`): datový model, soubor `.ancestry` (SQLite),
+  importy a exporty, generování PDF. Nezávislé na uživatelském rozhraní.
+- **Svelte + TypeScript** (`app/`): uživatelské rozhraní.
+
+## Struktura
+
+```
+crates/ancestry-core/   jádro (knihovna v Rustu) a jeho testy
+app/                    uživatelské rozhraní (SvelteKit)
+app/src-tauri/          desktopová aplikace (Tauri), propojuje UI s jádrem
+.github/workflows/      CI (testy při každém pushi) a vydání (build při tagu v*)
+```
+
+## Spuštění na Macu
+
+Jednorázová příprava:
+
+1. Nainstalujte Xcode Command Line Tools: `xcode-select --install`
+2. Nainstalujte Rust: `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`
+3. Nainstalujte Node.js 22 nebo novější, např. z [nodejs.org](https://nodejs.org) nebo `brew install node`.
+
+Spuštění vývojové verze:
+
+```sh
+cd app
+npm install
+npm run tauri dev
+```
+
+Testy jádra: `cargo test --workspace` v kořeni repozitáře.
+
+## Vydání
+
+Plný build pro Windows, macOS a Linux spustí tag verze:
+
+```sh
+git tag v2.0.0 && git push origin v2.0.0
+```
+
+Instalačky se nahrají jako koncept vydání do GitHub Releases. Build jde
+spustit i ručně v záložce Actions („Vydání“ → „Run workflow“).
+
+## Licence
+
+[GPL-3.0-or-later](LICENSE). © Martin Doležal (Nethar)

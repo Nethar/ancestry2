@@ -1,0 +1,13 @@
+[package]
+name = "ancestry-core"
+description = "Jádro programu Ancestry 2: datový model, soubory, importy a exporty"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+publish = false
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+rusqlite.workspace = true
