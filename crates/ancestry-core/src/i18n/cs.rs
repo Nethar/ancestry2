@@ -1180,4 +1180,65 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("error.rodz_damaged", "archiv RODZ je poškozený: {detail}"),
     ("error.xml", "chybné XML: {detail}"),
     ("error.unknown_format", "nepodporovaný formát souboru"),
+    // ── hlášky okna programu (vrstva Tauri) ──
+    ("app.save_failed", "Soubor se nepodařilo uložit: {detail}"),
+    (
+        "app.table_failed",
+        "Tabulku se nepodařilo vytvořit: {detail}",
+    ),
+    ("app.web_failed", "Web se nepodařilo uložit: {detail}"),
+    (
+        "app.preview_failed",
+        "Náhled se nepodařilo připravit: {detail}",
+    ),
+    (
+        "app.page_open_failed",
+        "Stránku se nepodařilo otevřít: {detail}",
+    ),
+    ("app.print_failed", "Tisk se nepodařilo připravit: {detail}"),
+    ("app.pdf_open_failed", "PDF se nepodařilo otevřít: {detail}"),
+    (
+        "app.file_prepare_failed",
+        "Soubor se nepodařilo připravit: {detail}",
+    ),
+    (
+        "app.file_open_failed",
+        "Soubor se nepodařilo otevřít: {detail}",
+    ),
+    ("app.file_read_failed", "Soubor nejde přečíst: {detail}"),
+    ("app.no_tree", "Není otevřený žádný rodokmen."),
+    ("app.invalid_date", "Neplatné datum."),
+    // kalkulačka dat
+    ("app.out_of_calendar", "Výsledek je mimo rozsah kalendáře."),
+    ("app.no_person_matches", "Žádná osoba nevyhovuje zadání."),
+    ("app.current_password_wrong", "Současné heslo není správné."),
+    ("app.password_empty", "Heslo nesmí být prázdné."),
+    ("app.media_gone", "Soubor už v rodokmenu není."),
+    ("app.media_empty", "Soubor nemá obsah."),
+    // spojení rodokmenů
+    (
+        "app.other_tree_closed",
+        "Druhý rodokmen už není otevřený, vyberte ho znovu.",
+    ),
+    (
+        "app.same_tree",
+        "Tento rodokmen je právě otevřený, vyberte jiný.",
+    ),
+    // kalkulačka dat; příklad data zapište v místním tvaru
+    (
+        "app.incomplete_date",
+        "„{text}“ není úplné datum. Zadejte např. 5. 3. 1950.",
+    ),
+    ("app.file_missing", "Soubor {path} na disku chybí."),
+    ("app.not_image", "Soubor {name} není obrázek."),
+    (
+        "app.cannot_open_path",
+        "Soubor {path} nejde otevřít ({detail}).",
+    ),
+    // název rodokmenu, který ještě nemá jméno
+    ("app.untitled", "Bez názvu"),
+    // název rodokmenu vytvořeného z vybraných osob
+    ("app.selection_name", "{name} – výběr"),
+    // název PDF s formuláři
+    ("app.person_forms", "Formuláře osob"),
 ];

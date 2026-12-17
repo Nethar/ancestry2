@@ -421,8 +421,13 @@ mod tests {
         let bases: std::collections::HashSet<&str> =
             cs::TEXTS.iter().map(|(k, _)| base(k)).collect();
         let mut missing = Vec::new();
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-        let mut stack = vec![root];
+        let crate_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        // i příkazy okna programu (Tauri) berou texty z jádra
+        let tauri = crate_dir.join("../../app/src-tauri/src");
+        let mut stack = vec![crate_dir.join("src")];
+        if tauri.is_dir() {
+            stack.push(tauri);
+        }
         while let Some(dir) = stack.pop() {
             for entry in std::fs::read_dir(dir).unwrap().flatten() {
                 let path = entry.path();

@@ -201,13 +201,13 @@ pub fn set_tree_password(
     if !tree.store.password_matches(current.as_deref()) {
         return Err(crate::UiError {
             code: "wrong_password",
-            message: "Současné heslo není správné.".into(),
+            message: ancestry_core::tr!("app.current_password_wrong"),
         });
     }
     let old = tree.store.password().map(str::to_string);
     let new = password.as_deref().filter(|p| !p.is_empty());
     if password.is_some() && new.is_none() {
-        return Err(crate::ui_error("Heslo nesmí být prázdné."));
+        return Err(crate::ui_error(ancestry_core::tr!("app.password_empty")));
     }
     tree.store.set_password(tree.path.as_deref(), new)?;
     if let (Some(path), Some(root)) = (tree.path.as_ref(), crate::backups_root(&app)) {
