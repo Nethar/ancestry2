@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { Builder, By, Capabilities, Key, until } from "selenium-webdriver";
 
 const root = path.resolve(import.meta.dirname, "../..");
-const exe = path.join(root, "target", "debug", process.platform === "win32" ? "ancestry2.exe" : "ancestry2");
+export const exe = path.join(root, "target", "debug", process.platform === "win32" ? "ancestry2.exe" : "ancestry2");
 const driverBin = path.join(os.homedir(), ".cargo", "bin", process.platform === "win32" ? "tauri-driver.exe" : "tauri-driver");
 
 let driverProc;
@@ -54,7 +54,15 @@ export async function clickSvg(element) {
   }
 }
 export async function gone(locator, timeout = 10000) {
-  await driver.wait(async () => (await driver.findElements(locator)).length === 0, timeout);
+  // Během překreslení může WebKit hlásit „stale element“; pak to zkusíme znovu.
+  await driver.wait(async () => {
+    try {
+      return (await driver.findElements(locator)).length === 0;
+    } catch (e) {
+      if (e.name === "StaleElementReferenceError") return false;
+      throw e;
+    }
+  }, timeout);
 }
 
 /** Spustí aplikaci před testy souboru a na konci ji zavře. */
