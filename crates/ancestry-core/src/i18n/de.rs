@@ -50,6 +50,28 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Entfernen des Kindes aus der Familie",
     ),
     ("history.remove_link", "Entfernen der Verbindung"),
+    ("history.place_edit", "Bearbeiten des Ortes {name}"),
+    ("history.place_add", "Anlegen des Ortes {name}"),
+    ("history.place_merge", "Zusammenführen von Orten zu {name}"),
+    ("history.place_delete", "Löschen des Ortes {name}"),
+    ("places.no_place", "Der Ort existiert nicht."),
+    ("places.empty_name", "Der Ortsname darf nicht leer sein."),
+    (
+        "places.name_taken",
+        "Ein Ort mit diesem Namen existiert bereits. Varianten desselben Ortes führen Sie mit „Zusammenführen“ zusammen.",
+    ),
+    (
+        "places.cycle",
+        "Ein Ort kann nicht in sich selbst oder in einem untergeordneten Ort liegen.",
+    ),
+    (
+        "places.in_use",
+        "Der Ort kommt bei Ereignissen vor; löschen lässt sich nur ein unbenutzter Ort.",
+    ),
+    (
+        "places.bad_coords",
+        "Die Breite muss zwischen −90 und 90, die Länge zwischen −180 und 180 liegen.",
+    ),
     ("history.change_ident", "Neue Kennung für"),
     (
         "history.reorder_partners",
@@ -1284,4 +1306,40 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("bio.col.age", "Alter"),
     ("bio.col.event", "Ereignis"),
     ("bio.col.detail", "Einzelheiten"),
+    // sloučení osob a možné duplicity
+    ("duplicates.reason.name_variant", "Namensvariante {a} = {b}"),
+    (
+        "duplicates.reason.similar_surname",
+        "ähnlicher Familienname",
+    ),
+    ("duplicates.reason.same_name", "gleicher Name"),
+    ("duplicates.reason.birth_date", "gleiches Geburtsdatum"),
+    ("duplicates.reason.birth_year", "geboren um {year}"),
+    ("duplicates.reason.death_date", "gleiches Sterbedatum"),
+    ("duplicates.reason.death_year", "gestorben um {year}"),
+    ("duplicates.reason.birth_place", "gleicher Geburtsort"),
+    ("duplicates.reason.same_parents", "gleiche Eltern"),
+    (
+        "duplicates.reason.parent_names",
+        "Eltern mit gleichen Namen",
+    ),
+    ("duplicates.reason.same_partner", "gleicher Partner"),
+    ("duplicates.reason.same_children", "gleiche Kinder"),
+    (
+        "duplicates.same_person",
+        "Eine Person kann nicht mit sich selbst zusammengeführt werden.",
+    ),
+    ("duplicates.union_with", "Verbindung mit {name}"),
+    ("duplicates.field.id", "Kennung"),
+    ("duplicates.field.parents", "Eltern"),
+    ("duplicates.field.partners", "Partner"),
+    ("duplicates.field.children", "Kinder"),
+    (
+        "history.not_duplicate",
+        "als verschiedene Personen markiert: {names}",
+    ),
+    (
+        "history.merge_persons",
+        "Zusammenführung von {remove} mit {keep}",
+    ),
 ];

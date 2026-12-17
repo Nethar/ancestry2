@@ -994,6 +994,10 @@ pub fn run() {
             features::search::delete_persons,
             features::search::extract_tree,
             features::search::check_tree,
+            features::search::find_duplicates,
+            features::search::person_merge_preview,
+            features::search::merge_persons,
+            features::search::mark_not_duplicate,
             // ── Fotky, dokumenty, soubory a spojování rodokmenů (features/media.rs) ──
             features::media::media_of_person,
             features::media::media_all,
@@ -1035,6 +1039,14 @@ pub fn run() {
             features::biography::biography,
             features::biography::family_book_count,
             features::biography::family_book_pdf,
+            // ── Místa a mapa (features/places.rs) ──
+            features::places::places_overview,
+            features::places::place_uses,
+            features::places::place_variants,
+            features::places::place_update,
+            features::places::place_add,
+            features::places::place_merge,
+            features::places::place_delete,
             // ── konec funkcí ──
         ])
         .build(context())

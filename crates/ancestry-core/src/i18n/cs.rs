@@ -31,6 +31,30 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.to_person", "{step} k osobě {name}"),
     ("history.remove_child", "odebrání dítěte z rodiny"),
     ("history.remove_link", "odebrání vazby"),
+    // kroky Správy míst; {name} je název místa
+    ("history.place_edit", "úprava místa {name}"),
+    ("history.place_add", "přidání místa {name}"),
+    ("history.place_merge", "sloučení míst do {name}"),
+    ("history.place_delete", "smazání místa {name}"),
+    // ── správa míst: chyby ──
+    ("places.no_place", "Místo neexistuje."),
+    ("places.empty_name", "Název místa nesmí být prázdný."),
+    (
+        "places.name_taken",
+        "Místo s tímto názvem už existuje. Varianty téhož místa spojte tlačítkem Sloučit.",
+    ),
+    (
+        "places.cycle",
+        "Místo nemůže ležet samo v sobě ani ve svém podřízeném místě.",
+    ),
+    (
+        "places.in_use",
+        "Místo je u některých událostí; smazat jde jen nepoužité místo.",
+    ),
+    (
+        "places.bad_coords",
+        "Zeměpisná šířka musí být od −90 do 90 a délka od −180 do 180.",
+    ),
     ("history.change_ident", "změna identifikátoru osoby"),
     ("history.reorder_partners", "změna pořadí partnerů"),
     ("history.edit_union", "úprava svazku"),
@@ -1381,4 +1405,34 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("bio.col.age", "Věk"),
     ("bio.col.event", "Událost"),
     ("bio.col.detail", "Podrobnosti"),
+    // sloučení osob a možné duplicity
+    ("duplicates.reason.name_variant", "varianta jména {a} = {b}"),
+    ("duplicates.reason.similar_surname", "podobné příjmení"),
+    ("duplicates.reason.same_name", "stejné jméno"),
+    ("duplicates.reason.birth_date", "stejné datum narození"),
+    ("duplicates.reason.birth_year", "narození kolem roku {year}"),
+    ("duplicates.reason.death_date", "stejné datum úmrtí"),
+    ("duplicates.reason.death_year", "úmrtí kolem roku {year}"),
+    ("duplicates.reason.birth_place", "stejné místo narození"),
+    ("duplicates.reason.same_parents", "stejní rodiče"),
+    ("duplicates.reason.parent_names", "rodiče stejného jména"),
+    ("duplicates.reason.same_partner", "stejný partner"),
+    ("duplicates.reason.same_children", "stejné děti"),
+    (
+        "duplicates.same_person",
+        "Osobu nelze sloučit se sebou samou.",
+    ),
+    ("duplicates.union_with", "Svazek s osobou {name}"),
+    ("duplicates.field.id", "Identifikátor"),
+    ("duplicates.field.parents", "Rodiče"),
+    ("duplicates.field.partners", "Partneři"),
+    ("duplicates.field.children", "Děti"),
+    (
+        "history.not_duplicate",
+        "označení „nejsou totožné“: {names}",
+    ),
+    (
+        "history.merge_persons",
+        "sloučení osoby {remove} do osoby {keep}",
+    ),
 ];
