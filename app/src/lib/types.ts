@@ -180,3 +180,19 @@ export interface Warning {
   event: number | null;
   message: string;
 }
+
+export interface TreeFamily {
+  id: number;
+  kind: string;
+  partner1: number | null;
+  partner2: number | null;
+  children: number[];
+}
+
+export interface TreeGraph {
+  root: number;
+  people: PersonRef[];
+  families: TreeFamily[];
+  more_ancestors: number[];
+  more_descendants: number[];
+}

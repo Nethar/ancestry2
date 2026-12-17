@@ -1,0 +1,281 @@
+<script lang="ts">
+  // Interaktivní strom: posun tažením nebo dvěma prsty, zoom kolečkem s Ctrl/⌘
+  // nebo gestem, klik na osobu ji vybere, dvojklik otevře její kartu.
+  import { invoke } from "@tauri-apps/api/core";
+  import { BOX_H, BOX_W, layoutTree, type NodeBox } from "./treeLayout";
+  import { mediaUrl } from "./labels";
+  import type { TreeGraph } from "./types";
+
+  let {
+    root,
+    version = 0,
+    onselect,
+    onopen,
+  }: {
+    root: number;
+    /** Mění se po úpravě rodokmenu, aby se strom načetl znovu. */
+    version?: number;
+    onselect: (id: number) => void;
+    onopen: (id: number) => void;
+  } = $props();
+
+  type Mode = "both" | "ancestors" | "descendants";
+  let mode = $state<Mode>("both");
+  let up = $state(4);
+  let down = $state(3);
+  let graph = $state<TreeGraph | null>(null);
+  let collapsedUp = $state(new Set<number>());
+  let collapsedDown = $state(new Set<number>());
+
+  $effect(() => {
+    const args = {
+      root,
+      up: mode === "descendants" ? 0 : up,
+      down: mode === "ancestors" ? 0 : down,
+    };
+    void version;
+    invoke<TreeGraph | null>("tree_graph", args).then((g) => {
+      graph = g;
+      fitPending = true;
+    });
+  });
+
+  const layout = $derived(
+    graph
+      ? layoutTree(graph, {
+          ancestors: mode !== "descendants",
+          descendants: mode !== "ancestors",
+          collapsedUp,
+          collapsedDown,
+        })
+      : null,
+  );
+
+  // ---- posun a zoom ----
+  let svg = $state<SVGSVGElement | null>(null);
+  let tx = $state(0);
+  let ty = $state(0);
+  let scale = $state(1);
+  let fitPending = false;
+
+  /** Vybraná osoba uprostřed v běžné velikosti. */
+  function centerOnRoot() {
+    if (!layout || !svg) return;
+    const r = layout.nodes.find((n) => n.root);
+    if (!r) return;
+    const rect = svg.getBoundingClientRect();
+    scale = 0.9;
+    tx = rect.width / 2 - (r.x + BOX_W / 2) * scale;
+    ty = rect.height / 2 - (r.y + BOX_H / 2) * scale;
+  }
+
+  /** Celý strom do okna. */
+  function fitAll() {
+    if (!layout || !svg) return;
+    const rect = svg.getBoundingClientRect();
+    scale = Math.min(1, Math.max(0.05, Math.min(rect.width / (layout.width + 60), rect.height / (layout.height + 60))));
+    tx = rect.width / 2 - (layout.minX + layout.width / 2) * scale;
+    ty = rect.height / 2 - (layout.minY + layout.height / 2) * scale;
+  }
+
+  $effect(() => {
+    if (layout && svg && fitPending) {
+      fitPending = false;
+      centerOnRoot();
+    }
+  });
+
+  function zoomAt(factor: number, px: number, py: number) {
+    const s = Math.min(3, Math.max(0.05, scale * factor));
+    const f = s / scale;
+    tx = px - (px - tx) * f;
+    ty = py - (py - ty) * f;
+    scale = s;
+  }
+
+  function onWheel(e: WheelEvent) {
+    e.preventDefault();
+    const rect = svg!.getBoundingClientRect();
+    if (e.ctrlKey || e.metaKey) {
+      zoomAt(Math.exp(-e.deltaY * 0.01), e.clientX - rect.left, e.clientY - rect.top);
+    } else {
+      tx -= e.deltaX;
+      ty -= e.deltaY;
+    }
+  }
+
+  let drag = $state<{ x: number; y: number; tx: number; ty: number; moved: boolean } | null>(null);
+  function onDown(e: PointerEvent) {
+    if (e.button !== 0) return;
+    drag = { x: e.clientX, y: e.clientY, tx, ty, moved: false };
+  }
+  function onMove(e: PointerEvent) {
+    if (!drag) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+    if (!drag.moved) (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    drag.moved = true;
+    tx = drag.tx + dx;
+    ty = drag.ty + dy;
+  }
+  function onUp() {
+    setTimeout(() => (drag = null));
+  }
+
+  function clickNode(n: NodeBox) {
+    if (drag?.moved) return;
+    onselect(n.person.id);
+  }
+
+  function toggle(set: Set<number>, id: number): Set<number> {
+    const next = new Set(set);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    return next;
+  }
+
+  /** Sbalí nebo rozbalí předky; pokud nejsou ve výřezu, strom se přenese na osobu. */
+  function toggleUp(n: NodeBox) {
+    const id = n.person.id;
+    if (n.parentsShown || collapsedUp.has(id)) collapsedUp = toggle(collapsedUp, id);
+    else onselect(id);
+  }
+
+  function toggleDown(n: NodeBox) {
+    const id = n.person.id;
+    if (n.childrenShown || collapsedDown.has(id)) collapsedDown = toggle(collapsedDown, id);
+    else onselect(id);
+  }
+
+  function years(p: NodeBox["person"]): string {
+    const y = (s: string | null) => (s ? (/\d{4}/.exec(s)?.[0] ?? s) : "");
+    const b = y(p.birth);
+    const d = y(p.death);
+    if (!b && !d) return "";
+    return d ? `${b ? "* " + b : ""} † ${d}`.trim() : `* ${b}`;
+  }
+
+  function cut(s: string, max: number): string {
+    return s.length > max ? s.slice(0, max - 1) + "…" : s;
+  }
+
+  function splitName(name: string, portrait: boolean): [string, string] {
+    const max = portrait ? 15 : 20;
+    const parts = (name || "(bez jména)").split(" ");
+    if (parts.length < 2) return [cut(parts[0], max), ""];
+    return [cut(parts.slice(0, -1).join(" "), max + 2), cut(parts[parts.length - 1], max)];
+  }
+</script>
+
+<div class="tree">
+  <div class="toolbar">
+    <div class="seg">
+      <button class:on={mode === "both"} onclick={() => (mode = "both")}>Předci i potomci</button>
+      <button class:on={mode === "ancestors"} onclick={() => (mode = "ancestors")}>Vývod</button>
+      <button class:on={mode === "descendants"} onclick={() => (mode = "descendants")}>Rozrod</button>
+    </div>
+    {#if mode !== "descendants"}
+      <label>Generace předků <input type="number" min="1" max="12" bind:value={up} /></label>
+    {/if}
+    {#if mode !== "ancestors"}
+      <label>Generace potomků <input type="number" min="1" max="12" bind:value={down} /></label>
+    {/if}
+    <span class="spacer"></span>
+    <button onclick={() => { const r = svg!.getBoundingClientRect(); zoomAt(1 / 1.25, r.width / 2, r.height / 2); }} title="Zmenšit">−</button>
+    <button onclick={() => { const r = svg!.getBoundingClientRect(); zoomAt(1.25, r.width / 2, r.height / 2); }} title="Zvětšit">+</button>
+    <button onclick={centerOnRoot}>Na osobu</button>
+    <button onclick={fitAll}>Celý strom</button>
+  </div>
+
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <svg
+    bind:this={svg}
+    onwheel={onWheel}
+    onpointerdown={onDown}
+    onpointermove={onMove}
+    onpointerup={onUp}
+    onpointercancel={onUp}
+    class:dragging={drag?.moved}
+  >
+    {#if layout}
+      <g transform="translate({tx} {ty}) scale({scale})">
+        {#each layout.edges as e (e.key)}
+          <path d={e.d} class="edge" class:union={e.union} />
+        {/each}
+        {#each layout.nodes as n (n.key)}
+          {@const [given, surname] = splitName(n.person.name, !!n.person.portrait)}
+          <!-- svelte-ignore a11y_click_events_have_key_events -->
+          <g
+            class="node {n.person.sex}"
+            class:root={n.root}
+            transform="translate({n.x} {n.y})"
+            role="button"
+            tabindex="-1"
+            onclick={() => clickNode(n)}
+            ondblclick={() => onopen(n.person.id)}
+          >
+            <rect width={BOX_W} height={BOX_H} rx="8" class="box" />
+            <rect width="4" height={BOX_H - 16} x="0" y="8" class="bar" />
+            {#if n.person.portrait}
+              <clipPath id="clip-{n.key}"><circle cx="30" cy={BOX_H / 2} r="20" /></clipPath>
+              <image href={mediaUrl(n.person.portrait)} x="10" y={BOX_H / 2 - 20} width="40" height="40" clip-path="url(#clip-{n.key})" preserveAspectRatio="xMidYMid slice" />
+            {/if}
+            <text x={n.person.portrait ? 58 : 14} y="19" class="given">{given}</text>
+            <text x={n.person.portrait ? 58 : 14} y="35" class="surname">{surname}</text>
+            <text x={n.person.portrait ? 58 : 14} y="50" class="dates">{years(n.person)}</text>
+            <title>{n.person.name}{n.person.birth ? `\n* ${n.person.birth}` : ""}{n.person.death ? `\n† ${n.person.death}` : ""}</title>
+          </g>
+          {#if n.hasParents && mode !== "descendants"}
+            <!-- svelte-ignore a11y_click_events_have_key_events -->
+            <g class="toggle" transform="translate({n.x + BOX_W / 2} {n.y})" role="button" tabindex="-1" onclick={() => toggleUp(n)}>
+              <circle r="8" /><text y="4">{n.parentsShown ? "−" : "+"}</text>
+              <title>{n.parentsShown ? "Sbalit předky" : "Zobrazit předky"}</title>
+            </g>
+          {/if}
+          {#if n.hasChildren && mode !== "ancestors" && (n.childrenShown || !n.parentsShown || n.root)}
+            <!-- svelte-ignore a11y_click_events_have_key_events -->
+            <g class="toggle" transform="translate({n.x + BOX_W / 2} {n.y + BOX_H})" role="button" tabindex="-1" onclick={() => toggleDown(n)}>
+              <circle r="8" /><text y="4">{n.childrenShown ? "−" : "+"}</text>
+              <title>{n.childrenShown ? "Sbalit potomky" : "Zobrazit potomky"}</title>
+            </g>
+          {/if}
+        {/each}
+      </g>
+    {/if}
+  </svg>
+  <div class="hint">Klik vybere osobu a strom se na ni přenese, dvojklik otevře kartu. Posun tažením, zoom s ⌘/Ctrl a kolečkem.</div>
+</div>
+
+<style>
+  .tree { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  .toolbar { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); background: var(--panel); flex-wrap: wrap; }
+  .seg { display: inline-flex; }
+  .seg button { border-radius: 0; margin-left: -1px; }
+  .seg button:first-child { border-radius: 0.35rem 0 0 0.35rem; }
+  .seg button:last-child { border-radius: 0 0.35rem 0.35rem 0; }
+  .seg button.on { background: color-mix(in srgb, var(--accent) 18%, var(--panel)); border-color: var(--accent); position: relative; }
+  label { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: var(--muted); }
+  label input { width: 3.5rem; }
+  .spacer { flex: 1; }
+  svg { flex: 1; width: 100%; min-height: 0; cursor: grab; touch-action: none; user-select: none; background: var(--bg, transparent); }
+  svg.dragging { cursor: grabbing; }
+  .edge { fill: none; stroke: var(--muted); stroke-width: 1.5; opacity: 0.7; }
+  .edge.union { stroke-dasharray: 4 3; }
+  .node { cursor: pointer; }
+  .box { fill: var(--panel); stroke: var(--border); stroke-width: 1; }
+  .node:hover .box { stroke: var(--accent); }
+  .node.root .box { stroke: var(--accent); stroke-width: 2.5; }
+  .bar { fill: #9aa1ab; }
+  .node.Male .bar { fill: #4a86e8; }
+  .node.Female .bar { fill: #e06c9f; }
+  text { fill: currentColor; font-size: 13px; }
+  .given { font-size: 12px; fill: var(--muted); }
+  .surname { font-weight: 600; font-size: 14px; }
+  .dates { font-size: 11.5px; fill: var(--muted); }
+  .toggle { cursor: pointer; }
+  .toggle circle { fill: var(--panel); stroke: var(--muted); }
+  .toggle:hover circle { stroke: var(--accent); }
+  .toggle text { text-anchor: middle; font-size: 13px; font-weight: 600; fill: var(--muted); }
+  .hint { font-size: 0.8rem; color: var(--muted); padding: 0.3rem 0.75rem; border-top: 1px solid var(--border); background: var(--panel); }
+</style>

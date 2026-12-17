@@ -1,0 +1,203 @@
+//! Data pro stromy: výřez rodokmenu kolem jedné osoby (předci a potomci
+//! do zvoleného počtu generací). Rozvržení stromu dělá uživatelské rozhraní.
+
+use std::collections::{BTreeMap, HashSet};
+
+use serde::{Deserialize, Serialize};
+
+use crate::card::PersonRef;
+use crate::model::{FamilyId, PersonId};
+use crate::store::{Store, StoreError};
+
+/// Rodina ve výřezu: partneři a děti, které do výřezu patří.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TreeFamily {
+    pub id: FamilyId,
+    pub kind: String,
+    pub partner1: Option<PersonId>,
+    pub partner2: Option<PersonId>,
+    pub children: Vec<PersonId>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TreeGraph {
+    pub root: PersonId,
+    pub people: Vec<PersonRef>,
+    pub families: Vec<TreeFamily>,
+    /// Osoby, jejichž rodiče existují, ale do výřezu se nevešli.
+    pub more_ancestors: Vec<PersonId>,
+    /// Osoby, které mají partnery nebo děti mimo výřez.
+    pub more_descendants: Vec<PersonId>,
+}
+
+struct Builder<'a> {
+    store: &'a Store,
+    people: BTreeMap<PersonId, PersonRef>,
+    families: BTreeMap<FamilyId, TreeFamily>,
+    more_ancestors: HashSet<PersonId>,
+    more_descendants: HashSet<PersonId>,
+}
+
+impl Builder<'_> {
+    fn person(&mut self, id: PersonId) -> Result<(), StoreError> {
+        if !self.people.contains_key(&id)
+            && let Some(r) = self.store.person_ref(id)?
+        {
+            self.people.insert(id, r);
+        }
+        Ok(())
+    }
+
+    fn family(&mut self, id: FamilyId) -> Result<&mut TreeFamily, StoreError> {
+        if !self.families.contains_key(&id) {
+            let f = self.store.conn.query_row(
+                "SELECT id, kind, partner1, partner2 FROM family WHERE id = ?1",
+                [id],
+                |r| {
+                    Ok(TreeFamily {
+                        id: r.get(0)?,
+                        kind: r.get(1)?,
+                        partner1: r.get(2)?,
+                        partner2: r.get(3)?,
+                        children: Vec::new(),
+                    })
+                },
+            )?;
+            for p in [f.partner1, f.partner2].into_iter().flatten() {
+                self.person(p)?;
+            }
+            self.families.insert(id, f);
+        }
+        Ok(self.families.get_mut(&id).expect("rodina je ve výřezu"))
+    }
+
+    fn add_child(&mut self, family: FamilyId, child: PersonId) -> Result<(), StoreError> {
+        self.person(child)?;
+        let f = self.family(family)?;
+        if !f.children.contains(&child) {
+            f.children.push(child);
+        }
+        Ok(())
+    }
+
+    fn parent_families(&self, child: PersonId) -> Result<Vec<FamilyId>, StoreError> {
+        let mut stmt = self.store.conn.prepare_cached(
+            "SELECT family_id FROM family_child WHERE person_id = ?1 ORDER BY relation <> 'birth', family_id",
+        )?;
+        let ids = stmt
+            .query_map([child], |r| r.get(0))?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(ids)
+    }
+
+    fn unions(&self, person: PersonId) -> Result<Vec<FamilyId>, StoreError> {
+        let mut stmt = self.store.conn.prepare_cached(
+            "SELECT id, CASE WHEN partner1 = ?1 THEN position1 ELSE position2 END AS pos
+             FROM family WHERE partner1 = ?1 OR partner2 = ?1 ORDER BY pos, id",
+        )?;
+        let ids = stmt
+            .query_map([person], |r| r.get(0))?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(ids)
+    }
+
+    fn children(&self, family: FamilyId) -> Result<Vec<PersonId>, StoreError> {
+        let mut stmt = self.store.conn.prepare_cached(
+            "SELECT person_id FROM family_child WHERE family_id = ?1 ORDER BY position, person_id",
+        )?;
+        let ids = stmt
+            .query_map([family], |r| r.get(0))?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(ids)
+    }
+
+    fn ancestors(
+        &mut self,
+        person: PersonId,
+        generations: u32,
+        seen: &mut HashSet<PersonId>,
+    ) -> Result<(), StoreError> {
+        if !seen.insert(person) {
+            return Ok(());
+        }
+        // Jen vlastní (první) rodina rodičů; adoptivní se ve vývodu neukazují.
+        let Some(&family) = self.parent_families(person)?.first() else {
+            return Ok(());
+        };
+        if generations == 0 {
+            self.more_ancestors.insert(person);
+            return Ok(());
+        }
+        self.add_child(family, person)?;
+        let (p1, p2) = {
+            let f = self.family(family)?;
+            (f.partner1, f.partner2)
+        };
+        for p in [p1, p2].into_iter().flatten() {
+            self.ancestors(p, generations - 1, seen)?;
+        }
+        Ok(())
+    }
+
+    fn descendants(
+        &mut self,
+        person: PersonId,
+        generations: u32,
+        seen: &mut HashSet<PersonId>,
+    ) -> Result<(), StoreError> {
+        if !seen.insert(person) {
+            return Ok(());
+        }
+        let unions = self.unions(person)?;
+        if unions.is_empty() {
+            return Ok(());
+        }
+        if generations == 0 {
+            self.more_descendants.insert(person);
+            return Ok(());
+        }
+        for family in unions {
+            self.family(family)?;
+            for child in self.children(family)? {
+                self.add_child(family, child)?;
+                self.descendants(child, generations - 1, seen)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+impl Store {
+    /// Výřez rodokmenu kolem osoby: `up` generací předků a `down` generací potomků.
+    pub fn tree_graph(
+        &self,
+        root: PersonId,
+        up: u32,
+        down: u32,
+    ) -> Result<Option<TreeGraph>, StoreError> {
+        let mut b = Builder {
+            store: self,
+            people: BTreeMap::new(),
+            families: BTreeMap::new(),
+            more_ancestors: HashSet::new(),
+            more_descendants: HashSet::new(),
+        };
+        b.person(root)?;
+        if b.people.is_empty() {
+            return Ok(None);
+        }
+        b.ancestors(root, up, &mut HashSet::new())?;
+        b.descendants(root, down, &mut HashSet::new())?;
+        let mut more_ancestors: Vec<_> = b.more_ancestors.into_iter().collect();
+        let mut more_descendants: Vec<_> = b.more_descendants.into_iter().collect();
+        more_ancestors.sort_unstable();
+        more_descendants.sort_unstable();
+        Ok(Some(TreeGraph {
+            root,
+            people: b.people.into_values().collect(),
+            families: b.families.into_values().collect(),
+            more_ancestors,
+            more_descendants,
+        }))
+    }
+}
