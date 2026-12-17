@@ -67,6 +67,8 @@ name = "ancestry2"
 version = "2.0.0-alpha.1"
 dependencies = [
  "ancestry-core",
+ "reqwest",
+ "rustls",
  "serde",
  "serde_json",
  "tauri",

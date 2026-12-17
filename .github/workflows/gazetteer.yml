@@ -1,0 +1,33 @@
+name: Seznam obcí (GeoNames)
+
+# Stáhne aktuální data GeoNames pro Česko a Slovensko a sestaví z nich
+# crates/ancestry-core/data/gazetteer.zip (hledání souřadnic bez internetu).
+# Výsledek je ke stažení jako artefakt; do repozitáře se přidává ručně.
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/scripts/gazetteer.mjs", ".github/workflows/gazetteer.yml"]
+
+jobs:
+  build:
+    name: Sestavení seznamu obcí
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Stažení dat GeoNames
+        run: |
+          mkdir -p geo && cd geo
+          for c in CZ SK; do curl -fsSLO "https://download.geonames.org/export/dump/$c.zip" && unzip -o -q $c.zip $c.txt; done
+          curl -fsSLO https://download.geonames.org/export/dump/admin1CodesASCII.txt
+          curl -fsSLO https://download.geonames.org/export/dump/admin2Codes.txt
+      - name: Sestavení
+        run: |
+          node .github/scripts/gazetteer.mjs geo places.tsv
+          mkdir -p out
+          TZ=UTC touch -t 202001010000 places.tsv
+          zip -9 -X -q out/gazetteer.zip places.tsv
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gazetteer
+          path: out/gazetteer.zip
