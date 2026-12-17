@@ -84,6 +84,9 @@ pub struct PersonData {
     pub events: Vec<EventData>,
     pub attributes: Vec<AttributeData>,
     pub notes: Vec<CardNote>,
+    /// Skupiny, do kterých osoba patří; `None` je ponechá beze změny.
+    #[serde(default)]
+    pub groups: Option<Vec<i64>>,
 }
 
 /// Událost z formuláře. `id` je `None` u nové události.
@@ -157,7 +160,7 @@ pub(crate) fn now_iso() -> String {
     )
 }
 
-fn place_id(conn: &Connection, name: &str) -> Result<Option<i64>, StoreError> {
+pub(crate) fn place_id(conn: &Connection, name: &str) -> Result<Option<i64>, StoreError> {
     let name = name.trim();
     if name.is_empty() {
         return Ok(None);
@@ -312,6 +315,9 @@ fn write_person(conn: &Connection, id: PersonId, data: &PersonData) -> Result<()
         )?;
     }
     write_events(conn, "person_id", id, &data.events)?;
+    if let Some(groups) = &data.groups {
+        crate::search::groups::set_person_groups(conn, id, groups)?;
+    }
     prune_places(conn)
 }
 
@@ -337,7 +343,7 @@ fn insert_person(conn: &Connection, data: &PersonData) -> Result<PersonId, Store
     Ok(id)
 }
 
-fn prune_places(conn: &Connection) -> Result<(), StoreError> {
+pub(crate) fn prune_places(conn: &Connection) -> Result<(), StoreError> {
     conn.execute(
         "DELETE FROM place WHERE id NOT IN (SELECT place_id FROM event WHERE place_id IS NOT NULL)
            AND id NOT IN (SELECT parent FROM place WHERE parent IS NOT NULL)",
@@ -347,7 +353,7 @@ fn prune_places(conn: &Connection) -> Result<(), StoreError> {
 }
 
 /// Odstraní rodiny, které už nic nespojují (nejvýš jeden partner a žádné děti).
-fn prune_families(conn: &Connection) -> Result<(), StoreError> {
+pub(crate) fn prune_families(conn: &Connection) -> Result<(), StoreError> {
     conn.execute(
         "DELETE FROM family WHERE (partner1 IS NULL OR partner2 IS NULL)
            AND NOT EXISTS (SELECT 1 FROM family_child WHERE family_id = family.id)",

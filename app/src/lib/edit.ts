@@ -29,6 +29,7 @@ export function cardToData(card: PersonCard): PersonData {
     events: card.events.map(eventData),
     attributes: card.attributes.map((a) => ({ kind: a.kind, value: a.value })),
     notes: card.notes.map((n) => ({ ...n })),
+    groups: [...card.group_ids],
   };
 }
 

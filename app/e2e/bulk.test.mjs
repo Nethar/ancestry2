@@ -1,0 +1,33 @@
+// Hromadné mazání s výběrem příbuzných a návrat tlačítkem Zpět; nový rodokmen z vybraných osob.
+import { test } from "node:test";
+import { By, byText, click, containing, el, gone, inModal, useApp } from "./helpers.mjs";
+import { familyTree, openTool } from "./search-data.mjs";
+
+useApp();
+
+test("hromadné mazání a Zpět", async () => {
+  await familyTree();
+  await click(containing("Testovací Jan", "button"));
+  await openTool("Hromadné mazání…");
+  // vybraná je osoba z hlavního okna, přidají se předci
+  await el(containing("Vybráno: 1 z 2"));
+  await (await inModal(byText("předky", "button"))).click();
+  await el(containing("Vybráno: 2 z 2"));
+  await (await inModal(byText("Smazat vybrané (2)", "button"))).click();
+  await (await inModal(byText("Smazat", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  await el(containing("0 z 0 osob"));
+  await click(By.css('button[title^="Zpět:"]'));
+  await el(containing("2 z 2 osob"));
+});
+
+test("nový rodokmen z vybraných osob", async () => {
+  await click(containing("Testovací Josef", "button"));
+  await openTool("Nový rodokmen z vybraných osob…", "Import ▾");
+  await el(containing("Vybráno: 1 z 2"));
+  await (await inModal(byText("Vytvořit nový rodokmen (1)", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  await el(containing("1 z 1 osob"));
+  await el(containing("– výběr"));
+  await el(containing("Josef Testovací", "h1"));
+});

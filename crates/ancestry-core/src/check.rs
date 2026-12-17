@@ -93,6 +93,11 @@ fn span(date: &GenDate) -> Option<Span> {
     }
 }
 
+/// Rozmezí možných dnů data jako klíče `rrrrmmdd` (pro hledání v datech).
+pub(crate) fn date_span(date: &GenDate) -> Option<(i64, i64)> {
+    span(date).map(|s| (s.min, s.max))
+}
+
 fn text_span(text: &str) -> Option<Span> {
     GenDate::parse_legacy(text).as_ref().and_then(span)
 }
@@ -221,6 +226,86 @@ fn parent_child(
     }
 }
 
+/// Kontroly údajů jedné osoby bez ohledu na příbuzné (data, pořadí událostí, věk).
+fn own_checks(data: &PersonData) -> Vec<Warning> {
+    let mut out = Vec::new();
+    for (i, e) in data.events.iter().enumerate() {
+        if let Some(m) = check_date(&e.date) {
+            out.push(Warning {
+                event: Some(i),
+                message: m,
+            });
+        }
+    }
+    let (life, [birth_ix, death_ix]) = life_from_events(&data.events);
+    if surely_before(life.death, life.birth, 0) {
+        out.push(Warning {
+            event: death_ix,
+            message: "Úmrtí je dřív než narození.".into(),
+        });
+    } else if surely_before(life.birth, life.death, 120) {
+        out.push(Warning {
+            event: death_ix,
+            message: "Osoba by se dožila víc než 120 let.".into(),
+        });
+    }
+    for (i, e) in data
+        .events
+        .iter()
+        .enumerate()
+        .filter(|(_, e)| e.kind == "burial")
+    {
+        let s = text_span(&e.date);
+        let death = data
+            .events
+            .iter()
+            .find(|e| e.kind == "death")
+            .and_then(|e| text_span(&e.date));
+        if surely_before(s, death, 0) {
+            out.push(Warning {
+                event: Some(i),
+                message: "Pohřeb je dřív než úmrtí.".into(),
+            });
+        }
+    }
+    for (i, e) in data
+        .events
+        .iter()
+        .enumerate()
+        .filter(|(_, e)| e.kind == "baptism")
+    {
+        let birth = data
+            .events
+            .iter()
+            .find(|e| e.kind == "birth")
+            .and_then(|e| text_span(&e.date));
+        if surely_before(text_span(&e.date), birth, 0) {
+            out.push(Warning {
+                event: Some(i),
+                message: "Křest je dřív než narození.".into(),
+            });
+        }
+    }
+    if life.death.is_none()
+        && data.living
+        && surely_before(
+            life.birth,
+            Some(Span {
+                min: today(),
+                max: today(),
+            }),
+            110,
+        )
+    {
+        out.push(Warning {
+            event: birth_ix,
+            message: "Osoba je označena jako žijící, ale narodila se před více než 110 lety."
+                .into(),
+        });
+    }
+    out
+}
+
 impl Store {
     /// Upozornění k údajům osoby z formuláře. `id` je `None` u nové osoby;
     /// `relative` říká, jak bude nová osoba připojena (k osobě `anchor`).
@@ -230,82 +315,8 @@ impl Store {
         data: &PersonData,
         relative: Option<(PersonId, Relative)>,
     ) -> Result<Vec<Warning>, StoreError> {
-        let mut out = Vec::new();
-        for (i, e) in data.events.iter().enumerate() {
-            if let Some(m) = check_date(&e.date) {
-                out.push(Warning {
-                    event: Some(i),
-                    message: m,
-                });
-            }
-        }
-        let (life, [birth_ix, death_ix]) = life_from_events(&data.events);
-        if surely_before(life.death, life.birth, 0) {
-            out.push(Warning {
-                event: death_ix,
-                message: "Úmrtí je dřív než narození.".into(),
-            });
-        } else if surely_before(life.birth, life.death, 120) {
-            out.push(Warning {
-                event: death_ix,
-                message: "Osoba by se dožila víc než 120 let.".into(),
-            });
-        }
-        for (i, e) in data
-            .events
-            .iter()
-            .enumerate()
-            .filter(|(_, e)| e.kind == "burial")
-        {
-            let s = text_span(&e.date);
-            let death = data
-                .events
-                .iter()
-                .find(|e| e.kind == "death")
-                .and_then(|e| text_span(&e.date));
-            if surely_before(s, death, 0) {
-                out.push(Warning {
-                    event: Some(i),
-                    message: "Pohřeb je dřív než úmrtí.".into(),
-                });
-            }
-        }
-        for (i, e) in data
-            .events
-            .iter()
-            .enumerate()
-            .filter(|(_, e)| e.kind == "baptism")
-        {
-            let birth = data
-                .events
-                .iter()
-                .find(|e| e.kind == "birth")
-                .and_then(|e| text_span(&e.date));
-            if surely_before(text_span(&e.date), birth, 0) {
-                out.push(Warning {
-                    event: Some(i),
-                    message: "Křest je dřív než narození.".into(),
-                });
-            }
-        }
-        if life.death.is_none()
-            && data.living
-            && surely_before(
-                life.birth,
-                Some(Span {
-                    min: today(),
-                    max: today(),
-                }),
-                110,
-            )
-        {
-            out.push(Warning {
-                event: birth_ix,
-                message: "Osoba je označena jako žijící, ale narodila se před více než 110 lety."
-                    .into(),
-            });
-        }
-
+        let mut out = own_checks(data);
+        let (life, _) = life_from_events(&data.events);
         let female = data.sex == Some(crate::model::Sex::Female);
         let mut rel = Vec::new();
         if let Some(card) = id.map(|id| self.person_card(id)).transpose()?.flatten() {
@@ -449,6 +460,296 @@ impl Store {
             .query_map([], |r| r.get(0))?
             .collect::<Result<Vec<_>, _>>()?;
         Ok(names)
+    }
+}
+
+/// Problém nalezený při kontrole celého rodokmenu.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TreeIssue {
+    pub person: PersonRef,
+    /// Druh problému: `date` (zápis data), `life` (údaje osoby), `parents` (rodiče a děti),
+    /// `union` (svazek), `name` (jméno), `duplicate` (možná dvakrát zapsaná osoba),
+    /// `cycle` (osoba je sama sobě předkem).
+    pub kind: String,
+    pub message: String,
+}
+
+fn event_label(kind: &str) -> &str {
+    match kind {
+        "birth" => "Narození",
+        "baptism" => "Křest",
+        "death" => "Úmrtí",
+        "burial" => "Pohřeb",
+        "marriage" => "Sňatek",
+        "divorce" => "Rozvod",
+        "residence" => "Bydliště",
+        "occupation" => "Povolání",
+        "education" => "Vzdělání",
+        other => other,
+    }
+}
+
+impl Store {
+    /// Kontrola celého rodokmenu: nesprávná data, časové rozpory u osob, rodičů
+    /// a svazků, osoby bez jména, možné duplicity a chybné propojení předků.
+    pub fn check_tree(&self) -> Result<Vec<TreeIssue>, StoreError> {
+        use std::collections::{BTreeMap, HashMap, HashSet};
+
+        let mut people: BTreeMap<PersonId, (crate::model::Sex, bool)> = BTreeMap::new();
+        {
+            let mut stmt = self.conn.prepare("SELECT id, sex, living FROM person")?;
+            for row in stmt.query_map([], |r| {
+                Ok((
+                    r.get::<_, PersonId>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, bool>(2)?,
+                ))
+            })? {
+                let (id, sex, living) = row?;
+                people.insert(id, (crate::model::Sex::from_code(&sex), living));
+            }
+        }
+        let mut names: HashMap<PersonId, String> = HashMap::new();
+        {
+            let mut stmt = self.conn.prepare(
+                "SELECT person_id, trim(given || ' ' || surname) FROM person_name
+                 ORDER BY person_id, kind <> 'primary', position",
+            )?;
+            for row in stmt.query_map([], |r| {
+                Ok((r.get::<_, PersonId>(0)?, r.get::<_, String>(1)?))
+            })? {
+                let (id, n) = row?;
+                if !n.is_empty() {
+                    names.entry(id).or_insert(n);
+                }
+            }
+        }
+        let name_of = |id: PersonId| {
+            names
+                .get(&id)
+                .cloned()
+                .unwrap_or_else(|| "(bez jména)".into())
+        };
+        let mut events: HashMap<PersonId, Vec<EventData>> = HashMap::new();
+        {
+            let mut stmt = self.conn.prepare(
+                "SELECT person_id, kind, date_text FROM event
+                 WHERE person_id IS NOT NULL ORDER BY person_id, is_primary DESC, id",
+            )?;
+            for row in stmt.query_map([], |r| {
+                Ok((
+                    r.get::<_, PersonId>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, String>(2)?,
+                ))
+            })? {
+                let (id, kind, date) = row?;
+                events.entry(id).or_default().push(EventData {
+                    kind,
+                    date,
+                    ..Default::default()
+                });
+            }
+        }
+
+        let mut issues: Vec<(PersonId, &str, String)> = Vec::new();
+        let mut lives: HashMap<PersonId, Life> = HashMap::new();
+        let no_events = Vec::new();
+        for (&id, &(sex, living)) in &people {
+            let evs = events.get(&id).unwrap_or(&no_events);
+            let data = PersonData {
+                sex: Some(sex),
+                living,
+                events: evs.clone(),
+                ..Default::default()
+            };
+            for w in own_checks(&data) {
+                match w.event.and_then(|i| evs.get(i)) {
+                    Some(e) if check_date(&e.date).is_some() => issues.push((
+                        id,
+                        "date",
+                        format!("{}: {}", event_label(&e.kind), w.message),
+                    )),
+                    _ => issues.push((id, "life", w.message)),
+                }
+            }
+            if !names.contains_key(&id) {
+                issues.push((id, "name", "Osoba nemá vyplněné jméno ani příjmení.".into()));
+            }
+            lives.insert(id, life_from_events(evs).0);
+        }
+
+        // rodiče a děti
+        let mut partners: HashMap<i64, Vec<PersonId>> = HashMap::new();
+        {
+            let mut stmt = self
+                .conn
+                .prepare("SELECT id, partner1, partner2 FROM family")?;
+            for row in stmt.query_map([], |r| {
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, Option<PersonId>>(1)?,
+                    r.get::<_, Option<PersonId>>(2)?,
+                ))
+            })? {
+                let (f, a, b) = row?;
+                partners.insert(f, [a, b].into_iter().flatten().collect());
+            }
+        }
+        let mut parents_of: HashMap<PersonId, Vec<PersonId>> = HashMap::new();
+        {
+            let mut stmt = self
+                .conn
+                .prepare("SELECT family_id, person_id, relation FROM family_child")?;
+            for row in stmt.query_map([], |r| {
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, PersonId>(1)?,
+                    r.get::<_, String>(2)?,
+                ))
+            })? {
+                let (f, child, relation) = row?;
+                for &p in partners.get(&f).into_iter().flatten() {
+                    parents_of.entry(child).or_default().push(p);
+                    // u adoptivních a nevlastních rodičů věk nerozhoduje
+                    if relation != "birth" {
+                        continue;
+                    }
+                    let (Some(pl), Some(cl)) = (lives.get(&p), lives.get(&child)) else {
+                        continue;
+                    };
+                    let (sex, _) = people[&p];
+                    let female = sex == crate::model::Sex::Female;
+                    let role = match sex {
+                        crate::model::Sex::Male => "Otec",
+                        crate::model::Sex::Female => "Matka",
+                        crate::model::Sex::Unknown => "Rodič",
+                    };
+                    let mut msgs = Vec::new();
+                    parent_child(pl, cl, &format!("{role} {}", name_of(p)), female, &mut msgs);
+                    issues.extend(msgs.into_iter().map(|m| (child, "parents", m)));
+                }
+            }
+        }
+
+        // svazky (sňatek, rozvod)
+        {
+            let mut stmt = self.conn.prepare(
+                "SELECT family_id, kind, date_text FROM event WHERE family_id IS NOT NULL ORDER BY id",
+            )?;
+            let rows = stmt
+                .query_map([], |r| {
+                    Ok((
+                        r.get::<_, i64>(0)?,
+                        r.get::<_, String>(1)?,
+                        r.get::<_, String>(2)?,
+                    ))
+                })?
+                .collect::<Result<Vec<_>, _>>()?;
+            for (f, kind, date) in rows {
+                let ps = partners.get(&f).cloned().unwrap_or_default();
+                let with = |me: PersonId| {
+                    ps.iter()
+                        .find(|&&p| p != me)
+                        .map(|&p| format!("{} s {}", event_label(&kind), name_of(p)))
+                        .unwrap_or_else(|| event_label(&kind).to_string())
+                };
+                if let Some(m) = check_date(&date) {
+                    if let Some(&p) = ps.first() {
+                        issues.push((p, "date", format!("{}: {m}", with(p))));
+                    }
+                    continue;
+                }
+                let s = text_span(&date);
+                for &p in &ps {
+                    let Some(life) = lives.get(&p) else { continue };
+                    let msg = if surely_before(s, life.birth, 0) {
+                        Some("osoba se v té době ještě nenarodila.")
+                    } else if surely_before(s, life.birth, -12) {
+                        Some("osobě by bylo méně než 12 let.")
+                    } else if surely_before(life.death, s, 0) {
+                        Some("osoba v té době už nežila.")
+                    } else {
+                        None
+                    };
+                    if let Some(m) = msg {
+                        issues.push((p, "union", format!("{}: {m}", with(p))));
+                    }
+                }
+            }
+        }
+
+        // možné duplicity: stejné jméno a stejné datum narození
+        let mut same: HashMap<(String, String), Vec<PersonId>> = HashMap::new();
+        for (&id, evs) in &events {
+            let Some(birth) = evs
+                .iter()
+                .find(|e| e.kind == "birth" && !e.date.trim().is_empty())
+            else {
+                continue;
+            };
+            if let Some(n) = names.get(&id) {
+                same.entry((crate::search::fold(n), birth.date.trim().to_string()))
+                    .or_default()
+                    .push(id);
+            }
+        }
+        for ids in same.values().filter(|ids| ids.len() > 1) {
+            for &id in ids {
+                let others: Vec<String> = ids
+                    .iter()
+                    .filter(|&&o| o != id)
+                    .map(|&o| name_of(o))
+                    .collect();
+                issues.push((
+                    id,
+                    "duplicate",
+                    format!(
+                        "Stejné jméno a datum narození má i jiná osoba ({}). Není zapsaná dvakrát?",
+                        others.join(", ")
+                    ),
+                ));
+            }
+        }
+
+        // osoba je sama sobě předkem
+        for &id in people.keys() {
+            let mut seen = HashSet::new();
+            let mut queue: Vec<PersonId> = parents_of.get(&id).cloned().unwrap_or_default();
+            while let Some(p) = queue.pop() {
+                if p == id {
+                    issues.push((
+                        id,
+                        "cycle",
+                        "Osoba je sama sobě předkem. Některý rodič je připojený chybně.".into(),
+                    ));
+                    break;
+                }
+                if seen.insert(p) {
+                    queue.extend(parents_of.get(&p).into_iter().flatten().copied());
+                }
+            }
+        }
+
+        let mut refs: HashMap<PersonId, Option<PersonRef>> = HashMap::new();
+        let mut out = Vec::new();
+        for (id, kind, message) in issues {
+            let person = match refs.entry(id) {
+                std::collections::hash_map::Entry::Occupied(e) => e.get().clone(),
+                std::collections::hash_map::Entry::Vacant(e) => {
+                    e.insert(self.person_ref(id)?).clone()
+                }
+            };
+            if let Some(person) = person {
+                out.push(TreeIssue {
+                    person,
+                    kind: kind.to_string(),
+                    message,
+                });
+            }
+        }
+        out.sort_by_cached_key(|i| (crate::search::fold(&i.person.name), i.person.id));
+        Ok(out)
     }
 }
 

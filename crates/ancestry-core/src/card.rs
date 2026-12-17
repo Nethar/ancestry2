@@ -107,6 +107,8 @@ pub struct PersonCard {
     pub unions: Vec<Union>,
     pub media: Vec<MediaInfo>,
     pub groups: Vec<String>,
+    /// Čísla skupin osoby (pro zaškrtávání ve formuláři).
+    pub group_ids: Vec<i64>,
     pub created_at: Option<String>,
     pub changed_at: Option<String>,
 }
@@ -400,6 +402,7 @@ impl Store {
             unions,
             media,
             groups,
+            group_ids: self.person_groups(id)?,
             created_at,
             changed_at,
         }))

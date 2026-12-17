@@ -146,6 +146,7 @@ export interface PersonCard {
   unions: Union[];
   media: MediaInfo[];
   groups: string[];
+  group_ids: number[];
   created_at: string | null;
   changed_at: string | null;
 }
@@ -172,6 +173,8 @@ export interface PersonData {
   events: EventData[];
   attributes: { kind: string; value: string }[];
   notes: CardNote[];
+  /** Skupiny osoby; bez údaje se skupiny nemění. */
+  groups?: number[] | null;
 }
 
 export type Relative =

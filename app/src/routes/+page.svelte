@@ -13,6 +13,10 @@
   import HistoryDialog from "$lib/HistoryDialog.svelte";
   import { insertSnippet } from "$lib/snippets";
   import FeatureMenu from "$lib/features/FeatureMenu.svelte";
+  import GroupFilter from "$lib/features/groups/GroupFilter.svelte";
+  import { listFilter } from "$lib/features/groups/state.svelte";
+  import KinSettings from "$lib/features/highlight/KinSettings.svelte";
+  import { kinOf, kinStyle, kinTitle } from "$lib/features/highlight/kin.svelte";
   import type { AppApi, Feature } from "$lib/features/types";
   import TreeView from "$lib/TreeView.svelte";
   import ViewEditor from "$lib/ViewEditor.svelte";
@@ -217,6 +221,7 @@
           fold(`${p.given} ${p.surname} ${p.birth_surname} ${p.birth ?? ""} ${p.ident}`).includes(q),
         )
       : [...tree.people];
+    if (listFilter.ids) list = list.filter((p) => listFilter.ids!.has(p.id));
     if (sortBy === "id") {
       list.sort((a, b) => a.ident.localeCompare(b.ident, "cs", { numeric: true }));
     } else if (sortBy !== "name") {
@@ -231,6 +236,8 @@
     }
     return list;
   });
+
+  const kin = $derived(kinOf(card));
 
   async function showPerson(id: number | null) {
     selected = id;
@@ -505,6 +512,7 @@
         <div class="list-tools muted small">
           <span>{filtered.length} z {tree.people.length} osob</span>
           <span class="spacer"></span>
+          <GroupFilter version={treeVersion} />
           <select bind:value={sortBy} title="Řazení seznamu">
             <option value="name">podle jména</option>
             <option value="birth">podle narození</option>
@@ -519,12 +527,13 @@
             <label><input type="checkbox" bind:checked={showBirthSurname} /> rodné příjmení</label>
             <label><input type="checkbox" bind:checked={showId} /> ID</label>
             <label><input type="checkbox" bind:checked={showFilled} /> % vyplněných údajů</label>
+            <KinSettings />
           </div>
         {/if}
         <ul>
           {#each filtered as p (p.id)}
             <li>
-              <button class:active={p.id === selected} onclick={() => { showInfo = false; go(p.id); }}>
+              <button class:active={p.id === selected} style={kinStyle(kin, p.id)} title={kinTitle(kin, p.id)} onclick={() => { showInfo = false; go(p.id); }}>
                 <span class="sex {p.sex}"></span>
                 <span class="name">
                   {fullName(p)}{#if showBirthSurname && p.birth_surname && p.surname && p.birth_surname !== p.surname}<span class="muted small"> roz. {p.birth_surname}</span>{/if}

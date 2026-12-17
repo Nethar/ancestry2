@@ -849,7 +849,24 @@ pub fn run() {
             // ── Výročí, kalendář, statistika (features/calendar.rs) ──
 
             // ── Hledání, skupiny, hromadné úpravy, kontrola (features/search.rs) ──
-
+            features::search::search_text,
+            features::search::search_dates,
+            features::search::list_groups,
+            features::search::group_members,
+            features::search::create_group,
+            features::search::copy_group,
+            features::search::rename_group,
+            features::search::delete_group,
+            features::search::clear_group,
+            features::search::set_group_member,
+            features::search::fill_group,
+            features::search::set_group_locked,
+            features::search::fill_field,
+            features::search::unconnected_persons,
+            features::search::expand_selection,
+            features::search::delete_persons,
+            features::search::extract_tree,
+            features::search::check_tree,
             // ── Fotky, dokumenty, soubory a spojování rodokmenů (features/media.rs) ──
 
             // ── Stromy a zobrazení (features/trees.rs) ──

@@ -1,0 +1,378 @@
+//! Rozšířené hledání: slova ve zvolených polích a data událostí (přesně, od–do, po, před).
+
+use std::collections::{BTreeMap, HashMap};
+
+use serde::{Deserialize, Serialize};
+
+use crate::card::PersonRef;
+use crate::date::GenDate;
+use crate::model::PersonId;
+use crate::store::{Store, StoreError};
+
+use super::fold;
+
+/// Nejvýš tolik výsledků se vrátí (víc by seznam stejně nikdo neprošel).
+pub const MAX_HITS: usize = 2000;
+
+/// Pole, ve kterých se hledají slova (jako v Ancestry 1, s několika navíc).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TextField {
+    Given,
+    Surname,
+    BirthSurname,
+    Titles,
+    Ident,
+    BirthPlace,
+    BaptismPlace,
+    Godparents,
+    DeathPlace,
+    BurialPlace,
+    DeathCause,
+    MarriagePlace,
+    Officiant,
+    Witnesses,
+    Residence,
+    Education,
+    Occupation,
+    Religion,
+    Nationality,
+    Citizenship,
+    Contacts,
+    Custom,
+    Notes,
+    Registry,
+}
+
+impl TextField {
+    /// Dotaz vracející dvojice (osoba, text) pro dané pole.
+    fn sql(self) -> String {
+        // Události rodiny (sňatek) patří oběma partnerům.
+        const PARTNERS: &str = "(SELECT id, partner1 AS pid FROM family WHERE partner1 IS NOT NULL
+             UNION ALL SELECT id, partner2 FROM family WHERE partner2 IS NOT NULL)";
+        let event_place = |kind: &str| {
+            format!(
+                "SELECT e.person_id, pl.name FROM event e JOIN place pl ON pl.id = e.place_id
+                 WHERE e.kind = '{kind}' AND e.person_id IS NOT NULL"
+            )
+        };
+        let person_detail = |kind: &str| {
+            format!(
+                "SELECT e.person_id, d.value FROM event_detail d JOIN event e ON e.id = d.event_id
+                 WHERE d.kind = '{kind}' AND e.person_id IS NOT NULL"
+            )
+        };
+        let family_detail = |kind: &str| {
+            format!(
+                "SELECT p.pid, d.value FROM event_detail d JOIN event e ON e.id = d.event_id
+                 JOIN {PARTNERS} p ON p.id = e.family_id WHERE d.kind = '{kind}'"
+            )
+        };
+        let description = |kind: &str| {
+            format!(
+                "SELECT e.person_id, trim(e.description || ' ' || coalesce(pl.name, ''))
+                 FROM event e LEFT JOIN place pl ON pl.id = e.place_id
+                 WHERE e.kind = '{kind}' AND e.person_id IS NOT NULL"
+            )
+        };
+        let attribute =
+            |cond: &str| format!("SELECT person_id, value FROM person_attribute WHERE {cond}");
+        match self {
+            TextField::Given => "SELECT person_id, given FROM person_name".into(),
+            TextField::Surname => {
+                "SELECT person_id, surname FROM person_name WHERE kind <> 'birth'".into()
+            }
+            TextField::BirthSurname => {
+                "SELECT person_id, surname FROM person_name WHERE kind = 'birth'".into()
+            }
+            TextField::Titles => {
+                "SELECT person_id, trim(prefix_title || ' ' || suffix_title) FROM person_name"
+                    .into()
+            }
+            TextField::Ident => {
+                "SELECT id, coalesce(nullif(trim(legacy_id), ''), CAST(id AS TEXT)) FROM person"
+                    .into()
+            }
+            TextField::BirthPlace => event_place("birth"),
+            TextField::BaptismPlace => event_place("baptism"),
+            TextField::Godparents => person_detail("godparent"),
+            TextField::DeathPlace => event_place("death"),
+            TextField::BurialPlace => event_place("burial"),
+            TextField::DeathCause => person_detail("cause"),
+            TextField::MarriagePlace => format!(
+                "SELECT p.pid, pl.name FROM event e JOIN place pl ON pl.id = e.place_id
+                 JOIN {PARTNERS} p ON p.id = e.family_id WHERE e.kind = 'marriage'"
+            ),
+            TextField::Officiant => family_detail("officiant"),
+            TextField::Witnesses => family_detail("witnesses"),
+            TextField::Residence => description("residence"),
+            TextField::Education => description("education"),
+            TextField::Occupation => description("occupation"),
+            TextField::Religion => attribute("kind = 'religion'"),
+            TextField::Nationality => attribute("kind = 'nationality'"),
+            TextField::Citizenship => attribute("kind = 'citizenship'"),
+            TextField::Contacts => attribute("kind IN ('email', 'phone', 'web')"),
+            TextField::Custom => attribute("kind LIKE 'custom%'"),
+            TextField::Notes => "SELECT person_id, text FROM note WHERE kind = 'note'".into(),
+            TextField::Registry => {
+                "SELECT person_id, text FROM note WHERE kind = 'registry'".into()
+            }
+        }
+    }
+}
+
+/// Hledání slov. Osoba vyhovuje, když každé slovo najde v některém ze zvolených polí.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TextQuery {
+    pub text: String,
+    pub fields: Vec<TextField>,
+}
+
+/// Datum, podle kterého se hledá.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DateField {
+    Birth,
+    Baptism,
+    Death,
+    Burial,
+    Marriage,
+    Divorce,
+}
+
+impl DateField {
+    fn code(self) -> &'static str {
+        match self {
+            DateField::Birth => "birth",
+            DateField::Baptism => "baptism",
+            DateField::Death => "death",
+            DateField::Burial => "burial",
+            DateField::Marriage => "marriage",
+            DateField::Divorce => "divorce",
+        }
+    }
+}
+
+/// Jak porovnat datum.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DateMode {
+    /// V daný den, měsíc nebo rok.
+    Exact,
+    /// Od – do (včetně).
+    Between,
+    /// Ten den a později.
+    After,
+    /// Ten den a dříve.
+    Before,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DateQuery {
+    pub fields: Vec<DateField>,
+    pub mode: DateMode,
+    pub from: String,
+    #[serde(default)]
+    pub to: String,
+}
+
+/// Údaj, ve kterém se osoba našla.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct HitMatch {
+    /// Kód pole (`birth_place`, `marriage` …).
+    pub field: String,
+    pub value: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SearchHit {
+    pub person: PersonRef,
+    pub matches: Vec<HitMatch>,
+}
+
+/// Výsledky hledání. `total` je počet všech nalezených osob, i když se jich vrátí méně.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SearchResult {
+    pub hits: Vec<SearchHit>,
+    pub total: usize,
+}
+
+fn code<T: Serialize>(v: T) -> String {
+    serde_json::to_value(v)
+        .ok()
+        .and_then(|v| v.as_str().map(str::to_string))
+        .unwrap_or_default()
+}
+
+fn invalid(msg: impl Into<String>) -> StoreError {
+    StoreError::Invalid(msg.into())
+}
+
+/// Rozmezí dnů zadaného data pro hledání.
+fn query_span(text: &str, what: &str) -> Result<(i64, i64), StoreError> {
+    let text = text.trim();
+    if text.is_empty() {
+        return Err(invalid(format!("Zadejte {what}.")));
+    }
+    GenDate::parse_legacy(text)
+        .as_ref()
+        .and_then(crate::check::date_span)
+        .ok_or_else(|| {
+            invalid(format!(
+                "Datum „{text}“ program nerozumí. Pište např. 12.3.1890, 3.1890 nebo 1890."
+            ))
+        })
+}
+
+impl Store {
+    fn field_rows(&self, sql: &str) -> Result<Vec<(PersonId, String)>, StoreError> {
+        let mut stmt = self.conn.prepare(sql)?;
+        let rows = stmt
+            .query_map([], |r| {
+                Ok((r.get::<_, PersonId>(0)?, r.get::<_, Option<String>>(1)?))
+            })?
+            .filter_map(|r| match r {
+                Ok((id, Some(v))) if !v.trim().is_empty() => Some(Ok((id, v))),
+                Ok(_) => None,
+                Err(e) => Some(Err(e)),
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows)
+    }
+
+    /// Seřadí nalezené osoby podle jména a doplní jejich odkazy.
+    fn hits(&self, found: BTreeMap<PersonId, Vec<HitMatch>>) -> Result<SearchResult, StoreError> {
+        let total = found.len();
+        let mut hits = Vec::new();
+        for (id, matches) in found {
+            if let Some(person) = self.person_ref(id)? {
+                hits.push(SearchHit { person, matches });
+            }
+        }
+        hits.sort_by_cached_key(|h| (fold(&h.person.name), h.person.id));
+        hits.truncate(MAX_HITS);
+        Ok(SearchResult { hits, total })
+    }
+
+    /// Hledání slov ve zvolených polích, bez ohledu na velikost písmen a diakritiku.
+    pub fn search_text(&self, query: &TextQuery) -> Result<SearchResult, StoreError> {
+        let words: Vec<String> = fold(&query.text)
+            .split_whitespace()
+            .map(str::to_string)
+            .collect();
+        if words.is_empty() {
+            return Err(invalid("Zadejte, co hledat."));
+        }
+        if query.fields.is_empty() {
+            return Err(invalid("Vyberte alespoň jedno pole, ve kterém hledat."));
+        }
+        let mut fields = query.fields.clone();
+        fields.sort();
+        fields.dedup();
+        // pro každou osobu: která slova se našla a ve kterých údajích
+        let mut found: HashMap<PersonId, (Vec<bool>, Vec<HitMatch>)> = HashMap::new();
+        for field in fields {
+            for (id, value) in self.field_rows(&field.sql())? {
+                let folded = fold(&value);
+                let hits: Vec<usize> = words
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, w)| folded.contains(w.as_str()))
+                    .map(|(i, _)| i)
+                    .collect();
+                if hits.is_empty() {
+                    continue;
+                }
+                let entry = found
+                    .entry(id)
+                    .or_insert_with(|| (vec![false; words.len()], Vec::new()));
+                for i in hits {
+                    entry.0[i] = true;
+                }
+                let m = HitMatch {
+                    field: code(field),
+                    value: value.trim().to_string(),
+                };
+                if !entry.1.contains(&m) {
+                    entry.1.push(m);
+                }
+            }
+        }
+        let found = found
+            .into_iter()
+            .filter(|(_, (seen, _))| seen.iter().all(|&s| s))
+            .map(|(id, (_, m))| (id, m))
+            .collect();
+        self.hits(found)
+    }
+
+    /// Hledání podle data narození, křtu, úmrtí, pohřbu, sňatku nebo rozvodu.
+    /// Neúplná a přibližná data vyhovují, když se jejich možné rozmezí s hledaným překrývá.
+    pub fn search_dates(&self, query: &DateQuery) -> Result<SearchResult, StoreError> {
+        if query.fields.is_empty() {
+            return Err(invalid(
+                "Vyberte alespoň jednu událost, podle které hledat.",
+            ));
+        }
+        const OPEN: i64 = i64::MAX / 2;
+        let (min, max) = match query.mode {
+            DateMode::Exact => query_span(&query.from, "datum")?,
+            DateMode::After => (query_span(&query.from, "datum")?.0, OPEN),
+            DateMode::Before => (-OPEN, query_span(&query.from, "datum")?.1),
+            DateMode::Between => {
+                let from = query_span(&query.from, "počáteční datum")?;
+                let to = query_span(&query.to, "koncové datum")?;
+                if from.0 > to.1 {
+                    return Err(invalid("Počáteční datum je pozdější než koncové."));
+                }
+                (from.0, to.1)
+            }
+        };
+        let mut found: BTreeMap<PersonId, Vec<HitMatch>> = BTreeMap::new();
+        let mut fields = query.fields.clone();
+        fields.sort();
+        fields.dedup();
+        for field in fields {
+            let kind = field.code();
+            let sql = match field {
+                DateField::Marriage | DateField::Divorce => format!(
+                    "SELECT p.pid, e.date_json, e.date_text FROM event e
+                     JOIN (SELECT id, partner1 AS pid FROM family WHERE partner1 IS NOT NULL
+                           UNION ALL SELECT id, partner2 FROM family WHERE partner2 IS NOT NULL) p
+                       ON p.id = e.family_id
+                     WHERE e.kind = '{kind}' AND e.date_json IS NOT NULL"
+                ),
+                _ => format!(
+                    "SELECT person_id, date_json, date_text FROM event
+                     WHERE kind = '{kind}' AND person_id IS NOT NULL AND date_json IS NOT NULL"
+                ),
+            };
+            let mut stmt = self.conn.prepare(&sql)?;
+            let rows = stmt
+                .query_map([], |r| {
+                    Ok((
+                        r.get::<_, PersonId>(0)?,
+                        r.get::<_, String>(1)?,
+                        r.get::<_, String>(2)?,
+                    ))
+                })?
+                .collect::<Result<Vec<_>, _>>()?;
+            for (id, json, text) in rows {
+                let Some((a, b)) = serde_json::from_str::<GenDate>(&json)
+                    .ok()
+                    .as_ref()
+                    .and_then(crate::check::date_span)
+                else {
+                    continue;
+                };
+                if a <= max && b >= min {
+                    found.entry(id).or_default().push(HitMatch {
+                        field: kind.to_string(),
+                        value: text,
+                    });
+                }
+            }
+        }
+        self.hits(found)
+    }
+}
