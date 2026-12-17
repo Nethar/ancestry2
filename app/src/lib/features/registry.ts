@@ -1,15 +1,18 @@
 // Seznam funkcí: každá složka `features/<název>/index.ts` exportuje `feature`.
 // Nová funkce se tedy přidá jen novou složkou, bez úprav sdílených souborů.
 // Složka může místo `feature` (nebo vedle něj) exportovat `background`: neviditelnou
-// součást, která běží stále (posluchače událostí, klávesové zkratky).
+// součást, která běží stále (posluchače událostí, klávesové zkratky), a `settings`:
+// oddíly okna Nastavení.
 import type { Component } from "svelte";
-import type { AppApi, BackgroundProps, Feature, FeatureMenu } from "./types";
+import type { AppApi, BackgroundProps, Feature, FeatureMenu, SettingsSection } from "./types";
 
 const modules = import.meta.glob<{
   feature?: Feature;
   /** Další položky nabídek téže funkce. */
   moreFeatures?: Feature[];
   background?: Component<BackgroundProps>;
+  /** Oddíly okna Nastavení. */
+  settings?: SettingsSection[];
 }>(
   "./*/index.ts",
   { eager: true },
@@ -39,3 +42,8 @@ export async function featureAfterOpen(app: AppApi): Promise<Feature | null> {
 export const backgrounds: Component<BackgroundProps>[] = Object.values(modules).flatMap((m) =>
   m.background ? [m.background] : [],
 );
+
+/** Oddíly okna Nastavení, které přidávají funkce. */
+export const settingsSections: SettingsSection[] = Object.values(modules)
+  .flatMap((m) => m.settings ?? [])
+  .sort((a, b) => (a.order ?? 100) - (b.order ?? 100) || a.id.localeCompare(b.id));

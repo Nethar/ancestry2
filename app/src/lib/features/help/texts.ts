@@ -1,20 +1,24 @@
-// Texty nápovědy a tipů (podklad pro překlady).
-export const texts = {
-  helpMenu: "Nápověda (F1)",
-  helpTitle: "Nápověda k programu na webu; klávesa F1 otevře nápovědu k právě otevřenému oknu",
-  tipMenu: "Tip dne…",
-  tipMenuTitle: "Užitečné rady k programu",
-  tipTitle: "Tip dne",
-  tipCounter: (n: number, total: number) => `Tip ${n} z ${total}`,
-  showAtStart: "Zobrazovat tipy při spuštění",
-  previous: "← Předchozí",
-  next: "Další tip →",
-  close: "Zavřít",
-  moreHelp: "Celá nápověda",
-};
+// Texty nápovědy a tipů (čeština je zdroj, ostatní jazyky viz CLAUDE.md, Překlady).
+import { language, localized, type Lang } from "$lib/i18n";
+
+export const tx = localized({
+  cs: {
+    helpMenu: "Nápověda (F1)",
+    helpTitle: "Nápověda k programu na webu; klávesa F1 otevře nápovědu k právě otevřenému oknu",
+    tipMenu: "Tip dne…",
+    tipMenuTitle: "Užitečné rady k programu",
+    tipTitle: "Tip dne",
+    tipCounter: (n: number, total: number) => `Tip ${n} z ${total}`,
+    showAtStart: "Zobrazovat tipy při spuštění",
+    previous: "← Předchozí",
+    next: "Další tip →",
+    close: "Zavřít",
+    moreHelp: "Celá nápověda",
+  },
+});
 
 /** Tipy dne: krátké rady k věcem, které nejsou na první pohled vidět. */
-export const tips: string[] = [
+const tipsCs: string[] = [
   "Klávesa F1 otevře nápovědu k oknu, se kterým právě pracujete.",
   "Rodokmen ve formátu Ancestry 2 se ukládá sám: každá změna se hned zapíše. Značka ✓ Uloženo v liště to potvrzuje.",
   "Každou úpravu vrátíte tlačítkem ↶ nebo zkratkou Ctrl Z (na Macu ⌘ Z), i smazání osoby. Celý seznam kroků ukáže tlačítko Historie.",
@@ -37,7 +41,21 @@ export const tips: string[] = [
   "GEDCOM je společný formát programů pro rodokmeny. Ancestry 2 ho umí načíst i uložit (verze 5.5.1 i 7.0).",
 ];
 
-/** Kotvy stránky nápovědy podle titulku otevřeného okna (začátek titulku). */
+/**
+ * Tipy dne v dalších jazycích: celý seznam (ve stejném pořadí jako čeština).
+ * Jazyk bez seznamu ukáže tipy česky.
+ */
+const tipsByLang: Partial<Record<Lang, string[]>> = {};
+
+/** Tipy dne v jazyce rozhraní. */
+export function tips(): string[] {
+  return tipsByLang[language()] ?? tipsCs;
+}
+
+/**
+ * Kotvy stránky nápovědy podle titulku otevřeného okna (začátek titulku).
+ * Nápověda na webu je česká a kotvy počítají s českými titulky oken.
+ */
 export const helpAnchors: [string, string][] = [
   ["Upravit osobu", "upravy"],
   ["Nová osoba", "upravy"],
