@@ -14,6 +14,7 @@ pub mod model;
 pub mod render;
 pub mod store;
 pub mod suggest;
+pub mod summary;
 pub mod tree;
 
 pub use card::{MediaContent, PersonCard, PersonRef};
