@@ -1,15 +1,17 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
+  import { tx } from "./texts";
   // Statistika rodokmenu a tabulky četností jmen a příjmení s grafy.
   import { invoke } from "@tauri-apps/api/core";
   import Modal from "$lib/Modal.svelte";
   import type { FeatureProps } from "../types";
-  import { errorText, MONTHS, printPdf, savePdf, saveText, today, WEEKDAYS, type Block, type PdfDocument } from "../anniversaries/calendar";
+  import { errorText, months, printPdf, savePdf, saveText, today, weekdays, type Block, type PdfDocument } from "../anniversaries/calendar";
   import {
     ageText,
     blocksToText,
-    FIELD_LABELS,
+    NAME_FIELDS,
     percent,
-    SEX_LABELS,
+    SEXES,
     statsBlocks,
     years,
     type NameField,
@@ -65,14 +67,14 @@
     onclose();
   }
 
-  const title = $derived(`Statistika rodokmenu – ${app.tree?.name ?? ""}`);
+  const title = $derived(tx().docTitle(app.tree?.name ?? ""));
   function namesTitle() {
-    return `${FIELD_LABELS[field]} (${SEX_LABELS[sex]}) – ${app.tree?.name ?? ""}`;
+    return tx().namesTitle(tx().fields[field], tx().sexes[sex], app.tree?.name ?? "");
   }
   function namesBlocks(): Block[] {
     if (!names) return [];
     return [
-      { type: "text", text: `Osob se jménem: ${names.total}, různých jmen: ${names.distinct}.` },
+      { type: "text", text: tx().namesSummary(names.total, names.distinct) },
       {
         type: "bars",
         bars: shown.map((r) => ({ label: r.name, value: r.count, text: `${r.count} (${percent(r.percent)})` })),
@@ -81,7 +83,7 @@
   }
   function currentDoc(): PdfDocument | null {
     if (tab === "names") return names ? { title: namesTitle(), blocks: namesBlocks() } : null;
-    return stats ? { title, subtitle: `Stav k ${today().day}. ${today().month}. ${today().year}`, blocks: statsBlocks(stats) } : null;
+    return stats ? { title, subtitle: tx().stateAt(t().dates.numeric(today().day, today().month, today().year)), blocks: statsBlocks(stats) } : null;
   }
   function exportPdf(print: boolean) {
     const doc = currentDoc();
@@ -92,7 +94,7 @@
     if (!doc) return;
     if (tab === "names" && names) {
       const rows = (limit ? names.rows.slice(0, limit) : names.rows).map((r) => `${r.name}\t${r.count}\t${r.men}\t${r.women}\t${r.percent.toFixed(1)}`);
-      saveText(app, ["Jméno\tPočet\tMuži\tŽeny\tProcent", ...rows].join("\n") + "\n", doc.title, "tsv");
+      saveText(app, [tx().tableHeader, ...rows].join("\n") + "\n", doc.title, "tsv");
     } else saveText(app, blocksToText(doc.title, doc.blocks), doc.title);
   }
 </script>
@@ -115,45 +117,45 @@
   </div>
 {/snippet}
 
-<Modal title="Statistika" {onclose} wide>
+<Modal title={tx().title} {onclose} wide>
   <div class="tabs" role="tablist">
-    <button role="tab" class:active={tab === "overview"} onclick={() => (tab = "overview")}>Přehled</button>
-    <button role="tab" class:active={tab === "calendar"} onclick={() => (tab = "calendar")}>Měsíce a dny</button>
-    <button role="tab" class:active={tab === "names"} onclick={() => (tab = "names")}>Jména a příjmení</button>
+    <button role="tab" class:active={tab === "overview"} onclick={() => (tab = "overview")}>{tx().tabOverview}</button>
+    <button role="tab" class:active={tab === "calendar"} onclick={() => (tab = "calendar")}>{tx().tabCalendar}</button>
+    <button role="tab" class:active={tab === "names"} onclick={() => (tab = "names")}>{tx().tabNames}</button>
   </div>
   {#if error}<p class="error">{error}</p>{/if}
 
   {#if tab !== "names" && !stats}
-    <p class="muted">Počítám…</p>
+    <p class="muted">{tx().computing}</p>
   {:else if tab === "overview" && stats}
     <div class="tiles">
-      <div class="tile"><strong>{stats.people}</strong><span>osob ({stats.living} žijících)</span></div>
-      <div class="tile"><strong>{stats.men}</strong><span>mužů ({stats.men_living} žijících)</span></div>
-      <div class="tile"><strong>{stats.women}</strong><span>žen ({stats.women_living} žijících)</span></div>
-      <div class="tile"><strong>{stats.generations}</strong><span>generací</span></div>
-      <div class="tile"><strong>{stats.marriages}</strong><span>sňatků{stats.divorces ? ` (${stats.divorces} rozvodů)` : ""}</span></div>
-      <div class="tile"><strong>{stats.places}</strong><span>míst</span></div>
+      <div class="tile"><strong>{stats.people}</strong><span>{tx().tilePeople(stats.living)}</span></div>
+      <div class="tile"><strong>{stats.men}</strong><span>{tx().tileMen(stats.men_living)}</span></div>
+      <div class="tile"><strong>{stats.women}</strong><span>{tx().tileWomen(stats.women_living)}</span></div>
+      <div class="tile"><strong>{stats.generations}</strong><span>{tx().tileGenerations}</span></div>
+      <div class="tile"><strong>{stats.marriages}</strong><span>{tx().tileMarriages(stats.divorces)}</span></div>
+      <div class="tile"><strong>{stats.places}</strong><span>{tx().tilePlaces}</span></div>
     </div>
     {#if stats.earliest_birth}
       <p class="small">
-        Nejdříve narozený: {@render who(stats.earliest_birth)}, naposledy narozený: {@render who(stats.latest_birth)}
+        {tx().earliest} {@render who(stats.earliest_birth)}, {tx().latest} {@render who(stats.latest_birth)}
       </p>
     {/if}
     <table class="grid">
       <thead><tr><th></th>{#each stats.groups as g (g.label)}<th>{g.label}</th>{/each}</tr></thead>
       <tbody>
-        <tr><th>Nejvyšší věk ze zesnulých</th>{#each stats.groups as g (g.label)}<td>{@render who(g.oldest_deceased)}</td>{/each}</tr>
-        <tr><th>Nejnižší věk ze zesnulých</th>{#each stats.groups as g (g.label)}<td>{@render who(g.youngest_deceased)}</td>{/each}</tr>
-        <tr><th>Nejstarší žijící</th>{#each stats.groups as g (g.label)}<td>{@render who(g.oldest_living)}</td>{/each}</tr>
-        <tr><th>Nejmladší žijící</th>{#each stats.groups as g (g.label)}<td>{@render who(g.youngest_living)}</td>{/each}</tr>
-        <tr><th>Průměrná délka života</th>{#each stats.groups as g (g.label)}<td title="z {g.lifespan_count} osob">{years(g.avg_lifespan)}</td>{/each}</tr>
-        <tr><th>Průměrný věk při 1. sňatku</th>{#each stats.groups as g (g.label)}<td title="z {g.first_marriage_count} osob">{years(g.avg_first_marriage)}</td>{/each}</tr>
-        <tr><th>Průměrný věk při 1. dítěti</th>{#each stats.groups as g (g.label)}<td title="z {g.first_child_count} osob">{years(g.avg_first_child)}</td>{/each}</tr>
-        <tr><th>Nejčastější jméno</th>{#each stats.groups as g (g.label)}<td>{g.common_names.length ? `${g.common_names.join(", ")} (${g.common_name_count}×)` : "–"}</td>{/each}</tr>
+        <tr><th>{tx().oldestDeceased}</th>{#each stats.groups as g (g.label)}<td>{@render who(g.oldest_deceased)}</td>{/each}</tr>
+        <tr><th>{tx().youngestDeceased}</th>{#each stats.groups as g (g.label)}<td>{@render who(g.youngest_deceased)}</td>{/each}</tr>
+        <tr><th>{tx().oldestLiving}</th>{#each stats.groups as g (g.label)}<td>{@render who(g.oldest_living)}</td>{/each}</tr>
+        <tr><th>{tx().youngestLiving}</th>{#each stats.groups as g (g.label)}<td>{@render who(g.youngest_living)}</td>{/each}</tr>
+        <tr><th>{tx().avgLifespan}</th>{#each stats.groups as g (g.label)}<td title={tx().fromPeople(g.lifespan_count)}>{years(g.avg_lifespan)}</td>{/each}</tr>
+        <tr><th>{tx().avgFirstMarriage}</th>{#each stats.groups as g (g.label)}<td title={tx().fromPeople(g.first_marriage_count)}>{years(g.avg_first_marriage)}</td>{/each}</tr>
+        <tr><th>{tx().avgFirstChild}</th>{#each stats.groups as g (g.label)}<td title={tx().fromPeople(g.first_child_count)}>{years(g.avg_first_child)}</td>{/each}</tr>
+        <tr><th>{tx().commonName}</th>{#each stats.groups as g (g.label)}<td>{g.common_names.length ? `${g.common_names.join(", ")} (${g.common_name_count}×)` : "–"}</td>{/each}</tr>
       </tbody>
     </table>
     {#if stats.records.length}
-      <h3>Rekordy</h3>
+      <h3>{tx().records}</h3>
       <table class="grid">
         <tbody>
           {#each stats.records as r (r.label)}
@@ -167,59 +169,59 @@
       </table>
     {/if}
     {#if stats.centuries.length > 1}
-      <h3>Po stoletích</h3>
+      <h3>{tx().centuries}</h3>
       <table class="grid narrow">
-        <thead><tr><th>Století narození</th><th class="num">Narozených</th><th class="num">Průměrná délka života</th></tr></thead>
+        <thead><tr><th>{tx().century}</th><th class="num">{tx().born}</th><th class="num">{tx().avgLifespan}</th></tr></thead>
         <tbody>
           {#each stats.centuries as c (c.label)}<tr><td>{c.label}</td><td class="num">{c.births}</td><td class="num">{years(c.avg_lifespan)}</td></tr>{/each}
         </tbody>
       </table>
     {/if}
     <p class="muted small">
-      Statistiky počítají jen s osobami, které mají potřebné údaje vyplněné; data s neznámým dnem se počítají přibližně.
+      {tx().noteShort}
       {#if stats.ignored_old_living}
-        {stats.ignored_old_living} osob bez údaje o úmrtí by bylo starších než 110 let, mezi žijící se nepočítají.
+        {tx().ignoredOld(stats.ignored_old_living)}
       {/if}
     </p>
   {:else if tab === "calendar" && stats}
     {#if stats.trivia.length}
       <ul class="trivia">{#each stats.trivia as t (t)}<li>{t}</li>{/each}</ul>
     {:else}
-      <p class="muted">Zatím málo úplných dat narození, úmrtí a svateb.</p>
+      <p class="muted">{tx().fewDates}</p>
     {/if}
     <div class="charts">
-      {@render bars(stats.months, MONTHS, 0, "Narození podle měsíců")}
-      {@render bars(stats.months, MONTHS, 1, "Úmrtí podle měsíců")}
-      {@render bars(stats.months, MONTHS, 2, "Svatby podle měsíců")}
-      {@render bars(stats.weekdays, WEEKDAYS, 0, "Narození podle dnů")}
-      {@render bars(stats.weekdays, WEEKDAYS, 1, "Úmrtí podle dnů")}
-      {@render bars(stats.weekdays, WEEKDAYS, 2, "Svatby podle dnů")}
+      {@render bars(stats.months, months(), 0, tx().birthsByMonth)}
+      {@render bars(stats.months, months(), 1, tx().deathsByMonth)}
+      {@render bars(stats.months, months(), 2, tx().weddingsByMonth)}
+      {@render bars(stats.weekdays, weekdays(), 0, tx().birthsByDay)}
+      {@render bars(stats.weekdays, weekdays(), 1, tx().deathsByDay)}
+      {@render bars(stats.weekdays, weekdays(), 2, tx().weddingsByDay)}
     </div>
-    <p class="muted small">Počítají se jen přesná data (dny v týdnu jen u úplných dat).</p>
+    <p class="muted small">{tx().exactOnly}</p>
   {:else if tab === "names"}
     <div class="controls">
-      <select bind:value={field} aria-label="Co počítat">
-        {#each Object.entries(FIELD_LABELS) as [k, l] (k)}<option value={k}>{l}</option>{/each}
+      <select bind:value={field} aria-label={tx().whatLabel}>
+        {#each NAME_FIELDS as k (k)}<option value={k}>{tx().fields[k]}</option>{/each}
       </select>
-      <select bind:value={sex} aria-label="Kdo">
-        {#each Object.entries(SEX_LABELS) as [k, l] (k)}<option value={k}>{l}</option>{/each}
+      <select bind:value={sex} aria-label={tx().who}>
+        {#each SEXES as k (k)}<option value={k}>{tx().sexes[k]}</option>{/each}
       </select>
-      <select bind:value={limit} aria-label="Kolik zobrazit">
-        <option value={10}>10 nejčastějších</option>
-        <option value={30}>30 nejčastějších</option>
-        <option value={100}>100 nejčastějších</option>
-        <option value={0}>všechna</option>
+      <select bind:value={limit} aria-label={tx().howMany}>
+        <option value={10}>{tx().top(10)}</option>
+        <option value={30}>{tx().top(30)}</option>
+        <option value={100}>{tx().top(100)}</option>
+        <option value={0}>{tx().all}</option>
       </select>
       {#if field === "given"}
-        <label><input type="checkbox" bind:checked={splitGiven} /> více jmen počítat zvlášť</label>
+        <label><input type="checkbox" bind:checked={splitGiven} /> {tx().splitGiven}</label>
       {:else}
-        <label title="Nováková se započítá k Novák"><input type="checkbox" bind:checked={mergeFemale} /> spojit ženské tvary (-ová)</label>
+        <label title={tx().mergeFemaleTitle}><input type="checkbox" bind:checked={mergeFemale} /> {tx().mergeFemale}</label>
       {/if}
     </div>
     {#if names}
-      <p class="muted small">Osob se jménem: {names.total}, různých: {names.distinct}.</p>
+      <p class="muted small">{tx().namesSummaryShort(names.total, names.distinct)}</p>
       <table class="freq">
-        <thead><tr><th>Jméno</th><th class="num">Počet</th><th></th><th class="num">Muži</th><th class="num">Ženy</th></tr></thead>
+        <thead><tr><th>{tx().name}</th><th class="num">{tx().count}</th><th></th><th class="num">{tx().men}</th><th class="num">{tx().women}</th></tr></thead>
         <tbody>
           {#each shown as r (r.name)}
             <tr title="{r.name}: {r.count} ({percent(r.percent)})">
@@ -233,15 +235,15 @@
         </tbody>
       </table>
     {:else}
-      <p class="muted">Počítám…</p>
+      <p class="muted">{tx().computing}</p>
     {/if}
   {/if}
 
   {#snippet footer()}
-    <button onclick={exportText}>{tab === "names" ? "Uložit tabulku…" : "Uložit jako text…"}</button>
-    <button onclick={() => exportPdf(false)}>Uložit PDF…</button>
-    <button onclick={() => exportPdf(true)}>Tisk…</button>
-    <button class="primary" onclick={onclose}>Zavřít</button>
+    <button onclick={exportText}>{tab === "names" ? tx().saveTable : tx().saveText}</button>
+    <button onclick={() => exportPdf(false)}>{tx().savePdf}</button>
+    <button onclick={() => exportPdf(true)}>{tx().print}</button>
+    <button class="primary" onclick={onclose}>{t().common.close}</button>
   {/snippet}
 </Modal>
 

@@ -672,6 +672,23 @@ export const cs = {
     } as Record<string, string>,
   },
 
+  /** Kalendářní názvy a zápis data (výročí, statistika, výpisy). */
+  dates: {
+    months: ["leden", "únor", "březen", "duben", "květen", "červen", "červenec", "srpen", "září", "říjen", "listopad", "prosinec"],
+    /** Den a měsíc dohromady: „17. prosince“. */
+    dayMonth: (day: number, month: number) =>
+      `${day}. ${["ledna", "února", "března", "dubna", "května", "června", "července", "srpna", "září", "října", "listopadu", "prosince"][month - 1]}`,
+    /** Od pondělí. */
+    weekdays: ["pondělí", "úterý", "středa", "čtvrtek", "pátek", "sobota", "neděle"],
+    /** Krátký číselný zápis: „17. 12. 2026“ a „17. 12.“ */
+    numeric: (day: number, month: number, year: number) => `${day}. ${month}. ${year}`,
+    numericShort: (day: number, month: number) => `${day}. ${month}.`,
+    /** Kdy výročí nastane. */
+    today: "dnes",
+    tomorrow: "zítra",
+    inDays: (n: number) => `za ${n} ${n < 5 ? "dny" : "dní"}`,
+  },
+
   /** Názvy údajů z rodokmenu (stejné v oknech, výpisech i PDF). */
   labels: {
     /** Druhy událostí. */
