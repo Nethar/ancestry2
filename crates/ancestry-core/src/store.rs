@@ -45,6 +45,8 @@ pub struct Store {
     /// Heslo, kterým je rodokmen zašifrovaný (SQLCipher); `None` = bez hesla.
     /// U neuloženého rodokmenu se použije až při uložení.
     pub(crate) password: Option<String>,
+    /// Sledování změn pro okno (viz `changes.rs`).
+    pub(crate) tracking: Option<crate::changes::Tracking>,
 }
 
 const SCHEMA: &str = r#"
@@ -341,6 +343,7 @@ impl Store {
             conn,
             history: Default::default(),
             password: None,
+            tracking: None,
         })
     }
 
@@ -427,14 +430,34 @@ impl Store {
 
     /// Seznam všech osob seřazený podle příjmení a jména.
     pub fn person_summaries(&self) -> Result<Vec<PersonSummary>, StoreError> {
-        let mut stmt = self.conn.prepare(
-            "WITH birth AS (
+        self.summaries_filtered(None)
+    }
+
+    /// Řádky seznamu osob jen pro vybrané osoby (po úpravě, viz `changes.rs`).
+    pub(crate) fn person_summaries_where(
+        &self,
+        ids: &std::collections::BTreeSet<PersonId>,
+    ) -> Result<Vec<PersonSummary>, StoreError> {
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let list = serde_json::to_string(ids).map_err(|e| StoreError::Damaged(e.to_string()))?;
+        self.summaries_filtered(Some(&list))
+    }
+
+    /// `only` = seznam id jako JSON pole; `None` = všechny osoby.
+    fn summaries_filtered(&self, only: Option<&str>) -> Result<Vec<PersonSummary>, StoreError> {
+        let mut stmt = self.conn.prepare_cached(
+            "WITH ids AS (SELECT value AS id FROM json_each(coalesce(?1, '[]'))),
+             birth AS (
                  SELECT person_id, date_text, date_json, sort_key, place_id,
                         row_number() OVER (PARTITION BY person_id ORDER BY is_primary DESC, id) AS rn
                  FROM event WHERE kind = 'birth' AND person_id IS NOT NULL
+                   AND (?1 IS NULL OR person_id IN (SELECT id FROM ids))
              ), parents AS (
                  SELECT fc.person_id, count(f.partner1) + count(f.partner2) AS n
                  FROM family_child fc JOIN family f ON f.id = fc.family_id
+                 WHERE ?1 IS NULL OR fc.person_id IN (SELECT id FROM ids)
                  GROUP BY fc.person_id
              )
              SELECT p.id, p.sex, p.living,
@@ -452,11 +475,12 @@ impl Store {
              LEFT JOIN person_name b ON b.person_id = p.id AND b.kind = 'birth'
              LEFT JOIN birth bi ON bi.person_id = p.id AND bi.rn = 1
              LEFT JOIN parents pa ON pa.person_id = p.id
+             WHERE ?1 IS NULL OR p.id IN (SELECT id FROM ids)
              GROUP BY p.id
              ORDER BY coalesce(nullif(n.surname, ''), b.surname) COLLATE NOCASE, n.given COLLATE NOCASE, p.id",
         )?;
         let rows = stmt
-            .query_map([], |r| {
+            .query_map([only], |r| {
                 let given: String = r.get(3)?;
                 let surname: String = r.get(4)?;
                 let birth_surname: String = r.get(5)?;

@@ -9,6 +9,7 @@
 pub mod i18n;
 
 pub mod card;
+pub mod changes;
 pub mod check;
 pub mod date;
 pub mod edit;
