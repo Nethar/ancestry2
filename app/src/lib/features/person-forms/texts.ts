@@ -29,7 +29,8 @@ export const tx = localized({
     savePdf: "Uložit PDF…",
     preparing: "Připravuji…",
     print: "Tisknout…",
-  },  pl: {
+  },
+  pl: {
     menu: "Formularze osób (PDF)…",
     menuTitle: "Formularz z danymi osoby do wydruku i ręcznego uzupełnienia: dla zaznaczonej osoby, dla wszystkich, dla słabo uzupełnionych albo pusty",
     cardButton: "Formularz",
@@ -79,5 +80,4 @@ export const tx = localized({
     preparing: "A preparar…",
     print: "Imprimir…",
   },
-
 });

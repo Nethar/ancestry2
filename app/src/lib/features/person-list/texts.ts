@@ -39,7 +39,8 @@ export const tx = localized({
     saveExcel: "Uložit pro Excel…",
     savePdf: "Uložit PDF…",
     print: "Tisk…",
-  },  pl: {
+  },
+  pl: {
     menu: "Lista osób według pokoleń",
     menuTitle: "Lista osób według pokoleń, alfabetycznie lub chronologicznie; druk, PDF i Excel",
     title: "Lista osób",
@@ -109,5 +110,4 @@ export const tx = localized({
     savePdf: "Guardar PDF…",
     print: "Imprimir…",
   },
-
 });

@@ -17,7 +17,8 @@ export const tx = localized({
       "Kontrolují se data událostí, věk při narození dětí a sňatku, úmrtí před narozením, osoby bez jména, " +
       "možné duplicity a chybné propojení předků. Přibližná data se berou v úvahu.",
     again: "Zkontrolovat znovu",
-  },  pl: {
+  },
+  pl: {
     menu: "Sprawdzanie drzewa…",
     menuTitle: "Znajduje nieprawdopodobne daty i sprzeczności w całym drzewie",
     title: "Sprawdzanie drzewa",
@@ -47,5 +48,4 @@ export const tx = localized({
       "possíveis duplicados e ligações erradas entre ascendentes. As datas aproximadas são tidas em conta.",
     again: "Verificar novamente",
   },
-
 });

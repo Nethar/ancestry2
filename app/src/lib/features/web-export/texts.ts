@@ -78,7 +78,8 @@ export const tx = localized({
     onlyGroup: (g: string) => `Jen skupina ${g}`,
     omitGroup: (g: string) => `Vynechat skupinu ${g}`,
     groupsHint: "Bez zaškrtnutí ve sloupci „jen tyto“ se exportují všechny osoby.",
-  },  pl: {
+  },
+  pl: {
     menu: "Strona internetowa…",
     menuTitle: "Drzewo jako strona internetowa: listy, strony osób, drzewo, miejsca, zdjęcia i statystyka",
     title: "Strona internetowa",
@@ -220,5 +221,4 @@ export const tx = localized({
     omitGroup: (g) => `Omitir o grupo ${g}`,
     groupsHint: "Sem nada marcado na coluna «só estes», são exportadas todas as pessoas.",
   },
-
 });

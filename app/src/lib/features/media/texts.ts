@@ -147,7 +147,8 @@ export const tx = localized({
     deleteUnusedAsk: (n: number) =>
       `Smazat ${n} ${pluralCs(n, "fotku nebo soubor", "fotky a soubory", "fotek a souborů")}, ${pluralCs(n, "který", "které", "které")} nemá žádná osoba? Krok jde vrátit tlačítkem Zpět.`,
     deleteUnusedTitle: "Smazat nepoužívané",
-  },  pl: {
+  },
+  pl: {
     menu: "Zdjęcia i pliki",
     menuTitle: "Wszystkie zdjęcia, dokumenty i pliki drzewa, brakujące pliki i zamiana ścieżek",
     kinds: { photo: "Zdjęcie", document: "Dokument", file: "Plik", portrait: "Portret" },
@@ -391,5 +392,4 @@ export const tx = localized({
       `Eliminar ${n} ${n === 1 ? "fotografia ou ficheiro que não pertence" : "fotografias e ficheiros que não pertencem"} a nenhuma pessoa? Este passo pode ser anulado com o botão Anular.`,
     deleteUnusedTitle: "Eliminar não utilizados",
   },
-
 });

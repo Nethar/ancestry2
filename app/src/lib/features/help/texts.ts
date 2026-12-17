@@ -14,7 +14,8 @@ export const tx = localized({
     next: "Další tip →",
     close: "Zavřít",
     moreHelp: "Celá nápověda",
-  },  pl: {
+  },
+  pl: {
     helpMenu: "Pomoc (F1)",
     helpTitle: "Pomoc do programu w internecie; klawisz F1 otwiera pomoc do bieżącego okna",
     tipMenu: "Porada dnia…",
@@ -40,7 +41,6 @@ export const tx = localized({
     close: "Fechar",
     moreHelp: "Ajuda completa",
   },
-
 });
 
 /** Tipy dne: krátké rady k věcem, které nejsou na první pohled vidět. */

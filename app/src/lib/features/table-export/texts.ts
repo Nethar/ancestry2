@@ -32,7 +32,8 @@ export const tx = localized({
     pickColumn: "Vyberte alespoň jeden sloupec.",
     saving: "Ukládám…",
     save: "Uložit tabulku…",
-  },  pl: {
+  },
+  pl: {
     menu: "Tabela (Excel, CSV)…",
     menuTitle: "Osoby do tabeli XLSX lub CSV z wyborem kolumn",
     title: "Eksport tabeli",
@@ -88,5 +89,4 @@ export const tx = localized({
     saving: "A guardar…",
     save: "Guardar tabela…",
   },
-
 });

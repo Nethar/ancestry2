@@ -32,7 +32,8 @@ export const tx = localized({
     doneRemoved: "Heslo k rodokmenu je zrušené.",
     confirmRemove:
       "Opravdu zrušit heslo? Rodokmen i jeho zálohy pak bude moci otevřít kdokoli, kdo má soubor.",
-  },  pl: {
+  },
+  pl: {
     menu: "Hasło do drzewa…",
     menuTitle: "Ochrona drzewa hasłem: ustawienie, zmiana lub usunięcie hasła",
     title: "Hasło do drzewa",
@@ -92,5 +93,4 @@ export const tx = localized({
     doneRemoved: "A palavra-passe da árvore foi removida.",
     confirmRemove: "Remover mesmo a palavra-passe? Qualquer pessoa que tenha o ficheiro poderá então abrir a árvore e as suas cópias.",
   },
-
 });

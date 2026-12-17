@@ -93,7 +93,8 @@ export const tx = localized({
     saveText: "Uložit jako text…",
     savePdf: "Uložit PDF…",
     print: "Tisk…",
-  },  pl: {
+  },
+  pl: {
     menu: "Statystyka",
     menuTitle: "Liczby, wiek, rekordy, miesiące i dni, częstość imion i nazwisk",
     title: "Statystyka",
@@ -263,5 +264,4 @@ export const tx = localized({
     savePdf: "Guardar PDF…",
     print: "Imprimir…",
   },
-
 });

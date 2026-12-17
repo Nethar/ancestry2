@@ -70,7 +70,8 @@ export const tx = localized({
     unconnected: "nepřipojené osoby",
     addedToGroup: (name: string) =>
       `Osoba se přidá do skupiny „${name}“, kterou máte vybranou v seznamu osob. Pokud nemá, zrušte zaškrtnutí.`,
-  },  pl: {
+  },
+  pl: {
     menu: "Grupy…",
     menuTitle: "Menedżer grup: utwórz, wypełnij, uzupełnij dane hurtowo, zablokuj",
     title: "Grupy",
@@ -194,5 +195,4 @@ export const tx = localized({
     addedToGroup: (name) =>
       `A pessoa será acrescentada ao grupo «${name}», que tem escolhido na lista de pessoas. Se não for o caso, desmarque esta opção.`,
   },
-
 });

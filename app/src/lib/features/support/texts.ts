@@ -15,7 +15,8 @@ export const tx = localized({
     /** Za e-mailovou adresou. */
     thanks: ", děkuji!",
     feedback: "Zpětná vazba na webu",
-  },  pl: {
+  },
+  pl: {
     menu: "Wesprzyj Ancestry",
     menuTitle: "Jak można wesprzeć program",
     title: "Wesprzyj Ancestry",
@@ -37,5 +38,4 @@ export const tx = localized({
     thanks: ". Obrigado!",
     feedback: "Comentários no site",
   },
-
 });

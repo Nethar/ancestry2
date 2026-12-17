@@ -97,7 +97,8 @@ export const tx = localized({
     saved: "Uloženo.",
     tableFilter: "Tabulka (Excel)",
     textFilter: "Text",
-  },  pl: {
+  },
+  pl: {
     menu: "Rocznice i kalendarz",
     menuTitle: "Rocznice urodzin, śmierci i ślubu, kalendarz rocznic do PDF i .ics",
     filters: {
@@ -269,5 +270,4 @@ export const tx = localized({
     tableFilter: "Tabela (Excel)",
     textFilter: "Texto",
   },
-
 });

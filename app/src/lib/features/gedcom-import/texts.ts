@@ -15,7 +15,8 @@ export const tx = localized({
     keepIds: "převzít identifikátory osob ze souboru",
     loading: "Načítám…",
     choose: "Vybrat soubor…",
-  },  pl: {
+  },
+  pl: {
     menu: "GEDCOM…",
     menuTitle: "Wczytaj drzewo z innego programu (GEDCOM 5.5, 5.5.1, 7.0, GEDZIP)",
     title: "Import GEDCOM",
@@ -43,5 +44,4 @@ export const tx = localized({
     loading: "A importar…",
     choose: "Escolher ficheiro…",
   },
-
 });

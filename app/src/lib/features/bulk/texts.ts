@@ -26,7 +26,8 @@ export const tx = localized({
     selected: (n: number, total: number) => `Vybráno: ${n} z ${total}`,
     people: "Osoby",
     nobody: "Nikdo.",
-  },  pl: {
+  },
+  pl: {
     menu: "Usuwanie wielu osób…",
     menuTitle: "Usuń kilka osób naraz (z wyborem przodków, potomków, grupy …)",
     title: "Usuwanie wielu osób",
@@ -70,5 +71,4 @@ export const tx = localized({
     people: "Pessoas",
     nobody: "Ninguém.",
   },
-
 });

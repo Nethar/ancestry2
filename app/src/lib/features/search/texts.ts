@@ -115,7 +115,8 @@ export const tx = localized({
       duplicate: "Možné duplicity",
       cycle: "Chybné propojení",
     } as Record<string, string>,
-  },  pl: {
+  },
+  pl: {
     menu: "Szukaj…",
     menuTitle: "Wyszukiwanie zaawansowane w wybranych danych i datach",
     title: "Szukaj",
@@ -321,5 +322,4 @@ export const tx = localized({
       cycle: "Ligação errada",
     },
   },
-
 });

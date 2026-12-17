@@ -67,7 +67,8 @@ export const tx = localized({
     merge: "Spojit rodokmeny",
     sameFor: (name: string) => `Shodná osoba pro ${name}`,
     markSame: "Označit jako shodnou",
-  },  pl: {
+  },
+  pl: {
     menu: "Scal z innym drzewem…",
     menuTitle: "Dołącza osoby, związki, zdjęcia i pliki z innego drzewa; te same osoby zostaną scalone",
     title: "Scal z innym drzewem",
@@ -191,5 +192,4 @@ export const tx = localized({
     sameFor: (name) => `Pessoa coincidente com ${name}`,
     markSame: "Marcar como coincidente",
   },
-
 });

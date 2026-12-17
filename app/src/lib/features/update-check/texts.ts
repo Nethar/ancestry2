@@ -15,7 +15,8 @@ export const tx = localized({
     failed: "Novou verzi se nepodařilo zjistit. Zkontrolujte připojení k internetu a zkuste to znovu.",
     later: "Později",
     update: "Aktualizovat",
-  },  pl: {
+  },
+  pl: {
     menu: "Sprawdź aktualizacje…",
     menuTitle: "Sprawdź, czy jest dostępna nowa wersja",
     title: "Aktualizacja",
@@ -41,5 +42,4 @@ export const tx = localized({
     later: "Mais tarde",
     update: "Atualizar",
   },
-
 });

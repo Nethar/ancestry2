@@ -37,7 +37,8 @@ export const tx = localized({
     /** Táhlo mezi panely. */
     panelWidth: "Šířka panelu",
     splitterTitle: "Táhnutím změníte šířku, dvojklikem vrátíte výchozí",
-  },  pl: {
+  },
+  pl: {
     menu: "Nazwy własnych pól",
     menuTitle: "Nazwij własne pola osób (np. Wzrost, Numer grobu)",
     title: "Nazwy własnych pól",
@@ -97,5 +98,4 @@ export const tx = localized({
     panelWidth: "Largura do painel",
     splitterTitle: "Arraste para mudar a largura; duplo clique repõe a predefinida",
   },
-
 });

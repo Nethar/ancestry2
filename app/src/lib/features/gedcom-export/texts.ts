@@ -24,7 +24,8 @@ export const tx = localized({
     privateLiving: "u žijících osob jen jméno a vazby (ochrana soukromí)",
     saving: "Ukládám…",
     save: "Uložit…",
-  },  pl: {
+  },
+  pl: {
     menu: "GEDCOM…",
     menuTitle: "Zapisz drzewo dla innych programów (GEDCOM 5.5.1 lub 7.0)",
     title: "Eksport GEDCOM",
@@ -72,5 +73,4 @@ export const tx = localized({
     saving: "A guardar…",
     save: "Guardar…",
   },
-
 });

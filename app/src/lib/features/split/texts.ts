@@ -14,7 +14,8 @@ export const tx = localized({
     create: (n: number) => `Vytvořit nový rodokmen (${n})`,
     unsavedQuestion: "Otevřený rodokmen není uložený a jeho změny se ztratí. Pokračovat?",
     continue: "Pokračovat",
-  },  pl: {
+  },
+  pl: {
     menu: "Nowe drzewo z zaznaczonych osób…",
     menuTitle: "Wydziel część drzewa do nowego pliku",
     title: "Nowe drzewo z zaznaczonych osób",
@@ -38,5 +39,4 @@ export const tx = localized({
     unsavedQuestion: "A árvore aberta não está guardada e as alterações perder-se-ão. Continuar?",
     continue: "Continuar",
   },
-
 });

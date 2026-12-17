@@ -33,7 +33,8 @@ export const tx = localized({
     daysUnit: "dní",
     gregorian:
       "Počítá se v gregoriánském kalendáři. V Čechách platí od ledna 1584; starší záznamy v matrikách bývají v juliánském kalendáři (o 10 dní jinde).",
-  },  pl: {
+  },
+  pl: {
     menu: "Kalkulator dat",
     menuTitle: "Różnica między datami, data plus lub minus okres, dzień tygodnia",
     title: "Kalkulator dat",
@@ -89,5 +90,4 @@ export const tx = localized({
     gregorian:
       "O cálculo usa o calendário gregoriano. Em Portugal vigora desde outubro de 1582; registos paroquiais mais antigos estão no calendário juliano (10 dias de diferença).",
   },
-
 });

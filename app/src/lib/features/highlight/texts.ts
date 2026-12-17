@@ -10,7 +10,8 @@ export const tx = localized({
     groups: { parent: "rodiče", partner: "partneři", sibling: "sourozenci", child: "děti" } as Record<string, string>,
     /** Bublina u osoby v seznamu (jednotné číslo). */
     single: { parent: "rodič", partner: "partner", sibling: "sourozenec", child: "dítě" } as Record<string, string>,
-  },  pl: {
+  },
+  pl: {
     toggle: "wyróżnij krewnych zaznaczonej osoby",
     color: (label) => `Kolor: ${label}`,
     resetColors: "domyślne kolory",
@@ -24,5 +25,4 @@ export const tx = localized({
     groups: { parent: "pais", partner: "cônjuges", sibling: "irmãos", child: "filhos" },
     single: { parent: "pai/mãe", partner: "cônjuge", sibling: "irmão/irmã", child: "filho/filha" },
   },
-
 });
