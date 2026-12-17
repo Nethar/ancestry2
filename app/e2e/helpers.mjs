@@ -1,7 +1,7 @@
 // Společné pomůcky pro testy ovládání skutečné aplikace přes tauri-driver (WebDriver).
 // Každý soubor e2e/*.test.mjs spustí aplikaci znovu (useApp) a začíná s prázdným oknem,
 // takže testy jednotlivých funkcí jsou nezávislé a nepotkávají se v jednom souboru.
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -65,13 +65,23 @@ export async function gone(locator, timeout = 10000) {
   }, timeout);
 }
 
+/** Běží ještě sestavená aplikace (z předchozího souboru testů)? */
+function running() {
+  return spawnSync("pgrep", ["-f", exe]).status === 0;
+}
+
 /** Spustí aplikaci před testy souboru a na konci ji zavře. */
 export function useApp() {
 before(async () => {
   assert.ok(existsSync(exe), `chybí sestavená aplikace ${exe} (npm run e2e:build)`);
   // Na Windows potřebuje tauri-driver msedgedriver odpovídající verzi WebView2.
   const args = process.env.NATIVE_DRIVER ? ["--native-driver", process.env.NATIVE_DRIVER] : [];
-  driverProc = spawn(process.env.TAURI_DRIVER ?? driverBin, args, { stdio: ["ignore", "inherit", "inherit"] });
+  // Na Linuxu vlastní skupina procesů: na konci se ukončí i aplikace, která by
+  // jinak mohla zůstat viset a držet výstup testů otevřený (běh by se nezastavil).
+  driverProc = spawn(process.env.TAURI_DRIVER ?? driverBin, args, {
+    stdio: ["ignore", "inherit", "inherit"],
+    detached: process.platform !== "win32",
+  });
   await new Promise((r) => setTimeout(r, 1500));
   const caps = new Capabilities();
   caps.set("tauri:options", { application: exe });
@@ -81,9 +91,21 @@ before(async () => {
 
 after(async () => {
   await driver?.quit().catch(() => {});
-  driverProc?.kill();
+  if (driverProc && process.platform !== "win32") {
+    try {
+      process.kill(-driverProc.pid, "SIGKILL");
+    } catch {
+      // skupina už neexistuje
+    }
+  } else driverProc?.kill();
   // tauri-driver potřebuje chvíli na uvolnění portu pro další soubor
   await new Promise((r) => setTimeout(r, 1000));
+  // Program běží jen v jednom okně: kdyby předchozí instance ještě doběhla,
+  // další spuštění by se jen předalo jí a test by čekal na okno. Počká se na její konec.
+  if (process.platform !== "win32") {
+    for (let i = 0; i < 50 && running(); i++) await new Promise((r) => setTimeout(r, 200));
+    if (running()) spawnSync("pkill", ["-9", "-f", exe]);
+  }
 });
 }
 

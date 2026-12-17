@@ -253,6 +253,34 @@ pub fn svg_to_pdf(
     doc.finish().map_err(|e| RenderError::Pdf(format!("{e:?}")))
 }
 
+/// Spojí více SVG do jednoho PDF, každé na vlastní stránku přesně jeho
+/// velikosti (např. formuláře osob ve velikosti A4).
+pub fn svgs_to_pdf(
+    pages: &[String],
+    title: &str,
+    images: &(dyn Fn(i64) -> Option<Vec<u8>> + Sync),
+) -> Result<Vec<u8>, RenderError> {
+    let mut doc = Document::new();
+    doc.set_metadata(
+        krilla::metadata::Metadata::new()
+            .title(title.to_owned())
+            .creator("Ancestry 2".to_owned()),
+    );
+    for svg in pages {
+        let tree = parse_svg(svg, images)?;
+        let (w, h) = (
+            tree.size().width() * PT_PER_PX,
+            tree.size().height() * PT_PER_PX,
+        );
+        let mut page = doc.start_page_with(page_settings(w, h)?);
+        let mut surface = page.surface();
+        draw(&mut surface, &tree, 0.0, 0.0, w, h);
+        surface.finish();
+        page.finish();
+    }
+    doc.finish().map_err(|e| RenderError::Pdf(format!("{e:?}")))
+}
+
 /// Počet sloupců a řad stránek pro obsah `w`×`h` a tiskovou plochu `aw`×`ah`.
 fn grid(w: f32, h: f32, aw: f32, ah: f32) -> (u32, u32) {
     // drobná tolerance, aby zaokrouhlení nepřidalo prázdnou stránku

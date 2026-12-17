@@ -3,9 +3,12 @@
   import EventsEditor from "./EventsEditor.svelte";
   import GroupsEditor from "./features/groups/GroupsEditor.svelte";
   import PortraitEditor from "./features/media/PortraitEditor.svelte";
+  import PeriodsEditor from "./features/person-fields/PeriodsEditor.svelte";
+  import CustomLabelsDialog from "./features/person-fields/CustomLabelsDialog.svelte";
+  import { PERIOD_KINDS } from "./features/person-fields/periods";
   import { emptyName } from "./edit";
   import { ATTRIBUTE_KINDS, PERSON_EVENT_KINDS, attributeLabel } from "./labels";
-  import type { Name, PersonData, Warning } from "./types";
+  import type { Edited, Name, PersonData, Warning } from "./types";
 
   let {
     data = $bindable(),
@@ -13,6 +16,7 @@
     compact = false,
     check,
     sexLock = null,
+    onedited,
   }: {
     data: PersonData;
     customLabels?: string[];
@@ -21,7 +25,10 @@
     check?: (data: PersonData) => Promise<Warning[]>;
     /** Důvod, proč nejde změnit pohlaví (osoba má partnera nebo děti), jako v Ancestry 1. */
     sexLock?: string | null;
+    /** Úprava celého rodokmenu z formuláře (názvy vlastních údajů). */
+    onedited?: (edited: Edited<unknown>) => void;
   } = $props();
+  let naming = $state<number | null | false>(false);
   const original = data.sex;
   const sexLocked = $derived(!!sexLock && original !== null);
 
@@ -137,15 +144,26 @@
 
   <section>
     <h3>Události</h3>
-    <EventsEditor bind:events={data.events} kinds={PERSON_EVENT_KINDS} {warnings} />
+    <EventsEditor bind:events={data.events} kinds={PERSON_EVENT_KINDS} {warnings} exclude={compact ? [] : PERIOD_KINDS} />
   </section>
+
+  {#if !compact}
+    <section>
+      {#each PERIOD_KINDS as kind}<PeriodsEditor bind:events={data.events} {kind} {warnings} />{/each}
+    </section>
+  {/if}
 
   {#if !compact}
     <section>
       <h3>Další údaje</h3>
       {#each data.attributes as a, i (i)}
         <div class="attr">
-          <span class="label">{attributeLabel(a.kind, customLabel(a.kind))}</span>
+          <span class="label">
+            {attributeLabel(a.kind, customLabel(a.kind))}
+            {#if onedited && /^custom\d$/.test(a.kind)}
+              <button class="icon rename" title="Pojmenovat vlastní údaj" onclick={() => (naming = Number(a.kind.slice(6)))}>✎</button>
+            {/if}
+          </span>
           <input bind:value={a.value} list="sg-attr-{a.kind}" />
           <button class="icon" title="Odebrat údaj" onclick={() => data.attributes.splice(i, 1)}>✕</button>
         </div>
@@ -160,6 +178,9 @@
         <option value="">+ Přidat údaj…</option>
         {#each attributeKinds as k}<option value={k}>{attributeLabel(k, customLabel(k))}</option>{/each}
       </select>
+      {#if onedited}
+        <button class="link" onclick={() => (naming = null)}>Názvy vlastních údajů…</button>
+      {/if}
     </section>
 
     <section>
@@ -170,6 +191,10 @@
     </section>
   {/if}
 </div>
+
+{#if naming !== false && onedited}
+  <CustomLabelsDialog labels={customLabels} apply={onedited} focus={naming} onclose={() => (naming = false)} />
+{/if}
 
 <style>
   .warnings {
@@ -189,5 +214,7 @@
   .attr { display: grid; grid-template-columns: 9rem 1fr auto; gap: 0.4rem; align-items: center; margin-bottom: 0.3rem; }
   textarea { width: 100%; box-sizing: border-box; resize: vertical; margin-bottom: 0.5rem; }
   .icon { border: none; background: transparent; color: var(--muted); padding: 0.2rem 0.4rem; }
+  .link { border: none; background: transparent; color: var(--accent); padding: 0 0.5rem; font-size: 0.85rem; }
+  .rename { font-size: 0.8rem; padding: 0 0.2rem; }
   .lock-note { font-size: 0.85rem; cursor: help; }
 </style>

@@ -1,6 +1,7 @@
 <script lang="ts">
   // Karta osoby: nahoře rodiče a sourozenci, uprostřed osoba a její údaje,
   // dole partneři a děti. Každý příbuzný je odkaz na svou kartu.
+  import SaveTextButton from "./features/person-fields/SaveTextButton.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { openUrl } from "@tauri-apps/plugin-opener";
   import SummaryDialog from "./SummaryDialog.svelte";
@@ -199,6 +200,7 @@
       <dt>{eventLabel(e.kind)}</dt>
       <dd>
         {eventLine(e) || "—"}
+        {#if e.primary && list.filter((x) => x.kind === e.kind).length > 1}<span class="main-tag">hlavní</span>{/if}
         {#each e.details as d}
           <span class="detail">{detailLabel(d.kind)}: {d.value}</span>
         {/each}
@@ -383,14 +385,14 @@
 
   {#if notes.length}
     <section>
-      <h2>Poznámky</h2>
+      <h2 class="with-action">Poznámky <SaveTextButton text={notes.map((n) => n.text).join("\n\n")} name="{card.person.name} – poznámky" {onerror} /></h2>
       {#each notes as n}<p class="note">{n.text}</p>{/each}
     </section>
   {/if}
 
   {#if registry.length}
     <section>
-      <h2>Matriky</h2>
+      <h2 class="with-action">Matriky <SaveTextButton text={registry.map((n) => n.text).join("\n\n")} name="{card.person.name} – matriky" {onerror} /></h2>
       {#each registry as n}<p class="note">{n.text}</p>{/each}
     </section>
   {/if}
@@ -408,7 +410,7 @@
 
 {#if editing}
   <Modal title="Upravit osobu" onclose={() => (editing = null)} wide>
-    <PersonEditor bind:data={editing} {customLabels} check={checkFor(p.id, null)} sexLock={card.unions.length ? "Pohlaví nejde změnit, osoba má partnera nebo děti. Nejdřív je odeberte." : null} />
+    <PersonEditor bind:data={editing} {customLabels} onedited={(e) => onchanged(e)} check={checkFor(p.id, null)} sexLock={card.unions.length ? "Pohlaví nejde změnit, osoba má partnera nebo děti. Nejdřív je odeberte." : null} />
     {#snippet footer()}
       <button class="danger" onclick={deletePerson}>Smazat osobu</button>
       <span style="flex: 1"></span>
@@ -505,4 +507,6 @@
   .small { font-size: 0.85rem; }
   .order { padding: 0 0.2rem; font-size: 0.75rem; }
   .order:disabled { opacity: 0.3; cursor: default; }
+  .main-tag { font-size: 0.75rem; color: var(--muted); border: 1px solid var(--border); border-radius: 0.3rem; padding: 0 0.3rem; margin-left: 0.3rem; }
+  .with-action { display: flex; align-items: baseline; gap: 0.75rem; }
 </style>

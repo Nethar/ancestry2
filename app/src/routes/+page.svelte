@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { focusList, listKeys } from "$lib/features/person-fields/listKeys";
+  import Splitter from "$lib/features/person-fields/Splitter.svelte";
+  import { LIST_WIDTH, loadLayout, saveLayout } from "$lib/features/person-fields/layout";
   import { invoke } from "@tauri-apps/api/core";
   import { ask, open, save } from "@tauri-apps/plugin-dialog";
   import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -23,6 +26,7 @@
   import type { AppApi, Feature } from "$lib/features/types";
   import TreeView from "$lib/TreeView.svelte";
   import ViewEditor from "$lib/ViewEditor.svelte";
+  import { personDrag } from "$lib/personDrag";
   import type { ViewData } from "$lib/viewLayout";
   import { fileName, forgetFile, openLastOnStart, recentFiles, rememberFile, setOpenLastOnStart } from "$lib/recent";
   import { newPersonData } from "$lib/edit";
@@ -135,6 +139,7 @@
     tree.history = edited.history;
     tree.places = edited.places;
     tree.suggestions = edited.suggestions;
+    if (edited.custom_labels) tree.custom_labels = edited.custom_labels;
     treeVersion++;
     dirty = true;
     const target = goTo ?? (selected !== null && edited.people.some((p) => p.id === selected) ? selected : edited.people[0]?.id ?? null);
@@ -219,6 +224,11 @@
   $effect(() => {
     localStorage.setItem("list", JSON.stringify({ sortBy, sortDesc, showId, showFilled, showBirthSurname }));
   });
+
+  // šířka seznamu osob (předěl mezi seznamem a kartou)
+  let listWidth = $state(loadLayout().listWidth);
+  $effect(() => saveLayout({ listWidth }));
+  let peopleList = $state<HTMLElement | null>(null);
 
   let filtered = $derived.by(() => {
     if (!tree) return [];
@@ -531,9 +541,21 @@
 
   {#if tree}
     <div class="main">
-      <aside>
+      <aside style:width="{listWidth}px">
         <div class="list-head">
-          <input class="search" type="search" bind:this={searchInput} bind:value={query} placeholder="Hledat osobu…" />
+          <input
+            class="search"
+            type="search"
+            bind:this={searchInput}
+            bind:value={query}
+            placeholder="Hledat osobu…"
+            onkeydown={(e) => {
+              if (e.key === "ArrowDown") {
+                e.preventDefault();
+                focusList(peopleList);
+              }
+            }}
+          />
           <button onclick={() => (creating = newPersonData())} title="Přidat osobu bez vazeb">+ Osoba</button>
         </div>
         <GroupFilter version={treeVersion} />
@@ -557,10 +579,10 @@
             <KinSettings />
           </div>
         {/if}
-        <ul>
+        <ul class="people" bind:this={peopleList} use:listKeys={{ select: (id) => { showInfo = false; go(id); } }}>
           {#each filtered as p (p.id)}
             <li>
-              <button class:active={p.id === selected} style={kinStyle(kin, p.id)} title={kinTitle(kin, p.id)} onclick={() => { showInfo = false; go(p.id); }}>
+              <button data-id={p.id} class:active={p.id === selected} style={kinStyle(kin, p.id)} title={kinTitle(kin, p.id)} onclick={() => { showInfo = false; go(p.id); }} use:personDrag={p.id}>
                 <span class="sex {p.sex}"></span>
                 <span class="name">
                   {fullName(p)}{#if showBirthSurname && p.birth_surname && p.surname && p.birth_surname !== p.surname}<span class="muted small"> roz. {p.birth_surname}</span>{/if}
@@ -573,6 +595,7 @@
           {/each}
         </ul>
       </aside>
+      <Splitter bind:width={listWidth} initial={LIST_WIDTH} min={200} max={800} label="Šířka seznamu osob" />
 
       <div class="right">
       {#if tree.people.length}
@@ -710,6 +733,7 @@
     <PersonEditor
       bind:data={creating}
       customLabels={tree.custom_labels}
+      onedited={(e) => applyEdited(e)}
       check={(data) => invoke("check_person", { id: null, data, anchor: null, relative: null })}
     />
     {#snippet footer()}
@@ -795,7 +819,7 @@
   .password { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; background: var(--panel); border-bottom: 1px solid var(--border); }
   :global(input:not([type="radio"]):not([type="checkbox"]), select, textarea) { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--border); border-radius: 0.35rem; background: var(--panel); color: inherit; }
   .main { flex: 1; display: flex; min-height: 0; }
-  aside { width: 22rem; display: flex; flex-direction: column; border-right: 1px solid var(--border); background: var(--panel); }
+  aside { width: 22rem; flex: none; display: flex; flex-direction: column; border-right: 1px solid var(--border); background: var(--panel); }
   .list-head { display: flex; gap: 0.4rem; margin: 0.5rem; }
   .search { flex: 1; min-width: 0; }
   .sep { width: 0.5rem; }
