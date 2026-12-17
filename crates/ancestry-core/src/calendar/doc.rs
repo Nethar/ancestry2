@@ -1,0 +1,489 @@
+//! Jednoduché vícestránkové dokumenty do PDF (seznamy, tabulky, grafy):
+//! obsah se rozloží na stránky A4 tak, aby se řádky nedělily, každá stránka se
+//! vykreslí jako SVG stejným písmem jako stromy a sloučí do jednoho PDF.
+
+use std::sync::Arc;
+
+use krilla::Document;
+use krilla::geom::Size;
+use krilla::page::PageSettings;
+use krilla_svg::{SurfaceExt, SvgSettings};
+use serde::{Deserialize, Serialize};
+
+use crate::render::{FONT_FAMILY, RenderError};
+
+use super::metrics;
+
+const FONT_REGULAR: &[u8] = include_bytes!("../../fonts/NotoSans-Regular.ttf");
+const FONT_BOLD: &[u8] = include_bytes!("../../fonts/NotoSans-Bold.ttf");
+
+/// A4 v pixelech SVG (1/96 palce).
+const A4: (f32, f32) = (793.7, 1122.5);
+const MARGIN: f32 = 48.0;
+const FOOTER: f32 = 26.0;
+const LINE: f32 = 1.35;
+const PAD: f32 = 4.0;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Column {
+    pub title: String,
+    /// Poměrná šířka sloupce.
+    #[serde(default = "one")]
+    pub width: f32,
+    /// Zarovnat doprava (čísla).
+    #[serde(default)]
+    pub right: bool,
+}
+
+fn one() -> f32 {
+    1.0
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Bar {
+    pub label: String,
+    pub value: f64,
+    /// Popisek hodnoty (např. „12 (8 %)“).
+    pub text: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum Block {
+    Heading {
+        text: String,
+    },
+    Text {
+        text: String,
+    },
+    /// Menší šedý text (poznámka).
+    Note {
+        text: String,
+    },
+    Gap,
+    Table {
+        columns: Vec<Column>,
+        rows: Vec<Vec<String>>,
+    },
+    /// Vodorovný sloupcový graf.
+    Bars {
+        bars: Vec<Bar>,
+    },
+    /// Konec stránky.
+    PageBreak,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PdfDocument {
+    pub title: String,
+    pub subtitle: String,
+    pub landscape: bool,
+    pub blocks: Vec<Block>,
+}
+
+fn char_width(c: char, bold: bool) -> f32 {
+    let table = if bold {
+        metrics::BOLD
+    } else {
+        metrics::REGULAR
+    };
+    match table.binary_search_by_key(&c, |(ch, _)| *ch) {
+        Ok(i) => table[i].1 as f32,
+        Err(_) if c.is_whitespace() => 260.0,
+        Err(_) => 600.0,
+    }
+}
+
+/// Odhad šířky textu v pixelech.
+pub fn text_width(s: &str, size: f32, bold: bool) -> f32 {
+    s.chars().map(|c| char_width(c, bold)).sum::<f32>() * size / 1000.0
+}
+
+/// Zalomí text do řádků široké nejvýše `max` (dlouhá slova rozdělí).
+pub fn wrap(text: &str, max: f32, size: f32, bold: bool) -> Vec<String> {
+    let mut lines = Vec::new();
+    for para in text.split('\n') {
+        let mut line = String::new();
+        for word in para.split_whitespace() {
+            let candidate = if line.is_empty() {
+                word.to_string()
+            } else {
+                format!("{line} {word}")
+            };
+            if text_width(&candidate, size, bold) <= max {
+                line = candidate;
+                continue;
+            }
+            if !line.is_empty() {
+                lines.push(std::mem::take(&mut line));
+            }
+            // slovo delší než řádek
+            let mut part = String::new();
+            for c in word.chars() {
+                part.push(c);
+                if text_width(&part, size, bold) > max && part.chars().count() > 1 {
+                    let last = part.pop().unwrap_or(c);
+                    lines.push(std::mem::take(&mut part));
+                    part.push(last);
+                }
+            }
+            line = part;
+        }
+        lines.push(line);
+    }
+    lines
+}
+
+fn esc(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
+struct Page {
+    body: String,
+}
+
+struct Layout {
+    w: f32,
+    h: f32,
+    pages: Vec<Page>,
+    y: f32,
+}
+
+impl Layout {
+    fn content_w(&self) -> f32 {
+        self.w - 2.0 * MARGIN
+    }
+    fn bottom(&self) -> f32 {
+        self.h - MARGIN - FOOTER
+    }
+    fn new_page(&mut self) {
+        self.pages.push(Page {
+            body: String::new(),
+        });
+        self.y = MARGIN;
+    }
+    /// Zajistí místo `need` pixelů; jinak začne novou stránku. Vrací, zda se stránkovalo.
+    fn ensure(&mut self, need: f32) -> bool {
+        if self.y + need > self.bottom() && self.y > MARGIN + 0.5 {
+            self.new_page();
+            return true;
+        }
+        false
+    }
+    fn push(&mut self, s: &str) {
+        if let Some(p) = self.pages.last_mut() {
+            p.body.push_str(s);
+        }
+    }
+    #[allow(clippy::too_many_arguments)]
+    fn text(
+        &mut self,
+        x: f32,
+        top: f32,
+        s: &str,
+        size: f32,
+        bold: bool,
+        color: &str,
+        anchor_end: bool,
+    ) {
+        let svg = format!(
+            r#"<text x="{x:.1}" y="{:.1}" font-size="{size}" font-weight="{}" fill="{color}"{}>{}</text>"#,
+            top + size * 1.02,
+            if bold { "bold" } else { "normal" },
+            if anchor_end {
+                r#" text-anchor="end""#
+            } else {
+                ""
+            },
+            esc(s)
+        );
+        self.push(&svg);
+    }
+    fn rect(&mut self, x: f32, y: f32, w: f32, h: f32, color: &str) {
+        self.push(&format!(
+            r#"<rect x="{x:.1}" y="{y:.1}" width="{w:.1}" height="{h:.1}" fill="{color}"/>"#
+        ));
+    }
+    fn paragraph(&mut self, text: &str, size: f32, bold: bool, color: &str) {
+        let lh = size * LINE;
+        for line in wrap(text, self.content_w(), size, bold) {
+            self.ensure(lh);
+            self.text(MARGIN, self.y, &line, size, bold, color, false);
+            self.y += lh;
+        }
+    }
+
+    fn table(&mut self, columns: &[Column], rows: &[Vec<String>]) {
+        const SIZE: f32 = 9.0;
+        let lh = SIZE * LINE;
+        let total: f32 = columns.iter().map(|c| c.width.max(0.01)).sum();
+        let widths: Vec<f32> = columns
+            .iter()
+            .map(|c| c.width.max(0.01) / total * self.content_w())
+            .collect();
+        let header = |l: &mut Layout| {
+            let lines: Vec<Vec<String>> = columns
+                .iter()
+                .zip(&widths)
+                .map(|(c, w)| wrap(&c.title, w - 2.0 * PAD, SIZE, true))
+                .collect();
+            let n = lines.iter().map(Vec::len).max().unwrap_or(1) as f32;
+            let h = n * lh + 2.0 * PAD;
+            let cw = l.content_w();
+            l.rect(MARGIN, l.y, cw, h, "#e8ecef");
+            let mut x = MARGIN;
+            for ((c, w), ls) in columns.iter().zip(&widths).zip(&lines) {
+                for (i, line) in ls.iter().enumerate() {
+                    let tx = if c.right { x + w - PAD } else { x + PAD };
+                    let top = l.y + PAD + i as f32 * lh;
+                    l.text(tx, top, line, SIZE, true, "#222", c.right);
+                }
+                x += w;
+            }
+            l.y += h;
+        };
+        self.ensure(3.0 * lh + 4.0 * PAD);
+        header(self);
+        for (ri, row) in rows.iter().enumerate() {
+            let lines: Vec<Vec<String>> = widths
+                .iter()
+                .enumerate()
+                .map(|(i, w)| {
+                    wrap(
+                        row.get(i).map(String::as_str).unwrap_or(""),
+                        w - 2.0 * PAD,
+                        SIZE,
+                        false,
+                    )
+                })
+                .collect();
+            let n = lines.iter().map(Vec::len).max().unwrap_or(1) as f32;
+            let h = n * lh + PAD;
+            if self.ensure(h) {
+                header(self);
+            }
+            if ri % 2 == 1 {
+                let cw = self.content_w();
+                self.rect(MARGIN, self.y, cw, h, "#f6f7f8");
+            }
+            let mut x = MARGIN;
+            for ((c, w), ls) in columns.iter().zip(&widths).zip(&lines) {
+                for (i, line) in ls.iter().enumerate() {
+                    let tx = if c.right { x + w - PAD } else { x + PAD };
+                    let top = self.y + PAD / 2.0 + i as f32 * lh;
+                    self.text(tx, top, line, SIZE, false, "#111", c.right);
+                }
+                x += w;
+            }
+            self.y += h;
+        }
+    }
+
+    fn bars(&mut self, bars: &[Bar]) {
+        const SIZE: f32 = 9.0;
+        let h = SIZE * LINE + 3.0;
+        let max = bars.iter().map(|b| b.value).fold(0.0, f64::max);
+        let label_w = self.content_w() * 0.3;
+        let value_w = 70.0;
+        let bar_w = self.content_w() - label_w - value_w;
+        for b in bars {
+            self.ensure(h);
+            let label = wrap(&b.label, label_w - PAD, SIZE, false)
+                .into_iter()
+                .next()
+                .unwrap_or_default();
+            self.text(MARGIN, self.y + 1.0, &label, SIZE, false, "#111", false);
+            let w = if max > 0.0 {
+                (b.value / max) as f32 * bar_w
+            } else {
+                0.0
+            };
+            if w > 0.0 {
+                self.rect(
+                    MARGIN + label_w,
+                    self.y + 2.0,
+                    w.max(1.0),
+                    h - 5.0,
+                    "#4a7fb5",
+                );
+            }
+            self.text(
+                MARGIN + label_w + bar_w + value_w,
+                self.y + 1.0,
+                &b.text,
+                SIZE,
+                false,
+                "#333",
+                true,
+            );
+            self.y += h;
+        }
+    }
+}
+
+/// Rozloží dokument na stránky; vrací SVG jednotlivých stránek.
+pub fn layout_pages(doc: &PdfDocument) -> Vec<String> {
+    let (w, h) = if doc.landscape { (A4.1, A4.0) } else { A4 };
+    let mut l = Layout {
+        w,
+        h,
+        pages: Vec::new(),
+        y: MARGIN,
+    };
+    l.new_page();
+    if !doc.title.is_empty() {
+        l.paragraph(&doc.title, 18.0, true, "#111");
+    }
+    if !doc.subtitle.is_empty() {
+        l.paragraph(&doc.subtitle, 10.0, false, "#666");
+    }
+    if !doc.title.is_empty() || !doc.subtitle.is_empty() {
+        l.y += 10.0;
+    }
+    let mut blocks = doc.blocks.iter().peekable();
+    while let Some(b) = blocks.next() {
+        match b {
+            Block::Heading { text } => {
+                // nadpis nezůstane sám na konci stránky
+                let next_need = match blocks.peek() {
+                    Some(Block::Table { .. }) => 9.0 * LINE * 3.0 + 4.0 * PAD,
+                    Some(Block::Bars { .. }) | Some(Block::Text { .. }) => 9.0 * LINE * 2.0,
+                    _ => 0.0,
+                };
+                l.y += if l.y > MARGIN + 1.0 { 8.0 } else { 0.0 };
+                l.ensure(13.0 * LINE + 4.0 + next_need);
+                l.paragraph(text, 13.0, true, "#1d3b5a");
+                l.y += 3.0;
+            }
+            Block::Text { text } => l.paragraph(text, 10.0, false, "#111"),
+            Block::Note { text } => l.paragraph(text, 8.5, false, "#666"),
+            Block::Gap => l.y += 8.0,
+            Block::Table { columns, rows } => {
+                l.table(columns, rows);
+                l.y += 6.0;
+            }
+            Block::Bars { bars } => {
+                l.bars(bars);
+                l.y += 6.0;
+            }
+            Block::PageBreak => {
+                if l.y > MARGIN + 0.5 {
+                    l.new_page();
+                }
+            }
+        }
+    }
+    let total = l.pages.len();
+    l.pages
+        .iter()
+        .enumerate()
+        .map(|(i, p)| {
+            let fy = h - MARGIN - 10.0;
+            format!(
+                r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" font-family="{FONT_FAMILY}"><rect width="{w}" height="{h}" fill="#fff"/>{}<line x1="{MARGIN}" y1="{:.1}" x2="{:.1}" y2="{:.1}" stroke="#ccc" stroke-width="0.6"/><text x="{MARGIN}" y="{fy:.1}" font-size="8" fill="#888">{}</text><text x="{:.1}" y="{fy:.1}" font-size="8" fill="#888" text-anchor="end">Strana {} z {total}</text></svg>"##,
+                p.body,
+                fy - 11.0,
+                w - MARGIN,
+                fy - 11.0,
+                esc(&doc.title),
+                w - MARGIN,
+                i + 1,
+            )
+        })
+        .collect()
+}
+
+/// Vytvoří PDF z dokumentu.
+pub fn document_pdf(doc: &PdfDocument) -> Result<Vec<u8>, RenderError> {
+    let mut opt = usvg::Options {
+        font_family: FONT_FAMILY.to_owned(),
+        ..Default::default()
+    };
+    {
+        let db = opt.fontdb_mut();
+        db.load_font_data(FONT_REGULAR.to_vec());
+        db.load_font_data(FONT_BOLD.to_vec());
+        db.set_sans_serif_family(FONT_FAMILY);
+    }
+    let fontdb = Arc::clone(&opt.fontdb);
+    let mut pdf = Document::new();
+    pdf.set_metadata(
+        krilla::metadata::Metadata::new()
+            .title(doc.title.clone())
+            .creator("Ancestry 2".to_owned()),
+    );
+    for svg in layout_pages(doc) {
+        let mut o = usvg::Options {
+            font_family: FONT_FAMILY.to_owned(),
+            ..Default::default()
+        };
+        o.fontdb = Arc::clone(&fontdb);
+        let tree = usvg::Tree::from_str(&svg, &o).map_err(|e| RenderError::Svg(e.to_string()))?;
+        // pixely SVG na body PDF
+        let (w, h) = (tree.size().width() * 0.75, tree.size().height() * 0.75);
+        let size = Size::from_wh(w, h).ok_or_else(|| RenderError::Pdf("prázdná stránka".into()))?;
+        let mut page = pdf.start_page_with(PageSettings::new(size));
+        let mut surface = page.surface();
+        surface.draw_svg(&tree, size, SvgSettings::default());
+        surface.finish();
+        page.finish();
+    }
+    pdf.finish().map_err(|e| RenderError::Pdf(format!("{e:?}")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wraps_and_measures() {
+        assert!(text_width("WWW", 10.0, false) > text_width("iii", 10.0, false));
+        let lines = wrap("Josef Novák z Horní Dolní u Brna", 60.0, 10.0, false);
+        assert!(lines.len() > 1);
+        for l in &lines {
+            assert!(text_width(l, 10.0, false) <= 60.0 || !l.contains(' '));
+        }
+    }
+
+    #[test]
+    fn long_tables_span_pages_with_footer() {
+        let doc = PdfDocument {
+            title: "Seznam <osob>".into(),
+            blocks: vec![
+                Block::Heading {
+                    text: "Generace rodičů".into(),
+                },
+                Block::Table {
+                    columns: vec![
+                        Column {
+                            title: "Jméno".into(),
+                            width: 3.0,
+                            right: false,
+                        },
+                        Column {
+                            title: "Narození".into(),
+                            width: 1.0,
+                            right: true,
+                        },
+                    ],
+                    rows: (0..200)
+                        .map(|i| vec![format!("Osoba {i}"), "1.1.1900".into()])
+                        .collect(),
+                },
+            ],
+            ..Default::default()
+        };
+        let pages = layout_pages(&doc);
+        assert!(pages.len() >= 3);
+        assert!(pages[0].contains("Seznam &lt;osob&gt;"));
+        assert!(pages[1].contains("Strana 2 z"));
+        // hlavička tabulky se opakuje na každé stránce
+        assert!(pages.iter().all(|p| p.contains(">Jméno<")));
+        let pdf = document_pdf(&doc).unwrap();
+        assert!(pdf.starts_with(b"%PDF"));
+    }
+}
