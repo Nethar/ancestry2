@@ -20,6 +20,10 @@ export interface NodeBox {
   hasChildren: boolean;
   parentsShown: boolean;
   childrenShown: boolean;
+  /** Box v části předků (nad výchozí osobou). */
+  ancestor?: boolean;
+  /** Partner potomka (jen vedle svazku, bez vlastních větví). */
+  partner?: boolean;
 }
 
 export interface Edge {
@@ -149,7 +153,7 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
       const partner = partnerOf(f, id);
       const unionY = y + BOX_H / 2;
       if (partner !== null && people.has(partner)) {
-        addNode(partner, px, y, { childrenShown: false, hasChildren: false });
+        addNode(partner, px, y, { childrenShown: false, hasChildren: false, partner: true });
       } else {
         // neznámý partner: prázdné místo
       }
@@ -240,7 +244,7 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
       x0 += widths[i] + GAP_X;
       centers.push(bx + BOX_W / 2);
       if (p === null) return;
-      const n = addNode(p, bx, py);
+      const n = addNode(p, bx, py, { ancestor: true });
       placeUp(p, bx, py, n, stack);
     });
     const midY = py + BOX_H / 2;
@@ -320,4 +324,24 @@ export function splitName(name: string, portrait: boolean): [string, string] {
   const parts = (name || "(bez jména)").split(" ");
   if (parts.length < 2) return [cut(parts[0], max), ""];
   return [cut(parts.slice(0, -1).join(" "), max + 2), cut(parts[parts.length - 1], max)];
+}
+
+/** Sloučí dva výřezy rodokmenu (rozbalení větve za hranicí počtu generací). */
+export function mergeGraphs(a: TreeGraph, b: TreeGraph): TreeGraph {
+  const people = new Map(a.people.map((p) => [p.id, p]));
+  for (const p of b.people) if (!people.has(p.id)) people.set(p.id, p);
+  const families = new Map(a.families.map((f) => [f.id, { ...f, children: [...f.children] }]));
+  for (const f of b.families) {
+    const have = families.get(f.id);
+    if (!have) families.set(f.id, { ...f, children: [...f.children] });
+    else if (have.children.every((c) => f.children.includes(c))) have.children = [...f.children];
+    else for (const c of f.children) if (!have.children.includes(c)) have.children.push(c);
+  }
+  return {
+    root: a.root,
+    people: [...people.values()],
+    families: [...families.values()],
+    more_ancestors: [...new Set([...a.more_ancestors, ...b.more_ancestors])],
+    more_descendants: [...new Set([...a.more_descendants, ...b.more_descendants])],
+  };
 }
