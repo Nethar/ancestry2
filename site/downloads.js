@@ -49,6 +49,7 @@
     a.className = "button";
     a.href = main.asset.browser_download_url;
     a.textContent = `Stáhnout pro ${myOs}`;
+    a.title = main.asset.name;
     const small = document.createElement("span");
     small.className = "note";
     small.textContent = ` ${main.kind.label}, ${Math.round(main.asset.size / 1e6)} MB`;
@@ -77,10 +78,13 @@
     box.append(div);
   }
   const date = new Date(release.published_at || release.created_at).toLocaleDateString("cs-CZ");
+  // Číslo verze je v názvu souborů, např. „Ancestry.2_2.0.0-alpha.1.58_x64-setup.exe“.
+  const named = release.assets.map((a) => a.name.match(/_(\d+\.\d+\.\d+[^_]*)_/)).find(Boolean);
+  const version = named ? named[1] : release.tag_name.replace(/^v/, "");
   info.textContent =
     release.tag_name === "nightly"
-      ? `Testovací verze sestavená ${date} z posledního stavu vývoje.`
-      : `Verze ${release.tag_name.replace(/^v/, "")} ze dne ${date}.`;
+      ? `Testovací verze ${version}, sestavená ${date} z posledního stavu vývoje.`
+      : `Verze ${version} ze dne ${date}.`;
   const nightly = usable.find((r) => r.tag_name === "nightly");
   if (nightly && nightly !== release) {
     const a = document.createElement("a");
