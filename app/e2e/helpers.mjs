@@ -63,7 +63,12 @@ before(async () => {
   assert.ok(existsSync(exe), `chybí sestavená aplikace ${exe} (npm run e2e:build)`);
   // Na Windows potřebuje tauri-driver msedgedriver odpovídající verzi WebView2.
   const args = process.env.NATIVE_DRIVER ? ["--native-driver", process.env.NATIVE_DRIVER] : [];
-  driverProc = spawn(process.env.TAURI_DRIVER ?? driverBin, args, { stdio: ["ignore", "inherit", "inherit"] });
+  // Na Linuxu vlastní skupina procesů: na konci se ukončí i aplikace, která by
+  // jinak mohla zůstat viset a držet výstup testů otevřený (běh by se nezastavil).
+  driverProc = spawn(process.env.TAURI_DRIVER ?? driverBin, args, {
+    stdio: ["ignore", "inherit", "inherit"],
+    detached: process.platform !== "win32",
+  });
   await new Promise((r) => setTimeout(r, 1500));
   const caps = new Capabilities();
   caps.set("tauri:options", { application: exe });
@@ -73,7 +78,13 @@ before(async () => {
 
 after(async () => {
   await driver?.quit().catch(() => {});
-  driverProc?.kill();
+  if (driverProc && process.platform !== "win32") {
+    try {
+      process.kill(-driverProc.pid, "SIGKILL");
+    } catch {
+      // skupina už neexistuje
+    }
+  } else driverProc?.kill();
   // tauri-driver potřebuje chvíli na uvolnění portu pro další soubor
   await new Promise((r) => setTimeout(r, 1000));
 });
