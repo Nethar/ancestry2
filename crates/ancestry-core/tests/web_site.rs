@@ -286,3 +286,60 @@ fn site_zip_and_folder() {
     }
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+/// Mapa míst: jen místa se souřadnicemi, která jsou na webu; skryté místo žijící
+/// osoby se na mapu nedostane. Odkazy do map vedou na souřadnice.
+#[test]
+fn place_map_follows_privacy() {
+    use ancestry_core::places::PlaceData;
+    let mut f = family();
+    for (name, lat, lon) in [
+        ("Chrudim", 49.951, 15.795),
+        ("Pardubice", 50.038, 15.779),
+        ("Tajné Město", 49.5, 15.5),
+    ] {
+        let id = f
+            .store
+            .places_overview()
+            .unwrap()
+            .into_iter()
+            .find(|p| p.data.name == name)
+            .unwrap()
+            .id;
+        f.store
+            .update_place(
+                id,
+                &PlaceData {
+                    name: name.into(),
+                    lat: Some(lat),
+                    lon: Some(lon),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+    }
+    let site = generate(&f.store, &SiteOptions::default()).unwrap();
+    let page = text(&site, "mista.html");
+    assert!(page.contains(r#"id="mapa""#));
+    assert!(page.contains(r#"["Chrudim",49.951,15.795,"#));
+    assert!(page.contains("Tajné Město"));
+    // odkaz do map podle souřadnic (výchozí Mapy.com)
+    assert!(page.contains("showmap?center=15.79500,49.95100"));
+
+    let options = SiteOptions {
+        privacy: Profile::Public.privacy(),
+        ..Default::default()
+    };
+    let page = text(&generate(&f.store, &options).unwrap(), "mista.html");
+    assert!(page.contains(r#"["Pardubice","#));
+    assert!(
+        !page.contains("Tajné Město"),
+        "skryté místo není ani na mapě"
+    );
+
+    // mapu jde vypnout
+    let mut options = SiteOptions::default();
+    options.sections.map = false;
+    let page = text(&generate(&f.store, &options).unwrap(), "mista.html");
+    assert!(!page.contains(r#"id="mapa""#));
+}

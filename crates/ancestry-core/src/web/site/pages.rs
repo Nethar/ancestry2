@@ -726,13 +726,43 @@ fn places(c: &Ctx) -> SiteFile {
     if names.is_empty() {
         let _ = write!(s, r#"<p class="note">{}</p>"#, l10n("web.places.none"));
     }
-    s.push_str(r#"<div id="mista" class="columns">"#);
-    for name in names {
+    // mapa míst se souřadnicemi: [název, šířka, délka, počet záznamů, kotva]
+    let points: Vec<serde_json::Value> = names
+        .iter()
+        .enumerate()
+        .filter_map(|(i, name)| {
+            let (lat, lon) = c.m.coords.get(name.as_str())?;
+            Some(serde_json::json!([
+                name,
+                (lat * 1e5).round() / 1e5,
+                (lon * 1e5).round() / 1e5,
+                map[name.as_str()].len(),
+                format!("misto-{}", i + 1)
+            ]))
+        })
+        .collect();
+    if c.o.sections.map && !points.is_empty() {
+        let json = serde_json::to_string(&points)
+            .unwrap_or_default()
+            .replace("</", "<\\/");
         let _ = write!(
             s,
-            r#"<section class="place"><h2>{}{}</h2><ul>"#,
+            r#"<div id="mapa" class="site-map" role="application" tabindex="0" aria-label="{label}" data-zoom-in="{zi}" data-zoom-out="{zo}" data-fit="{fit}" data-attribution="{attr}"></div><script>window.ANCESTRY_MAP = {json};</script>"#,
+            label = l10n("web.map.label"),
+            zi = l10n("web.map.zoom_in"),
+            zo = l10n("web.map.zoom_out"),
+            fit = l10n("web.map.fit"),
+            attr = l10n("web.map.attribution"),
+        );
+    }
+    s.push_str(r#"<div id="mista" class="columns">"#);
+    for (i, name) in names.into_iter().enumerate() {
+        let _ = write!(
+            s,
+            r#"<section class="place" id="misto-{}"><h2>{}{}</h2><ul>"#,
+            i + 1,
             h(name),
-            map_link(name, c.o.maps)
+            map_link(name, c.m.coords.get(name.as_str()).copied(), c.o.maps)
         );
         let mut items = map[name].clone();
         items.dedup();
@@ -892,7 +922,11 @@ fn event_row(e: &CardEvent, c: &Ctx) -> String {
         parts.push(format!(
             r#"<span class="place">{}{}</span>"#,
             h(e.place.trim()),
-            map_link(e.place.trim(), c.o.maps)
+            map_link(
+                e.place.trim(),
+                c.m.coords.get(e.place.trim()).copied(),
+                c.o.maps
+            )
         ));
     }
     s.push_str(&parts.join(", "));

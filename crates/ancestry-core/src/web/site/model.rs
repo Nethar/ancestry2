@@ -57,6 +57,8 @@ pub(crate) struct Model {
     pub portraits: HashSet<MediaId>,
     /// Přípona souboru každého média na webu (fotky, dokumenty i portréty).
     pub exts: HashMap<MediaId, String>,
+    /// Souřadnice míst podle názvu (pro mapu a odkazy do map).
+    pub coords: HashMap<String, (f64, f64)>,
     pub today: PartialDate,
 }
 
@@ -364,6 +366,7 @@ impl Model {
             media,
             portraits,
             exts,
+            coords: store.place_coordinates()?,
             today,
         })
     }

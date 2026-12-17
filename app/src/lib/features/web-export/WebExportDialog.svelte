@@ -35,7 +35,7 @@
     assume_dead_after_100: true,
     main_person: start.selected,
     maps: "mapy_cz",
-    sections: { hierarchy: true, table: true, places: true, statistics: true, photos: true, documents: true, files: true, tree: true },
+    sections: { hierarchy: true, table: true, places: true, map: true, statistics: true, photos: true, documents: true, files: true, tree: true },
     person_tree: true,
     birth_surnames: false,
   };
@@ -128,7 +128,7 @@
   };
 
   const SECTIONS: (keyof SiteOptions["sections"])[] = [
-    "hierarchy", "table", "tree", "places", "statistics", "photos", "documents", "files",
+    "hierarchy", "table", "tree", "places", "map", "statistics", "photos", "documents", "files",
   ];
 </script>
 

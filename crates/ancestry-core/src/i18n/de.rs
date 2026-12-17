@@ -54,6 +54,14 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.place_add", "Anlegen des Ortes {name}"),
     ("history.place_merge", "Zusammenführen von Orten zu {name}"),
     ("history.place_delete", "Löschen des Ortes {name}"),
+    (
+        "history.place_coords#one",
+        "Koordinaten für {n} Ort ergänzen",
+    ),
+    (
+        "history.place_coords#other",
+        "Koordinaten für {n} Orte ergänzen",
+    ),
     ("places.no_place", "Der Ort existiert nicht."),
     ("places.empty_name", "Der Ortsname darf nicht leer sein."),
     (
@@ -844,6 +852,14 @@ pub const TEXTS: &[(&str, &str)] = &[
         "web.places.none",
         "Im Stammbaum sind keine Orte veröffentlicht.",
     ),
+    (
+        "web.map.label",
+        "Ortskarte (verschieben durch Ziehen, zoomen mit Mausrad oder Schaltflächen)",
+    ),
+    ("web.map.zoom_in", "Vergrößern"),
+    ("web.map.zoom_out", "Verkleinern"),
+    ("web.map.fit", "Alle Orte anzeigen"),
+    ("web.map.attribution", "Karte © OpenStreetMap-Mitwirkende"),
     ("web.media.photo", "Foto"),
     ("web.media.document", "Dokument"),
     ("web.media.file", "Datei"),
