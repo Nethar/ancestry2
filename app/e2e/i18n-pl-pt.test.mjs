@@ -1,31 +1,29 @@
-// Polština a portugalština: přepnutí jazyka ukáže přeložené hlavní okno.
+// Polština a portugalština: výběr jazyka v Nastavení ukáže přeložené hlavní okno.
+// Cizí jazyk se neukládá (Zrušit), aby další testy začínaly česky.
 import { test } from "node:test";
 import { byText, click, inModal, gone, el, By, useApp } from "./helpers.mjs";
 
 useApp();
 
-const settingsButton = (title) => By.css(`header button[title='${title}']`);
+const settingsButton = By.css("header button[title='Nastavení']");
 const pick = (code) => click(By.css(`#settings-language option[value='${code}']`));
-const saveAs = async (label) => {
+const cancel = async (label) => {
   await (await inModal(By.xpath(`.//button[normalize-space(.)='${label}']`))).click();
   await gone(By.css("[aria-modal]"));
 };
 
 test("polština a portugalština v hlavním okně", async () => {
-  await click(settingsButton("Nastavení"));
+  await click(settingsButton);
   await pick("pl");
-  await saveAs("Zapisz");
   await el(byText("Otwórz…", "button"));
   await el(byText("Narzędzia ▾", "button"));
+  await cancel("Anuluj");
+  await el(byText("Otevřít…", "button"));
 
-  await click(settingsButton("Ustawienia"));
+  await click(settingsButton);
   await pick("pt");
-  await saveAs("Guardar");
   await el(byText("Abrir…", "button"));
   await el(byText("Ferramentas ▾", "button"));
-
-  await click(settingsButton("Definições"));
-  await pick("cs");
-  await saveAs("Uložit");
+  await cancel("Cancelar");
   await el(byText("Otevřít…", "button"));
 });
