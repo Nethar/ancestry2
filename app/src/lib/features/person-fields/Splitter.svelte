@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tx } from "./texts";
   // Přetahovací předěl mezi panely: mění šířku panelu vlevo a pamatuje si ji.
   // Šipky vlevo/vpravo ji mění po krocích, dvojklik vrátí výchozí šířku.
   let {
@@ -6,7 +7,7 @@
     min = 200,
     max = 700,
     initial,
-    label = "Šířka panelu",
+    label,
   }: { width: number; min?: number; max?: number; initial: number; label?: string } = $props();
 
   let dragging = $state(false);
@@ -48,12 +49,12 @@
   class:dragging
   role="separator"
   aria-orientation="vertical"
-  aria-label={label}
+  aria-label={label ?? tx().panelWidth}
   aria-valuenow={width}
   aria-valuemin={min}
   aria-valuemax={max}
   tabindex="0"
-  title="Táhnutím změníte šířku, dvojklikem vrátíte výchozí"
+  title={tx().splitterTitle}
   onpointerdown={down}
   onpointermove={move}
   onpointerup={up}

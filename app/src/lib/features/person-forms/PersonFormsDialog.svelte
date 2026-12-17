@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
+  import { tx } from "./texts";
   // Formuláře osob v PDF (jako „Formulář“ v Ancestry 1): pro vybranou osobu,
   // pro všechny, pro osoby s méně než X % vyplněných údajů, nebo prázdný
   // formulář k ručnímu vyplnění. Chybějící údaje mají linku k dopsání.
@@ -18,7 +20,7 @@
   let error = $state("");
 
   const person = $derived(app.people.find((p) => p.id === app.selected) ?? null);
-  const personName = $derived(person ? `${person.given} ${person.surname}`.trim() || "(bez jména)" : "");
+  const personName = $derived(person ? `${person.given} ${person.surname}`.trim() || t().common.noName : "");
 
   function selection() {
     if (scope === "person") return { person: { id: app.selected } };
@@ -38,9 +40,6 @@
       .catch(() => (count = null));
   });
 
-  function plural(n: number) {
-    return n === 1 ? "formulář" : n >= 2 && n <= 4 ? "formuláře" : "formulářů";
-  }
 
   async function run(path: string | null) {
     busy = true;
@@ -48,7 +47,7 @@
     try {
       const pages = await invoke<number>("person_forms_pdf", { selection: selection(), path });
       if (path) {
-        app.notify(`Uloženo ${pages} ${pages === 1 ? "stránka" : pages < 5 ? "stránky" : "stránek"} formulářů.`);
+        app.notify(tx().saved(pages));
         onclose();
       }
     } catch (e) {
@@ -59,37 +58,37 @@
   }
 
   async function exportPdf() {
-    const name = scope === "person" && personName ? `Formulář – ${personName}` : scope === "blank" ? "Prázdný formulář" : "Formuláře osob";
+    const name = scope === "person" && personName ? tx().fileOne(personName) : scope === "blank" ? tx().fileBlank : tx().fileAll;
     const path = await save({
       defaultPath: `${name.replace(/[\\/:*?"<>|]/g, "_")}.pdf`,
-      filters: [{ name: "Dokument PDF", extensions: ["pdf"] }],
+      filters: [{ name: tx().pdfFilter, extensions: ["pdf"] }],
     });
     if (path) await run(path);
   }
 </script>
 
-<Modal title="Formuláře osob" {onclose}>
+<Modal title={tx().title} {onclose}>
   <div class="form">
-    <p class="muted">Formulář shrne údaje osoby na stránku A4. Chybějící údaje mají linku, takže je jde dopsat rukou, třeba při návštěvě příbuzných nebo v archivu.</p>
+    <p class="muted">{tx().intro}</p>
     <fieldset>
-      <legend>Pro koho</legend>
-      <label><input type="radio" bind:group={scope} value="person" disabled={app.selected === null} /> Vybraná osoba{personName ? `: ${personName}` : ""}</label>
-      <label><input type="radio" bind:group={scope} value="all" /> Všechny osoby</label>
+      <legend>{tx().forWhom}</legend>
+      <label><input type="radio" bind:group={scope} value="person" disabled={app.selected === null} /> {tx().selected(personName)}</label>
+      <label><input type="radio" bind:group={scope} value="all" /> {tx().all}</label>
       <label>
-        <input type="radio" bind:group={scope} value="below" /> Osoby, které mají vyplněno méně než
-        <input class="num" type="number" min="1" max="100" bind:value={percent} onfocus={() => (scope = "below")} aria-label="Procento vyplněných údajů" /> % důležitých údajů
+        <input type="radio" bind:group={scope} value="below" /> {tx().below}
+        <input class="num" type="number" min="1" max="100" bind:value={percent} onfocus={() => (scope = "below")} aria-label={tx().belowLabel} /> {tx().belowUnit}
       </label>
-      <label><input type="radio" bind:group={scope} value="blank" /> Prázdný formulář k vyplnění</label>
+      <label><input type="radio" bind:group={scope} value="blank" /> {tx().blank}</label>
     </fieldset>
     {#if count !== null}
-      <p class="note">{count ? `Vytvoří se ${count} ${plural(count)}.` : "Žádná osoba nevyhovuje zadání."}</p>
+      <p class="note">{count ? tx().count(count) : tx().none}</p>
     {/if}
     {#if error}<p class="error">{error}</p>{/if}
   </div>
   {#snippet footer()}
-    <button onclick={onclose}>Zavřít</button>
-    <button onclick={exportPdf} disabled={busy || !count}>Uložit PDF…</button>
-    <button class="primary" onclick={() => run(null)} disabled={busy || !count}>{busy ? "Připravuji…" : "Tisknout…"}</button>
+    <button onclick={onclose}>{t().common.close}</button>
+    <button onclick={exportPdf} disabled={busy || !count}>{tx().savePdf}</button>
+    <button class="primary" onclick={() => run(null)} disabled={busy || !count}>{busy ? tx().preparing : tx().print}</button>
   {/snippet}
 </Modal>
 
