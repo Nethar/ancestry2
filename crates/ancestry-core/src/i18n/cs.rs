@@ -1133,6 +1133,18 @@ pub const TEXTS: &[(&str, &str)] = &[
         "import.union_without_partners",
         "Svazek bez existujících partnerů byl přeskočen.",
     ),
+    (
+        "import.union_with_self",
+        "Svazek osoby číslo {number} se sebou samou byl přeskočen.",
+    ),
+    (
+        "import.missing_person",
+        "Osoba číslo {number} odkazuje na osobu číslo {missing}, která v souboru není; vazba byla vynechána.",
+    ),
+    (
+        "import.own_parent",
+        "Osoba číslo {number} byla v souboru uvedena jako svůj vlastní rodič; tato vazba byla vynechána.",
+    ),
     // název uloženého zobrazení stromu, které nemělo jméno
     ("import.view_name", "Zobrazení {n}"),
     ("legacy.missing_file", "Chybí soubor {path} ({name})."),

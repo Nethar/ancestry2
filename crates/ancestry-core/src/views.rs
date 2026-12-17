@@ -57,6 +57,36 @@ pub(crate) fn people_in(data: &serde_json::Value) -> BTreeSet<PersonId> {
         .unwrap_or_default()
 }
 
+/// Odebere osobu ze všech zobrazení (při smazání osoby). Jinak by se do
+/// zobrazení dostala nová osoba, která po ní dostane stejné číslo.
+pub(crate) fn forget_person(
+    conn: &rusqlite::Connection,
+    person: PersonId,
+) -> Result<(), StoreError> {
+    let views: Vec<(ViewId, String)> = {
+        let mut stmt = conn.prepare("SELECT id, data FROM tree_view")?;
+        stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<Result<_, _>>()?
+    };
+    for (id, data) in views {
+        let Ok(mut value) = serde_json::from_str::<serde_json::Value>(&data) else {
+            continue;
+        };
+        let Some(boxes) = value.get_mut("boxes").and_then(|b| b.as_array_mut()) else {
+            continue;
+        };
+        let before = boxes.len();
+        boxes.retain(|b| b.get("person").and_then(|p| p.as_i64()) != Some(person));
+        if boxes.len() != before {
+            conn.execute(
+                "UPDATE tree_view SET data = ?2 WHERE id = ?1",
+                params![id, value.to_string()],
+            )?;
+        }
+    }
+    Ok(())
+}
+
 impl Store {
     pub fn views(&self) -> Result<Vec<ViewInfo>, StoreError> {
         let mut stmt = self.conn.prepare(

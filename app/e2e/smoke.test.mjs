@@ -142,6 +142,11 @@ test(
     await new Promise((r) => setTimeout(r, 1500));
     await closeAll();
     const found = [];
+    // lišta se v okně výchozí šířky vejde (zalomí se), nic nepřetéká mimo okno
+    const overflow = await driver.executeScript(
+      "const h = document.querySelector('header'); return [h.scrollWidth, h.clientWidth, document.documentElement.scrollWidth, innerWidth]",
+    );
+    assert.ok(overflow[0] <= overflow[1] && overflow[2] <= overflow[3], `lišta přetéká: ${overflow}`);
 
     for (const menu of ["Import", "Export", "Nástroje"]) {
       await click(byText(`${menu} ▾`, "button"));
