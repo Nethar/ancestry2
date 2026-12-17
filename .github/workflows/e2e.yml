@@ -64,7 +64,8 @@ jobs:
       - name: Testy ovládání (Linux)
         if: runner.os == 'Linux'
         working-directory: app
-        run: xvfb-run -a -s "-screen 0 1440x900x24" npm run e2e
+        # D-Bus kvůli jednomu oknu programu (druhé spuštění předá soubor prvnímu)
+        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1440x900x24" npm run e2e
       - name: Testy ovládání (Windows)
         if: runner.os == 'Windows'
         working-directory: app

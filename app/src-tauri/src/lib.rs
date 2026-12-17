@@ -601,6 +601,19 @@ fn rename_view(id: i64, name: String, state: State<AppState>) -> Result<Edited<(
 }
 
 #[tauri::command]
+fn tree_info(state: State<AppState>) -> Result<ancestry_core::TreeInfo, UiError> {
+    read_tree(&state, |s| s.tree_info())
+}
+
+#[tauri::command]
+fn set_tree_info(
+    info: ancestry_core::TreeInfo,
+    state: State<AppState>,
+) -> Result<Edited<()>, UiError> {
+    mutate(&state, |s| s.set_tree_info(&info))
+}
+
+#[tauri::command]
 fn delete_view(id: i64, state: State<AppState>) -> Result<Edited<()>, UiError> {
     mutate(&state, |s| s.delete_view(id))
 }
@@ -785,9 +798,12 @@ fn close_tree(state: State<AppState>) {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // jedno okno programu: musí být první zapojený doplněk
+        .plugin(features::system::single_instance())
         .manage(AppState::default())
         .setup(|app| {
             let _ = APP.set(app.handle().clone());
+            features::system::setup(app.handle());
             Ok(())
         })
         .plugin(tauri_plugin_opener::init())
@@ -827,6 +843,8 @@ pub fn run() {
             get_view,
             save_view,
             rename_view,
+            tree_info,
+            set_tree_info,
             delete_view,
             copy_view,
             view_graph,
@@ -875,12 +893,15 @@ pub fn run() {
             // ── Stromy a zobrazení (features/trees.rs) ──
 
             // ── Soubor a systém: heslo, otevírání souborů, nápověda (features/system.rs) ──
+            features::system::take_open_files,
+            features::system::has_open_files,
 
             // ── Karta osoby a ovládání (features/person.rs) ──
             features::person::set_custom_label,
 
             // ── konec funkcí ──
         ])
-        .run(tauri::generate_context!())
-        .expect("chyba při spuštění aplikace");
+        .build(tauri::generate_context!())
+        .expect("chyba při spuštění aplikace")
+        .run(|app, event| features::system::on_run_event(app, &event));
 }
