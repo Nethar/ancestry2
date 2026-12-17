@@ -883,6 +883,8 @@ pub fn run() {
             features::media::merge_close,
             // ── Stromy a zobrazení (features/trees.rs) ──
 
+            // ── Soubor a systém: heslo, otevírání souborů, nápověda (features/system.rs) ──
+
             // ── konec funkcí ──
         ])
         .run(tauri::generate_context!())
