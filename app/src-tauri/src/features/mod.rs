@@ -9,5 +9,6 @@ pub mod calendar;
 pub mod gedcom;
 pub mod media;
 pub mod search;
+pub mod system;
 pub mod trees;
 pub mod web;

@@ -11,6 +11,7 @@
   import SettingsDialog from "$lib/SettingsDialog.svelte";
   import BackupsDialog from "$lib/BackupsDialog.svelte";
   import HistoryDialog from "$lib/HistoryDialog.svelte";
+  import TreeInfoPanel from "$lib/TreeInfoPanel.svelte";
   import { insertSnippet } from "$lib/snippets";
   import FeatureMenu from "$lib/features/FeatureMenu.svelte";
   import { featureAfterOpen } from "$lib/features/registry";
@@ -263,6 +264,12 @@
   let historyOpen = $state(false);
   let backupsFor = $state<{ path: string; damaged: boolean } | null>(null);
 
+  let searchInput = $state<HTMLInputElement | null>(null);
+  function focusSearch() {
+    searchInput?.focus();
+    searchInput?.select();
+  }
+
   function onKey(e: KeyboardEvent) {
     if (insertSnippet(e)) return;
     if (!tree) return;
@@ -276,6 +283,11 @@
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "y" && !typing) {
       e.preventDefault();
       historyStep("redo");
+      return;
+    }
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "f" && !document.querySelector("[aria-modal]")) {
+      e.preventDefault();
+      focusSearch();
       return;
     }
     if (!e.altKey) return;
@@ -424,6 +436,10 @@
       <button onclick={() => historyStep("redo")} disabled={!tree.history.redo} title={tree.history.redo ? `Znovu: ${tree.history.redo} (⇧⌘Z)` : "Znovu"}>↷</button>
       <button onclick={() => (historyOpen = true)} disabled={!tree.history.undo && !tree.history.redo} title="Historie změn: návrat o více kroků">Historie</button>
       <span class="sep"></span>
+      <button onclick={() => (creating = newPersonData("Male"))} title="Přidat nového muže bez vazeb">+ Muž</button>
+      <button onclick={() => (creating = newPersonData("Female"))} title="Přidat novou ženu bez vazeb">+ Žena</button>
+      <button onclick={focusSearch} title="Hledat osobu v seznamu (⌘F)">Hledat</button>
+      <span class="sep"></span>
       <button onclick={back} disabled={historyPos <= 0} title="Zpět (Alt+←)">←</button>
       <button onclick={forward} disabled={historyPos >= history.length - 1} title="Vpřed (Alt+→)">→</button>
       <span class="title">
@@ -504,7 +520,7 @@
     <div class="main">
       <aside>
         <div class="list-head">
-          <input class="search" type="search" bind:value={query} placeholder="Hledat osobu…" />
+          <input class="search" type="search" bind:this={searchInput} bind:value={query} placeholder="Hledat osobu…" />
           <button onclick={() => (creating = newPersonData())} title="Přidat osobu bez vazeb">+ Osoba</button>
         </div>
         <div class="list-tools muted small">
@@ -579,6 +595,12 @@
       <section class="detail">
         {#if showInfo}
           <div class="info">
+        <TreeInfoPanel
+          version={treeVersion}
+          onedited={(e) => applyEdited(e)}
+          onname={(n) => tree && (tree.name = n)}
+          onerror={(m) => (error = m)}
+        />
         <h2>Rodokmen</h2>
         <table>
           <tbody>

@@ -92,20 +92,38 @@ test("uložené zobrazení", async () => {
 
   // vybraný box jde posunout šipkami, posun se uloží a jde vrátit
   const nodeAt = async () => (await driver.findElements(By.css("svg g.node")))[0];
+  // strom se po každé úpravě překreslí, starý prvek pak už neplatí: čte se vždy znovu
+  const transform = async () => {
+    try {
+      return await (await nodeAt()).getAttribute("transform");
+    } catch {
+      return null;
+    }
+  };
+  const clickBox = async () => {
+    await driver.wait(async () => {
+      try {
+        await clickSvg(await (await nodeAt()).findElement(By.css("rect.box")));
+        return true;
+      } catch {
+        return false;
+      }
+    }, 5000);
+  };
   await gone(By.css(".toast"));
   await click(byText("Celé zobrazení", "button"));
-  const before = await (await nodeAt()).getAttribute("transform");
-  await clickSvg(await (await nodeAt()).findElement(By.css("rect.box")));
+  const before = await transform();
+  await clickBox();
   await driver.wait(async () => (await driver.findElements(By.css("svg g.node.selected"))).length === 1, 5000);
   await driver.findElement(By.css("body")).sendKeys(Key.SHIFT, Key.ARROW_RIGHT, Key.NULL);
-  await driver.wait(async () => (await (await nodeAt()).getAttribute("transform")) !== before, 5000);
+  await driver.wait(async () => ![before, null].includes(await transform()), 5000);
   // posun šipkami se uloží chvíli po posledním stisku
   await new Promise((r) => setTimeout(r, 1000));
   await click(By.css('button[title^="Zpět:"]'));
-  await driver.wait(async () => (await (await nodeAt()).getAttribute("transform")) === before, 5000);
+  await driver.wait(async () => (await transform()) === before, 5000);
 
   // odebrání vybraného boxu ze zobrazení
-  await clickSvg(await (await nodeAt()).findElement(By.css("rect.box")));
+  await clickBox();
   await click(byText("Odebrat", "button"));
   await driver.wait(async () => (await driver.findElements(By.css("svg g.node"))).length === 1, 5000);
   await click(byText("Karta osoby", "button"));
