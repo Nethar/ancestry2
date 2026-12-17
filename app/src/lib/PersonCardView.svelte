@@ -3,6 +3,7 @@
   // dole partneři a děti. Každý příbuzný je odkaz na svou kartu.
   import { invoke } from "@tauri-apps/api/core";
   import { openUrl } from "@tauri-apps/plugin-opener";
+  import SummaryDialog from "./SummaryDialog.svelte";
   import { ask } from "@tauri-apps/plugin-dialog";
   import FamilyEditor from "./FamilyEditor.svelte";
   import Modal from "./Modal.svelte";
@@ -58,6 +59,7 @@
   let editing = $state<PersonData | null>(null);
   let adding = $state<{ relative: Relative; title: string; initial: PersonData } | null>(null);
   let editingUnion = $state<Union | null>(null);
+  let summary = $state<{ title: string; family: number | null; file: string } | null>(null);
 
   /** Odkaz pro e-mail, web a telefon (v Ancestry 1 tlačítka Napiš a Otevři). */
   function contactUrl(kind: string, value: string): string | null {
@@ -289,7 +291,10 @@
         {#each card.groups as g}<span class="flag group">{g}</span>{/each}
       </div>
     </div>
-    <button class="edit" onclick={() => (editing = cardToData(card))}>Upravit</button>
+    <div class="edit">
+      <button onclick={() => (editing = cardToData(card))}>Upravit</button>
+      <button onclick={() => (summary = { title: "Shrnutí osoby", family: null, file: p.name })} title="Shrnutí osoby jako text k uložení nebo tisku">Shrnutí</button>
+    </div>
   </section>
 
   {#if card.events.length}
@@ -307,6 +312,7 @@
         <div class="label">
           {card.unions.length > 1 ? `${i + 1}. ` : ""}{unionLabel(u.kind)}
           <button class="link" onclick={() => (editingUnion = u)}>upravit</button>
+          <button class="link" onclick={() => (summary = { title: "Shrnutí svatby", family: u.family_id, file: `${p.name} a ${u.partner?.name ?? "partner"}` })}>shrnutí</button>
           {#if card.unions.length > 1}
             <button class="link order" disabled={i === 0} title="Posunout v pořadí partnerů nahoru" onclick={() => run("move_union", { person: p.id, family: u.family_id, delta: -1 })}>▲</button>
             <button class="link order" disabled={i === card.unions.length - 1} title="Posunout v pořadí partnerů dolů" onclick={() => run("move_union", { person: p.id, family: u.family_id, delta: 1 })}>▼</button>
@@ -459,6 +465,10 @@
 
 <svelte:window onkeydown={(e) => e.key === "Escape" && (enlarged = null)} />
 
+{#if summary}
+  <SummaryDialog title={summary.title} person={p.id} family={summary.family} fileName={summary.file} onclose={() => (summary = null)} {onerror} />
+{/if}
+
 <style>
   .card { max-width: 52rem; display: flex; flex-direction: column; gap: 1.25rem; }
   section h2 { margin: 0 0 0.5rem; font-size: 0.95rem; font-weight: 600; }
@@ -473,7 +483,7 @@
   .actions { display: flex; gap: 1rem; }
   .link { border: none; background: transparent; color: var(--accent); padding: 0; font: inherit; font-size: 0.85rem; cursor: pointer; }
   .label .link { margin-left: 0.5rem; font-size: 0.8rem; }
-  .edit { align-self: flex-start; margin-left: auto; }
+  .edit { align-self: flex-start; margin-left: auto; display: flex; gap: 0.4rem; }
   .danger { color: #c0392b; }
   .parents { display: flex; flex-direction: column; gap: 0.75rem; }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }

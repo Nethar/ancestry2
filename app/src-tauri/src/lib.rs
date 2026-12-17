@@ -187,6 +187,32 @@ fn person_card(id: i64, state: State<AppState>) -> Result<Option<PersonCard>, Ui
     Ok(card)
 }
 
+/// Textové shrnutí osoby, nebo svazku, je-li zadaný `family`.
+#[tauri::command]
+fn summary_text(
+    person: i64,
+    family: Option<i64>,
+    state: State<AppState>,
+) -> Result<Option<String>, UiError> {
+    let guard = state.tree.lock().expect("zámek stavu");
+    let Some(tree) = guard.as_ref() else {
+        return Ok(None);
+    };
+    Ok(match family {
+        Some(f) => tree.store.union_summary_text(person, f)?,
+        None => tree.store.person_summary_text(person)?,
+    })
+}
+
+/// Uloží text do souboru (shrnutí, výpisy).
+#[tauri::command]
+fn save_text(path: String, text: String) -> Result<(), UiError> {
+    std::fs::write(&path, text).map_err(|e| UiError {
+        code: "error",
+        message: format!("Soubor se nepodařilo uložit: {e}"),
+    })
+}
+
 fn mime_type(file_type: &str) -> &'static str {
     match file_type.to_ascii_lowercase().trim_start_matches('.') {
         "jpg" | "jpeg" => "image/jpeg",
@@ -546,6 +572,8 @@ pub fn run() {
             remove_partner,
             update_family,
             move_union,
+            summary_text,
+            save_text,
             set_tree_name,
             check_person,
             check_family,
