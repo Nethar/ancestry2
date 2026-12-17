@@ -47,7 +47,7 @@
   {#if mode === "new"}
     <PersonEditor bind:data {customLabels} {check} compact />
   {:else}
-    <PersonPicker {people} {exclude} bind:selected />
+    <PersonPicker {people} {exclude} bind:selected onpick={save} />
   {/if}
   {#snippet footer()}
     <button onclick={onclose}>{t().common.cancel}</button>

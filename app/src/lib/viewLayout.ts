@@ -274,6 +274,35 @@ function overlaps(x: number, y: number, boxes: { x: number; y: number }[]): bool
   return boxes.some((b) => Math.abs(b.x - x) < DEFAULT_W + GAP_X / 2 && Math.abs(b.y - y) < DEFAULT_H + GAP_Y / 4);
 }
 
+/**
+ * Nejbližší volné místo kolem (x, y): zkouší pozice v mřížce o velikosti boxu
+ * postupně dál od bodu a vybere tu nejbližší, kde box nic nepřekryje.
+ */
+export function nearestFreeSpot(x: number, y: number, boxes: { x: number; y: number }[]): [number, number] {
+  const [sx, sy] = [snap(x), snap(y)];
+  const dx = DEFAULT_W + GAP_X;
+  const dy = DEFAULT_H + GAP_Y / 2;
+  for (let ring = 0; ring < 60; ring++) {
+    let best: [number, number] | null = null;
+    let bestD = Infinity;
+    for (let i = -ring; i <= ring; i++) {
+      for (let j = -ring; j <= ring; j++) {
+        if (Math.max(Math.abs(i), Math.abs(j)) !== ring) continue;
+        const cx = snap(sx + i * dx);
+        const cy = snap(sy + j * dy);
+        if (overlaps(cx, cy, boxes)) continue;
+        const d = Math.hypot(cx - sx, (cy - sy) * 1.5);
+        if (d < bestD) {
+          bestD = d;
+          best = [cx, cy];
+        }
+      }
+    }
+    if (best) return best;
+  }
+  return [sx, sy];
+}
+
 /** Nejbližší volné místo vpravo od (x, y), kam se vejde nový box. */
 export function freeSpot(x: number, y: number, boxes: { x: number; y: number }[], dir: 1 | -1 = 1): [number, number] {
   let cx = snap(x);
