@@ -722,7 +722,7 @@ impl From<RenderError> for UiError {
 }
 
 /// Obrázky `media:ID` použité v SVG, načtené předem (převod běží bez zámku rodokmenu).
-fn svg_images(svg: &str, state: &State<AppState>) -> HashMap<i64, Vec<u8>> {
+pub(crate) fn svg_images(svg: &str, state: &State<AppState>) -> HashMap<i64, Vec<u8>> {
     let guard = state.tree.lock().expect("zámek stavu");
     let mut out = HashMap::new();
     let Some(tree) = guard.as_ref() else {
@@ -1036,6 +1036,10 @@ pub fn run() {
             features::system::set_check_limits,
             // ── Karta osoby a ovládání (features/person.rs) ──
             features::person::set_custom_label,
+            // ── Životopis a kniha rodu (features/biography.rs) ──
+            features::biography::biography,
+            features::biography::family_book_count,
+            features::biography::family_book_pdf,
             // ── Prameny a citace (features/sources.rs) ──
             features::sources::sources_list,
             features::sources::source_create,
