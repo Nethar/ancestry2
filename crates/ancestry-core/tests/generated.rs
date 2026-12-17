@@ -328,6 +328,14 @@ fn large_tree_is_fast() {
         "stromy trvaly {:?}",
         t.elapsed()
     );
+
+    let t = Instant::now();
+    s.find_duplicates().unwrap();
+    assert!(
+        t.elapsed().as_millis() < 5000,
+        "hledání duplicit trvalo {:?}",
+        t.elapsed()
+    );
 }
 
 #[test]

@@ -1235,4 +1235,37 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("app.untitled", "Sans titre"),
     ("app.selection_name", "{name} – sélection"),
     ("app.person_forms", "Fiches individuelles"),
+    // sloučení osob a možné duplicity
+    (
+        "duplicates.reason.name_variant",
+        "variante du prénom {a} = {b}",
+    ),
+    ("duplicates.reason.similar_surname", "nom de famille proche"),
+    ("duplicates.reason.same_name", "même nom"),
+    ("duplicates.reason.birth_date", "même date de naissance"),
+    ("duplicates.reason.birth_year", "né(e) vers {year}"),
+    ("duplicates.reason.death_date", "même date de décès"),
+    ("duplicates.reason.death_year", "décédé(e) vers {year}"),
+    ("duplicates.reason.birth_place", "même lieu de naissance"),
+    ("duplicates.reason.same_parents", "mêmes parents"),
+    (
+        "duplicates.reason.parent_names",
+        "parents portant les mêmes noms",
+    ),
+    ("duplicates.reason.same_partner", "même conjoint"),
+    ("duplicates.reason.same_children", "mêmes enfants"),
+    (
+        "duplicates.same_person",
+        "Impossible de fusionner une personne avec elle-même.",
+    ),
+    ("duplicates.union_with", "Union avec {name}"),
+    ("duplicates.field.id", "Identifiant"),
+    ("duplicates.field.parents", "Parents"),
+    ("duplicates.field.partners", "Conjoints"),
+    ("duplicates.field.children", "Enfants"),
+    (
+        "history.not_duplicate",
+        "marqués comme personnes différentes : {names}",
+    ),
+    ("history.merge_persons", "fusion de {remove} dans {keep}"),
 ];
