@@ -1,19 +1,20 @@
 <script lang="ts">
   // Nastavení zvýraznění příbuzných v seznamu osob (zapnutí a barvy).
-  import { KIN_LABELS, kinHighlight, resetKinColors, saveKinHighlight, type KinKind } from "./kin.svelte";
+  import { KIN_KINDS, kinHighlight, resetKinColors, saveKinHighlight } from "./kin.svelte";
+  import { tx } from "./texts";
 </script>
 
-<label><input type="checkbox" bind:checked={kinHighlight.on} onchange={saveKinHighlight} /> zvýraznit příbuzné vybrané osoby</label>
+<label><input type="checkbox" bind:checked={kinHighlight.on} onchange={saveKinHighlight} /> {tx().toggle}</label>
 {#if kinHighlight.on}
   <div class="colors">
-    {#each Object.entries(KIN_LABELS) as [kind, label] (kind)}
-      <label title="Barva: {label}">
-        <span class="swatch" style="background: {kinHighlight.colors[kind as KinKind]}"></span>
-        <input type="color" bind:value={kinHighlight.colors[kind as KinKind]} onchange={saveKinHighlight} />
-        {label}
+    {#each KIN_KINDS as kind (kind)}
+      <label title={tx().color(tx().groups[kind])}>
+        <span class="swatch" style="background: {kinHighlight.colors[kind]}"></span>
+        <input type="color" bind:value={kinHighlight.colors[kind]} onchange={saveKinHighlight} />
+        {tx().groups[kind]}
       </label>
     {/each}
-    <button class="link" onclick={resetKinColors}>výchozí barvy</button>
+    <button class="link" onclick={resetKinColors}>{tx().resetColors}</button>
   </div>
 {/if}
 

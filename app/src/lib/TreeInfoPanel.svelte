@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
   import { invoke } from "@tauri-apps/api/core";
   import type { Edited, UiError } from "$lib/types";
 
@@ -19,11 +20,11 @@
   } = $props();
 
   const FIELDS: { key: keyof TreeInfo; label: string; multiline?: boolean; placeholder?: string }[] = [
-    { key: "name", label: "Název", placeholder: "např. Rodokmen rodu Novákových" },
-    { key: "author", label: "Autor" },
-    { key: "created", label: "Vytvořeno", placeholder: "např. 1998 nebo jaro 2004" },
-    { key: "coworkers", label: "Spolupracovali", multiline: true },
-    { key: "note", label: "Další údaje", multiline: true },
+    { key: "name", get label() { return t().dialogs.infoName; }, get placeholder() { return t().dialogs.infoNamePlaceholder; } },
+    { key: "author", get label() { return t().dialogs.infoAuthor; } },
+    { key: "created", get label() { return t().dialogs.infoCreated; }, get placeholder() { return t().dialogs.infoCreatedPlaceholder; } },
+    { key: "coworkers", get label() { return t().dialogs.infoCoworkers; }, multiline: true },
+    { key: "note", get label() { return t().dialogs.infoNote; }, multiline: true },
   ];
 
   let info = $state<TreeInfo | null>(null);
@@ -63,8 +64,8 @@
 
 <div class="tree-info">
   <h2>
-    Údaje o rodokmenu
-    {#if info && !draft}<button class="link" onclick={() => (draft = { ...info! })}>Upravit</button>{/if}
+    {t().dialogs.treeInfoTitle}
+    {#if info && !draft}<button class="link" onclick={() => (draft = { ...info! })}>{t().dialogs.edit}</button>{/if}
   </h2>
   {#if draft}
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
@@ -86,8 +87,8 @@
         </label>
       {/each}
       <div class="buttons">
-        <button type="button" onclick={() => (draft = null)}>Zrušit</button>
-        <button type="submit" class="primary" disabled={saving}>Uložit</button>
+        <button type="button" onclick={() => (draft = null)}>{t().common.cancel}</button>
+        <button type="submit" class="primary" disabled={saving}>{t().common.save}</button>
       </div>
     </form>
   {:else if info}
@@ -101,7 +102,7 @@
         </tbody>
       </table>
     {:else}
-      <p class="small muted">Zatím nevyplněno. Můžete doplnit název, autora a další údaje.</p>
+      <p class="small muted">{t().dialogs.infoEmpty}</p>
     {/if}
   {/if}
 </div>

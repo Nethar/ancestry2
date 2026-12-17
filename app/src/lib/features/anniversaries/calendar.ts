@@ -1,6 +1,8 @@
 // Typy a pomůcky bloku výročí, statistiky, seznamu osob a kalkulačky dat
 // (odpovídají modulu ancestry_core::calendar).
 import { invoke } from "@tauri-apps/api/core";
+import { t } from "$lib/i18n";
+import { tx } from "./texts";
 import { save } from "@tauri-apps/plugin-dialog";
 import type { AppApi } from "../types";
 
@@ -39,35 +41,19 @@ export interface AnniversaryFilter {
   approximate: boolean;
 }
 
-export const FILTER_LABELS: [keyof AnniversaryFilter, string][] = [
-  ["births_living", "narozeniny žijících"],
-  ["births_deceased", "výročí narození zesnulých"],
-  ["deaths", "výročí úmrtí"],
-  ["weddings_living", "výročí svatby žijících"],
-  ["weddings_deceased", "výročí svatby zesnulých"],
-  ["divorced", "i rozvedená manželství"],
-  ["approximate", "i přibližná data (okolo, odhadem)"],
+export const FILTER_KEYS: (keyof AnniversaryFilter)[] = [
+  "births_living", "births_deceased", "deaths", "weddings_living", "weddings_deceased", "divorced", "approximate",
 ];
 
-export const MONTHS = [
-  "leden", "únor", "březen", "duben", "květen", "červen",
-  "červenec", "srpen", "září", "říjen", "listopad", "prosinec",
-];
-export const MONTHS_GENITIVE = [
-  "ledna", "února", "března", "dubna", "května", "června",
-  "července", "srpna", "září", "října", "listopadu", "prosince",
-];
-export const WEEKDAYS = ["pondělí", "úterý", "středa", "čtvrtek", "pátek", "sobota", "neděle"];
+/** Názvy měsíců a dnů v týdnu v jazyce programu. */
+export const months = (): string[] => t().dates.months;
+export const weekdays = (): string[] => t().dates.weekdays;
 
-/** Lidové názvy výročí svatby (jako v Ancestry 1). */
-export const WEDDING_NAMES: [number, string][] = [
-  [1, "bavlněná"], [2, "papírová"], [3, "kožená"], [4, "květinová"], [5, "dřevěná"],
-  [6, "železná"], [7, "vlněná"], [8, "bronzová"], [9, "měděná"], [10, "cínová"],
-  [11, "ocelová"], [12, "hedvábná"], [13, "krajková"], [14, "slonovinová"], [15, "křišťálová"],
-  [20, "porcelánová"], [25, "stříbrná"], [30, "perlová"], [35, "korálová"], [40, "rubínová"],
-  [45, "safírová"], [50, "zlatá"], [55, "smaragdová"], [60, "diamantová"], [65, "kamenná"],
-  [70, "platinová"],
-];
+/** Lidové názvy výročí svatby (jako v Ancestry 1), seřazené podle počtu let. */
+export const weddingNames = (): [number, string][] =>
+  Object.entries(tx().weddingNames)
+    .map(([y, n]) => [Number(y), n] as [number, string])
+    .sort((a, b) => a[0] - b[0]);
 
 /** Dnešní datum podle místního času počítače. */
 export function today(): Ymd {
@@ -87,21 +73,20 @@ export function fromIso(s: string): Ymd | null {
 export function weekday(d: Ymd): string {
   const js = new Date(d.year, d.month - 1, d.day);
   js.setFullYear(d.year);
-  return WEEKDAYS[(js.getDay() + 6) % 7];
+  return weekdays()[(js.getDay() + 6) % 7];
 }
 
 /** „17. prosince“ */
 export function dayMonth(month: number, day: number | null): string {
-  return day ? `${day}. ${MONTHS_GENITIVE[month - 1]}` : MONTHS[month - 1];
+  return day ? t().dates.dayMonth(day, month) : months()[month - 1];
 }
 
 /** „dnes“, „zítra“, „za 3 dny“ */
 export function whenText(days: number | null): string {
   if (days === null) return "";
-  if (days === 0) return "dnes";
-  if (days === 1) return "zítra";
-  if (days < 5) return `za ${days} dny`;
-  return `za ${days} dní`;
+  if (days === 0) return t().dates.today;
+  if (days === 1) return t().dates.tomorrow;
+  return t().dates.inDays(days);
 }
 
 // ── Nastavení bloku (pamatuje si aplikace, ne rodokmen) ──
@@ -196,7 +181,7 @@ export async function savePdf(app: AppApi, doc: PdfDocument, name = doc.title) {
   if (!path) return;
   try {
     await invoke("calendar_save_pdf", { doc, path });
-    app.notify("PDF je uložené.");
+    app.notify(tx().pdfSaved);
   } catch (e) {
     app.error((e as { message?: string }).message ?? String(e));
   }
@@ -215,12 +200,12 @@ export async function printPdf(app: AppApi, doc: PdfDocument) {
 export async function saveText(app: AppApi, text: string, name: string, ext = "txt") {
   const path = await save({
     defaultPath: `${safeName(name)}.${ext}`,
-    filters: [{ name: ext === "tsv" ? "Tabulka (Excel)" : "Text", extensions: [ext] }],
+    filters: [{ name: ext === "tsv" ? tx().tableFilter : tx().textFilter, extensions: [ext] }],
   });
   if (!path) return;
   try {
     await invoke("save_text", { path, text });
-    app.notify("Uloženo.");
+    app.notify(tx().saved);
   } catch (e) {
     app.error((e as { message?: string }).message ?? String(e));
   }

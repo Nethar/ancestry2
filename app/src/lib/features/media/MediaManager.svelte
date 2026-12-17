@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tx } from "./texts";
+  import { t } from "$lib/i18n";
   // Všechny fotky, dokumenty a soubory rodokmenu: hledání, filtry (bez osoby,
   // chybějící soubory …), hromadná záměna části cest a uložení odkazovaných
   // souborů do rodokmenu.
@@ -13,7 +15,7 @@
     api,
     caption,
     errorText,
-    KIND_LABELS,
+    kindLabel,
     pickFiles,
     personsLabel,
     sizeLabel,
@@ -46,29 +48,29 @@
     return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   }
 
-  const FILTERS: Record<string, { label: string; test: (m: MediaItem) => boolean }> = {
-    all: { label: "Vše", test: () => true },
-    photo: { label: "Fotky", test: (m) => m.kind === "photo" },
-    document: { label: "Dokumenty", test: (m) => m.kind === "document" },
-    file: { label: "Další soubory", test: (m) => m.kind === "file" },
-    portrait: { label: "Portréty", test: (m) => m.kind === "portrait" || m.portraits > 0 },
-    unused: { label: "Bez osoby", test: (m) => m.persons === 0 && m.portraits === 0 },
-    linked: { label: "Odkazované", test: (m) => !m.embedded },
-    missing: { label: "Chybějící soubory", test: (m) => m.missing },
+  const FILTERS: Record<string, (m: MediaItem) => boolean> = {
+    all: () => true,
+    photo: (m) => m.kind === "photo",
+    document: (m) => m.kind === "document",
+    file: (m) => m.kind === "file",
+    portrait: (m) => m.kind === "portrait" || m.portraits > 0,
+    unused: (m) => m.persons === 0 && m.portraits === 0,
+    linked: (m) => !m.embedded,
+    missing: (m) => m.missing,
   };
 
   const list = $derived(
     (all ?? []).filter(
       (m) =>
-        FILTERS[filter].test(m) &&
+        FILTERS[filter](m) &&
         (!query.trim() ||
           fold(`${m.title} ${m.year} ${m.comment} ${m.linked_path ?? ""}`).includes(fold(query.trim()))),
     ),
   );
   const counts = $derived(
-    Object.fromEntries(Object.entries(FILTERS).map(([k, f]) => [k, (all ?? []).filter(f.test).length])),
+    Object.fromEntries(Object.entries(FILTERS).map(([k, f]) => [k, (all ?? []).filter(f).length])),
   );
-  const unused = $derived((all ?? []).filter(FILTERS.unused.test));
+  const unused = $derived((all ?? []).filter(FILTERS.unused));
   const linkedOk = $derived((all ?? []).filter((m) => !m.embedded && !m.missing));
 
   async function run<T>(action: () => Promise<Edited<T>>): Promise<T | undefined> {
@@ -96,24 +98,24 @@
     const { from, to } = replacing;
     const n = await run(() => api.replacePaths(from, to));
     if (n === undefined) return;
-    app.notify(n ? `Cesta změněna u ${n} souborů.` : "Žádná cesta nezačíná zadaným textem.");
+    app.notify(n ? tx().pathsChanged(n) : tx().noPathMatches);
     if (n) replacing = null;
   }
 
   async function embedAll() {
     const yes = await ask(
-      `Uložit ${linkedOk.length} odkazovaných souborů přímo do rodokmenu? Rodokmen se zvětší, ale soubory pak nebudou záviset na disku.`,
-      { title: "Uložit do rodokmenu", okLabel: "Uložit", cancelLabel: "Zrušit" },
+      tx().embedAsk(linkedOk.length),
+      { title: tx().embed, okLabel: t().common.save, cancelLabel: t().common.cancel },
     );
     if (!yes) return;
     const n = await run(() => api.embed(linkedOk.map((m) => m.id)));
-    if (n !== undefined) app.notify(`Do rodokmenu uloženo ${n} souborů.`);
+    if (n !== undefined) app.notify(tx().embeddedN(n));
   }
 
   async function deleteUnused() {
     const yes = await ask(
-      `Smazat ${unused.length} fotek a souborů, které nemá žádná osoba? Krok jde vrátit tlačítkem Zpět.`,
-      { title: "Smazat nepoužívané", kind: "warning", okLabel: "Smazat", cancelLabel: "Ponechat" },
+      tx().deleteUnusedAsk(unused.length),
+      { title: tx().deleteUnusedTitle, kind: "warning", okLabel: tx().delete, cancelLabel: tx().keep },
     );
     if (yes) await run(() => api.remove(unused.map((m) => m.id)));
   }
@@ -144,17 +146,17 @@
 {:else if inserting}
   <InsertMedia paths={inserting} oninsert={insert} onclose={() => (inserting = null)} />
 {:else}
-  <Modal title="Fotky a soubory v rodokmenu" {onclose} wide>
+  <Modal title={tx().managerTitle} {onclose} wide>
     <div class="toolbar">
       <!-- svelte-ignore a11y_autofocus -->
-      <input type="search" bind:value={query} placeholder="Hledat název, rok, komentář, cestu…" autofocus />
-      <button onclick={startInsert}>Vložit soubory…</button>
+      <input type="search" bind:value={query} placeholder={tx().managerSearch} autofocus />
+      <button onclick={startInsert}>{tx().insertFiles}</button>
     </div>
     <div class="filters" role="tablist">
-      {#each Object.entries(FILTERS) as [key, f]}
+      {#each Object.keys(FILTERS) as key}
         {#if key === "all" || counts[key]}
           <button role="tab" class:on={filter === key} aria-selected={filter === key} onclick={() => (filter = key)}>
-            {f.label} <span class="muted">{counts[key]}</span>
+            {tx().filters[key]} <span class="muted">{counts[key]}</span>
           </button>
         {/if}
       {/each}
@@ -163,23 +165,23 @@
     {#if filter === "missing" || filter === "linked"}
       <div class="tools">
         {#if replacing}
-          <label>Nahradit začátek cesty <input bind:value={replacing.from} /></label>
-          <label>za <input bind:value={replacing.to} placeholder="např. /Users/jan/Rodokmen" /></label>
-          <button class="primary" onclick={replacePaths} disabled={!replacing.from}>Nahradit</button>
-          <button onclick={() => (replacing = null)}>Zrušit</button>
+          <label>{tx().replaceFrom} <input bind:value={replacing.from} /></label>
+          <label>{tx().replaceTo} <input bind:value={replacing.to} placeholder={tx().replaceExample} /></label>
+          <button class="primary" onclick={replacePaths} disabled={!replacing.from}>{tx().replace}</button>
+          <button onclick={() => (replacing = null)}>{t().common.cancel}</button>
         {:else}
-          <button onclick={startReplace}>Hromadná záměna cest…</button>
-          {#if linkedOk.length}<button onclick={embedAll}>Uložit odkazované do rodokmenu ({linkedOk.length})</button>{/if}
+          <button onclick={startReplace}>{tx().replaceAll}</button>
+          {#if linkedOk.length}<button onclick={embedAll}>{tx().embedLinked(linkedOk.length)}</button>{/if}
         {/if}
       </div>
     {:else if filter === "unused" && unused.length}
-      <div class="tools"><button class="danger" onclick={deleteUnused}>Smazat všechny bez osoby ({unused.length})</button></div>
+      <div class="tools"><button class="danger" onclick={deleteUnused}>{tx().deleteUnused(unused.length)}</button></div>
     {/if}
 
     {#if all === null}
-      <p class="muted">Načítám…</p>
+      <p class="muted">{tx().loading}</p>
     {:else if !list.length}
-      <p class="muted">{all.length ? "Nic nevyhovuje." : "V rodokmenu zatím nejsou žádné fotky ani soubory."}</p>
+      <p class="muted">{all.length ? tx().nothingMatches : tx().managerEmpty}</p>
     {:else}
       <table>
         <tbody>
@@ -190,22 +192,22 @@
                 <div>{caption(m)}</div>
                 {#if m.linked_path}<div class="muted small path" title={m.linked_path}>{m.linked_path}</div>{/if}
               </td>
-              <td class="muted small">{KIND_LABELS[m.kind] ?? m.kind}</td>
+              <td class="muted small">{kindLabel(m.kind)}</td>
               <td class="muted small">{m.file_type.toUpperCase()} {sizeLabel(m.size)}</td>
               <td class="small">
-                {m.persons ? personsLabel(m.persons) : m.portraits ? "" : "bez osoby"}
-                {#if m.portraits}<span class="muted">{m.persons ? ", " : ""}portrét</span>{/if}
+                {m.persons ? personsLabel(m.persons) : m.portraits ? "" : tx().noPerson}
+                {#if m.portraits}<span class="muted">{m.persons ? ", " : ""}{tx().portraitTag}</span>{/if}
               </td>
-              <td class="small">{m.missing ? "chybí" : m.embedded ? "" : "odkaz"}</td>
+              <td class="small">{m.missing ? tx().missingTag : m.embedded ? "" : tx().linkTag}</td>
             </tr>
           {/each}
         </tbody>
       </table>
     {/if}
     {#snippet footer()}
-      <span class="muted small">Kliknutím otevřete detail; šipkami ← → listujete.</span>
+      <span class="muted small">{tx().managerHint}</span>
       <span style="flex: 1"></span>
-      <button onclick={onclose}>Zavřít</button>
+      <button onclick={onclose}>{t().common.close}</button>
     {/snippet}
   </Modal>
 {/if}

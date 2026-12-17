@@ -1,10 +1,15 @@
 import type { Feature } from "../types";
 import PersonFormsDialog from "./PersonFormsDialog.svelte";
+import { tx } from "./texts";
 
 export const feature: Feature = {
   id: "person-forms",
-  label: "Formuláře osob (PDF)…",
-  title: "Formulář s údaji osoby k tisku a ručnímu doplnění: pro vybranou osobu, pro všechny, pro málo vyplněné, nebo prázdný",
+  get label() {
+    return tx().menu;
+  },
+  get title() {
+    return tx().menuTitle;
+  },
   menu: "export",
   order: 60,
   component: PersonFormsDialog,

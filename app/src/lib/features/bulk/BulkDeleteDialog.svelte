@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
+  import { tx } from "./texts";
   // Hromadné mazání osob. Smazání je jeden krok historie, jde vrátit tlačítkem Zpět.
   import { invoke } from "@tauri-apps/api/core";
   import { untrack } from "svelte";
@@ -20,7 +22,7 @@
     try {
       const edited = await invoke<Edited<number>>("delete_persons", { ids: [...selected] });
       app.applyEdited(edited as Edited<unknown>);
-      app.notify(`Smazáno osob: ${edited.value}. Vrátit jde tlačítkem Zpět (↶).`);
+      app.notify(tx().deleted(edited.value));
       onclose();
     } catch (e) {
       error = errorText(e);
@@ -28,15 +30,15 @@
   }
 </script>
 
-<Modal title="Hromadné mazání" {onclose} wide>
+<Modal title={tx().title} {onclose} wide>
   <PeopleSelection people={app.people} bind:selected onerror={(m) => (error = m)} />
   {#if error}<p class="error">{error}</p>{/if}
   {#snippet footer()}
-    <button onclick={onclose}>Zavřít</button>
+    <button onclick={onclose}>{t().common.close}</button>
     <ConfirmButton
-      label={`Smazat vybrané (${selected.size})`}
-      question={`Opravdu smazat ${selected.size} vybraných osob?`}
-      yes="Smazat"
+      label={tx().deleteSelected(selected.size)}
+      question={tx().deleteQuestion(selected.size)}
+      yes={tx().delete}
       disabled={!selected.size}
       onconfirm={remove}
     />

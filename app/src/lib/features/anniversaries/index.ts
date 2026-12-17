@@ -3,11 +3,16 @@ import type { Feature } from "../types";
 import AnniversariesDialog from "./AnniversariesDialog.svelte";
 import { loadSettings, today, type Anniversary } from "./calendar";
 import { reminder } from "./state";
+import { tx } from "./texts";
 
 export const feature: Feature = {
   id: "anniversaries",
-  label: "Výročí a kalendář",
-  title: "Výročí narození, úmrtí a svateb, kalendář výročí do PDF a .ics",
+  get label() {
+    return tx().menu;
+  },
+  get title() {
+    return tx().menuTitle;
+  },
   menu: "tools",
   order: 10,
   component: AnniversariesDialog,

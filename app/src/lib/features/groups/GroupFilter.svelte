@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tx } from "./texts";
   // Filtr seznamu osob v hlavním okně: všechny osoby, nepřipojené osoby nebo členové skupiny
   // (v Ancestry 1 výběr skupiny nad seznamem, „_VŠICHNI“).
   import { invoke } from "@tauri-apps/api/core";
@@ -30,21 +31,21 @@
 </script>
 
 <div class="row">
-<span class="muted small">Zobrazit</span>
+<span class="muted small">{tx().show}</span>
 <select
   class="filter"
   value={selectValue}
-  title="Které osoby ukázat v seznamu"
-  aria-label="Filtr seznamu"
+  title={tx().filterTitle}
+  aria-label={tx().filterLabel}
   onchange={(e) => {
     const v = (e.currentTarget as HTMLSelectElement).value;
     listFilter.value = v === "" ? null : v === "unconnected" ? "unconnected" : Number(v);
   }}
 >
-  <option value="">všechny osoby</option>
-  <option value="unconnected">nepřipojené osoby</option>
+  <option value="">{tx().allPeople}</option>
+  <option value="unconnected">{tx().unconnected}</option>
   {#if groups.length}
-    <optgroup label="Skupiny">
+    <optgroup label={tx().groups}>
       {#each groups as g (g.id)}<option value={String(g.id)}>{g.name} ({g.members})</option>{/each}
     </optgroup>
   {/if}

@@ -26,7 +26,16 @@ export async function el(locator, timeout = 10000) {
   return e;
 }
 export async function click(locator) {
-  await (await el(locator)).click();
+  // Okno se mezi nalezením a kliknutím může překreslit (načtení dat, na Windows
+  // pomaleji); pak se prvek najde znovu.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await (await el(locator)).click();
+      return;
+    } catch (e) {
+      if (e.name !== "StaleElementReferenceError" || attempt >= 3) throw e;
+    }
+  }
 }
 export async function type(locator, text) {
   const e = await el(locator);

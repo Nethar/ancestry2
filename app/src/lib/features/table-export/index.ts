@@ -1,10 +1,15 @@
 import type { Feature } from "../types";
 import TableExportDialog from "./TableExportDialog.svelte";
+import { tx } from "./texts";
 
 export const feature: Feature = {
   id: "table-export",
-  label: "Tabulka (Excel, CSV)…",
-  title: "Osoby do tabulky XLSX nebo CSV s volbou sloupců",
+  get label() {
+    return tx().menu;
+  },
+  get title() {
+    return tx().menuTitle;
+  },
   menu: "export",
   order: 40,
   component: TableExportDialog,

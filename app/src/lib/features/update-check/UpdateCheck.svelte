@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
+  import { tx } from "./texts";
   // Ruční kontrola nové verze (v Ancestry 1 „Zkontrolovat nejnovější verzi“).
   // Program kontroluje i sám po spuštění; tady je kontrola na požádání s výsledkem.
   import { invoke } from "@tauri-apps/api/core";
@@ -32,13 +34,13 @@
     try {
       let total = 0;
       let done = 0;
-      progress = "Stahuji…";
+      progress = t().toolbar.downloading;
       await update.downloadAndInstall((e) => {
         if (e.event === "Started") total = e.data.contentLength ?? 0;
         else if (e.event === "Progress") {
           done += e.data.chunkLength;
-          if (total) progress = `Stahuji… ${Math.round((done / total) * 100)} %`;
-        } else if (e.event === "Finished") progress = "Instaluji…";
+          if (total) progress = t().toolbar.downloadingPercent(Math.round((done / total) * 100));
+        } else if (e.event === "Finished") progress = t().toolbar.installing;
       });
       await relaunch();
     } catch (e) {
@@ -49,26 +51,26 @@
   }
 </script>
 
-<Modal title="Aktualizace" {onclose}>
-  <p class="muted small">Nainstalovaná verze: {current || "…"}</p>
+<Modal title={tx().title} {onclose}>
+  <p class="muted small">{tx().installed(current || "…")}</p>
   {#if status === "checking"}
-    <p>Zjišťuji, zda je k dispozici nová verze…</p>
+    <p>{tx().checking}</p>
   {:else if status === "latest"}
-    <p>Máte nejnovější verzi.</p>
+    <p>{tx().latest}</p>
   {:else if status === "available" && update}
-    <p>K dispozici je nová verze <strong>{update.version}</strong>.</p>
+    <p>{tx().available} <strong>{update.version}</strong>.</p>
     {#if update.body}<p class="notes small">{update.body}</p>{/if}
-    <p class="small">Program si ji stáhne, nainstaluje a znovu se spustí. Otevřený rodokmen zůstane uložený.</p>
+    <p class="small">{tx().installHint}</p>
   {:else}
-    <p>Novou verzi se nepodařilo zjistit. Zkontrolujte připojení k internetu a zkuste to znovu.</p>
+    <p>{tx().failed}</p>
     {#if failure}<p class="muted small">{failure}</p>{/if}
   {/if}
   {#snippet footer()}
     {#if status === "available"}
-      <button onclick={onclose} disabled={!!progress}>Později</button>
-      <button class="primary" onclick={install} disabled={!!progress}>{progress ?? "Aktualizovat"}</button>
+      <button onclick={onclose} disabled={!!progress}>{tx().later}</button>
+      <button class="primary" onclick={install} disabled={!!progress}>{progress ?? tx().update}</button>
     {:else}
-      <button class="primary" onclick={onclose}>Zavřít</button>
+      <button class="primary" onclick={onclose}>{t().common.close}</button>
     {/if}
   {/snippet}
 </Modal>

@@ -1,10 +1,15 @@
 import type { Feature } from "../types";
 import MergeDialog from "./MergeDialog.svelte";
+import { tx } from "./texts";
 
 export const feature: Feature = {
   id: "merge-trees",
-  label: "Spojit s jiným rodokmenem…",
-  title: "Připojí osoby, svazky, fotky a soubory z jiného rodokmenu; shodné osoby se spojí",
+  get label() {
+    return tx().menu;
+  },
+  get title() {
+    return tx().menuTitle;
+  },
   menu: "file",
   order: 50,
   component: MergeDialog,

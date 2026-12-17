@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
+  import { tx } from "./texts";
+  import { tx as stx } from "../search/texts";
   // Výběr osob se zaškrtáváním a pomocníky (vše, nic, obrátit, přidat předky, potomky,
   // partnery, sourozence, skupinu), jako v hromadném mazání v Ancestry 1.
   import { invoke } from "@tauri-apps/api/core";
@@ -43,7 +46,7 @@
     selected = s;
   }
 
-  const name = (p: PersonSummary) => [p.surname || p.birth_surname, p.given].filter(Boolean).join(" ") || "(bez jména)";
+  const name = (p: PersonSummary) => [p.surname || p.birth_surname, p.given].filter(Boolean).join(" ") || t().common.noName;
   const list = $derived.by(() => {
     const q = fold(query.trim());
     return people
@@ -53,30 +56,30 @@
 </script>
 
 <div class="tools">
-  <button onclick={() => (selected = new Set(people.map((p) => p.id)))}>Vybrat vše</button>
-  <button onclick={() => (selected = new Set())}>Zrušit výběr</button>
-  <button onclick={() => (selected = new Set(people.filter((p) => !selected.has(p.id)).map((p) => p.id)))}>Obrátit</button>
+  <button onclick={() => (selected = new Set(people.map((p) => p.id)))}>{tx().selectAll}</button>
+  <button onclick={() => (selected = new Set())}>{tx().selectNone}</button>
+  <button onclick={() => (selected = new Set(people.filter((p) => !selected.has(p.id)).map((p) => p.id)))}>{tx().invert}</button>
 </div>
 <div class="tools">
-  <span class="muted small">K vybraným přidat jejich</span>
-  {#each EXPANDS as [how, label]}
-    <button disabled={!selected.size} onclick={() => expand(how)}>{label}</button>
+  <span class="muted small">{tx().addRelatives}</span>
+  {#each EXPANDS as how}
+    <button disabled={!selected.size} onclick={() => expand(how)}>{stx().expands[how]}</button>
   {/each}
   {#if groups.length}
-    <span class="muted small">nebo skupinu</span>
-    <select bind:value={group} aria-label="Skupina">
+    <span class="muted small">{tx().orGroup}</span>
+    <select bind:value={group} aria-label={tx().group}>
       <option value="">…</option>
       {#each groups as g (g.id)}<option value={g.id}>{g.name} ({g.members})</option>{/each}
     </select>
-    <button disabled={group === ""} onclick={addGroup}>přidat</button>
+    <button disabled={group === ""} onclick={addGroup}>{tx().addGroup}</button>
   {/if}
 </div>
 <div class="tools">
-  <input class="grow" type="search" bind:value={query} placeholder="Hledat osobu…" aria-label="Hledat osobu" />
-  <label class="small"><input type="checkbox" bind:checked={onlySelected} /> jen vybrané</label>
-  <strong class="small">Vybráno: {selected.size} z {people.length}</strong>
+  <input class="grow" type="search" bind:value={query} placeholder={tx().searchPerson} aria-label={tx().searchPersonLabel} />
+  <label class="small"><input type="checkbox" bind:checked={onlySelected} /> {tx().onlySelected}</label>
+  <strong class="small">{tx().selected(selected.size, people.length)}</strong>
 </div>
-<ul aria-label="Osoby">
+<ul aria-label={tx().people}>
   {#each list as p (p.id)}
     <li>
       <label>
@@ -87,7 +90,7 @@
       </label>
     </li>
   {:else}
-    <li class="muted small empty">Nikdo.</li>
+    <li class="muted small empty">{tx().nobody}</li>
   {/each}
 </ul>
 

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
+  import { tx } from "./texts";
   // Názvy vlastních údajů osob (v Ancestry 1 tlačítko „Definuj“). Platí pro celý
   // rodokmen; každá změna je samostatný krok, který jde vrátit tlačítkem Zpět.
   import { invoke } from "@tauri-apps/api/core";
@@ -40,15 +42,15 @@
   }
 </script>
 
-<Modal title="Názvy vlastních údajů" {onclose}>
-  <p class="hint">Vlastní údaje si můžete pojmenovat podle sebe (např. Výška, Číslo hrobu). Název platí pro všechny osoby rodokmenu.</p>
+<Modal title={tx().title} {onclose}>
+  <p class="hint">{tx().hint}</p>
   <div class="grid">
     {#each values as _, i}
-      <label for="custom-label-{i + 1}">Vlastní údaj {i + 1}</label>
+      <label for="custom-label-{i + 1}">{tx().customField(i + 1)}</label>
       <input
         id="custom-label-{i + 1}"
         bind:value={values[i]}
-        placeholder="bez názvu"
+        placeholder={tx().unnamed}
         use:autofocus={i}
         onkeydown={(e) => e.key === "Enter" && save()}
       />
@@ -56,8 +58,8 @@
   </div>
   {#if error}<p class="error">{error}</p>{/if}
   {#snippet footer()}
-    <button onclick={onclose}>Zrušit</button>
-    <button class="primary" onclick={save}>Uložit</button>
+    <button onclick={onclose}>{t().common.cancel}</button>
+    <button class="primary" onclick={save}>{t().common.save}</button>
   {/snippet}
 </Modal>
 

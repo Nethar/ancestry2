@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
   // Jednoduché modální okno. Escape nebo klik mimo okno ho zavře.
   import type { Snippet } from "svelte";
 
@@ -16,7 +17,7 @@
 
 <div class="backdrop" role="presentation" onmousedown={(e) => e.target === e.currentTarget && onclose()}>
   <div class="modal" class:wide role="dialog" aria-modal="true" aria-label={title}>
-    <header><h2>{title}</h2><button class="close" onclick={onclose} aria-label="Zavřít">✕</button></header>
+    <header><h2>{title}</h2><button class="close" onclick={onclose} aria-label={t().common.close}>✕</button></header>
     <div class="body">{@render children()}</div>
     {#if footer}<footer>{@render footer()}</footer>{/if}
   </div>

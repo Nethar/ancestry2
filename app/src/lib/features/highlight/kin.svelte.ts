@@ -1,22 +1,11 @@
 // Barevné zvýraznění příbuzných vybrané osoby v seznamu osob (jako v Ancestry 1).
 // Barvy a zapnutí se pamatují v nastavení okna.
 import type { PersonCard } from "$lib/types";
+import { tx } from "./texts";
 
 export type KinKind = "parent" | "partner" | "sibling" | "child";
 
-export const KIN_LABELS: Record<KinKind, string> = {
-  parent: "rodiče",
-  partner: "partneři",
-  sibling: "sourozenci",
-  child: "děti",
-};
-
-const SINGULAR: Record<KinKind, string> = {
-  parent: "rodič",
-  partner: "partner",
-  sibling: "sourozenec",
-  child: "dítě",
-};
+export const KIN_KINDS: KinKind[] = ["parent", "partner", "sibling", "child"];
 
 const DEFAULTS: Record<KinKind, string> = {
   parent: "#e8a33d",
@@ -74,5 +63,5 @@ export function kinStyle(kin: Map<number, KinKind>, id: number): string | undefi
 
 export function kinTitle(kin: Map<number, KinKind>, id: number): string | undefined {
   const k = kinHighlight.on ? kin.get(id) : undefined;
-  return k ? SINGULAR[k] : undefined;
+  return k ? tx().single[k] : undefined;
 }

@@ -1,0 +1,101 @@
+// Texty výročí, připomenutí a kalendáře výročí (okno i PDF).
+import { localized } from "$lib/i18n";
+
+export const tx = localized({
+  cs: {
+    menu: "Výročí a kalendář",
+    menuTitle: "Výročí narození, úmrtí a svateb, kalendář výročí do PDF a .ics",
+    /** Která výročí ukázat (zaškrtávátka). */
+    filters: {
+      births_living: "narozeniny žijících",
+      births_deceased: "výročí narození zesnulých",
+      deaths: "výročí úmrtí",
+      weddings_living: "výročí svatby žijících",
+      weddings_deceased: "výročí svatby zesnulých",
+      divorced: "i rozvedená manželství",
+      approximate: "i přibližná data (okolo, odhadem)",
+    } as Record<string, string>,
+    /** Lidové názvy výročí svatby podle počtu let; v Ancestry 1 i v okně „Názvy svateb“.
+     *  Jiné jazyky mají vlastní tradici, uveďte ty, které se v nich používají. */
+    weddingNames: {
+      1: "bavlněná", 2: "papírová", 3: "kožená", 4: "květinová", 5: "dřevěná",
+      6: "železná", 7: "vlněná", 8: "bronzová", 9: "měděná", 10: "cínová",
+      11: "ocelová", 12: "hedvábná", 13: "krajková", 14: "slonovinová", 15: "křišťálová",
+      20: "porcelánová", 25: "stříbrná", 30: "perlová", 35: "korálová", 40: "rubínová",
+      45: "safírová", 50: "zlatá", 55: "smaragdová", 60: "diamantová", 65: "kamenná",
+      70: "platinová",
+    } as Record<number, string>,
+    /** Řádek tabulky názvů: „zlatá svatba“. */
+    wedding: (name: string) => `${name} svatba`,
+    /** Nadpis seznamu: od kdy a na kolik dní. */
+    upcomingHeading: (from: string, days: number) => `od ${from} na ${days} dní`,
+    and: " a ",
+    deceased: "zesnulí",
+    round: "kulaté výročí",
+    /** Štítek u kulatého výročí. */
+    roundBadge: "kulaté",
+    approximately: " (přibližně)",
+    divorced: ", rozvedeni",
+    remindPrefix: "Po otevření rodokmenu připomenout výročí na",
+    remindToday: "dnešek",
+    remind3: "3 dny",
+    remindWeek: "týden",
+    remind14: "14 dní",
+    remindMonth: "měsíc",
+    /** Okno připomenutí po otevření rodokmenu. */
+    remindTitle: "Výročí",
+    today: "Dnes",
+    soon: "Brzy",
+    nearest: "Nejbližší výročí",
+    allAnniversaries: "Všechna výročí…",
+    title: "Výročí a kalendář",
+    tabList: "Výročí",
+    tabCalendar: "Kalendář do PDF a .ics",
+    tabWeddings: "Názvy svateb",
+    scope: "Rozsah",
+    scopeDay: "Vybraný den",
+    scopeMonth: "Vybraný měsíc",
+    scopeUpcoming: "Nejbližší dny",
+    previous: "Předchozí",
+    next: "Další",
+    date: "Datum",
+    days: "Počet dní",
+    week: "týden",
+    days30: "30 dní",
+    months3: "3 měsíce",
+    year: "rok",
+    todayButton: "Dnes",
+    which: "Která výročí",
+    loading: "Načítám…",
+    none: "Žádná výročí.",
+    count: (n: number) => `${n} výročí`,
+    calendarIntro:
+      "Kalendář výročí na celý rok k tisku nebo do kalendáře v telefonu či počítači (Google, Apple, Outlook). Zahrnou se výročí se známým dnem.",
+    include: "Která výročí zahrnout",
+    pdfTitle: "Kalendář do PDF",
+    yearLabel: "Rok",
+    pagePerMonth: "každý měsíc na samostatné stránce",
+    savePdf: "Uložit PDF…",
+    print: "Tisk…",
+    icsTitle: "Kalendář pro kalendářové aplikace (.ics)",
+    icsHint: "Soubor otevřete nebo importujte v kalendáři; výročí se v něm budou opakovat každý rok.",
+    remindDayBefore: "upozornit den předem",
+    saveIcs: "Uložit .ics…",
+    weddingsHint: "Lidové názvy výročí svatby, které se ukazují u výročí.",
+    /** Kalendář v PDF. */
+    columnDay: "Den",
+    columnWho: "Kdo",
+    columnWhat: "Výročí",
+    legend: "* kulaté výročí, † zesnulí",
+    calendarTitle: (year: number) => `Kalendář výročí ${year}`,
+    /** Název souboru a kalendáře .ics. */
+    icsName: (tree: string | null) => `Výročí – ${tree ?? "rodokmen"}`,
+    icsFilter: "Kalendář (iCalendar)",
+    icsSaved: (n: number) => `Kalendář je uložený (${n} výročí).`,
+    /** Společné ukládání dokumentů (výročí, statistika, seznamy osob). */
+    pdfSaved: "PDF je uložené.",
+    saved: "Uloženo.",
+    tableFilter: "Tabulka (Excel)",
+    textFilter: "Text",
+  },
+});

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tx } from "./texts";
   // Výběr osob podle skupin: jen vybrané skupiny, nebo všechny kromě skrytých.
   // Společné pro export webu a tabulky.
   import { invoke } from "@tauri-apps/api/core";
@@ -22,22 +23,22 @@
 
 {#if groups.length}
   <fieldset class="groups">
-    <legend>Osoby podle skupin</legend>
+    <legend>{tx().groupsLegend}</legend>
     <table>
-      <thead><tr><th></th><th>jen tyto</th><th>vynechat</th></tr></thead>
+      <thead><tr><th></th><th>{tx().onlyThese}</th><th>{tx().omit}</th></tr></thead>
       <tbody>
         {#each groups as g (g)}
           <tr>
             <td>{g}</td>
-            <td><input type="checkbox" aria-label={`Jen skupina ${g}`} checked={selection.groups_only.includes(g)}
+            <td><input type="checkbox" aria-label={tx().onlyGroup(g)} checked={selection.groups_only.includes(g)}
               onchange={(e) => toggle("groups_only", g, e.currentTarget.checked)} /></td>
-            <td><input type="checkbox" aria-label={`Vynechat skupinu ${g}`} checked={selection.groups_hide.includes(g)}
+            <td><input type="checkbox" aria-label={tx().omitGroup(g)} checked={selection.groups_hide.includes(g)}
               onchange={(e) => toggle("groups_hide", g, e.currentTarget.checked)} /></td>
           </tr>
         {/each}
       </tbody>
     </table>
-    <p class="hint">Bez zaškrtnutí ve sloupci „jen tyto“ se exportují všechny osoby.</p>
+    <p class="hint">{tx().groupsHint}</p>
   </fieldset>
 {/if}
 

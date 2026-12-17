@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
   // Tisk a export stromu: PDF na jednu stránku, na více stránek k slepení
   // nebo jako plakát; obrázek PNG nebo vektorové SVG.
   import { invoke } from "@tauri-apps/api/core";
@@ -96,7 +97,7 @@
   }
 
   function safeName() {
-    return (title.trim() || "Strom").replace(/[\\/:*?"<>|]/g, "_");
+    return (title.trim() || t().tree.defaultFile).replace(/[\\/:*?"<>|]/g, "_");
   }
 
   const print = () =>
@@ -106,7 +107,7 @@
 
   const exportAs = (format: "pdf" | "png" | "svg") =>
     run(async () => {
-      const names = { pdf: "Dokument PDF", png: "Obrázek PNG", svg: "Vektorový obrázek SVG" };
+      const names = { pdf: t().tree.pdfFilter, png: t().tree.pngFilter, svg: t().tree.svgFilter };
       const path = await save({
         defaultPath: `${safeName()}.${format}`,
         filters: [{ name: names[format], extensions: [format] }],
@@ -123,20 +124,20 @@
     });
 </script>
 
-<Modal title="Tisk a export stromu" {onclose}>
+<Modal title={t().tree.printTitle} {onclose}>
   <div class="form">
-    <label class="row">Nadpis <input bind:value={title} placeholder="bez nadpisu" /></label>
+    <label class="row">{t().tree.heading} <input bind:value={title} placeholder={t().tree.noHeading} /></label>
 
     <fieldset>
-      <legend>Rozložení</legend>
-      <label><input type="radio" bind:group={mode} value="fit" /> Na jednu stránku</label>
-      <label><input type="radio" bind:group={mode} value="tiled" /> Na více stránek k slepení</label>
-      <label><input type="radio" bind:group={mode} value="poster" /> Plakát (jedna velká stránka pro tiskárnu)</label>
+      <legend>{t().tree.layout}</legend>
+      <label><input type="radio" bind:group={mode} value="fit" /> {t().tree.onePage}</label>
+      <label><input type="radio" bind:group={mode} value="tiled" /> {t().tree.tiled}</label>
+      <label><input type="radio" bind:group={mode} value="poster" /> {t().tree.poster}</label>
     </fieldset>
 
     <div class="grid">
       {#if mode !== "poster"}
-        <label>Papír
+        <label>{t().tree.paper}
           <select bind:value={paper}>
             <option value="A4">A4</option>
             <option value="A3">A3</option>
@@ -144,35 +145,35 @@
             <option value="Letter">Letter</option>
           </select>
         </label>
-        <label>Orientace
+        <label>{t().tree.paperOrientation}
           <select bind:value={orientation}>
-            <option value="auto">podle stromu</option>
-            <option value="portrait">na výšku</option>
-            <option value="landscape">na šířku</option>
+            <option value="auto">{t().tree.byTree}</option>
+            <option value="portrait">{t().tree.portrait}</option>
+            <option value="landscape">{t().tree.landscape}</option>
           </select>
         </label>
       {/if}
       {#if mode !== "fit"}
-        <label>Velikost <span class="num"><input type="number" min="5" max="400" step="5" bind:value={scalePct} /> %</span></label>
+        <label>{t().tree.size} <span class="num"><input type="number" min="5" max="400" step="5" bind:value={scalePct} /> %</span></label>
       {/if}
-      <label>Okraj <span class="num"><input type="number" min="0" max="50" bind:value={margin} /> mm</span></label>
+      <label>{t().tree.margin} <span class="num"><input type="number" min="0" max="50" bind:value={margin} /> mm</span></label>
     </div>
 
-    <label class="check"><input type="checkbox" bind:checked={portraits} /> Portréty v boxech</label>
+    <label class="check"><input type="checkbox" bind:checked={portraits} /> {t().tree.portraits}</label>
 
     {#if pages}
-      <p class="note">Vyjde {pages[0] * pages[1]} {pages[0] * pages[1] === 1 ? "stránka" : pages[0] * pages[1] < 5 ? "stránky" : "stránek"} ({pages[0]} × {pages[1]}). Velikost 100 % odpovídá stromu na obrazovce.</p>
+      <p class="note">{t().tree.pages(pages[0] * pages[1], pages[0], pages[1])}</p>
     {:else if posterSize}
-      <p class="note">Plakát bude velký {posterSize[0]} × {posterSize[1]} mm.</p>
+      <p class="note">{t().tree.posterSize(posterSize[0], posterSize[1])}</p>
     {/if}
     {#if error}<p class="error">{error}</p>{/if}
   </div>
 
   {#snippet footer()}
-    <button onclick={() => exportAs("png")} disabled={busy}>Obrázek PNG…</button>
-    <button onclick={() => exportAs("svg")} disabled={busy}>SVG…</button>
-    <button onclick={() => exportAs("pdf")} disabled={busy}>Uložit PDF…</button>
-    <button class="primary" onclick={print} disabled={busy}>{busy ? "Připravuji…" : "Tisknout…"}</button>
+    <button onclick={() => exportAs("png")} disabled={busy}>{t().tree.png}</button>
+    <button onclick={() => exportAs("svg")} disabled={busy}>{t().tree.svg}</button>
+    <button onclick={() => exportAs("pdf")} disabled={busy}>{t().tree.pdf}</button>
+    <button class="primary" onclick={print} disabled={busy}>{busy ? t().tree.preparing : t().tree.print}</button>
   {/snippet}
 </Modal>
 

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
+  import { tx } from "./texts";
   // Export rodokmenu jako webové stránky (náhrada programu Ancestry2HTML).
   // Nastavení se pamatuje pro každý rodokmen zvlášť.
   import { untrack } from "svelte";
@@ -9,7 +11,7 @@
   import type { FeatureProps } from "../types";
   import GroupFilter from "./GroupFilter.svelte";
   import {
-    count, emptySelection, loadSettings, safeFileName, saveSettings,
+    emptySelection, loadSettings, safeFileName, saveSettings,
     type Hide, type SiteOptions, type SiteSummary, type WebExportChoices, type WebExportResult,
   } from "./types";
 
@@ -24,7 +26,7 @@
   }));
   const KEY = start.key;
   const defaults: SiteOptions = {
-    title: start.name ? `Rodokmen – ${start.name}` : "Rodokmen",
+    title: tx().defaultTitle(start.name),
     intro: "",
     author: "",
     theme: "classic",
@@ -76,7 +78,7 @@
 
   const mainName = $derived.by(() => {
     const p = app.people.find((x) => x.id === options.main_person);
-    return p ? [p.given, p.surname || p.birth_surname].filter(Boolean).join(" ") || "(bez jména)" : "";
+    return p ? [p.given, p.surname || p.birth_surname].filter(Boolean).join(" ") || t().common.noName : "";
   });
 
   // souhrn se obnoví po každé změně nastavení
@@ -104,12 +106,12 @@
     }
   }
 
-  const preview = () => run("Připravuji náhled…", () => invoke("web_export_preview", { options: $state.snapshot(options) }));
+  const preview = () => run(tx().preparing, () => invoke("web_export_preview", { options: $state.snapshot(options) }));
 
   const toFolder = async () => {
-    const path = await open({ directory: true, title: "Složka pro webové stránky" });
+    const path = await open({ directory: true, title: tx().folderDialog });
     if (typeof path !== "string") return;
-    await run("Ukládám…", async () => {
+    await run(tx().saving, async () => {
       done = await invoke<WebExportResult>("web_export_save", { options: $state.snapshot(options), path, zip: false });
     });
   };
@@ -117,126 +119,119 @@
   const toZip = async () => {
     const path = await save({
       defaultPath: `${safeFileName(app.tree?.name ?? "", "web")}-web.zip`,
-      filters: [{ name: "Archiv ZIP", extensions: ["zip"] }],
+      filters: [{ name: tx().zipFilter, extensions: ["zip"] }],
     });
     if (!path) return;
-    await run("Ukládám…", async () => {
+    await run(tx().saving, async () => {
       done = await invoke<WebExportResult>("web_export_save", { options: $state.snapshot(options), path, zip: true });
     });
   };
 
-  const SECTIONS: [keyof SiteOptions["sections"], string][] = [
-    ["hierarchy", "Rody (potomci po generacích)"],
-    ["table", "Tabulka osob"],
-    ["tree", "Interaktivní strom"],
-    ["places", "Místa s odkazy do map"],
-    ["statistics", "Statistika"],
-    ["photos", "Fotografie"],
-    ["documents", "Dokumenty"],
-    ["files", "Soubory a doklady"],
+  const SECTIONS: (keyof SiteOptions["sections"])[] = [
+    "hierarchy", "table", "tree", "places", "statistics", "photos", "documents", "files",
   ];
 </script>
 
-<Modal title="Webové stránky" {onclose} wide>
+<Modal title={tx().title} {onclose} wide>
   {#if done}
     <div class="done">
-      <p><strong>Web je uložený.</strong> Obsahuje {count(done.people, "osobu", "osoby", "osob")}{done.media ? ` a ${count(done.media, "soubor", "soubory", "souborů")} (fotografie a dokumenty)` : ""}.</p>
+      <p><strong>{tx().saved}</strong> {tx().contains(done.people, done.media)}</p>
       {#if done.index}
-        <p class="note">Stránky fungují i bez internetu. Na web je stačí nahrát celé složkou, třeba přes FTP.</p>
+        <p class="note">{tx().folderNote}</p>
       {:else}
-        <p class="note">Archiv ZIP stačí rozbalit na webovém hostingu nebo v počítači a otevřít soubor index.html.</p>
+        <p class="note">{tx().zipNote}</p>
       {/if}
     </div>
   {:else}
     <div class="layout">
       <div class="col">
-        <label>Nadpis webu <input bind:value={options.title} /></label>
-        <label>Úvodní text <textarea rows="3" bind:value={options.intro} placeholder="Krátké představení rodu, odkud rodina pochází …"></textarea></label>
-        <label>Autor (v patičce) <input bind:value={options.author} placeholder="nepovinné" /></label>
+        <label>{tx().heading} <input bind:value={options.title} /></label>
+        <label>{tx().intro} <textarea rows="3" bind:value={options.intro} placeholder={tx().introPlaceholder}></textarea></label>
+        <label>{tx().author} <input bind:value={options.author} placeholder={tx().optional} /></label>
 
         <div class="row">
-          <label>Vzhled
+          <label>{tx().theme}
             <select bind:value={options.theme}>
-              {#each choices?.themes ?? [] as t (t.id)}<option value={t.id}>{t.label}</option>{/each}
+              {#each choices?.themes ?? [] as th (th.id)}<option value={th.id}>{th.label}</option>{/each}
             </select>
           </label>
-          <label>Odkazy do map
+          <label>{tx().maps}
             <select bind:value={options.maps}>
-              <option value="mapy_cz">Mapy.com (Seznam)</option>
-              <option value="google">Google Mapy</option>
-              <option value="open_street_map">OpenStreetMap</option>
-              <option value="none">bez odkazů</option>
+              <option value="mapy_cz">{tx().mapsCz}</option>
+              <option value="google">{tx().mapsGoogle}</option>
+              <option value="open_street_map">{tx().mapsOsm}</option>
+              <option value="none">{tx().mapsNone}</option>
             </select>
           </label>
         </div>
         <div class="swatches" aria-hidden="true">
-          {#each choices?.themes ?? [] as t (t.id)}
-            <button class="swatch {t.id}" class:on={options.theme === t.id} title={t.label} onclick={() => (options.theme = t.id)}><span></span>{t.label}</button>
+          {#each choices?.themes ?? [] as th (th.id)}
+            <button class="swatch {th.id}" class:on={options.theme === th.id} title={th.label} onclick={() => (options.theme = th.id)}><span></span>{th.label}</button>
           {/each}
         </div>
 
         <div class="main-person">
-          <span class="lbl">Hlavní osoba</span>
-          <span>{mainName || "nevybraná"}</span>
-          <button class="link" onclick={() => (pickMain = !pickMain)}>{pickMain ? "hotovo" : "změnit"}</button>
-          {#if options.main_person !== null}<button class="link" onclick={() => (options.main_person = null)}>zrušit</button>{/if}
+          <span class="lbl">{tx().mainPerson}</span>
+          <span>{mainName || tx().notChosen}</span>
+          <button class="link" onclick={() => (pickMain = !pickMain)}>{pickMain ? tx().done : tx().change}</button>
+          {#if options.main_person !== null}<button class="link" onclick={() => (options.main_person = null)}>{tx().clear}</button>{/if}
         </div>
         {#if pickMain}<PersonPicker people={app.people} bind:selected={options.main_person} />{/if}
-        <p class="hint">Od hlavní osoby začíná strom a seznam rodů. Bez ní se rody seřadí podle počtu potomků.</p>
+        <p class="hint">{tx().mainHint}</p>
 
         <fieldset>
-          <legend>Části webu</legend>
-          {#each SECTIONS as [key, label] (key)}
-            <label class="check"><input type="checkbox" bind:checked={options.sections[key]} /> {label}</label>
+          <legend>{tx().parts}</legend>
+          {#each SECTIONS as key (key)}
+            <label class="check"><input type="checkbox" bind:checked={options.sections[key]} /> {tx().sections[key]}</label>
           {/each}
-          <label class="check"><input type="checkbox" bind:checked={options.person_tree} /> Předci na stránce osoby (tři generace)</label>
-          <label class="check"><input type="checkbox" bind:checked={options.birth_surnames} /> V seznamech řadit podle rodného příjmení</label>
+          <label class="check"><input type="checkbox" bind:checked={options.person_tree} /> {tx().personTree}</label>
+          <label class="check"><input type="checkbox" bind:checked={options.birth_surnames} /> {tx().birthSurnames}</label>
         </fieldset>
         <GroupFilter bind:selection={options.selection} />
       </div>
 
       <div class="col">
         <fieldset class="privacy">
-          <legend>Ochrana soukromí</legend>
-          <label>Profil
+          <legend>{tx().privacy}</legend>
+          <label>{tx().profile}
             <select value={profile ?? ""} onchange={(e) => setProfile(e.currentTarget.value)}>
               {#each choices?.profiles ?? [] as p (p.id)}<option value={p.id}>{p.label}</option>{/each}
-              {#if profile === null}<option value="">Vlastní nastavení</option>{/if}
+              {#if profile === null}<option value="">{tx().custom}</option>{/if}
             </select>
           </label>
           <table>
-            <thead><tr><th>Skrýt údaj</th><th>nikdy</th><th>u žijících</th><th>vždy</th></tr></thead>
+            <thead><tr><th>{tx().hideField}</th><th>{tx().hide.never}</th><th>{tx().hide.living}</th><th>{tx().hide.always}</th></tr></thead>
             <tbody>
               {#each choices?.fields ?? [] as f (f.id)}
                 <tr>
                   <td>{f.label}</td>
                   {#each ["never", "living", "always"] as const as h (h)}
-                    <td><input type="radio" name={`hide-${f.id}`} aria-label={`${f.label}: ${h}`} checked={hideOf(f.id) === h} onchange={() => setHide(f.id, h)} /></td>
+                    <td><input type="radio" name={`hide-${f.id}`} aria-label={`${f.label}: ${tx().hide[h]}`} checked={hideOf(f.id) === h} onchange={() => setHide(f.id, h)} /></td>
                   {/each}
                 </tr>
               {/each}
             </tbody>
           </table>
-          <label class="check"><input type="checkbox" bind:checked={options.privacy.omit_living} /> Žijící osoby na web vůbec nedávat</label>
-          <label class="check"><input type="checkbox" bind:checked={options.assume_dead_after_100} /> Osoby narozené před více než 100 lety brát jako zemřelé</label>
+          <label class="check"><input type="checkbox" bind:checked={options.privacy.omit_living} /> {tx().omitLiving}</label>
+          <label class="check"><input type="checkbox" bind:checked={options.assume_dead_after_100} /> {tx().deadAfter100}</label>
         </fieldset>
       </div>
     </div>
   {/if}
 
   {#if summary && !done}
-    <p class="summary">Web bude mít {count(summary.people, "osobu", "osoby", "osob")}{summary.living ? ` (z toho ${summary.living} žijících)` : ""}, {count(summary.pages, "stránku", "stránky", "stránek")}{summary.media ? ` a ${count(summary.media, "fotografii nebo dokument", "fotografie a dokumenty", "fotografií a dokumentů")}` : ""}.</p>
+    <p class="summary">{tx().summary(summary.people, summary.living, summary.pages, summary.media)}</p>
   {/if}
   {#if error}<p class="error">{error}</p>{/if}
 
   {#snippet footer()}
     {#if done}
-      {#if done.index}<button onclick={() => invoke("web_export_open", { path: done!.index })}>Otevřít v prohlížeči</button>{/if}
-      <button class="primary" onclick={onclose}>Hotovo</button>
+      {#if done.index}<button onclick={() => invoke("web_export_open", { path: done!.index })}>{tx().openBrowser}</button>{/if}
+      <button class="primary" onclick={onclose}>{tx().finish}</button>
     {:else}
-      <button onclick={preview} disabled={!!busy}>Náhled v prohlížeči</button>
-      <button onclick={toZip} disabled={!!busy}>Uložit jako ZIP…</button>
-      <button class="primary" onclick={toFolder} disabled={!!busy}>{busy || "Uložit do složky…"}</button>
+      <button onclick={preview} disabled={!!busy}>{tx().preview}</button>
+      <button onclick={toZip} disabled={!!busy}>{tx().saveZip}</button>
+      <button class="primary" onclick={toFolder} disabled={!!busy}>{busy || tx().saveFolder}</button>
     {/if}
   {/snippet}
 </Modal>
