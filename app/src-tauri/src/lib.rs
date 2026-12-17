@@ -519,6 +519,30 @@ fn tree_graph(
         .tree_graph(root, up.min(30), down.min(30), &options)?)
 }
 
+/// Příbuzní osoby daného druhu (bratři, tety, bratranci…).
+#[tauri::command]
+fn kin(
+    person: i64,
+    kind: ancestry_core::kin::Kin,
+    state: State<AppState>,
+) -> Result<Vec<ancestry_core::PersonRef>, UiError> {
+    let guard = state.tree.lock().expect("zámek stavu");
+    let tree = guard.as_ref().ok_or_else(no_tree)?;
+    Ok(tree.store.kin(person, kind)?)
+}
+
+/// Čím je osoba `to` osobě `from`, s cestou přes rodokmen.
+#[tauri::command]
+fn relationship(
+    from: i64,
+    to: i64,
+    state: State<AppState>,
+) -> Result<Option<ancestry_core::kin::Relationship>, UiError> {
+    let guard = state.tree.lock().expect("zámek stavu");
+    let tree = guard.as_ref().ok_or_else(no_tree)?;
+    Ok(tree.store.relationship(from, to)?)
+}
+
 /// Seznam uložených zobrazení stromů.
 #[tauri::command]
 fn list_views(state: State<AppState>) -> Result<Vec<ancestry_core::views::ViewInfo>, UiError> {
@@ -773,6 +797,8 @@ pub fn run() {
             check_person,
             check_family,
             tree_graph,
+            kin,
+            relationship,
             list_views,
             get_view,
             save_view,

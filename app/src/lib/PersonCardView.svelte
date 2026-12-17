@@ -4,6 +4,8 @@
   import { invoke } from "@tauri-apps/api/core";
   import { openUrl } from "@tauri-apps/plugin-opener";
   import SummaryDialog from "./SummaryDialog.svelte";
+  import KinDialog from "./KinDialog.svelte";
+  import type { ViewData } from "./viewLayout";
   import { ask } from "@tauri-apps/plugin-dialog";
   import FamilyEditor from "./FamilyEditor.svelte";
   import Modal from "./Modal.svelte";
@@ -45,6 +47,7 @@
     onselect,
     onchanged,
     onerror,
+    onsaveview,
   }: {
     card: PersonCard;
     people: PersonSummary[];
@@ -53,7 +56,10 @@
     /** Po úpravě: nové údaje rodokmenu a případně osoba, na kterou přejít. */
     onchanged: (edited: Edited<unknown>, goTo?: number) => void;
     onerror: (message: string) => void;
+    onsaveview?: (data: ViewData, name: string) => void;
   } = $props();
+
+  let kinTab = $state<"kin" | "relation" | null>(null);
 
   // Otevřené dialogy
   let editing = $state<PersonData | null>(null);
@@ -300,6 +306,7 @@
     <div class="edit">
       <button onclick={() => (editing = cardToData(card))}>Upravit</button>
       <button onclick={() => (summary = { title: "Shrnutí osoby", family: null, file: p.name })} title="Shrnutí osoby jako text k uložení nebo tisku">Shrnutí</button>
+      <button onclick={() => (kinTab = "kin")} title="Bratři, tety, bratranci, švagři… a vztah k jiné osobě">Příbuzní a vztahy</button>
     </div>
   </section>
 
@@ -481,6 +488,10 @@
       <button class="primary" onclick={saveIdent}>Uložit</button>
     {/snippet}
   </Modal>
+{/if}
+
+{#if kinTab}
+  <KinDialog person={p} {people} tab={kinTab} {onselect} {onsaveview} onclose={() => (kinTab = null)} />
 {/if}
 
 {#if summary}

@@ -172,7 +172,37 @@ test("nastavení a klávesa F9", async () => {
   await search.click();
   await search.sendKeys(Key.F9);
   assert.equal(await search.getAttribute("value"), "farnost Testov");
-  await search.clear();
+  // smazání psaním, aby se hledání v seznamu opravdu vyprázdnilo
+  await search.sendKeys(Key.chord(Key.CONTROL, "a"), Key.BACK_SPACE);
+  await el(containing("2 z 2 osob"));
+});
+
+test("příbuzní a vztah mezi osobami", async () => {
+  await click(byText("Karta osoby", "button"));
+  await click(containing("Testovací Jan", "button"));
+  await click(byText("Příbuzní a vztahy", "button"));
+  await (await inModal(By.xpath(".//option[normalize-space(.)='Rodiče']"))).click();
+  await el(containing("Nalezeno: 1"));
+  await (await inModal(byText("Vztah k jiné osobě", "button"))).click();
+  await (await inModal(By.xpath(".//li/button[contains(normalize-space(.), 'Testovací Josef')]"))).click();
+  await el(containing("je otec"));
+  await el(containing("je syn"));
+  await (await inModal(byText("Zavřít", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+});
+
+test("historie změn", async () => {
+  await click(byText("Historie", "button"));
+  await el(containing("Přidání osoby Jan Testovací"));
+  await (await inModal(containing("Stav při otevření", "button"))).click();
+  await el(containing("z 0 osob"));
+  // poslední vrácený krok vrátí vše
+  const buttons = await (await modal()).findElements(By.css("button.undone"));
+  assert.equal(buttons.length, 5, "2 osoby, nové zobrazení, komentář, odebrání boxu");
+  await buttons[buttons.length - 1].click();
+  await el(containing("z 2 osob"));
+  await (await inModal(byText("Zavřít", "button"))).click();
+  await gone(By.css("[aria-modal]"));
 });
 
 test("historie změn", async () => {

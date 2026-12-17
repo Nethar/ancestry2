@@ -573,6 +573,7 @@
             onselect={go}
             onchanged={applyEdited}
             onerror={(m) => (error = m)}
+            onsaveview={saveTreeAsView}
           />
         {:else if tree.people.length === 0 && !showInfo}
           <div class="empty-tree">

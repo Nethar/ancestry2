@@ -150,7 +150,10 @@ impl Store {
             .optional()?)
     }
 
-    fn refs(&self, ids: impl IntoIterator<Item = PersonId>) -> Result<Vec<PersonRef>, StoreError> {
+    pub(crate) fn refs(
+        &self,
+        ids: impl IntoIterator<Item = PersonId>,
+    ) -> Result<Vec<PersonRef>, StoreError> {
         let mut out = Vec::new();
         for id in ids {
             if let Some(r) = self.person_ref(id)? {
