@@ -205,7 +205,7 @@ pub fn from_gedcom(value: &str, phrase: &str) -> Option<(GenDate, String)> {
     }
     // vlastní podoba data (např. „pred r.1911“) má přednost před vytvořeným textem
     let text = if phrase.is_empty() {
-        czech_text(&date)
+        date_text(&date)
     } else {
         phrase.to_string()
     };
@@ -220,25 +220,26 @@ fn cz(d: &PartialDate) -> String {
     }
 }
 
-/// Česká podoba data, jak ji zapisuje i uživatel (`okolo 1850`, `mezi 1850 a 1860`).
-pub fn czech_text(date: &GenDate) -> String {
+/// Podoba data v jazyce programu, jak ji zapisuje i uživatel (`okolo 1850`,
+/// `mezi 1850 a 1860`); slova umí přečíst `GenDate::parse_legacy`.
+pub fn date_text(date: &GenDate) -> String {
     match date {
         GenDate::Single { date, qualifier } => {
-            let prefix = match qualifier {
-                DateQualifier::Exact => "",
-                DateQualifier::About => "okolo ",
-                DateQualifier::Estimated => "odhadem ",
-                DateQualifier::Calculated => "vypočteno ",
-                DateQualifier::Before => "před ",
-                DateQualifier::After => "po ",
-            };
-            format!("{prefix}{}", cz(date))
+            let d = cz(date);
+            match qualifier {
+                DateQualifier::Exact => d,
+                DateQualifier::About => tr!("gdate.about", date = d),
+                DateQualifier::Estimated => tr!("gdate.estimated", date = d),
+                DateQualifier::Calculated => tr!("gdate.calculated", date = d),
+                DateQualifier::Before => tr!("gdate.before", date = d),
+                DateQualifier::After => tr!("gdate.after", date = d),
+            }
         }
-        GenDate::Between { from, to } => format!("mezi {} a {}", cz(from), cz(to)),
+        GenDate::Between { from, to } => tr!("gdate.between", from = cz(from), to = cz(to)),
         GenDate::Period { from, to } => match (from, to) {
             (Some(f), Some(t)) => format!("{} – {}", cz(f), cz(t)),
-            (Some(f), None) => format!("od {}", cz(f)),
-            (None, Some(t)) => format!("do {}", cz(t)),
+            (Some(f), None) => tr!("gdate.from", date = cz(f)),
+            (None, Some(t)) => tr!("gdate.to", date = cz(t)),
             (None, None) => String::new(),
         },
         GenDate::Text(t) => t.clone(),

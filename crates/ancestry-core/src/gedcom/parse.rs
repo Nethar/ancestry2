@@ -144,8 +144,7 @@ fn decode(bytes: &[u8], warnings: &mut Vec<String>) -> (String, String) {
         "ANSEL" => {
             // Některé programy píšou ANSEL, ale ve skutečnosti ukládají UTF-8.
             if let Some(s) = utf8 {
-                warnings
-                    .push("Soubor uvádí kódování ANSEL, ale je v UTF-8; načten jako UTF-8.".into());
+                warnings.push(tr!("gedcom.ansel_is_utf8"));
                 return (s.to_string(), "UTF-8".into());
             }
             return (decode_ansel(bytes), "ANSEL".into());
@@ -154,10 +153,7 @@ fn decode(bytes: &[u8], warnings: &mut Vec<String>) -> (String, String) {
             if let Some(s) = utf8 {
                 return (s.to_string(), "UTF-8".into());
             }
-            warnings.push(
-                "Soubor uvádí kódování UTF-8, ale obsahuje jiné znaky; načten jako windows-1250."
-                    .into(),
-            );
+            warnings.push(tr!("gedcom.utf8_is_1250"));
             return (
                 WINDOWS_1250.decode(bytes).0.into_owned(),
                 "windows-1250".into(),
@@ -395,12 +391,10 @@ fn parse_lines(text: &str, warnings: &mut Vec<String>) -> Vec<Node> {
     }
     close_to(&mut stack, &mut records, 0);
     if bad_lines > 0 {
-        warnings.push(format!(
-            "{bad_lines} řádků nemělo platný tvar GEDCOM; byly připojeny k předchozímu textu."
-        ));
+        warnings.push(trn!("gedcom.bad_lines", bad_lines));
     }
     if level_fixes > 0 {
-        warnings.push(format!("Opraveno {level_fixes} chybných úrovní řádků."));
+        warnings.push(trn!("gedcom.level_fixes", level_fixes));
     }
     records
 }

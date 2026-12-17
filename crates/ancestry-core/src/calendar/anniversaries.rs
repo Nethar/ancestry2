@@ -16,42 +16,10 @@ pub enum AnniversaryKind {
     Wedding,
 }
 
-/// Lidové názvy výročí svatby (jako v Ancestry 1).
-pub const WEDDING_NAMES: [(i32, &str); 26] = [
-    (1, "bavlněná"),
-    (2, "papírová"),
-    (3, "kožená"),
-    (4, "květinová"),
-    (5, "dřevěná"),
-    (6, "železná"),
-    (7, "vlněná"),
-    (8, "bronzová"),
-    (9, "měděná"),
-    (10, "cínová"),
-    (11, "ocelová"),
-    (12, "hedvábná"),
-    (13, "krajková"),
-    (14, "slonovinová"),
-    (15, "křišťálová"),
-    (20, "porcelánová"),
-    (25, "stříbrná"),
-    (30, "perlová"),
-    (35, "korálová"),
-    (40, "rubínová"),
-    (45, "safírová"),
-    (50, "zlatá"),
-    (55, "smaragdová"),
-    (60, "diamantová"),
-    (65, "kamenná"),
-    (70, "platinová"),
-];
-
-/// Název výročí svatby, např. 25 → „stříbrná svatba“.
+/// Lidový název výročí svatby, např. 25 → „stříbrná svatba“. Jen v jazyce programu
+/// (každá země má své tradice; bez překladu se název neuvádí, čeština se nedoplňuje).
 pub fn wedding_name(years: i32) -> Option<String> {
-    WEDDING_NAMES
-        .iter()
-        .find(|(y, _)| *y == years)
-        .map(|(_, n)| format!("{n} svatba"))
+    crate::i18n::text_own(&format!("wedding.{years}")).map(str::to_string)
 }
 
 /// Osoba ve výročí.
@@ -255,12 +223,12 @@ pub(crate) fn occasions(data: &TreeData, filter: &AnniversaryFilter) -> Vec<Occa
 /// Popis výročí, např. „76. narozeniny“.
 pub fn anniversary_label(kind: AnniversaryKind, years: i32, living: bool) -> String {
     match kind {
-        AnniversaryKind::Birth if living => format!("{years}. narozeniny"),
-        AnniversaryKind::Birth => format!("{years}. výročí narození"),
-        AnniversaryKind::Death => format!("{years}. výročí úmrtí"),
+        AnniversaryKind::Birth if living => tr!("anniversary.birthday", n = years),
+        AnniversaryKind::Birth => tr!("anniversary.birth", n = years),
+        AnniversaryKind::Death => tr!("anniversary.death", n = years),
         AnniversaryKind::Wedding => match wedding_name(years) {
-            Some(name) => format!("{years}. výročí svatby – {name}"),
-            None => format!("{years}. výročí svatby"),
+            Some(name) => tr!("anniversary.wedding_named", n = years, name = name),
+            None => tr!("anniversary.wedding", n = years),
         },
     }
 }

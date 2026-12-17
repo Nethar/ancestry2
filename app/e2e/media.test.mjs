@@ -54,10 +54,22 @@ const inModalWait = (locator, timeout = 10000) =>
       throw e;
     }
   }, timeout);
+// Klik na prvek v okně; když se okno mezi nalezením a kliknutím překreslí
+// (na Windows se obsah načítá pomaleji), najde ho znovu.
+async function clickIn(locator) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await (await inModalWait(locator)).click();
+      return;
+    } catch (e) {
+      if (e.name !== "StaleElementReferenceError" || attempt >= 3) throw e;
+    }
+  }
+}
 const saveTo = (p) =>
   driver.executeScript("window.__mediaSave = arguments[0]", p);
 const closeModal = async (label = "Zavřít") => {
-  await (await inModalWait(inside(byText(label, "button")))).click();
+  await clickIn(inside(byText(label, "button")));
   await gone(By.css("[aria-modal]"));
 };
 
@@ -70,13 +82,13 @@ test("nový rodokmen s dvěma osobami", async () => {
   await (
     await inModalWait(By.css('input[placeholder="Příjmení"]'))
   ).sendKeys("Fotograf");
-  await (await inModalWait(inside(byText("Přidat", "button")))).click();
+  await clickIn(inside(byText("Přidat", "button")));
   await gone(By.css("[aria-modal]"));
   await click(byText("+ Přidat otce", "button"));
   await (
     await inModalWait(By.css('input[placeholder="Jméno"]'))
   ).sendKeys("Josef");
-  await (await inModalWait(inside(byText("Přidat", "button")))).click();
+  await clickIn(inside(byText("Přidat", "button")));
   await gone(By.css("[aria-modal]"));
   await el(containing("Jan Fotograf", "h1"));
   await el(containing("Zatím žádné fotky ani dokumenty"));
@@ -96,7 +108,7 @@ test("vložení fotky k osobě", async () => {
   );
   await title.clear();
   await title.sendKeys("Svatba");
-  await (await inModalWait(inside(byText("Vložit", "button")))).click();
+  await clickIn(inside(byText("Vložit", "button")));
   await gone(By.css("[aria-modal]"));
   await el(containing("Fotky a dokumenty (1)", "h2"));
   const img = await el(By.css("section.media img"));
@@ -113,18 +125,14 @@ test("detail: komentář, přiřazení další osobě, uložení na disk", async
   await modal();
   const comment = await inModalWait(By.css("textarea"));
   await comment.sendKeys("Kostel sv. Jakuba");
-  await (
-    await inModalWait(inside(byText("+ Přiřadit další osobě", "button")))
-  ).click();
-  await (await inModalWait(inside(containing("Josef", "button")))).click();
-  await (await inModalWait(inside(byText("Přiřadit", "button")))).click();
+  await clickIn(inside(byText("+ Přiřadit další osobě", "button")));
+  await clickIn(inside(containing("Josef", "button")));
+  await clickIn(inside(byText("Přiřadit", "button")));
   await el(containing("Osoby (2)"));
 
   const target = path.join(dir, "kopie.png");
   await saveTo(target);
-  await (
-    await inModalWait(inside(byText("Uložit na disk…", "button")))
-  ).click();
+  await clickIn(inside(byText("Uložit na disk…", "button")));
   await driver.wait(() => existsSync(target), 5000);
   assert.deepEqual(readFileSync(target), PNG);
 
@@ -143,9 +151,7 @@ test("detail: komentář, přiřazení další osobě, uložení na disk", async
 
 test("odebrání od osoby a Zpět", async () => {
   await click(containing("Svatba, 1920", "button"));
-  await (
-    await inModalWait(inside(containing("Odebrat od osoby Jan", "button")))
-  ).click();
+  await clickIn(inside(containing("Odebrat od osoby Jan", "button")));
   await gone(By.css("[aria-modal]"));
   await el(containing("Zatím žádné fotky ani dokumenty"));
   await click(By.css('button[title^="Zpět:"]'));
@@ -155,16 +161,12 @@ test("odebrání od osoby a Zpět", async () => {
 test("portrét z fotky v rodokmenu", async () => {
   await click(byText("Upravit", "button"));
   await modal();
-  await (
-    await inModalWait(inside(byText("Z fotek v rodokmenu…", "button")))
-  ).click();
-  await (
-    await inModalWait(By.css('button.tile[title="Svatba, 1920"]'))
-  ).click();
+  await clickIn(inside(byText("Z fotek v rodokmenu…", "button")));
+  await clickIn(By.css('button.tile[title="Svatba, 1920"]'));
   await (
     await inModalWait(inside(byText("Vrátit původní", "button")))
   ).isDisplayed();
-  await (await inModalWait(inside(byText("Uložit", "button")))).click();
+  await clickIn(inside(byText("Uložit", "button")));
   await gone(By.css("[aria-modal]"));
   await el(By.css('section.person .portrait img[src*="media"]'));
 });
@@ -177,13 +179,9 @@ test("správce souborů: odkazovaný soubor chybí a přepojí se", async () => 
   await el(containing("Svatba, 1920", "td"));
 
   await pick([linked]);
-  await (
-    await inModalWait(inside(byText("Vložit soubory…", "button")))
-  ).click();
-  await (
-    await inModalWait(By.xpath(".//label[contains(., 'Jen odkaz')]/input"))
-  ).click();
-  await (await inModalWait(inside(byText("Vložit", "button")))).click();
+  await clickIn(inside(byText("Vložit soubory…", "button")));
+  await clickIn(By.xpath(".//label[contains(., 'Jen odkaz')]/input"));
+  await clickIn(inside(byText("Vložit", "button")));
   await el(containing("matrika", "td"));
 
   // soubor se přesune: zavřít a znovu otevřít správce, aby se stav načetl
@@ -192,20 +190,16 @@ test("správce souborů: odkazovaný soubor chybí a přepojí se", async () => 
   await closeModal();
   await click(byText("Nástroje ▾", "button"));
   await click(byText("Fotky a soubory", "button"));
-  await (
-    await inModalWait(inside(containing("Chybějící soubory", "button")))
-  ).click();
-  await (await inModalWait(inside(containing("matrika", "td")))).click();
+  await clickIn(inside(containing("Chybějící soubory", "button")));
+  await clickIn(inside(containing("matrika", "td")));
   await el(containing("Soubor chybí:"));
   await pick([moved]);
-  await (await inModalWait(inside(byText("Najít soubor…", "button")))).click();
+  await clickIn(inside(byText("Najít soubor…", "button")));
   await el(containing("Odkaz: "));
-  await (
-    await inModalWait(inside(byText("Uložit do rodokmenu", "button")))
-  ).click();
+  await clickIn(inside(byText("Uložit do rodokmenu", "button")));
   await el(containing("uloženo v rodokmenu"));
   // zavření detailu vrátí seznam, kde už soubor nechybí
-  await (await inModalWait(inside(byText("Zavřít", "button")))).click();
+  await clickIn(inside(byText("Zavřít", "button")));
   await el(containing("Fotky a soubory v rodokmenu", "h2"));
   await gone(containing("Chybějící soubory", "button"));
   await closeModal();

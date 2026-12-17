@@ -1,0 +1,1244 @@
+//! Čeština: zdroj textů jádra. Klíče jsou „oblast.název“; `#one/#few/#many/#other`
+//! jsou tvary množného čísla, `@m/@f/@u` tvary podle pohlaví (muž, žena, neznámé).
+//! U víceznačných textů je v komentáři, kde se zobrazují.
+
+pub const TEXTS: &[(&str, &str)] = &[
+    // ── úpravy rodokmenu: chyby ──
+    ("edit.own_child", "Osoba nemůže být svým vlastním dítětem."),
+    ("edit.own_parent", "Osoba nemůže být svým vlastním rodičem."),
+    ("edit.both_parents", "Osoba už má oba rodiče."),
+    ("edit.link_self", "Osobu nelze připojit k sobě samé."),
+    ("edit.union_exists", "Tito partneři už spolu svazek mají."),
+    ("edit.family_not_person", "Rodina nepatří k této osobě."),
+    (
+        "edit.has_parents_link_instead",
+        "Tato osoba už rodiče má. Připojte ji raději jako rodiče k ní.",
+    ),
+    ("edit.has_parents", "Tato osoba už rodiče má."),
+    ("edit.not_parent", "Zvolený rodič není rodičem této osoby."),
+    ("edit.ident_taken", "Tento identifikátor už má jiná osoba."),
+    ("edit.no_person", "Osoba neexistuje."),
+    ("edit.no_family", "Rodina neexistuje."),
+    // ── kroky historie (Zpět/Znovu, Historie změn); za krok se připojí jméno osoby ──
+    ("history.add_person", "přidání osoby"),
+    ("history.edit_person", "úprava osoby"),
+    ("history.delete_person", "smazání osoby"),
+    ("history.add_parent", "přidání rodiče"),
+    ("history.add_partner", "přidání partnera"),
+    ("history.add_child", "přidání dítěte"),
+    ("history.add_sibling", "přidání sourozence"),
+    // „přidání rodiče Jan Novák k osobě Petr Novák“
+    ("history.to_person", "{step} k osobě {name}"),
+    ("history.remove_child", "odebrání dítěte z rodiny"),
+    ("history.remove_link", "odebrání vazby"),
+    ("history.change_ident", "změna identifikátoru osoby"),
+    ("history.reorder_partners", "změna pořadí partnerů"),
+    ("history.edit_union", "úprava svazku"),
+    ("history.rename_tree", "přejmenování rodokmenu"),
+    // ── společné ──
+    // osoba bez vyplněného jména
+    ("common.no_name", "(bez jména)"),
+    ("common.unknown_partner", "neznámý partner"),
+    // ── názvy událostí a údajů (stejné jako v rozhraní) ──
+    ("event.birth", "Narození"),
+    ("event.baptism", "Křest"),
+    ("event.death", "Úmrtí"),
+    ("event.burial", "Pohřeb"),
+    ("event.marriage", "Sňatek"),
+    ("event.divorce", "Rozvod"),
+    ("event.residence", "Bydliště"),
+    ("event.occupation", "Povolání"),
+    ("event.education", "Vzdělání"),
+    // ── kontrola údajů (upozornění ve formuláři a kontrola rodokmenu) ──
+    // příklady zápisu dat odpovídají tomu, čemu program rozumí v daném jazyce
+    (
+        "check.date_text",
+        "Datum „{date}“ program nerozumí, uloží se jen jako text. Pište např. 12.3.1890, 3.1890, 1890, okolo 1890, před 1890, mezi 1880 a 1890.",
+    ),
+    ("check.no_such_day", "Den {day}.{month}.{year} neexistuje."),
+    (
+        "check.year_too_old",
+        "Rok {year} je neobvykle dávno. Nechybí v datu číslice?",
+    ),
+    ("check.year_over_limit", "Rok {year} je za nastavenou mezí."),
+    ("check.future", "Datum je v budoucnosti."),
+    (
+        "check.range_reversed",
+        "V rozmezí je pozdější datum uvedeno jako první.",
+    ),
+    // začátek hlášky o rodiči: „Otec Jan Novák se narodil až po narození dítěte.“
+    ("check.father", "Otec {name}"),
+    ("check.mother", "Matka {name}"),
+    ("check.parent", "Rodič {name}"),
+    ("check.this_person", "Tato osoba"),
+    ("check.new_parent", "Nový rodič"),
+    ("check.with_child", "{message} (dítě {child})"),
+    (
+        "check.parent_born_after@m",
+        "{who} se narodil až po narození dítěte.",
+    ),
+    (
+        "check.parent_born_after@f",
+        "{who} se narodila až po narození dítěte.",
+    ),
+    (
+        "check.parent_born_after",
+        "{who} se narodil(a) až po narození dítěte.",
+    ),
+    (
+        "check.parent_too_young@m",
+        "{who} by při narození dítěte měl méně než {age} let.",
+    ),
+    (
+        "check.parent_too_young@f",
+        "{who} by při narození dítěte měla méně než {age} let.",
+    ),
+    (
+        "check.parent_too_young",
+        "{who} by při narození dítěte měl(a) méně než {age} let.",
+    ),
+    (
+        "check.parent_too_old@m",
+        "{who} by při narození dítěte byl starší než {age} let.",
+    ),
+    (
+        "check.parent_too_old@f",
+        "{who} by při narození dítěte byla starší než {age} let.",
+    ),
+    (
+        "check.parent_too_old",
+        "{who} by při narození dítěte byl(a) starší než {age} let.",
+    ),
+    (
+        "check.parent_died_before@m",
+        "{who} zemřel před narozením dítěte.",
+    ),
+    (
+        "check.parent_died_before@f",
+        "{who} zemřela před narozením dítěte.",
+    ),
+    (
+        "check.parent_died_before",
+        "{who} zemřel(a) před narozením dítěte.",
+    ),
+    ("check.death_before_birth", "Úmrtí je dřív než narození."),
+    ("check.too_old", "Osoba by se dožila víc než {age} let."),
+    ("check.burial_before_death", "Pohřeb je dřív než úmrtí."),
+    ("check.baptism_before_birth", "Křest je dřív než narození."),
+    (
+        "check.living_too_old",
+        "Osoba je označena jako žijící, ale narodila se před více než {age} lety.",
+    ),
+    (
+        "check.not_born_yet@m",
+        "{name} se v té době ještě nenarodil.",
+    ),
+    (
+        "check.not_born_yet@f",
+        "{name} se v té době ještě nenarodila.",
+    ),
+    (
+        "check.not_born_yet",
+        "{name} se v té době ještě nenarodil(a).",
+    ),
+    ("check.younger_than@m", "{name} by měl méně než {age} let."),
+    ("check.younger_than@f", "{name} by měla méně než {age} let."),
+    ("check.younger_than", "{name} by měl(a) méně než {age} let."),
+    ("check.already_dead@m", "{name} v té době už nežil."),
+    ("check.already_dead@f", "{name} v té době už nežila."),
+    ("check.already_dead", "{name} v té době už nežil(a)."),
+    ("check.no_name", "Osoba nemá vyplněné jméno ani příjmení."),
+    // „Sňatek s Janem Novákem“ – jméno je v 1. pádě: „Sňatek s Jan Novák“
+    ("check.event_with", "{event} s {name}"),
+    (
+        "check.union_not_born",
+        "osoba se v té době ještě nenarodila.",
+    ),
+    (
+        "check.union_too_young",
+        "osobě by bylo méně, než je nejnižší věk v nastavení.",
+    ),
+    ("check.union_dead", "osoba v té době už nežila."),
+    (
+        "check.duplicate",
+        "Stejné jméno a datum narození má i jiná osoba ({others}). Není zapsaná dvakrát?",
+    ),
+    (
+        "check.cycle",
+        "Osoba je sama sobě předkem. Některý rodič je připojený chybně.",
+    ),
+    ("edit.union_not_person", "Svazek k této osobě nepatří."),
+    // ── délka trvání (věk, délka manželství) ──
+    ("time.years#one", "{n} rok"),
+    ("time.years#few", "{n} roky"),
+    ("time.years#many", "{n} let"),
+    ("time.months#one", "{n} měsíc"),
+    ("time.months#few", "{n} měsíce"),
+    ("time.months#many", "{n} měsíců"),
+    ("time.days#one", "{n} den"),
+    ("time.days#few", "{n} dny"),
+    ("time.days#many", "{n} dní"),
+    // jen přibližně, když chybí den nebo měsíc
+    ("time.about", "asi {time}"),
+    // výčet: „72 let, 3 měsíce a 5 dní“
+    ("common.list_and", "{list} a {last}"),
+    // ── znamení zvěrokruhu ──
+    ("zodiac.capricorn", "Kozoroh"),
+    ("zodiac.aquarius", "Vodnář"),
+    ("zodiac.pisces", "Ryby"),
+    ("zodiac.aries", "Beran"),
+    ("zodiac.taurus", "Býk"),
+    ("zodiac.gemini", "Blíženci"),
+    ("zodiac.cancer", "Rak"),
+    ("zodiac.leo", "Lev"),
+    ("zodiac.virgo", "Panna"),
+    ("zodiac.libra", "Váhy"),
+    ("zodiac.scorpio", "Štír"),
+    ("zodiac.sagittarius", "Střelec"),
+    // ── textové shrnutí osoby a svazku (Shrnutí, uložení do souboru, tisk) ──
+    ("summary.married", "sňatek {date}"),
+    (
+        "summary.married_divorced",
+        "sňatek {married}, rozvod {divorced}",
+    ),
+    ("summary.marriage_length", "délka manželství: {time}"),
+    (
+        "summary.marriage_length_still",
+        "délka manželství: {time}, trvá dodnes",
+    ),
+    ("summary.birth_name", "rodné jméno: {name}"),
+    ("summary.nickname", "přezdívka: {name}"),
+    ("summary.born@m", "narozen: {what}"),
+    ("summary.born@f", "narozena: {what}"),
+    ("summary.born", "narozen(a): {what}"),
+    ("summary.zodiac", "znamení: {sign}"),
+    ("summary.baptized@m", "pokřtěn: {what}"),
+    ("summary.baptized@f", "pokřtěna: {what}"),
+    ("summary.baptized", "pokřtěn(a): {what}"),
+    ("summary.died@m", "zemřel: {what}"),
+    ("summary.died@f", "zemřela: {what}"),
+    ("summary.died", "zemřel(a): {what}"),
+    ("summary.buried@m", "pohřben: {what}"),
+    ("summary.buried@f", "pohřbena: {what}"),
+    ("summary.buried", "pohřben(a): {what}"),
+    ("summary.age", "věk: {time}"),
+    ("summary.lifespan", "délka života: {time}"),
+    ("summary.father", "otec: {name}"),
+    ("summary.mother", "matka: {name}"),
+    // nadpis oddílu
+    ("summary.siblings", "sourozenci"),
+    // nadpis oddílu
+    ("summary.half_siblings", "nevlastní sourozenci"),
+    ("summary.paternal", "{name} (po otci)"),
+    ("summary.maternal", "{name} (po matce)"),
+    // nadpis oddílu
+    ("summary.partners", "partneři"),
+    // nadpis oddílu
+    ("summary.children", "děti"),
+    // nadpis oddílu
+    ("summary.residence", "bydliště"),
+    // nadpis oddílu
+    ("summary.education", "vzdělání"),
+    // nadpis oddílu
+    ("summary.occupation", "povolání"),
+    ("summary.attr.religion", "vyznání"),
+    ("summary.attr.nationality", "národnost"),
+    ("summary.attr.citizenship", "státní příslušnost"),
+    ("summary.attr.email", "e-mail"),
+    ("summary.attr.phone", "telefon"),
+    ("summary.attr.web", "web"),
+    ("summary.godparents", "kmotři: {names}"),
+    // nadpis oddílu
+    ("summary.registry", "Informace o matrikách"),
+    // nadpis oddílu
+    ("summary.notes", "Poznámky"),
+    ("summary.couple", "{a} a {b}"),
+    ("summary.kind_married", "manželé"),
+    ("summary.kind_divorced", "rozvedení"),
+    ("summary.kind_partners", "partneři (bez sňatku)"),
+    ("summary.wedding", "sňatek: {what}"),
+    ("summary.officiant", "oddávající: {names}"),
+    ("summary.witnesses", "svědci: {names}"),
+    ("summary.divorce", "rozvod: {what}"),
+    ("summary.no_children", "společné děti: žádné"),
+    ("summary.common_children", "společné děti ({n}):"),
+    // ── kalendář: měsíce, dny v týdnu, zápis data ──
+    // datum číslicemi: „5. 3. 1950“
+    ("date.short", "{day}. {month}. {year}"),
+    // datum slovy: „5. března 1950“, {month} je month_of.N
+    ("date.long", "{day}. {month} {year}"),
+    ("month.1", "leden"),
+    ("month.2", "únor"),
+    ("month.3", "březen"),
+    ("month.4", "duben"),
+    ("month.5", "květen"),
+    ("month.6", "červen"),
+    ("month.7", "červenec"),
+    ("month.8", "srpen"),
+    ("month.9", "září"),
+    ("month.10", "říjen"),
+    ("month.11", "listopad"),
+    ("month.12", "prosinec"),
+    // 2. pád do data „5. března“
+    ("month_of.1", "ledna"),
+    ("month_of.2", "února"),
+    ("month_of.3", "března"),
+    ("month_of.4", "dubna"),
+    ("month_of.5", "května"),
+    ("month_of.6", "června"),
+    ("month_of.7", "července"),
+    ("month_of.8", "srpna"),
+    ("month_of.9", "září"),
+    ("month_of.10", "října"),
+    ("month_of.11", "listopadu"),
+    ("month_of.12", "prosince"),
+    // do vět ve statistice: „Nejvíc lidí se narodilo v lednu“
+    ("in_month.1", "v lednu"),
+    ("in_month.2", "v únoru"),
+    ("in_month.3", "v březnu"),
+    ("in_month.4", "v dubnu"),
+    ("in_month.5", "v květnu"),
+    ("in_month.6", "v červnu"),
+    ("in_month.7", "v červenci"),
+    ("in_month.8", "v srpnu"),
+    ("in_month.9", "v září"),
+    ("in_month.10", "v říjnu"),
+    ("in_month.11", "v listopadu"),
+    ("in_month.12", "v prosinci"),
+    // 1 = pondělí
+    ("weekday.1", "pondělí"),
+    ("weekday.2", "úterý"),
+    ("weekday.3", "středa"),
+    ("weekday.4", "čtvrtek"),
+    ("weekday.5", "pátek"),
+    ("weekday.6", "sobota"),
+    ("weekday.7", "neděle"),
+    // do vět ve statistice: „Nejvíc lidí se narodilo v pondělí“
+    ("on_weekday.1", "v pondělí"),
+    ("on_weekday.2", "v úterý"),
+    ("on_weekday.3", "ve středu"),
+    ("on_weekday.4", "ve čtvrtek"),
+    ("on_weekday.5", "v pátek"),
+    ("on_weekday.6", "v sobotu"),
+    ("on_weekday.7", "v neděli"),
+    // ── výročí ──
+    // žijící osoba
+    ("anniversary.birthday", "{n}. narozeniny"),
+    // zemřelá osoba
+    ("anniversary.birth", "{n}. výročí narození"),
+    ("anniversary.death", "{n}. výročí úmrtí"),
+    ("anniversary.wedding", "{n}. výročí svatby"),
+    ("anniversary.wedding_named", "{n}. výročí svatby – {name}"),
+    // ── lidové názvy výročí svatby; jen v jazyce programu, každý jazyk podle svých tradic (chybějící se neuvádí) ──
+    ("wedding.1", "bavlněná svatba"),
+    ("wedding.2", "papírová svatba"),
+    ("wedding.3", "kožená svatba"),
+    ("wedding.4", "květinová svatba"),
+    ("wedding.5", "dřevěná svatba"),
+    ("wedding.6", "železná svatba"),
+    ("wedding.7", "vlněná svatba"),
+    ("wedding.8", "bronzová svatba"),
+    ("wedding.9", "měděná svatba"),
+    ("wedding.10", "cínová svatba"),
+    ("wedding.11", "ocelová svatba"),
+    ("wedding.12", "hedvábná svatba"),
+    ("wedding.13", "krajková svatba"),
+    ("wedding.14", "slonovinová svatba"),
+    ("wedding.15", "křišťálová svatba"),
+    ("wedding.20", "porcelánová svatba"),
+    ("wedding.25", "stříbrná svatba"),
+    ("wedding.30", "perlová svatba"),
+    ("wedding.35", "korálová svatba"),
+    ("wedding.40", "rubínová svatba"),
+    ("wedding.45", "safírová svatba"),
+    ("wedding.50", "zlatá svatba"),
+    ("wedding.55", "smaragdová svatba"),
+    ("wedding.60", "diamantová svatba"),
+    ("wedding.65", "kamenná svatba"),
+    ("wedding.70", "platinová svatba"),
+    // ── statistika rodokmenu ──
+    ("stats.century", "{n}. století"),
+    ("stats.bc", "před naším letopočtem"),
+    // „Nejvíce lidí se narodilo v lednu (12).“ – {when} je in_month/on_weekday, může jich být víc za sebou
+    ("stats.extreme", "{what} {when} ({n})."),
+    ("stats.men", "Muži"),
+    ("stats.women", "Ženy"),
+    ("stats.everyone", "Všichni"),
+    ("stats.most_children", "Nejvíce dětí"),
+    ("stats.youngest_bride", "Nejmladší nevěsta"),
+    ("stats.oldest_bride", "Nejstarší nevěsta"),
+    ("stats.youngest_groom", "Nejmladší ženich"),
+    ("stats.oldest_groom", "Nejstarší ženich"),
+    ("stats.youngest_mother", "Nejmladší matka"),
+    ("stats.oldest_mother", "Nejstarší matka"),
+    ("stats.youngest_father", "Nejmladší otec"),
+    ("stats.oldest_father", "Nejstarší otec"),
+    ("stats.youngest_grandmother", "Nejmladší babička"),
+    ("stats.oldest_grandmother", "Nejstarší babička"),
+    ("stats.youngest_grandfather", "Nejmladší děda"),
+    ("stats.oldest_grandfather", "Nejstarší děda"),
+    ("stats.longest_marriage", "Nejdelší manželství"),
+    ("stats.shortest_marriage", "Nejkratší manželství"),
+    ("stats.common_surname", "Nejčastější rodné příjmení"),
+    ("stats.times", "{what} ({n}×)"),
+    ("stats.largest_family", "Nejpočetnější rodina"),
+    ("stats.children#one", "{n} dítě"),
+    ("stats.children#few", "{n} děti"),
+    ("stats.children#many", "{n} dětí"),
+    ("stats.most_born", "Nejvíce lidí se narodilo"),
+    ("stats.least_born", "Nejméně lidí se narodilo"),
+    ("stats.most_died", "Nejvíce lidí zemřelo"),
+    ("stats.least_died", "Nejméně lidí zemřelo"),
+    ("stats.most_weddings", "Nejvíce svateb bylo"),
+    ("stats.least_weddings", "Nejméně svateb bylo"),
+    // ── seznam osob po generacích ──
+    ("generation.main", "Generace hlavní osoby"),
+    ("generation.parents", "Generace rodičů"),
+    ("generation.grandparents", "Generace prarodičů"),
+    ("generation.great_grandparents", "Generace praprarodičů"),
+    ("generation.children", "Generace dětí"),
+    ("generation.grandchildren", "Generace vnoučat"),
+    ("generation.great_grandchildren", "Generace pravnoučat"),
+    (
+        "generation.great_great_grandchildren",
+        "Generace prapravnoučat",
+    ),
+    ("generation.ancestors", "{n}. generace předků"),
+    ("generation.descendants", "{n}. generace potomků"),
+    ("generation.outside", "Osoby mimo linii"),
+    ("generation.no_birth_date", "Bez data narození"),
+    // ── kalendář výročí ICS (pro Google, Outlook, Apple) ──
+    // výchozí název kalendáře
+    ("ics.calendar_name", "Výročí"),
+    // spojka mezi jmény partnerů, i s mezerami
+    ("ics.and", " a "),
+    ("ics.birthday", "Narozeniny"),
+    ("ics.born", "narozen(a) {year}"),
+    ("ics.birth", "Výročí narození"),
+    ("ics.death", "Výročí úmrtí"),
+    ("ics.wedding", "Výročí svatby"),
+    ("ics.wedding_year", "svatba {year}"),
+    ("ics.date", "Datum: {date}"),
+    ("ics.approximate", " (přibližné)"),
+    ("ics.tree", "Rodokmen: {name}"),
+    ("ics.category_birthdays", "Narozeniny"),
+    ("ics.category_deaths", "Úmrtí"),
+    ("ics.category_weddings", "Svatby"),
+    // rodné příjmení za jménem: „Marie Nováková (roz. Dvořáková)“
+    ("common.born_surname", " (roz. {surname})"),
+    // ── formulář osoby (PDF k vyplnění) ──
+    ("form.title", "Formulář osoby"),
+    ("form.title_of", "Formulář osoby: {name}"),
+    ("form.male", "muž"),
+    ("form.female", "žena"),
+    // nadpis oddílu
+    ("form.person", "Osoba"),
+    ("form.full_name", "Jméno a příjmení"),
+    ("form.birth_surname", "Rodné příjmení"),
+    ("form.sex", "Pohlaví"),
+    // identifikátor osoby v rodokmenu
+    ("form.number", "Číslo"),
+    // nadpis oddílu
+    ("form.birth_death", "Narození a úmrtí"),
+    ("form.birth_date", "Datum narození"),
+    ("form.place", "Místo"),
+    ("form.baptism_date", "Datum křtu"),
+    ("form.death_date", "Datum úmrtí"),
+    ("form.death_cause", "Příčina úmrtí"),
+    ("form.burial_date", "Datum pohřbu"),
+    // nadpis oddílu
+    ("form.parents", "Rodiče"),
+    ("form.father", "Otec"),
+    ("form.mother", "Matka"),
+    // nadpis oddílu
+    ("form.partners", "Partneři a sňatky"),
+    ("form.partner", "Partner"),
+    ("form.wedding_date", "Datum sňatku"),
+    ("form.officiant", "Oddávající"),
+    ("form.witnesses", "Svědci"),
+    ("form.divorce_date", "Datum rozvodu"),
+    // nadpis oddílu
+    ("form.children", "Děti"),
+    ("form.residence", "Bydliště"),
+    ("form.education", "Vzdělání"),
+    ("form.occupation", "Povolání"),
+    // nadpis oddílu
+    ("form.notes", "Poznámky"),
+    // záhlaví další stránky
+    ("form.continued", "{title} (pokračování)"),
+    // v patičce za „Ancestry 2“
+    ("form.filled", " · vyplněno {percent} % důležitých údajů"),
+    // v patičce
+    ("form.page", " · strana {page} z {total}"),
+    // popisek listu u stromu tištěného na víc listů
+    (
+        "pdf.poster_page",
+        "Strana {page} z {total}  (řada {row}, sloupec {col})",
+    ),
+    ("history.rename_view", "přejmenování zobrazení"),
+    ("history.delete_view", "smazání zobrazení"),
+    ("history.edit_tree_info", "úprava údajů o rodokmenu"),
+    ("history.edit_view", "úprava zobrazení"),
+    ("history.new_view", "nové zobrazení"),
+    // název zobrazení bez vyplněného názvu
+    ("views.default_name", "Zobrazení"),
+    ("views.missing", "Zobrazení neexistuje."),
+    // ── hledání ──
+    // {what} je search.date / start_date / end_date
+    ("search.enter", "Zadejte {what}."),
+    ("search.date", "datum"),
+    ("search.start_date", "počáteční datum"),
+    ("search.end_date", "koncové datum"),
+    (
+        "search.bad_date",
+        "Datum „{date}“ program nerozumí. Pište např. 12.3.1890, 3.1890 nebo 1890.",
+    ),
+    ("search.no_words", "Zadejte, co hledat."),
+    (
+        "search.no_fields",
+        "Vyberte alespoň jedno pole, ve kterém hledat.",
+    ),
+    (
+        "search.no_events",
+        "Vyberte alespoň jednu událost, podle které hledat.",
+    ),
+    (
+        "search.range_reversed",
+        "Počáteční datum je pozdější než koncové.",
+    ),
+    ("search.none_selected", "Nejsou vybrané žádné osoby."),
+    // ── skupiny a hromadné vyplnění ──
+    ("groups.empty_name", "Název skupiny nemůže být prázdný."),
+    ("groups.exists", "Skupina „{name}“ už existuje."),
+    ("groups.enter_surname", "Zadejte začátek příjmení."),
+    // čím byla skupina naplněna (v historii změn)
+    ("groups.fill_men", "muži"),
+    ("groups.fill_women", "ženy"),
+    ("groups.fill_surname", "příjmení {start}…"),
+    ("groups.fill_invert", "obrácení"),
+    ("groups.fill_ancestors", "předci"),
+    ("groups.fill_descendants", "potomci"),
+    ("groups.fill_partners", "partneři"),
+    ("groups.fill_siblings", "sourozenci"),
+    ("fill.birth_place", "místo narození"),
+    ("fill.death_place", "místo úmrtí"),
+    ("fill.burial_place", "místo pohřbení"),
+    ("fill.residence", "bydliště"),
+    ("fill.education", "vzdělání"),
+    ("fill.occupation", "povolání"),
+    ("fill.religion", "vyznání"),
+    ("fill.nationality", "národnost"),
+    ("fill.citizenship", "státní občanství"),
+    ("fill.enter_text", "Zadejte text, který se má vyplnit."),
+    // „hromadné vyplnění: bydliště „Brno“ skupině Novákovi“
+    ("fill.to_group", "skupině {name}"),
+    ("fill.to_all", "všem osobám"),
+    ("history.group_create", "vytvoření skupiny {name}"),
+    ("history.group_copy", "kopie skupiny {original} jako {name}"),
+    (
+        "history.group_rename",
+        "přejmenování skupiny {old} na {name}",
+    ),
+    ("history.group_delete", "smazání skupiny {name}"),
+    ("history.group_clear", "vyprázdnění skupiny {name}"),
+    ("history.group_add", "přidání osoby {who} do skupiny {name}"),
+    (
+        "history.group_remove",
+        "odebrání osoby {who} ze skupiny {name}",
+    ),
+    ("history.group_fill", "naplnění skupiny {name}: {what}"),
+    ("history.group_lock", "uzamčení skupiny {name}"),
+    ("history.group_unlock", "odemčení skupiny {name}"),
+    (
+        "history.bulk_fill",
+        "hromadné vyplnění: {field} „{value}“ {target}",
+    ),
+    ("history.bulk_delete", "hromadné smazání {people}"),
+    // „hromadné smazání osoby (Jan Novák)“
+    ("history.people#one", "osoby ({names})"),
+    // 2. pád: „hromadné smazání 3 osob (…)“
+    ("history.people#few", "{n} osob ({names})"),
+    ("history.people#many", "{n} osob ({names})"),
+    // ── fotky, dokumenty a soubory ──
+    // název v uvozovkách za slovem, i s mezerou na začátku
+    ("common.quoted", " „{text}“"),
+    // 2. pád do historie: „smazání fotky „Svatba““
+    ("media.of_photo", "fotky"),
+    ("media.of_document", "dokumentu"),
+    ("media.of_portrait", "portrétu"),
+    ("media.of_file", "souboru"),
+    (
+        "media.cannot_read",
+        "Soubor {path} nejde přečíst ({error}).",
+    ),
+    ("media.not_file", "{path} není soubor."),
+    (
+        "media.too_big",
+        "Soubor {name} je příliš velký na uložení do rodokmenu, vložte ho jen odkazem.",
+    ),
+    ("media.no_path", "Chybí cesta k souboru."),
+    ("media.photo_gone", "Vybraná fotka už v rodokmenu není."),
+    (
+        "media.portrait_image",
+        "Portrét musí být obrázek (JPG, PNG …).",
+    ),
+    (
+        "media.embedded_no_path",
+        "Soubor je uložený přímo v rodokmenu, cestu nemá.",
+    ),
+    (
+        "media.enter_path_part",
+        "Zadejte, kterou část cesty nahradit.",
+    ),
+    ("media.gone", "Soubor už v rodokmenu není."),
+    ("history.media_insert", "vložení {what}"),
+    ("history.media_insert_n#one", "vložení {n} souboru"),
+    ("history.media_insert_n#few", "vložení {n} souborů"),
+    ("history.media_insert_n#many", "vložení {n} souborů"),
+    ("history.media_edit", "úprava {what}"),
+    ("history.media_assign", "přiřazení {what} osobě {name}"),
+    (
+        "history.media_assign_n#one",
+        "přiřazení {n} souboru osobě {name}",
+    ),
+    (
+        "history.media_assign_n#few",
+        "přiřazení {n} souborů osobě {name}",
+    ),
+    (
+        "history.media_assign_n#many",
+        "přiřazení {n} souborů osobě {name}",
+    ),
+    (
+        "history.media_assign_persons#one",
+        "přiřazení {what} {n} osobě",
+    ),
+    (
+        "history.media_assign_persons#few",
+        "přiřazení {what} {n} osobám",
+    ),
+    (
+        "history.media_assign_persons#many",
+        "přiřazení {what} {n} osobám",
+    ),
+    ("history.media_assign_many", "přiřazení souborů osobám"),
+    ("history.media_unassign", "odebrání {what} od osoby {name}"),
+    ("history.media_delete", "smazání {what}"),
+    ("history.media_delete_n#one", "smazání {n} souboru"),
+    ("history.media_delete_n#few", "smazání {n} souborů"),
+    ("history.media_delete_n#many", "smazání {n} souborů"),
+    ("history.media_reorder", "změna pořadí fotek osoby {name}"),
+    ("history.media_relink", "změna cesty {what}"),
+    ("history.media_embed", "uložení {what} do rodokmenu"),
+    (
+        "history.media_embed_n#one",
+        "uložení {n} souboru do rodokmenu",
+    ),
+    (
+        "history.media_embed_n#few",
+        "uložení {n} souborů do rodokmenu",
+    ),
+    (
+        "history.media_embed_n#many",
+        "uložení {n} souborů do rodokmenu",
+    ),
+    ("history.media_paths#one", "záměna cesty u {n} souboru"),
+    ("history.media_paths#few", "záměna cest u {n} souborů"),
+    ("history.media_paths#many", "záměna cest u {n} souborů"),
+    // ── export tabulky (názvy sloupců a hodnoty) ──
+    ("table.ident", "ID"),
+    ("table.given", "Jméno"),
+    ("table.surname", "Příjmení"),
+    ("table.birth_surname", "Rodné příjmení"),
+    ("table.title_before", "Titul před jménem"),
+    ("table.title_after", "Titul za jménem"),
+    ("table.sex", "Pohlaví"),
+    ("table.living", "Žije"),
+    ("table.birth_date", "Datum narození"),
+    ("table.birth_place", "Místo narození"),
+    ("table.baptism_date", "Datum křtu"),
+    ("table.baptism_place", "Místo křtu"),
+    ("table.death_date", "Datum úmrtí"),
+    ("table.death_place", "Místo úmrtí"),
+    ("table.death_cause", "Příčina úmrtí"),
+    ("table.burial_date", "Datum pohřbu"),
+    ("table.burial_place", "Místo pohřbení"),
+    ("table.father_ident", "ID otce"),
+    ("table.father_name", "Otec"),
+    ("table.mother_ident", "ID matky"),
+    ("table.mother_name", "Matka"),
+    ("table.partner_idents", "ID partnerů"),
+    ("table.partner_names", "Partneři"),
+    ("table.children", "Počet dětí"),
+    ("table.residence", "Bydliště"),
+    ("table.education", "Vzdělání"),
+    ("table.occupation", "Povolání"),
+    ("table.religion", "Vyznání"),
+    ("table.nationality", "Národnost"),
+    ("table.citizenship", "Státní občanství"),
+    ("table.email", "E-mail"),
+    ("table.phone", "Telefon"),
+    ("table.web", "Web"),
+    ("table.custom_1", "Vlastní údaj 1"),
+    ("table.custom_2", "Vlastní údaj 2"),
+    ("table.custom_3", "Vlastní údaj 3"),
+    ("table.custom_4", "Vlastní údaj 4"),
+    ("table.custom_5", "Vlastní údaj 5"),
+    ("table.groups", "Skupiny"),
+    ("table.note", "Poznámka"),
+    ("table.male", "muž"),
+    ("table.female", "žena"),
+    ("table.yes", "ano"),
+    ("table.no", "ne"),
+    // ── export webu: barevné motivy ──
+    // názvy motivů v okně Export na web
+    ("web.theme.classic", "Základní"),
+    ("web.theme.garden", "Zahrada"),
+    ("web.theme.chronicle", "Kronika"),
+    ("web.theme.brick", "Cihla"),
+    ("web.theme.night", "Noc"),
+    // ── export webu: skupiny údajů pro ochranu soukromí ──
+    // v okně Export na web, tabulka „co skrýt“
+    ("web.field.birth", "Narození a křest"),
+    ("web.field.death", "Úmrtí a pohřeb"),
+    ("web.field.residence", "Bydliště"),
+    ("web.field.occupation", "Povolání"),
+    ("web.field.education", "Vzdělání"),
+    ("web.field.contact", "E-maily a telefony"),
+    ("web.field.web", "Webové adresy"),
+    ("web.field.religion", "Vyznání"),
+    ("web.field.nationality", "Národnost a občanství"),
+    ("web.field.custom", "Vlastní údaje"),
+    ("web.field.registry", "Informace o matrikách"),
+    ("web.field.notes", "Poznámky a podrobnosti událostí"),
+    ("web.field.portrait", "Portréty"),
+    ("web.field.photos", "Fotografie"),
+    ("web.field.documents", "Dokumenty"),
+    ("web.field.files", "Soubory a doklady"),
+    ("web.field.marriage_date", "Datum sňatku"),
+    ("web.field.marriage_place", "Místo sňatku"),
+    // ── export webu: profily ochrany soukromí ──
+    (
+        "web.profile.relatives",
+        "Pro příbuzné (bez ochrany soukromí)",
+    ),
+    ("web.profile.friends", "Pro známé (mírná ochrana)"),
+    ("web.profile.public", "Pro veřejnost (střední ochrana)"),
+    ("web.profile.public_strict", "Pro veřejnost (velká ochrana)"),
+    // ── podrobnosti událostí, údaje, druhy svazků a rodičů (web, výpisy) ──
+    // malým písmenem, za ním dvojtečka a hodnota (příčina úmrtí)
+    ("detail.cause", "příčina"),
+    ("detail.officiant", "oddávající"),
+    ("detail.witnesses", "svědci"),
+    // kmotr nebo kmotra u křtu
+    ("detail.godparent", "kmotr"),
+    // když uživatel vlastní údaj nepojmenoval
+    ("attr.custom", "Vlastní údaj {n}"),
+    ("attr.email", "E-mail"),
+    ("attr.phone", "Telefon"),
+    ("attr.web", "Web"),
+    ("attr.religion", "Vyznání"),
+    ("attr.nationality", "Národnost"),
+    ("attr.citizenship", "Státní občanství"),
+    // nadpis svazku na stránce rodiny
+    ("union.married", "Manželství"),
+    ("union.divorced", "Rozvedené manželství"),
+    // nesezdaní partneři
+    ("union.partners", "Partnerský svazek"),
+    // druh rodičů u dítěte; vlastní rodiče
+    ("parents.birth", "rodiče"),
+    ("parents.adopted", "adoptivní rodiče"),
+    ("parents.step", "nevlastní rodiče"),
+    ("parents.foster", "pěstouni"),
+    // ── export webu: rámec stránky ──
+    // odkaz u místa, otevře mapu
+    ("web.map", "mapa"),
+    ("web.map_title", "Zobrazit na mapě"),
+    // odkaz pro čtečky obrazovky
+    ("web.skip_to_content", "Přeskočit na obsah"),
+    // tlačítko nabídky na mobilu
+    ("web.menu", "Nabídka"),
+    // pole hledání v hlavičce webu
+    ("web.search_person", "Hledat osobu"),
+    // patička: k jakému dni je web vytvořen
+    ("web.state_as_of", "Stav k {date}"),
+    // patička; {program} je odkaz na Ancestry 2
+    ("web.made_with", "Vytvořeno programem {program}"),
+    ("web.print", "Vytisknout"),
+    // ── export webu: statistika ──
+    // desetinná čárka nebo tečka podle jazyka
+    ("common.decimal_point", ","),
+    ("web.stats.title", "Statistika rodokmenu"),
+    ("web.stats.people", "Osoby"),
+    ("web.stats.total", "Celkem"),
+    // počet osob a z nich žijících
+    ("web.stats.with_living", "{n} ({living} naživu)"),
+    // počet generací v rodokmenu
+    ("web.stats.generations", "Generací"),
+    // počet manželství a partnerských svazků
+    ("web.stats.unions", "Svazků"),
+    // průměrný věk s desetinným místem, např. 72,5 let
+    ("web.stats.avg_years", "{n} let"),
+    // nejvyšší dosažený věk mezi zesnulými
+    ("web.stats.oldest_dead", "Nejvyšší věk"),
+    ("web.stats.youngest_dead", "Nejnižší věk zesnulých"),
+    ("web.stats.oldest_living", "Nejstarší žijící"),
+    ("web.stats.avg_lifespan", "Průměrná délka života"),
+    ("web.stats.avg_first_marriage", "Průměrný věk při 1. sňatku"),
+    // věk rodiče, když se mu narodilo první dítě
+    ("web.stats.avg_first_child", "Průměrný věk při 1. dítěti"),
+    // křestní jména
+    ("web.stats.common_given", "Nejčastější jména"),
+    ("web.stats.common_surnames", "Nejčastější příjmení"),
+    ("web.stats.births_by_month", "Narození podle měsíců"),
+    ("web.stats.births_by_weekday", "Narození podle dnů v týdnu"),
+    ("web.stats.deaths_by_month", "Úmrtí podle měsíců"),
+    ("web.stats.deaths_by_weekday", "Úmrtí podle dnů v týdnu"),
+    ("web.stats.marriages_by_month", "Sňatky podle měsíců"),
+    ("web.stats.marriages_by_weekday", "Sňatky podle dnů v týdnu"),
+    (
+        "web.stats.note",
+        "Údaje bez přesného data jsou přibližné. Statistika počítá jen s údaji zveřejněnými na tomto webu.",
+    ),
+    // ── export webu: stránky ──
+    // položka hlavní nabídky webu a nadpis seznamu
+    ("web.nav.people", "Osoby"),
+    // potomci po generacích (hierarchický seznam)
+    ("web.nav.lineages", "Rody"),
+    ("web.nav.table", "Tabulka"),
+    ("web.nav.tree", "Strom"),
+    ("web.nav.places", "Místa"),
+    ("web.nav.photos", "Fotografie"),
+    ("web.nav.documents", "Dokumenty"),
+    // krátce v nabídce; nadpis stránky je web.files_title
+    ("web.nav.files", "Soubory"),
+    ("web.nav.stats", "Statistika"),
+    ("web.files_title", "Soubory a doklady"),
+    // úvodní řádek titulní stránky: „120 osob (30 žijících), 45 svazků, 12 fotografií a dokumentů“
+    ("web.lead.people#one", "{n} osoba"),
+    ("web.lead.people#few", "{n} osoby"),
+    ("web.lead.people#many", "{n} osob"),
+    (
+        "web.lead.people_living#one",
+        "{n} osoba ({living} žijících)",
+    ),
+    (
+        "web.lead.people_living#few",
+        "{n} osoby ({living} žijících)",
+    ),
+    (
+        "web.lead.people_living#many",
+        "{n} osob ({living} žijících)",
+    ),
+    ("web.lead.unions#one", "{n} svazek"),
+    ("web.lead.unions#few", "{n} svazky"),
+    ("web.lead.unions#many", "{n} svazků"),
+    ("web.lead.media#one", "{n} fotografie nebo dokument"),
+    ("web.lead.media#few", "{n} fotografie a dokumenty"),
+    ("web.lead.media#many", "{n} fotografií a dokumentů"),
+    // tlačítko
+    ("web.search", "Hledat"),
+    ("web.search_by_name", "Hledat osobu podle jména"),
+    ("web.search_title", "Hledání"),
+    // nápověda v poli hledání
+    ("web.search_hint", "Jméno, příjmení nebo rok"),
+    // {list} je odkaz web.person_list
+    (
+        "web.search_needs_js",
+        "Hledání potřebuje JavaScript. Použijte {list}.",
+    ),
+    ("web.person_list", "Seznam osob"),
+    ("web.main_person", "Hlavní osoba"),
+    ("web.show_in_tree", "Zobrazit ve stromu"),
+    // popisky dlaždic na titulní stránce
+    (
+        "web.tile.people",
+        "Abecední seznam všech osob podle příjmení",
+    ),
+    ("web.tile.lineages", "Potomci po generacích"),
+    ("web.tile.table", "Přehledná tabulka s řazením a filtrem"),
+    ("web.tile.tree", "Interaktivní strom předků a potomků"),
+    (
+        "web.tile.places",
+        "Kde se předkové narodili, žili a zemřeli",
+    ),
+    ("web.tile.photos", "Fotografie z rodinného archivu"),
+    ("web.tile.documents", "Dokumenty a matriční záznamy"),
+    ("web.tile.files", "Osobní doklady a další soubory"),
+    ("web.tile.stats", "Délka života, jména, měsíce narození …"),
+    // nadpis s nejčastějšími příjmeními
+    ("web.surnames", "Příjmení"),
+    ("web.list.title", "Osoby podle příjmení"),
+    ("web.list.filter", "Filtrovat seznam"),
+    ("web.no_surname", "(bez příjmení)"),
+    // osoba se v rodu opakuje, podrobnosti jsou uvedeny výše
+    ("web.see_above", "viz výše"),
+    ("web.table.title", "Tabulka osob"),
+    ("web.table.filter", "Filtrovat tabulku"),
+    (
+        "web.table.sort_hint",
+        "Kliknutím na záhlaví sloupce se tabulka seřadí.",
+    ),
+    ("web.tree.ancestors", "Předci"),
+    ("web.tree.descendants", "Potomci"),
+    ("web.tree.zoom_out", "Zmenšit"),
+    ("web.tree.zoom_in", "Zvětšit"),
+    ("web.tree.whole", "Celý strom"),
+    ("web.tree.person_card", "Karta osoby"),
+    // popis stromu pro čtečky obrazovky
+    (
+        "web.tree.aria",
+        "Interaktivní strom: táhnutím posunete, kolečkem myši přiblížíte, kliknutím na osobu ji dáte doprostřed",
+    ),
+    (
+        "web.tree.hint",
+        "Kliknutím na osobu ji dáte doprostřed stromu, dvojklikem otevřete její kartu. Strom lze posouvat tažením a přibližovat kolečkem myši nebo prsty.",
+    ),
+    (
+        "web.tree.needs_js",
+        "Interaktivní strom potřebuje JavaScript.",
+    ),
+    // odkaz na stránku svazku u místa sňatku, v závorce
+    ("web.union_link", "svazek"),
+    ("web.places.filter", "Filtrovat místa"),
+    (
+        "web.places.none",
+        "V rodokmenu nejsou zveřejněná žádná místa.",
+    ),
+    // druh jednoho média
+    ("web.media.photo", "Fotografie"),
+    ("web.media.document", "Dokument"),
+    ("web.media.file", "Soubor"),
+    ("web.media.kind", "Druh"),
+    ("web.media.year", "Rok"),
+    ("web.media.download", "Stáhnout soubor"),
+    // před rodným příjmením pod jménem osoby
+    ("web.person.born_as@m", "rozený"),
+    ("web.person.born_as@f", "rozená"),
+    ("web.person.born_as", "rozený/á"),
+    ("web.person.died_aged@m", "zemřel ve věku {age}"),
+    ("web.person.died_aged@f", "zemřela ve věku {age}"),
+    ("web.person.died_aged", "zemřel(a) ve věku {age}"),
+    ("web.person.events", "Životní události"),
+    ("web.person.facts", "Údaje"),
+    ("web.person.other_names", "Další jména"),
+    // druh dalšího jména v závorce
+    ("web.name.birth", "rodné jméno"),
+    ("web.name.married", "jméno po sňatku"),
+    ("web.name.nickname", "přezdívka"),
+    ("web.person.notes", "Poznámky"),
+    // informace o matričních záznamech
+    ("web.person.registry", "Matriky"),
+    ("web.role.father", "otec"),
+    ("web.role.mother", "matka"),
+    ("web.role.child@m", "syn"),
+    ("web.role.child@f", "dcera"),
+    ("web.role.child", "dítě"),
+    ("web.role.spouse@m", "manžel"),
+    ("web.role.spouse@f", "manželka"),
+    ("web.role.spouse", "manžel/ka"),
+    ("web.role.former_spouse@m", "bývalý manžel"),
+    ("web.role.former_spouse@f", "bývalá manželka"),
+    ("web.role.former_spouse", "bývalý manžel/ka"),
+    ("web.role.partner@m", "partner"),
+    ("web.role.partner@f", "partnerka"),
+    ("web.role.partner", "partner"),
+    ("web.family.title", "Rodina"),
+    ("web.family.siblings", "Sourozenci"),
+    (
+        "web.family.paternal_half_siblings",
+        "Nevlastní sourozenci po otci",
+    ),
+    (
+        "web.family.maternal_half_siblings",
+        "Nevlastní sourozenci po matce",
+    ),
+    ("web.family.events", "Události"),
+    ("web.family.children", "Děti"),
+    // ── export webu: texty skriptu (hledání a strom v prohlížeči) ──
+    ("web.js.nothing_found", "Nic nenalezeno"),
+    ("web.js.empty_tree", "Strom je prázdný."),
+    // popis stromu pro čtečky obrazovky, za ním jméno osoby
+    ("web.js.tree_of", "Strom osoby"),
+    // záhlaví sloupce v tabulce osob na webu
+    ("web.table.age", "Věk"),
+    // ── spojení rodokmenů ──
+    // proč byla osoba automaticky označena jako shodná
+    (
+        "merge.reason.name_birth_date",
+        "stejné jméno a datum narození",
+    ),
+    (
+        "merge.reason.name_birth_year",
+        "stejné jméno a rok narození",
+    ),
+    // stejný identifikátor osoby v obou rodokmenech
+    ("merge.reason.same_id", "stejné ID"),
+    ("merge.reason.relative", "příbuzný shodné osoby"),
+    ("merge.persons_gone", "Spojované osoby už neexistují."),
+    (
+        "merge.person_twice",
+        "Jedna osoba je spojená s více osobami druhého rodokmenu.",
+    ),
+    // krok historie
+    ("history.merge_trees", "spojení rodokmenů"),
+    ("history.merge_with", "spojení s rodokmenem {name}"),
+    // rozdílný údaj při spojení rodokmenů
+    ("merge.portrait", "Portrét"),
+    ("merge.union_kind", "Druh svazku"),
+    ("merge.parents", "Rodiče"),
+    ("merge.attr_other", "Údaj {kind}"),
+    // rozdílné údaje při spojení rodokmenů; název události ve 2. pádě
+    ("merge.date.birth", "Datum narození"),
+    ("merge.date.baptism", "Datum křtu"),
+    ("merge.date.death", "Datum úmrtí"),
+    ("merge.date.burial", "Datum pohřbu"),
+    ("merge.date.marriage", "Datum sňatku"),
+    ("merge.date.divorce", "Datum rozvodu"),
+    // jiná událost; {event} je její název
+    ("merge.date.other", "Datum: {event}"),
+    ("merge.place.birth", "Místo narození"),
+    ("merge.place.baptism", "Místo křtu"),
+    ("merge.place.death", "Místo úmrtí"),
+    ("merge.place.burial", "Místo pohřbu"),
+    ("merge.place.marriage", "Místo sňatku"),
+    ("merge.place.divorce", "Místo rozvodu"),
+    // jiná událost; {event} je její název
+    ("merge.place.other", "Místo: {event}"),
+    ("merge.description.birth", "Popis narození"),
+    ("merge.description.baptism", "Popis křtu"),
+    ("merge.description.death", "Popis úmrtí"),
+    ("merge.description.burial", "Popis pohřbu"),
+    ("merge.description.marriage", "Popis sňatku"),
+    ("merge.description.divorce", "Popis rozvodu"),
+    // jiná událost; {event} je její název
+    ("merge.description.other", "Popis: {event}"),
+    // části jména podle druhu jména
+    ("merge.name.primary.prefix", "Titul před (jméno)"),
+    ("merge.name.primary.given", "Křestní jméno"),
+    ("merge.name.primary.surname", "Příjmení (jméno)"),
+    ("merge.name.primary.suffix", "Titul za (jméno)"),
+    ("merge.name.birth.prefix", "Titul před (rodné jméno)"),
+    ("merge.name.birth.given", "Křestní rodné jméno"),
+    ("merge.name.birth.surname", "Příjmení (rodné jméno)"),
+    ("merge.name.birth.suffix", "Titul za (rodné jméno)"),
+    ("merge.name.married.prefix", "Titul před (jméno po sňatku)"),
+    ("merge.name.married.given", "Křestní jméno po sňatku"),
+    ("merge.name.married.surname", "Příjmení (jméno po sňatku)"),
+    ("merge.name.married.suffix", "Titul za (jméno po sňatku)"),
+    ("merge.name.nickname.prefix", "Titul před (přezdívka)"),
+    ("merge.name.nickname.given", "Křestní jméno (přezdívka)"),
+    ("merge.name.nickname.surname", "Příjmení (přezdívka)"),
+    ("merge.name.nickname.suffix", "Titul za (přezdívka)"),
+    // druh svazku jako hodnota, kterou uživatel volí
+    ("merge.union.married", "manželé"),
+    ("merge.union.divorced", "rozvedení"),
+    ("merge.union.partners", "partneři"),
+    // ── zápis přibližných dat (import GEDCOM); slova musí umět přečíst date.rs parse_legacy ──
+    // přibližné datum; v jiném jazyce jen slovo, které zná parse_legacy (about, um, ok., vers, cerca …)
+    ("gdate.about", "okolo {date}"),
+    ("gdate.estimated", "odhadem {date}"),
+    ("gdate.calculated", "vypočteno {date}"),
+    ("gdate.before", "před {date}"),
+    ("gdate.after", "po {date}"),
+    ("gdate.between", "mezi {from} a {to}"),
+    ("gdate.from", "od {date}"),
+    ("gdate.to", "do {date}"),
+    // ── import a export GEDCOM ──
+    // upozornění po importu
+    ("gedcom.encoding", "Soubor byl v kódování {encoding}."),
+    (
+        "gedcom.person_twice",
+        "Osoba @{xref}@ je v souboru dvakrát; druhá byla přeskočena.",
+    ),
+    (
+        "gedcom.missing_child",
+        "Rodina @{family}@ odkazuje na neexistující dítě @{child}@.",
+    ),
+    (
+        "gedcom.missing_media#one",
+        "{n} soubor médií se nenašel; je uložený jako odkaz.",
+    ),
+    (
+        "gedcom.missing_media#few",
+        "{n} soubory médií se nenašly; jsou uložené jako odkazy.",
+    ),
+    (
+        "gedcom.missing_media#many",
+        "{n} souborů médií se nenašlo; jsou uložené jako odkazy.",
+    ),
+    (
+        "gedcom.skipped",
+        "Některé údaje nemají v Ancestry obdobu a nebyly převzaty: {list}.",
+    ),
+    ("gedcom.no_file_in_zip", "V balíčku není soubor GEDCOM."),
+    (
+        "gedcom.not_gedcom",
+        "Soubor neobsahuje data ve formátu GEDCOM.",
+    ),
+    (
+        "gedcom.ansel_is_utf8",
+        "Soubor uvádí kódování ANSEL, ale je v UTF-8; načten jako UTF-8.",
+    ),
+    (
+        "gedcom.utf8_is_1250",
+        "Soubor uvádí kódování UTF-8, ale obsahuje jiné znaky; načten jako windows-1250.",
+    ),
+    (
+        "gedcom.bad_lines#one",
+        "{n} řádek neměl platný tvar GEDCOM; byl připojen k předchozímu textu.",
+    ),
+    (
+        "gedcom.bad_lines#few",
+        "{n} řádky neměly platný tvar GEDCOM; byly připojeny k předchozímu textu.",
+    ),
+    (
+        "gedcom.bad_lines#many",
+        "{n} řádků nemělo platný tvar GEDCOM; byly připojeny k předchozímu textu.",
+    ),
+    (
+        "gedcom.level_fixes#one",
+        "Opravena {n} chybná úroveň řádku.",
+    ),
+    (
+        "gedcom.level_fixes#few",
+        "Opraveny {n} chybné úrovně řádků.",
+    ),
+    (
+        "gedcom.level_fixes#many",
+        "Opraveno {n} chybných úrovní řádků.",
+    ),
+    // údaje GEDCOM bez obdoby, uloží se do poznámky jako „Titul: …“
+    ("gedcom.tag.titl", "Titul"),
+    ("gedcom.tag.cast", "Kasta"),
+    // fyzický popis osoby
+    ("gedcom.tag.dscr", "Popis"),
+    ("gedcom.tag.idno", "Identifikační číslo"),
+    ("gedcom.tag.nchi", "Počet dětí"),
+    ("gedcom.tag.nmr", "Počet manželství"),
+    ("gedcom.tag.prop", "Majetek"),
+    // americké Social Security Number
+    ("gedcom.tag.ssn", "Číslo sociálního pojištění"),
+    // druh vlastní události v exportu, když nemá popis
+    ("gedcom.event", "Událost"),
+    // upřesnění vztahu dítěte k nevlastním rodičům v GEDCOM 7
+    ("gedcom.step_phrase", "nevlastní"),
+    // ── import starých souborů a zálohy ──
+    // upozornění po importu z Ancestry 1
+    (
+        "import.person_twice",
+        "Osoba číslo {number} je v souboru dvakrát, druhý výskyt byl přeskočen.",
+    ),
+    (
+        "import.union_without_partners",
+        "Svazek bez existujících partnerů byl přeskočen.",
+    ),
+    // název uloženého zobrazení stromu, které nemělo jméno
+    ("import.view_name", "Zobrazení {n}"),
+    ("legacy.missing_file", "Chybí soubor {path} ({name})."),
+    ("legacy.missing_portrait", "Chybí portrét {path}."),
+    (
+        "legacy.views_not_converted",
+        "Uložená zobrazení stromů se zatím nepřevádějí.",
+    ),
+    (
+        "legacy.person_without_number",
+        "Osoba bez čísla byla přeskočena.",
+    ),
+    (
+        "legacy.union_without_partners",
+        "Partnerství bez partnerů bylo přeskočeno.",
+    ),
+    // část názvu souboru: „Rodokmen před obnovením 2026-12-17 10-00-00.ancestry“
+    ("backup.before_restore", "před obnovením"),
+    // ── nabídka příčin úmrtí (12 položek, malým písmenem) ──
+    // příčina úmrtí jako hodnota v poli „příčina“ u úmrtí
+    ("suggest.death_cause.1", "neznámá"),
+    ("suggest.death_cause.2", "přirozená"),
+    ("suggest.death_cause.3", "stáří"),
+    ("suggest.death_cause.4", "zdravotní problémy"),
+    ("suggest.death_cause.5", "rakovina"),
+    ("suggest.death_cause.6", "nehoda"),
+    ("suggest.death_cause.7", "válka"),
+    ("suggest.death_cause.8", "vražda"),
+    ("suggest.death_cause.9", "sebevražda"),
+    ("suggest.death_cause.10", "při narození"),
+    ("suggest.death_cause.11", "při porodu"),
+    ("suggest.death_cause.12", "jiná"),
+    // ── chyby při otevírání a ukládání souborů (za dvojtečkou bývá technický popis) ──
+    ("error.database", "chyba databáze: {detail}"),
+    (
+        "error.too_new",
+        "soubor má novější verzi formátu ({version}), než tento program umí ({supported})",
+    ),
+    ("error.not_ancestry", "soubor není rodokmen Ancestry"),
+    ("error.file", "chyba souboru: {detail}"),
+    ("error.damaged", "soubor rodokmenu je poškozený ({detail})"),
+    ("error.password_required", "rodokmen je chráněný heslem"),
+    ("error.wrong_password", "heslo k rodokmenu není správné"),
+    ("error.cannot_read", "soubor nelze přečíst: {detail}"),
+    ("error.rodz_damaged", "archiv RODZ je poškozený: {detail}"),
+    ("error.xml", "chybné XML: {detail}"),
+    ("error.unknown_format", "nepodporovaný formát souboru"),
+    // ── hlášky okna programu (vrstva Tauri) ──
+    ("app.save_failed", "Soubor se nepodařilo uložit: {detail}"),
+    (
+        "app.table_failed",
+        "Tabulku se nepodařilo vytvořit: {detail}",
+    ),
+    ("app.web_failed", "Web se nepodařilo uložit: {detail}"),
+    (
+        "app.preview_failed",
+        "Náhled se nepodařilo připravit: {detail}",
+    ),
+    (
+        "app.page_open_failed",
+        "Stránku se nepodařilo otevřít: {detail}",
+    ),
+    ("app.print_failed", "Tisk se nepodařilo připravit: {detail}"),
+    ("app.pdf_open_failed", "PDF se nepodařilo otevřít: {detail}"),
+    (
+        "app.file_prepare_failed",
+        "Soubor se nepodařilo připravit: {detail}",
+    ),
+    (
+        "app.file_open_failed",
+        "Soubor se nepodařilo otevřít: {detail}",
+    ),
+    ("app.file_read_failed", "Soubor nejde přečíst: {detail}"),
+    ("app.no_tree", "Není otevřený žádný rodokmen."),
+    ("app.invalid_date", "Neplatné datum."),
+    // kalkulačka dat
+    ("app.out_of_calendar", "Výsledek je mimo rozsah kalendáře."),
+    ("app.no_person_matches", "Žádná osoba nevyhovuje zadání."),
+    ("app.current_password_wrong", "Současné heslo není správné."),
+    ("app.password_empty", "Heslo nesmí být prázdné."),
+    ("app.media_gone", "Soubor už v rodokmenu není."),
+    ("app.media_empty", "Soubor nemá obsah."),
+    // spojení rodokmenů
+    (
+        "app.other_tree_closed",
+        "Druhý rodokmen už není otevřený, vyberte ho znovu.",
+    ),
+    (
+        "app.same_tree",
+        "Tento rodokmen je právě otevřený, vyberte jiný.",
+    ),
+    // kalkulačka dat; příklad data zapište v místním tvaru
+    (
+        "app.incomplete_date",
+        "„{text}“ není úplné datum. Zadejte např. 5. 3. 1950.",
+    ),
+    ("app.file_missing", "Soubor {path} na disku chybí."),
+    ("app.not_image", "Soubor {name} není obrázek."),
+    (
+        "app.cannot_open_path",
+        "Soubor {path} nejde otevřít ({detail}).",
+    ),
+    // název rodokmenu, který ještě nemá jméno
+    ("app.untitled", "Bez názvu"),
+    // název rodokmenu vytvořeného z vybraných osob
+    ("app.selection_name", "{name} – výběr"),
+    // název PDF s formuláři
+    ("app.person_forms", "Formuláře osob"),
+];

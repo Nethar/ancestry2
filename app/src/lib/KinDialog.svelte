@@ -13,6 +13,8 @@
   interface PathStep {
     person: PersonRef;
     link: string;
+    /** Druh kroku: „parent“ (o generaci výš), „child“, „partner“. */
+    edge: string;
   }
   interface Relationship {
     name: string;
@@ -96,9 +98,9 @@
     let x = 0;
     there.path.forEach((s, i) => {
       if (i > 0) {
-        if (s.link.match(/^(otec|matka|rodič)$/)) level--;
-        else if (s.link.match(/^(syn|dcera|dítě)$/)) level++;
-        x += /^(otec|matka|rodič|syn|dcera|dítě)$/.test(s.link) ? (BOX_W + GAP_X) / 2 : BOX_W + GAP_X;
+        if (s.edge === "parent") level--;
+        else if (s.edge === "child") level++;
+        x += s.edge === "parent" || s.edge === "child" ? (BOX_W + GAP_X) / 2 : BOX_W + GAP_X;
       }
       data.boxes.push({ key: newKey("b"), person: s.person.id, x: Math.round(x), y: level * (BOX_H + GAP_Y) });
     });

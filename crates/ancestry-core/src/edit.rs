@@ -138,8 +138,8 @@ pub enum RelativeSource {
     New(PersonData),
 }
 
-fn err(msg: &str) -> StoreError {
-    StoreError::Invalid(msg.to_string())
+fn err(msg: String) -> StoreError {
+    StoreError::Invalid(msg)
 }
 
 /// Aktuální čas UTC ve tvaru ISO 8601 (bez knihovny pro datum a čas).
@@ -396,7 +396,7 @@ fn sex_of(conn: &Connection, id: PersonId) -> Result<Sex, StoreError> {
         .query_row("SELECT sex FROM person WHERE id = ?1", [id], |r| r.get(0))
         .optional()?;
     code.map(|c| Sex::from_code(&c))
-        .ok_or_else(|| err("Osoba neexistuje."))
+        .ok_or_else(|| err(tr!("edit.no_person")))
 }
 
 fn next_union_position(conn: &Connection, person: PersonId) -> Result<i64, StoreError> {
@@ -440,7 +440,7 @@ fn partners(conn: &Connection, family: FamilyId) -> Result<(Option<i64>, Option<
         |r| Ok((r.get(0)?, r.get(1)?)),
     )
     .optional()?
-    .ok_or_else(|| err("Rodina neexistuje."))
+    .ok_or_else(|| err(tr!("edit.no_family")))
 }
 
 fn find_union(conn: &Connection, a: PersonId, b: PersonId) -> Result<Option<FamilyId>, StoreError> {
@@ -474,7 +474,7 @@ fn add_child(
 ) -> Result<(), StoreError> {
     let (p1, p2) = partners(conn, family)?;
     if p1 == Some(child) || p2 == Some(child) {
-        return Err(err("Osoba nemůže být svým vlastním dítětem."));
+        return Err(err(tr!("edit.own_child")));
     }
     conn.execute(
         "INSERT OR IGNORE INTO family_child (family_id, person_id, relation, position)
@@ -506,7 +506,7 @@ fn reorder_children(conn: &Connection, family: FamilyId) -> Result<(), StoreErro
 
 fn add_parent(conn: &Connection, child: PersonId, parent: PersonId) -> Result<(), StoreError> {
     if child == parent {
-        return Err(err("Osoba nemůže být svým vlastním rodičem."));
+        return Err(err(tr!("edit.own_parent")));
     }
     let Some(family) = birth_family(conn, child)? else {
         let family = create_family(conn, Some(parent), None, UnionKind::Partners)?;
@@ -517,7 +517,7 @@ fn add_parent(conn: &Connection, child: PersonId, parent: PersonId) -> Result<()
         return Ok(());
     }
     let other = match (p1, p2) {
-        (Some(_), Some(_)) => return Err(err("Osoba už má oba rodiče.")),
+        (Some(_), Some(_)) => return Err(err(tr!("edit.both_parents"))),
         (Some(o), None) | (None, Some(o)) => Some(o),
         (None, None) => None,
     };
@@ -728,13 +728,13 @@ impl Store {
 
     /// Přidá novou osobu bez vazeb.
     pub fn create_person(&mut self, data: &PersonData) -> Result<PersonId, StoreError> {
-        let label = with_name("přidání osoby", &data_name(data));
+        let label = with_name(&tr!("history.add_person"), &data_name(data));
         self.edit(&label, |c| insert_person(c, data))
     }
 
     /// Uloží údaje osoby z formuláře (jména, události, další údaje, poznámky).
     pub fn update_person(&mut self, id: PersonId, data: &PersonData) -> Result<(), StoreError> {
-        let label = with_name("úprava osoby", &data_name(data));
+        let label = with_name(&tr!("history.edit_person"), &data_name(data));
         self.edit(&label, |c| {
             sex_of(c, id)?;
             write_person(c, id, data)
@@ -743,7 +743,7 @@ impl Store {
 
     /// Smaže osobu i s jejími událostmi; rodiny, které tím ztratí smysl, zaniknou.
     pub fn delete_person(&mut self, id: PersonId) -> Result<(), StoreError> {
-        let label = with_name("smazání osoby", &self.stored_name(id));
+        let label = with_name(&tr!("history.delete_person"), &self.stored_name(id));
         self.edit(&label, |c| {
             sex_of(c, id)?;
             c.execute("DELETE FROM person WHERE id = ?1", [id])?;
@@ -760,21 +760,23 @@ impl Store {
         source: &RelativeSource,
     ) -> Result<PersonId, StoreError> {
         let label = match relative {
-            Relative::Parent => "přidání rodiče",
-            Relative::Partner => "přidání partnera",
-            Relative::Child { .. } => "přidání dítěte",
-            Relative::Sibling | Relative::HalfSibling { .. } => "přidání sourozence",
+            Relative::Parent => tr!("history.add_parent"),
+            Relative::Partner => tr!("history.add_partner"),
+            Relative::Child { .. } => tr!("history.add_child"),
+            Relative::Sibling | Relative::HalfSibling { .. } => tr!("history.add_sibling"),
         };
         let name = match source {
             RelativeSource::Existing(id) => self.stored_name(*id),
             RelativeSource::New(data) => data_name(data),
         };
-        let label = format!(
-            "{} k osobě {}",
-            with_name(label, &name),
-            self.stored_name(anchor)
-        );
-        self.edit(label.trim_end_matches(" k osobě "), |c| {
+        let anchor_name = self.stored_name(anchor);
+        let label = with_name(&label, &name);
+        let label = if anchor_name.is_empty() {
+            label
+        } else {
+            tr!("history.to_person", step = label, name = anchor_name)
+        };
+        self.edit(&label, |c| {
             sex_of(c, anchor)?;
             let other = match source {
                 RelativeSource::Existing(id) => {
@@ -784,13 +786,13 @@ impl Store {
                 RelativeSource::New(data) => insert_person(c, data)?,
             };
             if other == anchor {
-                return Err(err("Osobu nelze připojit k sobě samé."));
+                return Err(err(tr!("edit.link_self")));
             }
             match relative {
                 Relative::Parent => add_parent(c, anchor, other)?,
                 Relative::Partner => {
                     if find_union(c, anchor, other)?.is_some() {
-                        return Err(err("Tito partneři už spolu svazek mají."));
+                        return Err(err(tr!("edit.union_exists")));
                     }
                     create_family(c, Some(anchor), Some(other), UnionKind::Married)?;
                 }
@@ -799,7 +801,7 @@ impl Store {
                         Some(f) => {
                             let (p1, p2) = partners(c, f)?;
                             if p1 != Some(anchor) && p2 != Some(anchor) {
-                                return Err(err("Rodina nepatří k této osobě."));
+                                return Err(err(tr!("edit.family_not_person")));
                             }
                             f
                         }
@@ -819,9 +821,7 @@ impl Store {
                     if birth_family(c, other)?.is_some()
                         && matches!(source, RelativeSource::Existing(_))
                     {
-                        return Err(err(
-                            "Tato osoba už rodiče má. Připojte ji raději jako rodiče k ní.",
-                        ));
+                        return Err(err(tr!("edit.has_parents_link_instead")));
                     }
                     add_child(c, family, other, ChildRelation::Birth)?;
                 }
@@ -837,7 +837,7 @@ impl Store {
                     if birth_family(c, other)?.is_some()
                         && matches!(source, RelativeSource::Existing(_))
                     {
-                        return Err(err("Tato osoba už rodiče má."));
+                        return Err(err(tr!("edit.has_parents")));
                     }
                     add_child(c, family, other, ChildRelation::Birth)?;
                 }
@@ -848,12 +848,12 @@ impl Store {
                         None => (None, None),
                     };
                     if p1 != Some(parent) && p2 != Some(parent) {
-                        return Err(err("Zvolený rodič není rodičem této osoby."));
+                        return Err(err(tr!("edit.not_parent")));
                     }
                     if birth_family(c, other)?.is_some()
                         && matches!(source, RelativeSource::Existing(_))
                     {
-                        return Err(err("Tato osoba už rodiče má."));
+                        return Err(err(tr!("edit.has_parents")));
                     }
                     // svazek rodiče s neznámým partnerem, případně nový
                     let family: Option<FamilyId> = c
@@ -877,7 +877,7 @@ impl Store {
 
     /// Zruší vazbu dítěte na rodinu (osoba zůstane v rodokmenu).
     pub fn remove_child(&mut self, family: FamilyId, child: PersonId) -> Result<(), StoreError> {
-        self.edit("odebrání dítěte z rodiny", |c| {
+        self.edit(&tr!("history.remove_child"), |c| {
             c.execute(
                 "DELETE FROM family_child WHERE family_id = ?1 AND person_id = ?2",
                 [family, child],
@@ -888,7 +888,7 @@ impl Store {
 
     /// Odebere osobu z rodiny jako partnera či rodiče (osoba zůstane v rodokmenu).
     pub fn remove_partner(&mut self, family: FamilyId, person: PersonId) -> Result<(), StoreError> {
-        self.edit("odebrání vazby", |c| {
+        self.edit(&tr!("history.remove_link"), |c| {
             c.execute(
                 "UPDATE family SET partner1 = NULL WHERE id = ?1 AND partner1 = ?2",
                 [family, person],
@@ -905,7 +905,7 @@ impl Store {
     /// Prázdný text vrátí výchozí identifikátor (číslo osoby).
     pub fn set_identifier(&mut self, person: PersonId, ident: &str) -> Result<(), StoreError> {
         let ident = ident.trim();
-        let label = with_name("změna identifikátoru osoby", &self.stored_name(person));
+        let label = with_name(&tr!("history.change_ident"), &self.stored_name(person));
         self.edit(&label, |c| {
             if !ident.is_empty() {
                 let taken: Option<PersonId> = c
@@ -917,7 +917,7 @@ impl Store {
                     )
                     .optional()?;
                 if taken.is_some() {
-                    return Err(err("Tento identifikátor už má jiná osoba."));
+                    return Err(err(tr!("edit.ident_taken")));
                 }
             }
             let n = c.execute(
@@ -925,7 +925,7 @@ impl Store {
                 params![person, ident],
             )?;
             if n == 0 {
-                return Err(err("Osoba neexistuje."));
+                return Err(err(tr!("edit.no_person")));
             }
             Ok(())
         })
@@ -938,7 +938,7 @@ impl Store {
         family: FamilyId,
         delta: i64,
     ) -> Result<(), StoreError> {
-        self.edit("změna pořadí partnerů", |c| {
+        self.edit(&tr!("history.reorder_partners"), |c| {
             let mut ids: Vec<FamilyId> = c
                 .prepare(
                     "SELECT id FROM family WHERE partner1 = ?1 OR partner2 = ?1
@@ -947,7 +947,7 @@ impl Store {
                 .query_map([person], |r| r.get(0))?
                 .collect::<Result<_, _>>()?;
             let Some(from) = ids.iter().position(|&f| f == family) else {
-                return Err(err("Svazek k této osobě nepatří."));
+                return Err(err(tr!("edit.union_not_person")));
             };
             let to = (from as i64 + delta).clamp(0, ids.len() as i64 - 1) as usize;
             let f = ids.remove(from);
@@ -973,7 +973,7 @@ impl Store {
         kind: UnionKind,
         events: &[EventData],
     ) -> Result<(), StoreError> {
-        self.edit("úprava svazku", |c| {
+        self.edit(&tr!("history.edit_union"), |c| {
             partners(c, family)?;
             c.execute(
                 "UPDATE family SET kind = ?2 WHERE id = ?1",
@@ -986,7 +986,7 @@ impl Store {
 
     /// Změní název rodokmenu.
     pub fn set_tree_name(&mut self, name: &str) -> Result<(), StoreError> {
-        self.edit("přejmenování rodokmenu", |c| {
+        self.edit(&tr!("history.rename_tree"), |c| {
             c.execute(
                 "INSERT INTO meta (key, value) VALUES ('name', ?1)
                  ON CONFLICT(key) DO UPDATE SET value = excluded.value",

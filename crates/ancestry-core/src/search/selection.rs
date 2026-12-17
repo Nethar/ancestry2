@@ -23,12 +23,12 @@ pub enum Expand {
 }
 
 impl Expand {
-    pub(crate) fn label(self) -> &'static str {
+    pub(crate) fn label(self) -> String {
         match self {
-            Expand::Ancestors => "předci",
-            Expand::Descendants => "potomci",
-            Expand::Partners => "partneři",
-            Expand::Siblings => "sourozenci",
+            Expand::Ancestors => tr!("groups.fill_ancestors"),
+            Expand::Descendants => tr!("groups.fill_descendants"),
+            Expand::Partners => tr!("groups.fill_partners"),
+            Expand::Siblings => tr!("groups.fill_siblings"),
         }
     }
 }
@@ -163,7 +163,7 @@ impl Store {
             if let Some(p) = self.person(id)? {
                 let n = p.display_name();
                 names.push(if n.is_empty() {
-                    "(bez jména)".into()
+                    tr!("common.no_name")
                 } else {
                     n
                 });
@@ -172,11 +172,7 @@ impl Store {
         if ids.len() > 3 {
             names.push("…".into());
         }
-        let count = match ids.len() {
-            1 => "osoby".to_string(),
-            n => format!("{n} osob"),
-        };
-        Ok(format!("{count} ({})", names.join(", ")))
+        Ok(trn!("history.people", ids.len(), names = names.join(", ")))
     }
 
     /// Smaže vybrané osoby jedním krokem (jde vrátit tlačítkem Zpět).
@@ -191,7 +187,7 @@ impl Store {
         if ids.is_empty() {
             return Ok(0);
         }
-        let label = format!("hromadné smazání {}", self.people_label(&ids)?);
+        let label = tr!("history.bulk_delete", people = self.people_label(&ids)?);
         self.edit(&label, |c| {
             let mut stmt = c.prepare("DELETE FROM person WHERE id = ?1")?;
             let mut n = 0;
@@ -209,7 +205,7 @@ impl Store {
     pub fn extract(&self, keep: &[PersonId]) -> Result<Store, StoreError> {
         let keep: BTreeSet<PersonId> = keep.iter().copied().collect();
         if keep.is_empty() {
-            return Err(StoreError::Invalid("Nejsou vybrané žádné osoby.".into()));
+            return Err(StoreError::Invalid(tr!("search.none_selected")));
         }
         let mut conn = self.copy_to_memory()?;
         conn.pragma_update(None, "foreign_keys", true)?;

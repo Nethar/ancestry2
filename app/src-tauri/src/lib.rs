@@ -67,6 +67,12 @@ struct AppInfo {
     file_extension: &'static str,
 }
 
+/// Jazyk textů, které vytváří jádro (hlášky, historie, shrnutí, PDF, export).
+#[tauri::command]
+fn set_language(lang: String) {
+    ancestry_core::i18n::set_language(ancestry_core::i18n::Lang::from_code(&lang));
+}
+
 /// Základní informace o programu pro okno „O programu“.
 #[tauri::command]
 fn app_info(app: tauri::AppHandle) -> AppInfo {
@@ -147,7 +153,7 @@ pub(crate) fn overview(
         name: store
             .meta("name")?
             .or(file_name)
-            .unwrap_or_else(|| "Bez názvu".into()),
+            .unwrap_or_else(|| ancestry_core::tr!("app.untitled")),
         path: tree.path.as_ref().map(|p| p.to_string_lossy().into_owned()),
         unsaved_import: tree.path.is_none(),
         stats: store.stats()?,
@@ -329,7 +335,7 @@ fn save_text(path: String, text: String) -> Result<(), UiError> {
     ancestry_core::safety::write_bytes_atomic(Path::new(&path), text.as_bytes()).map_err(|e| {
         UiError {
             code: "error",
-            message: format!("Soubor se nepodařilo uložit: {e}"),
+            message: ancestry_core::tr!("app.save_failed", detail = e),
         }
     })
 }
@@ -406,7 +412,7 @@ pub(crate) struct Edited<T> {
 }
 
 pub(crate) fn no_tree() -> UiError {
-    ui_error("Není otevřený žádný rodokmen.")
+    ui_error(ancestry_core::tr!("app.no_tree"))
 }
 
 /// Provede úpravu otevřeného rodokmenu.
@@ -708,7 +714,7 @@ async fn export_svg(
     let data = render(&svg, format, &options, png_scale, &state)?;
     ancestry_core::safety::write_bytes_atomic(Path::new(&path), &data).map_err(|e| UiError {
         code: "error",
-        message: format!("Soubor se nepodařilo uložit: {e}"),
+        message: ancestry_core::tr!("app.save_failed", detail = e),
     })
 }
 
@@ -723,7 +729,7 @@ async fn print_svg(
     let data = render(&svg, ExportFormat::Pdf, &options, 1.0, &state)?;
     let io = |e: std::io::Error| UiError {
         code: "error",
-        message: format!("Tisk se nepodařilo připravit: {e}"),
+        message: ancestry_core::tr!("app.print_failed", detail = e),
     };
     let dir = std::env::temp_dir().join("ancestry2-tisk");
     std::fs::create_dir_all(&dir).map_err(io)?;
@@ -749,7 +755,7 @@ async fn print_svg(
         .open_path(path.to_string_lossy(), None::<&str>)
         .map_err(|e| UiError {
             code: "error",
-            message: format!("PDF se nepodařilo otevřít: {e}"),
+            message: ancestry_core::tr!("app.pdf_open_failed", detail = e),
         })
 }
 
@@ -847,6 +853,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             app_info,
+            set_language,
             open_tree,
             save_tree_as,
             person_card,

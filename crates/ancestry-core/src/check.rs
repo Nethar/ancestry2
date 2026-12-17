@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use crate::card::PersonRef;
 use crate::date::{DateQualifier, GenDate, PartialDate};
 use crate::edit::{EventData, PersonData, Relative};
-use crate::model::{FamilyId, PersonId};
+use crate::model::{FamilyId, PersonId, Sex};
 use crate::store::{Store, StoreError};
 
 /// Upozornění pro formulář. `event` je pořadí události ve formuláři, ke které patří.
@@ -172,10 +172,7 @@ pub fn check_date(text: &str) -> Option<String> {
 pub fn check_date_with(text: &str, limits: &CheckLimits) -> Option<String> {
     let date = GenDate::parse_legacy(text)?;
     if let GenDate::Text(_) = date {
-        return Some(format!(
-            "Datum „{}“ program nerozumí, uloží se jen jako text. Pište např. 12.3.1890, 3.1890, 1890, okolo 1890, před 1890, mezi 1880 a 1890.",
-            text.trim()
-        ));
+        return Some(tr!("check.date_text", date = text.trim()));
     }
     let parts: Vec<PartialDate> = match &date {
         GenDate::Single { date, .. } => vec![*date],
@@ -187,27 +184,29 @@ pub fn check_date_with(text: &str, limits: &CheckLimits) -> Option<String> {
         if let (Some(m), Some(day)) = (d.month, d.day)
             && day > days_in_month(d.year, m)
         {
-            return Some(format!("Den {day}.{m}.{} neexistuje.", d.year));
-        }
-        if d.year < limits.min_year {
-            return Some(format!(
-                "Rok {} je neobvykle dávno. Nechybí v datu číslice?",
-                d.year
+            return Some(tr!(
+                "check.no_such_day",
+                day = day,
+                month = m,
+                year = d.year
             ));
         }
+        if d.year < limits.min_year {
+            return Some(tr!("check.year_too_old", year = d.year));
+        }
         if limits.max_year.is_some_and(|max| d.year > max) {
-            return Some(format!("Rok {} je za nastavenou mezí.", d.year));
+            return Some(tr!("check.year_over_limit", year = d.year));
         }
     }
     if let Some(s) = span(&date)
         && s.min > today()
     {
-        return Some("Datum je v budoucnosti.".into());
+        return Some(tr!("check.future"));
     }
     if let GenDate::Between { from, to } = &date
         && partial_span(from).min > partial_span(to).max
     {
-        return Some("V rozmezí je pozdější datum uvedeno jako první.".into());
+        return Some(tr!("check.range_reversed"));
     }
     None
 }
@@ -253,39 +252,36 @@ fn surely_before(a: Option<Span>, b: Option<Span>, gap_years: i64) -> bool {
 
 fn name(r: &PersonRef) -> String {
     if r.name.is_empty() {
-        "(bez jména)".into()
+        tr!("common.no_name")
     } else {
         r.name.clone()
     }
 }
 
 /// Kontroly vztahu rodič – dítě.
-fn parent_child(
-    parent: &Life,
-    child: &Life,
-    parent_label: &str,
-    female: bool,
-    out: &mut Vec<String>,
-) {
-    parent_child_with(parent, child, parent_label, female, &check_limits(), out)
+/// `who` je popis rodiče do hlášky („Otec Jan Novák“), `sex` jeho pohlaví (tvar slovesa).
+fn parent_child(parent: &Life, child: &Life, who: &str, sex: Sex, out: &mut Vec<String>) {
+    parent_child_with(parent, child, who, sex, &check_limits(), out)
 }
 
 fn parent_child_with(
     parent: &Life,
     child: &Life,
-    parent_label: &str,
-    female: bool,
+    who: &str,
+    sex: Sex,
     limits: &CheckLimits,
     out: &mut Vec<String>,
 ) {
+    let female = sex == Sex::Female;
     let min_age = limits.min_parent_age;
     if surely_before(child.birth, parent.birth, 0) {
-        out.push(format!(
-            "{parent_label} se narodil(a) až po narození dítěte."
-        ));
+        out.push(trs!("check.parent_born_after", Some(sex), who = who));
     } else if min_age > 0 && surely_before(child.birth, parent.birth, -min_age) {
-        out.push(format!(
-            "{parent_label} by při narození dítěte měl(a) méně než {min_age} let."
+        out.push(trs!(
+            "check.parent_too_young",
+            Some(sex),
+            who = who,
+            age = min_age
         ));
     }
     let max_age = if female {
@@ -294,15 +290,18 @@ fn parent_child_with(
         limits.max_father_age
     };
     if surely_before(parent.birth, child.birth, max_age) {
-        out.push(format!(
-            "{parent_label} by při narození dítěte byl(a) starší než {max_age} let."
+        out.push(trs!(
+            "check.parent_too_old",
+            Some(sex),
+            who = who,
+            age = max_age
         ));
     }
     // Otec mohl zemřít až devět měsíců před narozením dítěte.
     if (female || limits.father_death)
         && surely_before(parent.death, child.birth, if female { 0 } else { 1 })
     {
-        out.push(format!("{parent_label} zemřel(a) před narozením dítěte."));
+        out.push(trs!("check.parent_died_before", Some(sex), who = who));
     }
 }
 
@@ -330,12 +329,12 @@ fn own_checks_with(data: &PersonData, limits: &CheckLimits) -> Vec<Warning> {
     if surely_before(life.death, life.birth, 0) {
         out.push(Warning {
             event: death_ix,
-            message: "Úmrtí je dřív než narození.".into(),
+            message: tr!("check.death_before_birth"),
         });
     } else if surely_before(life.birth, life.death, limits.max_age) {
         out.push(Warning {
             event: death_ix,
-            message: format!("Osoba by se dožila víc než {} let.", limits.max_age),
+            message: tr!("check.too_old", age = limits.max_age),
         });
     }
     for (i, e) in data
@@ -353,7 +352,7 @@ fn own_checks_with(data: &PersonData, limits: &CheckLimits) -> Vec<Warning> {
         if surely_before(s, death, 0) {
             out.push(Warning {
                 event: Some(i),
-                message: "Pohřeb je dřív než úmrtí.".into(),
+                message: tr!("check.burial_before_death"),
             });
         }
     }
@@ -371,7 +370,7 @@ fn own_checks_with(data: &PersonData, limits: &CheckLimits) -> Vec<Warning> {
         if surely_before(text_span(&e.date), birth, 0) {
             out.push(Warning {
                 event: Some(i),
-                message: "Křest je dřív než narození.".into(),
+                message: tr!("check.baptism_before_birth"),
             });
         }
     }
@@ -388,10 +387,7 @@ fn own_checks_with(data: &PersonData, limits: &CheckLimits) -> Vec<Warning> {
     {
         out.push(Warning {
             event: birth_ix,
-            message: format!(
-                "Osoba je označena jako žijící, ale narodila se před více než {} lety.",
-                living_limit(limits)
-            ),
+            message: tr!("check.living_too_old", age = living_limit(limits)),
         });
     }
     out
@@ -408,7 +404,7 @@ impl Store {
     ) -> Result<Vec<Warning>, StoreError> {
         let mut out = own_checks(data);
         let (life, _) = life_from_events(&data.events);
-        let female = data.sex == Some(crate::model::Sex::Female);
+        let sex = data.sex.unwrap_or(Sex::Unknown);
         let mut rel = Vec::new();
         if let Some(card) = id.map(|id| self.person_card(id)).transpose()?.flatten() {
             for fam in &card.parents {
@@ -416,8 +412,8 @@ impl Store {
                     parent_child(
                         &life_from_ref(f),
                         &life,
-                        &format!("Otec {}", name(f)),
-                        false,
+                        &tr!("check.father", name = name(f)),
+                        Sex::Male,
                         &mut rel,
                     );
                 }
@@ -425,8 +421,8 @@ impl Store {
                     parent_child(
                         &life_from_ref(m),
                         &life,
-                        &format!("Matka {}", name(m)),
-                        true,
+                        &tr!("check.mother", name = name(m)),
+                        Sex::Female,
                         &mut rel,
                     );
                 }
@@ -434,10 +430,16 @@ impl Store {
             for u in &card.unions {
                 for c in &u.children {
                     let mut msgs = Vec::new();
-                    parent_child(&life, &life_from_ref(c), "Tato osoba", female, &mut msgs);
+                    parent_child(
+                        &life,
+                        &life_from_ref(c),
+                        &tr!("check.this_person"),
+                        sex,
+                        &mut msgs,
+                    );
                     rel.extend(
                         msgs.into_iter()
-                            .map(|m| format!("{} (dítě {})", m, name(c))),
+                            .map(|m| tr!("check.with_child", message = m, child = name(c))),
                     );
                 }
             }
@@ -445,33 +447,28 @@ impl Store {
             let anchor_ref = self.person_ref(anchor)?;
             if let Some(a) = &anchor_ref {
                 match relation {
-                    Relative::Parent => {
-                        parent_child(&life, &life_from_ref(a), "Nový rodič", female, &mut rel)
-                    }
+                    Relative::Parent => parent_child(
+                        &life,
+                        &life_from_ref(a),
+                        &tr!("check.new_parent"),
+                        sex,
+                        &mut rel,
+                    ),
                     Relative::Child { family } => {
-                        let a_female = a.sex == crate::model::Sex::Female;
-                        parent_child(&life_from_ref(a), &life, &name(a), a_female, &mut rel);
+                        parent_child(&life_from_ref(a), &life, &name(a), a.sex, &mut rel);
                         if let Some(f) = family {
                             for p in self
                                 .family_partners(f)?
                                 .into_iter()
                                 .filter(|p| p.id != a.id)
                             {
-                                let p_female = p.sex == crate::model::Sex::Female;
-                                parent_child(
-                                    &life_from_ref(&p),
-                                    &life,
-                                    &name(&p),
-                                    p_female,
-                                    &mut rel,
-                                );
+                                parent_child(&life_from_ref(&p), &life, &name(&p), p.sex, &mut rel);
                             }
                         }
                     }
                     Relative::HalfSibling { parent } => {
                         if let Some(p) = self.person_ref(parent)? {
-                            let p_female = p.sex == crate::model::Sex::Female;
-                            parent_child(&life_from_ref(&p), &life, &name(&p), p_female, &mut rel);
+                            parent_child(&life_from_ref(&p), &life, &name(&p), p.sex, &mut rel);
                         }
                     }
                     Relative::Partner | Relative::Sibling => {}
@@ -508,18 +505,23 @@ impl Store {
                 if surely_before(s, life.birth, 0) {
                     out.push(Warning {
                         event: Some(i),
-                        message: format!("{} se v té době ještě nenarodil(a).", name(p)),
+                        message: trs!("check.not_born_yet", Some(p.sex), name = name(p)),
                     });
                 } else if min_age > 0 && surely_before(s, life.birth, -min_age) {
                     out.push(Warning {
                         event: Some(i),
-                        message: format!("{} by měl(a) méně než {min_age} let.", name(p)),
+                        message: trs!(
+                            "check.younger_than",
+                            Some(p.sex),
+                            name = name(p),
+                            age = min_age
+                        ),
                     });
                 }
                 if surely_before(life.death, s, 0) {
                     out.push(Warning {
                         event: Some(i),
-                        message: format!("{} v té době už nežil(a).", name(p)),
+                        message: trs!("check.already_dead", Some(p.sex), name = name(p)),
                     });
                 }
             }
@@ -566,19 +568,8 @@ pub struct TreeIssue {
     pub message: String,
 }
 
-fn event_label(kind: &str) -> &str {
-    match kind {
-        "birth" => "Narození",
-        "baptism" => "Křest",
-        "death" => "Úmrtí",
-        "burial" => "Pohřeb",
-        "marriage" => "Sňatek",
-        "divorce" => "Rozvod",
-        "residence" => "Bydliště",
-        "occupation" => "Povolání",
-        "education" => "Vzdělání",
-        other => other,
-    }
+fn event_label(kind: &str) -> String {
+    crate::i18n::event_label(kind)
 }
 
 impl Store {
@@ -620,7 +611,7 @@ impl Store {
             names
                 .get(&id)
                 .cloned()
-                .unwrap_or_else(|| "(bez jména)".into())
+                .unwrap_or_else(|| tr!("common.no_name"))
         };
         let mut events: HashMap<PersonId, Vec<EventData>> = HashMap::new();
         {
@@ -667,7 +658,7 @@ impl Store {
                 }
             }
             if !names.contains_key(&id) {
-                issues.push((id, "name", "Osoba nemá vyplněné jméno ani příjmení.".into()));
+                issues.push((id, "name", tr!("check.no_name")));
             }
             lives.insert(id, life_from_events(evs).0);
         }
@@ -712,14 +703,13 @@ impl Store {
                         continue;
                     };
                     let (sex, _) = people[&p];
-                    let female = sex == crate::model::Sex::Female;
-                    let role = match sex {
-                        crate::model::Sex::Male => "Otec",
-                        crate::model::Sex::Female => "Matka",
-                        crate::model::Sex::Unknown => "Rodič",
+                    let who = match sex {
+                        Sex::Male => tr!("check.father", name = name_of(p)),
+                        Sex::Female => tr!("check.mother", name = name_of(p)),
+                        Sex::Unknown => tr!("check.parent", name = name_of(p)),
                     };
                     let mut msgs = Vec::new();
-                    parent_child(pl, cl, &format!("{role} {}", name_of(p)), female, &mut msgs);
+                    parent_child(pl, cl, &who, sex, &mut msgs);
                     issues.extend(msgs.into_iter().map(|m| (child, "parents", m)));
                 }
             }
@@ -744,8 +734,14 @@ impl Store {
                 let with = |me: PersonId| {
                     ps.iter()
                         .find(|&&p| p != me)
-                        .map(|&p| format!("{} s {}", event_label(&kind), name_of(p)))
-                        .unwrap_or_else(|| event_label(&kind).to_string())
+                        .map(|&p| {
+                            tr!(
+                                "check.event_with",
+                                event = event_label(&kind),
+                                name = name_of(p)
+                            )
+                        })
+                        .unwrap_or_else(|| event_label(&kind))
                 };
                 if let Some(m) = check_date(&date) {
                     if let Some(&p) = ps.first() {
@@ -757,11 +753,11 @@ impl Store {
                 for &p in &ps {
                     let Some(life) = lives.get(&p) else { continue };
                     let msg = if surely_before(s, life.birth, 0) {
-                        Some("osoba se v té době ještě nenarodila.")
+                        Some(tr!("check.union_not_born"))
                     } else if min_age > 0 && surely_before(s, life.birth, -min_age) {
-                        Some("osobě by bylo méně, než je nejnižší věk v nastavení.")
+                        Some(tr!("check.union_too_young"))
                     } else if surely_before(life.death, s, 0) {
-                        Some("osoba v té době už nežila.")
+                        Some(tr!("check.union_dead"))
                     } else {
                         None
                     };
@@ -797,10 +793,7 @@ impl Store {
                 issues.push((
                     id,
                     "duplicate",
-                    format!(
-                        "Stejné jméno a datum narození má i jiná osoba ({}). Není zapsaná dvakrát?",
-                        others.join(", ")
-                    ),
+                    tr!("check.duplicate", others = others.join(", ")),
                 ));
             }
         }
@@ -811,11 +804,7 @@ impl Store {
             let mut queue: Vec<PersonId> = parents_of.get(&id).cloned().unwrap_or_default();
             while let Some(p) = queue.pop() {
                 if p == id {
-                    issues.push((
-                        id,
-                        "cycle",
-                        "Osoba je sama sobě předkem. Některý rodič je připojený chybně.".into(),
-                    ));
+                    issues.push((id, "cycle", tr!("check.cycle")));
                     break;
                 }
                 if seen.insert(p) {
@@ -940,7 +929,7 @@ mod limits_tests {
             &life("1886", ""),
             &child,
             "Otec",
-            false,
+            Sex::Male,
             &CheckLimits::default(),
             &mut out,
         );
@@ -949,7 +938,14 @@ mod limits_tests {
             min_parent_age: 15,
             ..Default::default()
         };
-        parent_child_with(&life("1886", ""), &child, "Otec", false, &strict, &mut out);
+        parent_child_with(
+            &life("1886", ""),
+            &child,
+            "Otec",
+            Sex::Male,
+            &strict,
+            &mut out,
+        );
         assert_eq!(out.len(), 1);
         assert!(out[0].contains("15 let"));
 
@@ -958,7 +954,14 @@ mod limits_tests {
             max_mother_age: 40,
             ..Default::default()
         };
-        parent_child_with(&life("1855", ""), &child, "Matka", true, &mother, &mut out);
+        parent_child_with(
+            &life("1855", ""),
+            &child,
+            "Matka",
+            Sex::Female,
+            &mother,
+            &mut out,
+        );
         assert!(out[0].contains("40 let"));
 
         out.clear();
@@ -967,7 +970,7 @@ mod limits_tests {
             &dead_father,
             &child,
             "Otec",
-            false,
+            Sex::Male,
             &CheckLimits::default(),
             &mut out,
         );
@@ -977,7 +980,7 @@ mod limits_tests {
             father_death: false,
             ..Default::default()
         };
-        parent_child_with(&dead_father, &child, "Otec", false, &off, &mut out);
+        parent_child_with(&dead_father, &child, "Otec", Sex::Male, &off, &mut out);
         assert!(out.is_empty());
     }
 }

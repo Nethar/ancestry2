@@ -495,7 +495,7 @@ impl Store {
         if !file.encoding.is_empty() && !file.encoding.starts_with("UTF") {
             ctx.report
                 .warnings
-                .push(format!("Soubor byl v kódování {}.", file.encoding));
+                .push(tr!("gedcom.encoding", encoding = file.encoding));
         }
         let mut w = Writer {
             tx: self.conn.transaction()?,
@@ -551,9 +551,9 @@ impl Store {
                 continue;
             };
             if ctx.people.contains_key(xref) {
-                ctx.report.warnings.push(format!(
-                    "Osoba @{xref}@ je v souboru dvakrát; druhá byla přeskočena."
-                ));
+                ctx.report
+                    .warnings
+                    .push(tr!("gedcom.person_twice", xref = xref));
                 continue;
             }
             // Jména
@@ -747,7 +747,11 @@ impl Store {
                     "FACT" | "_FACT" => {
                         let ty = c.value_of("TYPE").trim().to_string();
                         let low = ty.to_lowercase();
-                        if low.contains("občanství")
+                        let citizenship = crate::i18n::Lang::ALL.iter().any(|&l| {
+                            low == crate::i18n::lookup_in(l, &["attr.citizenship"]).to_lowercase()
+                        });
+                        if citizenship
+                            || low.contains("občanství")
                             || low.contains("citizenship")
                             || low.contains("příslušnost")
                         {
@@ -772,16 +776,16 @@ impl Store {
                         }
                     }
                     "TITL" | "CAST" | "DSCR" | "IDNO" | "NCHI" | "NMR" | "PROP" | "SSN" => {
-                        let label = match tag {
-                            "TITL" => "Titul",
-                            "CAST" => "Kasta",
-                            "DSCR" => "Popis",
-                            "IDNO" => "Identifikační číslo",
-                            "NCHI" => "Počet dětí",
-                            "NMR" => "Počet manželství",
-                            "PROP" => "Majetek",
-                            _ => "Číslo sociálního pojištění",
-                        };
+                        let label = crate::i18n::text(match tag {
+                            "TITL" => "gedcom.tag.titl",
+                            "CAST" => "gedcom.tag.cast",
+                            "DSCR" => "gedcom.tag.dscr",
+                            "IDNO" => "gedcom.tag.idno",
+                            "NCHI" => "gedcom.tag.nchi",
+                            "NMR" => "gedcom.tag.nmr",
+                            "PROP" => "gedcom.tag.prop",
+                            _ => "gedcom.tag.ssn",
+                        });
                         if !c.value.trim().is_empty() {
                             notes.push(format!("{label}: {}", c.value.trim()));
                         }
@@ -1052,9 +1056,9 @@ impl Store {
             for c in rec.children_with("CHIL") {
                 let Some(cx) = c.pointer() else { continue };
                 let Some(&child) = ctx.people.get(cx) else {
-                    ctx.report.warnings.push(format!(
-                        "Rodina @{fx}@ odkazuje na neexistující dítě @{cx}@."
-                    ));
+                    ctx.report
+                        .warnings
+                        .push(tr!("gedcom.missing_child", family = fx, child = cx));
                     continue;
                 };
                 let rel = pedigree.get(&(fx, cx)).copied().unwrap_or_else(|| {
@@ -1140,10 +1144,9 @@ impl Store {
         }
 
         if ctx.missing_media > 0 {
-            ctx.report.warnings.push(format!(
-                "{} souborů médií se nenašlo; jsou uložené jako odkazy.",
-                ctx.missing_media
-            ));
+            ctx.report
+                .warnings
+                .push(trn!("gedcom.missing_media", ctx.missing_media));
         }
         if !ctx.skipped.is_empty() {
             let list = ctx
@@ -1152,9 +1155,7 @@ impl Store {
                 .map(|(t, n)| format!("{t} ({n}×)"))
                 .collect::<Vec<_>>()
                 .join(", ");
-            ctx.report.warnings.push(format!(
-                "Některé údaje nemají v Ancestry obdobu a nebyly převzaty: {list}."
-            ));
+            ctx.report.warnings.push(tr!("gedcom.skipped", list = list));
         }
         // hlavní je událost označená _PRIM, jinak první svého druhu (jako při úpravách)
         w.tx.execute_batch(

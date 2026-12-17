@@ -407,8 +407,9 @@ impl Backups {
             std::fs::create_dir_all(&self.dir)?;
             let now = crate::edit::now_iso();
             let aside = self.dir.join(format!(
-                "{} před obnovením {} {}.ancestry",
+                "{} {} {} {}.ancestry",
                 self.stem,
+                tr!("backup.before_restore"),
                 &now[..10],
                 now[11..19].replace(':', "-")
             ));

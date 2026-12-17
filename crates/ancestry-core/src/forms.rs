@@ -124,9 +124,9 @@ fn rows(card: Option<&PersonCard>) -> (String, Vec<Row>) {
     let mut r = Vec::new();
     let name = card.map(|c| c.person.name.clone()).unwrap_or_default();
     r.push(Row::Title(if name.is_empty() {
-        "Formulář osoby".into()
+        tr!("form.title")
     } else {
-        format!("Formulář osoby: {name}")
+        tr!("form.title_of", name = name)
     }));
 
     let names = card.map(|c| c.names.as_slice()).unwrap_or_default();
@@ -155,33 +155,33 @@ fn rows(card: Option<&PersonCard>) -> (String, Vec<Row>) {
         .map(|n| n.surname.clone())
         .unwrap_or_default();
     let sex = match card.map(|c| c.person.sex) {
-        Some(Sex::Male) => "muž",
-        Some(Sex::Female) => "žena",
-        _ => "",
+        Some(Sex::Male) => tr!("form.male"),
+        Some(Sex::Female) => tr!("form.female"),
+        _ => String::new(),
     };
     let id = card.map(|c| c.person.id.to_string()).unwrap_or_default();
     let ev = card.map(|c| c.events.as_slice()).unwrap_or_default();
 
-    r.push(Row::Section("Osoba".into()));
-    r.push(Row::Field("Jméno a příjmení".into(), full));
-    r.push(Row::Field("Rodné příjmení".into(), birth_name));
-    r.push(Row::Pair("Pohlaví".into(), sex.into(), "Číslo".into(), id));
+    r.push(Row::Section(tr!("form.person")));
+    r.push(Row::Field(tr!("form.full_name"), full));
+    r.push(Row::Field(tr!("form.birth_surname"), birth_name));
+    r.push(Row::Pair(tr!("form.sex"), sex, tr!("form.number"), id));
 
-    r.push(Row::Section("Narození a úmrtí".into()));
+    r.push(Row::Section(tr!("form.birth_death")));
     let birth = first(ev, "birth");
     let baptism = first(ev, "baptism");
     let death = first(ev, "death");
     let burial = first(ev, "burial");
     r.push(Row::Pair(
-        "Datum narození".into(),
+        tr!("form.birth_date"),
         date(birth),
-        "Místo".into(),
+        tr!("form.place"),
         place(birth),
     ));
     r.push(Row::Pair(
-        "Datum křtu".into(),
+        tr!("form.baptism_date"),
         date(baptism),
-        "Místo".into(),
+        tr!("form.place"),
         place(baptism),
     ));
     let living = card.is_some_and(|c| c.person.living) && death.is_none();
@@ -195,96 +195,96 @@ fn rows(card: Option<&PersonCard>) -> (String, Vec<Row>) {
             }
         };
         r.push(Row::Pair(
-            "Datum úmrtí".into(),
+            tr!("form.death_date"),
             date(death),
-            "Místo".into(),
+            tr!("form.place"),
             place(death),
         ));
-        r.push(Row::Field("Příčina úmrtí".into(), cause));
+        r.push(Row::Field(tr!("form.death_cause"), cause));
         r.push(Row::Pair(
-            "Datum pohřbu".into(),
+            tr!("form.burial_date"),
             date(burial),
-            "Místo".into(),
+            tr!("form.place"),
             place(burial),
         ));
     }
 
-    r.push(Row::Section("Rodiče".into()));
+    r.push(Row::Section(tr!("form.parents")));
     let parents = card.and_then(|c| c.parents.first());
     r.push(Row::Field(
-        "Otec".into(),
+        tr!("form.father"),
         parents
             .and_then(|p| p.father.as_ref())
             .map(person_line)
             .unwrap_or_default(),
     ));
     r.push(Row::Field(
-        "Matka".into(),
+        tr!("form.mother"),
         parents
             .and_then(|p| p.mother.as_ref())
             .map(person_line)
             .unwrap_or_default(),
     ));
 
-    r.push(Row::Section("Partneři a sňatky".into()));
+    r.push(Row::Section(tr!("form.partners")));
     let unions = card.map(|c| c.unions.as_slice()).unwrap_or_default();
     let mut children = Vec::new();
     for u in unions {
         let m = first(&u.events, "marriage");
         let d = first(&u.events, "divorce");
         r.push(Row::Field(
-            "Partner".into(),
+            tr!("form.partner"),
             u.partner.as_ref().map(person_line).unwrap_or_default(),
         ));
         r.push(Row::Pair(
-            "Datum sňatku".into(),
+            tr!("form.wedding_date"),
             date(m),
-            "Místo".into(),
+            tr!("form.place"),
             place(m),
         ));
         r.push(Row::Pair(
-            "Oddávající".into(),
+            tr!("form.officiant"),
             detail(m, "officiant"),
-            "Svědci".into(),
+            tr!("form.witnesses"),
             detail(m, "witnesses"),
         ));
-        r.push(Row::Field("Datum rozvodu".into(), date(d)));
+        r.push(Row::Field(tr!("form.divorce_date"), date(d)));
         r.push(Row::Gap(6.0));
         children.extend(u.children.iter().map(person_line));
     }
     // jeden prázdný svazek k dopsání
-    r.push(Row::Field("Partner".into(), String::new()));
+    r.push(Row::Field(tr!("form.partner"), String::new()));
     r.push(Row::Pair(
-        "Datum sňatku".into(),
+        tr!("form.wedding_date"),
         String::new(),
-        "Místo".into(),
+        tr!("form.place"),
         String::new(),
     ));
     r.push(Row::Pair(
-        "Oddávající".into(),
+        tr!("form.officiant"),
         String::new(),
-        "Svědci".into(),
+        tr!("form.witnesses"),
         String::new(),
     ));
 
-    r.push(Row::Section("Děti".into()));
+    r.push(Row::Section(tr!("form.children")));
     let blank_children = if children.is_empty() { 3 } else { 2 };
     r.extend(children.into_iter().map(Row::Item));
     r.extend((0..blank_children).map(|_| Row::Item(String::new())));
 
     for (kind, title) in [
-        ("residence", "Bydliště"),
-        ("education", "Vzdělání"),
-        ("occupation", "Povolání"),
+        ("residence", tr!("form.residence")),
+        ("education", tr!("form.education")),
+        ("occupation", tr!("form.occupation")),
     ] {
-        r.push(Row::Section(title.into()));
+        r.push(Row::Section(title));
         let items: Vec<_> = ev.iter().filter(|e| e.kind == kind).map(period).collect();
         let blank = if items.is_empty() { 2 } else { 1 };
         r.extend(items.into_iter().map(Row::Item));
         r.extend((0..blank).map(|_| Row::Item(String::new())));
     }
 
-    r.push(Row::Section("Poznámky".into()));
+    r.push(Row::Section(tr!("form.notes")));
     let notes = card.map(|c| c.notes.as_slice()).unwrap_or_default();
     for n in notes {
         for line in n.text.lines().filter(|l| !l.trim().is_empty()) {
@@ -334,9 +334,9 @@ pub fn form_pages(card: Option<&PersonCard>, filled: Option<u8>) -> Vec<String> 
             let mut y = MARGIN;
             if i > 0 {
                 out.push_str(&format!(
-                    r##"<text x="{MARGIN}" y="{}" font-size="11" fill="#6b717b">{} (pokračování)</text>"##,
+                    r##"<text x="{MARGIN}" y="{}" font-size="11" fill="#6b717b">{}</text>"##,
                     y + 4.0,
-                    esc(&fit(&format!("Formulář osoby: {name}"), width, 11.0))
+                    esc(&fit(&tr!("form.continued", title = tr!("form.title_of", name = name)), width, 11.0))
                 ));
                 y += 30.0;
             }
@@ -407,10 +407,10 @@ pub fn form_pages(card: Option<&PersonCard>, filled: Option<u8>) -> Vec<String> 
             }
             let mut foot = String::from("Ancestry 2");
             if let Some(f) = filled {
-                foot.push_str(&format!(" · vyplněno {f} % důležitých údajů"));
+                foot.push_str(&tr!("form.filled", percent = f));
             }
             if total > 1 {
-                foot.push_str(&format!(" · strana {} z {total}", i + 1));
+                foot.push_str(&tr!("form.page", page = i + 1, total = total));
             }
             out.push_str(&format!(
                 r##"<text x="{MARGIN}" y="{}" font-size="9" fill="#8a8f98">{}</text></svg>"##,

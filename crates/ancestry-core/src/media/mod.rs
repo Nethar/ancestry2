@@ -123,12 +123,12 @@ fn stem(path: &str) -> String {
 }
 
 /// Druh média v 2. pádě pro popis kroku v historii.
-fn kind_genitive(kind: &str) -> &'static str {
+fn kind_genitive(kind: &str) -> String {
     match kind {
-        "photo" => "fotky",
-        "document" => "dokumentu",
-        "portrait" => "portrétu",
-        _ => "souboru",
+        "photo" => tr!("media.of_photo"),
+        "document" => tr!("media.of_document"),
+        "portrait" => tr!("media.of_portrait"),
+        _ => tr!("media.of_file"),
     }
 }
 
@@ -140,7 +140,7 @@ fn quoted(title: &str) -> String {
     if title.trim().is_empty() {
         String::new()
     } else {
-        format!(" „{}“", title.trim())
+        tr!("common.quoted", text = title.trim())
     }
 }
 
@@ -197,25 +197,22 @@ fn item_from_row(r: &rusqlite::Row) -> rusqlite::Result<MediaItem> {
 
 /// Načte soubor z disku pro uložení do rodokmenu.
 fn read_file(path: &str) -> Result<Vec<u8>, StoreError> {
-    let meta =
-        std::fs::metadata(path).map_err(|e| err(format!("Soubor {path} nejde přečíst ({e}).")))?;
+    let meta = std::fs::metadata(path)
+        .map_err(|e| err(tr!("media.cannot_read", path = path, error = e)))?;
     if !meta.is_file() {
-        return Err(err(format!("{path} není soubor.")));
+        return Err(err(tr!("media.not_file", path = path)));
     }
     if meta.len() > MAX_EMBEDDED_SIZE {
-        return Err(err(format!(
-            "Soubor {} je příliš velký na uložení do rodokmenu, vložte ho jen odkazem.",
-            paths::file_name(path)
-        )));
+        return Err(err(tr!("media.too_big", name = paths::file_name(path))));
     }
-    std::fs::read(path).map_err(|e| err(format!("Soubor {path} nejde přečíst ({e}).")))
+    std::fs::read(path).map_err(|e| err(tr!("media.cannot_read", path = path, error = e)))
 }
 
 /// Vloží nové médium (bez přiřazení osobě) a vrátí jeho id.
 fn insert_media(conn: &Connection, m: &NewMedia) -> Result<MediaId, StoreError> {
     let path = m.path.trim();
     if path.is_empty() {
-        return Err(err("Chybí cesta k souboru."));
+        return Err(err(tr!("media.no_path")));
     }
     let file_type = extension(path);
     let kind = normalized_kind(&m.kind, &file_type);
@@ -313,14 +310,14 @@ pub(crate) fn apply_portrait(
                 |r| r.get(0),
             )?;
             if !exists {
-                return Err(err("Vybraná fotka už v rodokmenu není."));
+                return Err(err(tr!("media.photo_gone")));
             }
             Some(*id)
         }
         PortraitChange::File { path, link } => {
             let file_type = extension(path);
             if !is_image(&file_type) {
-                return Err(err("Portrét musí být obrázek (JPG, PNG …)."));
+                return Err(err(tr!("media.portrait_image")));
             }
             Some(insert_media(
                 conn,
@@ -352,8 +349,8 @@ impl Store {
                 Ok((r.get(0)?, r.get(1)?))
             })
             .optional()?;
-        let (kind, title) = row.ok_or_else(|| err("Soubor už v rodokmenu není."))?;
-        Ok((kind_genitive(&kind).to_string(), quoted(&title)))
+        let (kind, title) = row.ok_or_else(|| err(tr!("media.gone")))?;
+        Ok((kind_genitive(&kind), quoted(&title)))
     }
 
     fn person_label(&self, id: PersonId) -> String {
@@ -432,16 +429,23 @@ impl Store {
                 } else {
                     one.title.clone()
                 };
-                format!(
-                    "vložení {}{}",
-                    kind_genitive(&normalized_kind(&one.kind, &ft)),
-                    quoted(&title)
+                tr!(
+                    "history.media_insert",
+                    what = format!(
+                        "{}{}",
+                        kind_genitive(&normalized_kind(&one.kind, &ft)),
+                        quoted(&title)
+                    )
                 )
             }
-            many => format!("vložení {} souborů", many.len()),
+            many => trn!("history.media_insert_n", many.len()),
         };
         let label = match person {
-            Some(p) => format!("{what} k osobě {}", self.person_label(p)),
+            Some(p) => tr!(
+                "history.to_person",
+                step = what,
+                name = self.person_label(p)
+            ),
             None => what,
         };
         self.edit(label.trim(), |c| {
@@ -462,9 +466,12 @@ impl Store {
         let (old_kind, _) = self.media_label(id)?;
         let kind = match data.kind.as_str() {
             "photo" | "document" | "file" | "portrait" => kind_genitive(&data.kind),
-            _ => &old_kind,
+            _ => old_kind,
         };
-        let label = format!("úprava {kind}{}", quoted(&data.title));
+        let label = tr!(
+            "history.media_edit",
+            what = format!("{kind}{}", quoted(&data.title))
+        );
         self.edit(&label, |c| {
             let file_type: String = c.query_row(
                 "SELECT CASE WHEN file_type = '' THEN coalesce(linked_path, '') ELSE file_type END FROM media WHERE id = ?1",
@@ -495,18 +502,26 @@ impl Store {
         let label = match (media, persons) {
             ([m], [p]) => {
                 let (kind, title) = self.media_label(*m)?;
-                format!("přiřazení {kind}{title} osobě {}", self.person_label(*p))
+                tr!(
+                    "history.media_assign",
+                    what = format!("{kind}{title}"),
+                    name = self.person_label(*p)
+                )
             }
-            (_, [p]) => format!(
-                "přiřazení {} souborů osobě {}",
+            (_, [p]) => trn!(
+                "history.media_assign_n",
                 media.len(),
-                self.person_label(*p)
+                name = self.person_label(*p)
             ),
             ([m], _) => {
                 let (kind, title) = self.media_label(*m)?;
-                format!("přiřazení {kind}{title} {} osobám", persons.len())
+                trn!(
+                    "history.media_assign_persons",
+                    persons.len(),
+                    what = format!("{kind}{title}")
+                )
             }
-            _ => "přiřazení souborů osobám".into(),
+            _ => tr!("history.media_assign_many"),
         };
         self.edit(&label, |c| {
             for &m in media {
@@ -521,9 +536,10 @@ impl Store {
     /// Odebere médium osobě; v rodokmenu zůstane (i když ho už nikdo nemá).
     pub fn unassign_media(&mut self, media: MediaId, person: PersonId) -> Result<(), StoreError> {
         let (kind, title) = self.media_label(media)?;
-        let label = format!(
-            "odebrání {kind}{title} od osoby {}",
-            self.person_label(person)
+        let label = tr!(
+            "history.media_unassign",
+            what = format!("{kind}{title}"),
+            name = self.person_label(person)
         );
         self.edit(&label, |c| {
             c.execute(
@@ -540,9 +556,9 @@ impl Store {
             [] => return Ok(()),
             [one] => {
                 let (kind, title) = self.media_label(*one)?;
-                format!("smazání {kind}{title}")
+                tr!("history.media_delete", what = format!("{kind}{title}"))
             }
-            many => format!("smazání {} souborů", many.len()),
+            many => trn!("history.media_delete_n", many.len()),
         };
         self.edit(&label, |c| {
             for id in ids {
@@ -554,7 +570,7 @@ impl Store {
 
     /// Nové pořadí médií osoby (média, která v seznamu chybí, zůstanou na konci).
     pub fn reorder_media(&mut self, person: PersonId, order: &[MediaId]) -> Result<(), StoreError> {
-        let label = format!("změna pořadí fotek osoby {}", self.person_label(person));
+        let label = tr!("history.media_reorder", name = self.person_label(person));
         self.edit(&label, |c| {
             let current: Vec<MediaId> = c
                 .prepare("SELECT media_id FROM media_link WHERE person_id = ?1 ORDER BY position, media_id")?
@@ -579,14 +595,14 @@ impl Store {
     /// Přepojí odkazovaný soubor na novou cestu.
     pub fn relink_media(&mut self, id: MediaId, path: &str) -> Result<(), StoreError> {
         let (kind, title) = self.media_label(id)?;
-        let label = format!("změna cesty {kind}{title}");
+        let label = tr!("history.media_relink", what = format!("{kind}{title}"));
         self.edit(&label, |c| {
             let n = c.execute(
                 "UPDATE media SET linked_path = ?2, file_type = ?3 WHERE id = ?1 AND data IS NULL",
                 params![id, path.trim(), extension(path)],
             )?;
             if n == 0 {
-                return Err(err("Soubor je uložený přímo v rodokmenu, cestu nemá."));
+                return Err(err(tr!("media.embedded_no_path")));
             }
             Ok(())
         })
@@ -598,9 +614,9 @@ impl Store {
             [] => return Ok(0),
             [one] => {
                 let (kind, title) = self.media_label(*one)?;
-                format!("uložení {kind}{title} do rodokmenu")
+                tr!("history.media_embed", what = format!("{kind}{title}"))
             }
-            many => format!("uložení {} souborů do rodokmenu", many.len()),
+            many => trn!("history.media_embed_n", many.len()),
         };
         self.edit(&label, |c| {
             let mut done = 0;
@@ -631,7 +647,7 @@ impl Store {
     /// Vrací počet změněných cest.
     pub fn replace_media_paths(&mut self, from: &str, to: &str) -> Result<usize, StoreError> {
         if from.is_empty() {
-            return Err(err("Zadejte, kterou část cesty nahradit."));
+            return Err(err(tr!("media.enter_path_part")));
         }
         let rows: Vec<(MediaId, String)> = self
             .conn
@@ -647,7 +663,7 @@ impl Store {
         if changes.is_empty() {
             return Ok(0);
         }
-        let label = format!("záměna cest u {} souborů", changes.len());
+        let label = trn!("history.media_paths", changes.len());
         self.edit(&label, |c| {
             for (id, path) in &changes {
                 c.execute(

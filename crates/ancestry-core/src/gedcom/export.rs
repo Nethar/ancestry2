@@ -6,7 +6,7 @@ use std::io::Write;
 use rusqlite::OptionalExtension;
 use serde::{Deserialize, Serialize};
 
-use super::dates::{czech_text, to_gedcom};
+use super::dates::{date_text, to_gedcom};
 use crate::date::GenDate;
 use crate::store::{Store, StoreError};
 
@@ -138,7 +138,7 @@ impl Out {
         let own = text.trim();
         let own = (date.is_some()
             && !own.is_empty()
-            && date.as_ref().map(czech_text).as_deref() != Some(own))
+            && date.as_ref().map(date_text).as_deref() != Some(own))
         .then_some(own);
         match (value.is_empty(), phrase) {
             (false, _) => {
@@ -346,7 +346,7 @@ impl Store {
             .map(|i| {
                 meta(&format!("custom{i}_label")).map(|l| {
                     if l.trim().is_empty() {
-                        format!("Vlastní údaj {i}")
+                        tr!("attr.custom", n = i)
                     } else {
                         l
                     }
@@ -511,9 +511,18 @@ impl Store {
             if tag == "EVEN" {
                 let ty = match custom {
                     Some(c) => c.to_string(),
-                    None => desc.lines().next().unwrap_or("Událost").to_string(),
+                    None => desc
+                        .lines()
+                        .next()
+                        .map(str::to_string)
+                        .unwrap_or_else(|| tr!("gedcom.event")),
                 };
-                out.line(2, "TYPE", if ty.is_empty() { "Událost" } else { &ty });
+                let ty = if ty.is_empty() {
+                    tr!("gedcom.event")
+                } else {
+                    ty
+                };
+                out.line(2, "TYPE", &ty);
             }
             // hlavní položka druhu, který má víc záznamů (např. hlavní bydliště)
             if *marked_primary {
@@ -650,7 +659,7 @@ impl Store {
                         "nationality" => out.line(1, "NATI", v),
                         "citizenship" => {
                             out.line(1, "FACT", v);
-                            out.line(2, "TYPE", "Státní občanství");
+                            out.line(2, "TYPE", crate::i18n::text("attr.citizenship"));
                         }
                         "email" => contacts.push(("EMAIL", v)),
                         "phone" => contacts.push(("PHON", v)),
@@ -717,7 +726,7 @@ impl Store {
                     if let Some(p) = pedi {
                         out.raw(2, "PEDI", &p);
                         if rel == "step" {
-                            out.raw(3, "PHRASE", "nevlastní");
+                            out.raw(3, "PHRASE", crate::i18n::text("gedcom.step_phrase"));
                         }
                     }
                 }

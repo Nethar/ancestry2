@@ -36,7 +36,7 @@ pub(crate) fn media_all(state: State<AppState>) -> Result<Vec<MediaItem>, UiErro
 pub(crate) fn media_detail(id: i64, state: State<AppState>) -> Result<MediaDetail, UiError> {
     read_tree(&state, |s| {
         let item = s.media_item(id)?.ok_or_else(|| {
-            ancestry_core::StoreError::Invalid("Soubor už v rodokmenu není.".into())
+            ancestry_core::StoreError::Invalid(ancestry_core::tr!("app.media_gone"))
         })?;
         let (persons, portraits) = s.media_people(id)?;
         Ok(MediaDetail {
@@ -135,9 +135,14 @@ fn content(s: &Store, id: i64) -> Result<(Vec<u8>, String), UiError> {
     }
     let path = s
         .media_linked_path(id)?
-        .ok_or_else(|| ui_error("Soubor už v rodokmenu není."))?;
-    let data = std::fs::read(&path)
-        .map_err(|e| ui_error(format!("Soubor {path} nejde otevřít ({e}).")))?;
+        .ok_or_else(|| ui_error(ancestry_core::tr!("app.media_gone")))?;
+    let data = std::fs::read(&path).map_err(|e| {
+        ui_error(ancestry_core::tr!(
+            "app.cannot_open_path",
+            path = path,
+            detail = e
+        ))
+    })?;
     Ok((data, ancestry_core::media::extension(&path)))
 }
 
@@ -146,7 +151,7 @@ fn content(s: &Store, id: i64) -> Result<(Vec<u8>, String), UiError> {
 pub(crate) fn media_save(id: i64, path: String, state: State<AppState>) -> Result<(), UiError> {
     let (data, _) = read_tree(&state, |s| Ok(content(s, id)))??;
     safety::write_bytes_atomic(Path::new(&path), &data)
-        .map_err(|e| ui_error(format!("Soubor se nepodařilo uložit: {e}")))
+        .map_err(|e| ui_error(ancestry_core::tr!("app.save_failed", detail = e)))
 }
 
 /// Bezpečný název souboru pro dočasnou kopii.
@@ -179,13 +184,13 @@ pub(crate) fn media_open(
 ) -> Result<(), UiError> {
     let target: PathBuf = read_tree(&state, |s| {
         let Some(item) = s.media_item(id)? else {
-            return Ok(Err(ui_error("Soubor už v rodokmenu není.")));
+            return Ok(Err(ui_error(ancestry_core::tr!("app.media_gone"))));
         };
         if let (false, Some(p)) = (item.embedded, &item.linked_path) {
             return Ok(Ok(PathBuf::from(p)));
         }
         let Some(c) = s.media_content(id)? else {
-            return Ok(Err(ui_error("Soubor nemá obsah.")));
+            return Ok(Err(ui_error(ancestry_core::tr!("app.media_empty"))));
         };
         let dir = std::env::temp_dir().join("ancestry2-soubory");
         let ext = if c.file_type.is_empty() {
@@ -197,17 +202,17 @@ pub(crate) fn media_open(
         Ok(std::fs::create_dir_all(&dir)
             .and_then(|()| std::fs::write(&path, &c.data))
             .map(|()| path)
-            .map_err(|e| ui_error(format!("Soubor se nepodařilo připravit: {e}"))))
+            .map_err(|e| ui_error(ancestry_core::tr!("app.file_prepare_failed", detail = e))))
     })??;
     if !target.exists() {
-        return Err(ui_error(format!(
-            "Soubor {} na disku chybí.",
-            target.display()
+        return Err(ui_error(ancestry_core::tr!(
+            "app.file_missing",
+            path = target.display()
         )));
     }
     app.opener()
         .open_path(target.to_string_lossy(), None::<&str>)
-        .map_err(|e| ui_error(format!("Soubor se nepodařilo otevřít: {e}")))
+        .map_err(|e| ui_error(ancestry_core::tr!("app.file_open_failed", detail = e)))
 }
 
 /// Náhled obrázku z disku (např. nově vybraného portrétu před uložením osoby).
@@ -215,14 +220,14 @@ pub(crate) fn media_open(
 pub(crate) fn file_preview(path: String) -> Result<tauri::ipc::Response, UiError> {
     let ext = ancestry_core::media::extension(&path);
     if !ancestry_core::media::is_image(&ext) {
-        return Err(ui_error(format!(
-            "Soubor {} není obrázek.",
-            paths::file_name(&path)
+        return Err(ui_error(ancestry_core::tr!(
+            "app.not_image",
+            name = paths::file_name(&path)
         )));
     }
     std::fs::read(&path)
         .map(tauri::ipc::Response::new)
-        .map_err(|e| ui_error(format!("Soubor nejde přečíst: {e}")))
+        .map_err(|e| ui_error(ancestry_core::tr!("app.file_read_failed", detail = e)))
 }
 
 // ───────────────────────── spojování rodokmenů ─────────────────────────
@@ -245,7 +250,7 @@ fn with_session<T>(f: impl FnOnce(&MergeSession) -> Result<T, UiError>) -> Resul
     let guard = MERGE.lock().expect("zámek spojování");
     let session = guard
         .as_ref()
-        .ok_or_else(|| ui_error("Druhý rodokmen už není otevřený, vyberte ho znovu."))?;
+        .ok_or_else(|| ui_error(ancestry_core::tr!("app.other_tree_closed")))?;
     f(session)
 }
 
@@ -269,7 +274,7 @@ pub(crate) fn merge_open(
         guard.as_ref().and_then(|t| t.path.clone())
     };
     if open_path.as_deref().is_some_and(|p| p == file) {
-        return Err(ui_error("Tento rodokmen je právě otevřený, vyberte jiný."));
+        return Err(ui_error(ancestry_core::tr!("app.same_tree")));
     }
     let other = load_other(file, password.as_deref().filter(|p| !p.is_empty()))?;
     let name = file
@@ -326,7 +331,7 @@ pub(crate) fn merge_apply(
     let mut guard = MERGE.lock().expect("zámek spojování");
     let session = guard
         .as_ref()
-        .ok_or_else(|| ui_error("Druhý rodokmen už není otevřený, vyberte ho znovu."))?;
+        .ok_or_else(|| ui_error(ancestry_core::tr!("app.other_tree_closed")))?;
     let result = mutate(&state, |s| {
         s.merge_from(&session.other.store, &pairs, &choices, &session.name)
     })?;

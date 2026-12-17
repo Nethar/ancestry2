@@ -90,10 +90,10 @@ impl PersonInfo {
         };
         let mut s = format!("{} {}", self.given, surname).trim().to_string();
         if s.is_empty() {
-            s = "(bez jména)".into();
+            s = tr!("common.no_name");
         }
         if !self.birth_surname.is_empty() && self.birth_surname != *surname {
-            s.push_str(&format!(" (roz. {})", self.birth_surname));
+            s.push_str(&tr!("common.born_surname", surname = self.birth_surname));
         }
         s
     }

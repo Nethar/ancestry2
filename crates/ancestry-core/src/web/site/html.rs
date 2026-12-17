@@ -63,30 +63,15 @@ pub(crate) fn media_page_url(id: i64) -> String {
 }
 
 pub(crate) fn event_label(kind: &str) -> String {
-    match kind {
-        "birth" => "Narození",
-        "baptism" => "Křest",
-        "death" => "Úmrtí",
-        "burial" => "Pohřeb",
-        "marriage" => "Sňatek",
-        "divorce" => "Rozvod",
-        "residence" => "Bydliště",
-        "occupation" => "Povolání",
-        "education" => "Vzdělání",
-        other => return capitalize(other),
+    match crate::i18n::text_opt(&format!("event.{kind}")) {
+        Some(t) => t.to_string(),
+        None => capitalize(kind),
     }
-    .into()
 }
 
 pub(crate) fn detail_label(kind: &str) -> String {
-    match kind {
-        "cause" => "příčina",
-        "officiant" => "oddávající",
-        "witnesses" => "svědci",
-        "godparent" => "kmotr",
-        other => return other.to_string(),
-    }
-    .into()
+    crate::i18n::text_opt(&format!("detail.{kind}"))
+        .map_or_else(|| kind.to_string(), str::to_string)
 }
 
 pub(crate) fn attribute_label(kind: &str, label: Option<&str>) -> String {
@@ -94,35 +79,29 @@ pub(crate) fn attribute_label(kind: &str, label: Option<&str>) -> String {
         return l.to_string();
     }
     if let Some(n) = kind.strip_prefix("custom") {
-        return format!("Vlastní údaj {n}");
+        return tr!("attr.custom", n = n);
     }
-    match kind {
-        "email" => "E-mail",
-        "phone" => "Telefon",
-        "web" => "Web",
-        "religion" => "Vyznání",
-        "nationality" => "Národnost",
-        "citizenship" => "Státní občanství",
-        other => return capitalize(other),
+    match crate::i18n::text_opt(&format!("attr.{kind}")) {
+        Some(t) => t.to_string(),
+        None => capitalize(kind),
     }
-    .into()
 }
 
 pub(crate) fn union_label(kind: &str) -> &'static str {
-    match kind {
-        "married" => "Manželství",
-        "divorced" => "Rozvedené manželství",
-        _ => "Partnerský svazek",
-    }
+    crate::i18n::text(match kind {
+        "married" => "union.married",
+        "divorced" => "union.divorced",
+        _ => "union.partners",
+    })
 }
 
 pub(crate) fn relation_label(kind: &str) -> &'static str {
-    match kind {
-        "adopted" => "adoptivní rodiče",
-        "step" => "nevlastní rodiče",
-        "foster" => "pěstouni",
-        _ => "rodiče",
-    }
+    crate::i18n::text(match kind {
+        "adopted" => "parents.adopted",
+        "step" => "parents.step",
+        "foster" => "parents.foster",
+        _ => "parents.birth",
+    })
 }
 
 fn capitalize(s: &str) -> String {
@@ -134,10 +113,6 @@ fn capitalize(s: &str) -> String {
 }
 
 /// Rodová podoba slova.
-pub(crate) fn by_sex<'a>(sex: Sex, male: &'a str, female: &'a str) -> &'a str {
-    if sex == Sex::Female { female } else { male }
-}
-
 pub(crate) fn sex_class(sex: Sex) -> &'static str {
     match sex {
         Sex::Male => "m",
@@ -166,7 +141,7 @@ pub(crate) fn ref_years(r: &PersonRef) -> String {
 pub(crate) fn person_link(r: &PersonRef) -> String {
     let y = ref_years(r);
     let name = if r.name.trim().is_empty() {
-        "(bez jména)"
+        crate::i18n::text("common.no_name")
     } else {
         &r.name
     };
@@ -193,8 +168,10 @@ pub(crate) fn map_link(place: &str, provider: MapProvider) -> String {
         MapProvider::OpenStreetMap => format!("https://www.openstreetmap.org/search?query={q}"),
     };
     format!(
-        r#" <a class="map" href="{}" target="_blank" rel="noopener" title="Zobrazit na mapě">mapa</a>"#,
-        h(&url)
+        r#" <a class="map" href="{}" target="_blank" rel="noopener" title="{}">{}</a>"#,
+        h(&url),
+        h(&tr!("web.map_title")),
+        h(&tr!("web.map"))
     )
 }
 
@@ -216,7 +193,7 @@ pub(crate) fn full_name(p: &Person) -> String {
         .find(|n| n.kind == crate::model::NameKind::Primary)
         .or(p.card.names.first());
     let base = if p.card.person.name.trim().is_empty() {
-        "(bez jména)".to_string()
+        tr!("common.no_name")
     } else {
         p.card.person.name.clone()
     };
@@ -280,7 +257,7 @@ pub(crate) fn page(
     };
     format!(
         r##"<!DOCTYPE html>
-<html lang="cs" data-theme="{theme}">
+<html lang="{lang}" data-theme="{theme}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -291,13 +268,13 @@ pub(crate) fn page(
 <script src="assets/app.js" defer></script>
 </head>
 <body class="{body_class}">
-<a class="skip" href="#obsah">Přeskočit na obsah</a>
+<a class="skip" href="#obsah">{skip}</a>
 <header class="top">
   <a class="brand" href="index.html">{site}</a>
-  <button class="menu-toggle" aria-label="Nabídka" aria-expanded="false">☰</button>
+  <button class="menu-toggle" aria-label="{menu_label}" aria-expanded="false">☰</button>
   <nav class="menu">{menu}</nav>
   <form class="search" role="search" action="hledani.html">
-    <input type="search" name="q" placeholder="Hledat osobu…" aria-label="Hledat osobu" autocomplete="off">
+    <input type="search" name="q" placeholder="{search}…" aria-label="{search}" autocomplete="off">
     <div class="results" hidden></div>
   </form>
 </header>
@@ -305,15 +282,24 @@ pub(crate) fn page(
 {content}
 </main>
 <footer class="bottom">
-  <span>{footer_author}Stav k {date}</span>
-  <span>Vytvořeno programem <a href="https://ancestry.nethar.cz/">Ancestry 2</a></span>
-  <button class="print" onclick="window.print()">Vytisknout</button>
+  <span>{footer_author}{state}</span>
+  <span>{made_with}</span>
+  <button class="print" onclick="window.print()">{print}</button>
 </footer>
 </body>
 </html>
 "##,
         theme = options.theme.code(),
-        date = h(&options.date_text),
+        lang = crate::i18n::language().code(),
+        skip = h(&tr!("web.skip_to_content")),
+        menu_label = h(&tr!("web.menu")),
+        search = h(&tr!("web.search_person")),
+        state = tr!("web.state_as_of", date = h(&options.date_text)),
+        made_with = tr!(
+            "web.made_with",
+            program = r#"<a href="https://ancestry.nethar.cz/">Ancestry 2</a>"#
+        ),
+        print = h(&tr!("web.print")),
     )
 }
 

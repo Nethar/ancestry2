@@ -4,6 +4,10 @@
 //! práci se souborem `.ancestry` (SQLite) a později importy a exporty
 //! (staré `.rod`/`.rodz`, GEDCOM) a generování PDF.
 
+// Překlady první, aby makra tr!, trn! a trs! byla vidět ve všech modulech.
+#[macro_use]
+pub mod i18n;
+
 pub mod card;
 pub mod check;
 pub mod date;

@@ -56,24 +56,24 @@ pub async fn person_forms_pdf(
 ) -> Result<usize, UiError> {
     let pages = read_tree(&state, |s| s.person_forms(selection))?;
     if pages.is_empty() {
-        return Err(ui_error("Žádná osoba nevyhovuje zadání."));
+        return Err(ui_error(ancestry_core::tr!("app.no_person_matches")));
     }
-    let title = "Formuláře osob";
-    let pdf = ancestry_core::render::svgs_to_pdf(&pages, title, &|_| None)
+    let title = ancestry_core::tr!("app.person_forms");
+    let pdf = ancestry_core::render::svgs_to_pdf(&pages, &title, &|_| None)
         .map_err(|e| ui_error(e.to_string()))?;
     match path {
         Some(path) => ancestry_core::safety::write_bytes_atomic(Path::new(&path), &pdf)
-            .map_err(|e| ui_error(format!("Soubor se nepodařilo uložit: {e}")))?,
+            .map_err(|e| ui_error(ancestry_core::tr!("app.save_failed", detail = e)))?,
         None => {
             let dir = std::env::temp_dir().join("ancestry2-tisk");
             std::fs::create_dir_all(&dir)
-                .map_err(|e| ui_error(format!("Tisk se nepodařilo připravit: {e}")))?;
+                .map_err(|e| ui_error(ancestry_core::tr!("app.print_failed", detail = e)))?;
             let file = dir.join(format!("{title}.pdf"));
             std::fs::write(&file, pdf)
-                .map_err(|e| ui_error(format!("Tisk se nepodařilo připravit: {e}")))?;
+                .map_err(|e| ui_error(ancestry_core::tr!("app.print_failed", detail = e)))?;
             app.opener()
                 .open_path(file.to_string_lossy(), None::<&str>)
-                .map_err(|e| ui_error(format!("PDF se nepodařilo otevřít: {e}")))?;
+                .map_err(|e| ui_error(ancestry_core::tr!("app.pdf_open_failed", detail = e)))?;
         }
     }
     Ok(pages.len())
