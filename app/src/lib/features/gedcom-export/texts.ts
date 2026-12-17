@@ -1,5 +1,5 @@
 // Texty exportu GEDCOM.
-import { localized } from "$lib/i18n";
+import { localized, pluralPl } from "$lib/i18n";
 
 export const tx = localized({
   cs: {
@@ -24,5 +24,53 @@ export const tx = localized({
     privateLiving: "u žijících osob jen jméno a vazby (ochrana soukromí)",
     saving: "Ukládám…",
     save: "Uložit…",
+  },  pl: {
+    menu: "GEDCOM…",
+    menuTitle: "Zapisz drzewo dla innych programów (GEDCOM 5.5.1 lub 7.0)",
+    title: "Eksport GEDCOM",
+    defaultName: "drzewo",
+    gedzipFilter: "Pakiet GEDZIP",
+    filesInPackage: (n) => `, ${n} ${pluralPl(n, "plik", "pliki", "plików")} w pakiecie`,
+    filesBeside: (n) => `, ${n} ${pluralPl(n, "plik", "pliki", "plików")} w folderze obok`,
+    saved: (people, families, files) =>
+      `Zapisano: ${people} ${pluralPl(people, "osoba", "osoby", "osób")}, ${families} ${pluralPl(families, "rodzina", "rodziny", "rodzin")}${files}.`,
+    intro: "GEDCOM to wspólny format programów genealogicznych. Eksportowane są osoby, nazwiska, zdarzenia, dane, notatki, źródła, rodziny, zdjęcia i pliki.",
+    version: "Wersja",
+    v551: "GEDCOM 5.5.1 – obsługuje go prawie każdy program (zalecane)",
+    v70: "GEDCOM 7.0 – najnowsza wersja",
+    media: "Zdjęcia i pliki",
+    embedded: "pliki zapisane bezpośrednio w drzewie",
+    linked: "odnośniki do plików na dysku",
+    gedzip: "wszystko w jednym pliku (pakiet GEDZIP .gdz)",
+    gedzipHint: "GEDCOM i pliki będą w jednym pakiecie.",
+    folderHint: "Pliki zostaną zapisane w folderze obok pliku GEDCOM.",
+    privateLiving: "u osób żyjących tylko imię i powiązania (ochrona prywatności)",
+    saving: "Zapisywanie…",
+    save: "Zapisz…",
   },
+  pt: {
+    menu: "GEDCOM…",
+    menuTitle: "Guardar a árvore para outros programas (GEDCOM 5.5.1 ou 7.0)",
+    title: "Exportar GEDCOM",
+    defaultName: "arvore",
+    gedzipFilter: "Pacote GEDZIP",
+    filesInPackage: (n) => `, ${n} ${n === 1 ? "ficheiro" : "ficheiros"} no pacote`,
+    filesBeside: (n) => `, ${n} ${n === 1 ? "ficheiro" : "ficheiros"} na pasta ao lado`,
+    saved: (people, families, files) =>
+      `Guardado: ${people} ${people === 1 ? "pessoa" : "pessoas"}, ${families} ${families === 1 ? "família" : "famílias"}${files}.`,
+    intro: "O GEDCOM é o formato comum dos programas de genealogia. São exportadas as pessoas, nomes, acontecimentos, dados, notas, fontes, famílias, fotografias e ficheiros.",
+    version: "Versão",
+    v551: "GEDCOM 5.5.1 – aceite por quase todos os programas (recomendado)",
+    v70: "GEDCOM 7.0 – a versão mais recente",
+    media: "Fotografias e ficheiros",
+    embedded: "ficheiros guardados dentro da árvore",
+    linked: "ligações a ficheiros no disco",
+    gedzip: "tudo num só ficheiro (pacote GEDZIP .gdz)",
+    gedzipHint: "O GEDCOM e os ficheiros ficam num só pacote.",
+    folderHint: "Os ficheiros são guardados numa pasta ao lado do ficheiro GEDCOM.",
+    privateLiving: "nas pessoas vivas, só o nome e as ligações (proteção da privacidade)",
+    saving: "A guardar…",
+    save: "Guardar…",
+  },
+
 });

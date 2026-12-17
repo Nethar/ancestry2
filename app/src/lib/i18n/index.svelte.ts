@@ -130,4 +130,4 @@ export function localized<T extends object>(
   };
 }
 
-export { pluralCs } from "./plural";
+export { pluralCs, pluralPl } from "./plural";

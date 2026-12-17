@@ -1,5 +1,5 @@
 // Texty kontroly celého rodokmenu.
-import { localized, pluralCs } from "$lib/i18n";
+import { localized, pluralCs, pluralPl } from "$lib/i18n";
 
 export const tx = localized({
   cs: {
@@ -17,5 +17,35 @@ export const tx = localized({
       "Kontrolují se data událostí, věk při narození dětí a sňatku, úmrtí před narozením, osoby bez jména, " +
       "možné duplicity a chybné propojení předků. Přibližná data se berou v úvahu.",
     again: "Zkontrolovat znovu",
+  },  pl: {
+    menu: "Sprawdzanie drzewa…",
+    menuTitle: "Znajduje nieprawdopodobne daty i sprzeczności w całym drzewie",
+    title: "Sprawdzanie drzewa",
+    checking: "Sprawdzam…",
+    allOk: "✓ W drzewie nie znaleziono żadnych sprzeczności.",
+    found: (issues, people) => `Znalezione uwagi: ${issues} u ${people} ${pluralPl(people, "osoby", "osób", "osób")}.`,
+    kindLabel: "Rodzaj uwagi",
+    allKinds: "wszystkie rodzaje",
+    showCard: "Pokaż kartę osoby",
+    hint:
+      "Sprawdzane są daty zdarzeń, wiek przy narodzinach dzieci i ślubie, zgon przed urodzeniem, osoby bez imienia, " +
+      "możliwe duplikaty i błędne powiązania przodków. Daty przybliżone są brane pod uwagę.",
+    again: "Sprawdź ponownie",
   },
+  pt: {
+    menu: "Verificação da árvore…",
+    menuTitle: "Encontra datas impossíveis e incoerências em toda a árvore",
+    title: "Verificação da árvore",
+    checking: "A verificar…",
+    allOk: "✓ Não foram encontradas incoerências na árvore.",
+    found: (issues, people) => `Avisos encontrados: ${issues} em ${people} ${people === 1 ? "pessoa" : "pessoas"}.`,
+    kindLabel: "Tipo de aviso",
+    allKinds: "todos os tipos",
+    showCard: "Mostrar a ficha da pessoa",
+    hint:
+      "São verificadas as datas dos acontecimentos, a idade ao nascimento dos filhos e ao casamento, óbitos antes do nascimento, pessoas sem nome, " +
+      "possíveis duplicados e ligações erradas entre ascendentes. As datas aproximadas são tidas em conta.",
+    again: "Verificar novamente",
+  },
+
 });

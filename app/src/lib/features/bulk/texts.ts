@@ -1,5 +1,5 @@
 // Texty hromadného mazání a výběru osob (výběr používá i nový rodokmen z vybraných osob).
-import { localized } from "$lib/i18n";
+import { localized, pluralPl } from "$lib/i18n";
 
 export const tx = localized({
   cs: {
@@ -26,5 +26,49 @@ export const tx = localized({
     selected: (n: number, total: number) => `Vybráno: ${n} z ${total}`,
     people: "Osoby",
     nobody: "Nikdo.",
+  },  pl: {
+    menu: "Usuwanie wielu osób…",
+    menuTitle: "Usuń kilka osób naraz (z wyborem przodków, potomków, grupy …)",
+    title: "Usuwanie wielu osób",
+    deleted: (n) => `Usunięto osób: ${n}. Można to cofnąć przyciskiem Cofnij (↶).`,
+    deleteSelected: (n) => `Usuń zaznaczone (${n})`,
+    deleteQuestion: (n) => `Czy na pewno usunąć ${n} ${pluralPl(n, "zaznaczoną osobę", "zaznaczone osoby", "zaznaczonych osób")}?`,
+    delete: "Usuń",
+    selectAll: "Zaznacz wszystko",
+    selectNone: "Odznacz wszystko",
+    invert: "Odwróć",
+    addRelatives: "Do zaznaczonych dodaj ich",
+    orGroup: "albo grupę",
+    group: "Grupa",
+    addGroup: "dodaj",
+    searchPerson: "Szukaj osoby…",
+    searchPersonLabel: "Szukaj osoby",
+    onlySelected: "tylko zaznaczone",
+    selected: (n, total) => `Zaznaczono: ${n} z ${total}`,
+    people: "Osoby",
+    nobody: "Nikt.",
   },
+  pt: {
+    menu: "Eliminação em massa…",
+    menuTitle: "Eliminar várias pessoas de uma vez (com seleção de ascendentes, descendentes, grupo …)",
+    title: "Eliminação em massa",
+    deleted: (n) => `Pessoas eliminadas: ${n}. Pode anular com o botão Anular (↶).`,
+    deleteSelected: (n) => `Eliminar selecionadas (${n})`,
+    deleteQuestion: (n) => `Eliminar mesmo ${n} ${n === 1 ? "pessoa selecionada" : "pessoas selecionadas"}?`,
+    delete: "Eliminar",
+    selectAll: "Selecionar tudo",
+    selectNone: "Limpar seleção",
+    invert: "Inverter",
+    addRelatives: "Acrescentar às selecionadas os seus",
+    orGroup: "ou o grupo",
+    group: "Grupo",
+    addGroup: "acrescentar",
+    searchPerson: "Procurar pessoa…",
+    searchPersonLabel: "Procurar pessoa",
+    onlySelected: "só as selecionadas",
+    selected: (n, total) => `Selecionadas: ${n} de ${total}`,
+    people: "Pessoas",
+    nobody: "Ninguém.",
+  },
+
 });

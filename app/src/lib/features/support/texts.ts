@@ -15,5 +15,27 @@ export const tx = localized({
     /** Za e-mailovou adresou. */
     thanks: ", děkuji!",
     feedback: "Zpětná vazba na webu",
+  },  pl: {
+    menu: "Wesprzyj Ancestry",
+    menuTitle: "Jak można wesprzeć program",
+    title: "Wesprzyj Ancestry",
+    question: "Podoba ci się program Ancestry? Chcesz go wesprzeć?",
+    text: "Rozwojowi programu poświęciłem mnóstwo czasu i udostępniam go bezpłatnie. Jeśli chcesz docenić moją pracę i w ten sposób wesprzeć Ancestry, będzie mi bardzo miło.",
+    recommend: "Pomoże też, jeśli polecisz program innym genealogom albo napiszesz, co nie działa i czego ci brakuje.",
+    writeTo: "Napisz proszę na adres",
+    thanks: ", dziękuję!",
+    feedback: "Opinie na stronie internetowej",
   },
+  pt: {
+    menu: "Apoie o Ancestry",
+    menuTitle: "Como pode apoiar o programa",
+    title: "Apoie o Ancestry",
+    question: "Gosta do programa Ancestry? Gostaria de o apoiar?",
+    text: "Dediquei muito tempo ao desenvolvimento do programa e distribuo-o gratuitamente. Se quiser reconhecer o meu esforço e assim apoiar o Ancestry, ficarei muito contente.",
+    recommend: "Também ajuda recomendar o programa a outros genealogistas ou escrever-me o que não funciona e o que lhe falta.",
+    writeTo: "Escreva, por favor, para",
+    thanks: ". Obrigado!",
+    feedback: "Comentários no site",
+  },
+
 });
