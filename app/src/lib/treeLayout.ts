@@ -49,6 +49,21 @@ export interface Edge {
   mid?: [number, number];
   /** Popisek svatby (řádky). */
   label?: string[];
+  /** Úchyt pro ruční posun zlomu čáry (jen uložená zobrazení, viz viewLayout.ts). */
+  bend?: BendHandle;
+}
+
+/**
+ * Úchyt zlomu pravoúhlé čáry. `axis` říká, kterým směrem se táhne; hodnota se
+ * z polohy ukazatele spočítá přes `a` a `b` (viz bendValue ve viewLayout.ts).
+ */
+export interface BendHandle {
+  key: string;
+  x: number;
+  y: number;
+  axis: "x" | "y";
+  a: number;
+  b: number;
 }
 
 /** Komentář (poznámka) na ploše uloženého zobrazení. */
