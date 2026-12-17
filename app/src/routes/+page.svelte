@@ -113,6 +113,7 @@
     tree.stats = edited.stats;
     tree.history = edited.history;
     tree.places = edited.places;
+    tree.suggestions = edited.suggestions;
     treeVersion++;
     dirty = true;
     const target = goTo ?? (selected !== null && edited.people.some((p) => p.id === selected) ? selected : edited.people[0]?.id ?? null);
@@ -499,6 +500,20 @@
   <datalist id="places">
     {#each tree.places as place}<option value={place}></option>{/each}
   </datalist>
+  <!-- nabídky hodnot při psaní (jako v Ancestry 1) -->
+  <datalist id="sg-given">{#each tree.suggestions.given as v}<option value={v}></option>{/each}</datalist>
+  <datalist id="sg-surname">{#each tree.suggestions.surnames as v}<option value={v}></option>{/each}</datalist>
+  <datalist id="sg-prefix">{#each tree.suggestions.prefix_titles as v}<option value={v}></option>{/each}</datalist>
+  <datalist id="sg-suffix">{#each tree.suggestions.suffix_titles as v}<option value={v}></option>{/each}</datalist>
+  {#each Object.entries(tree.suggestions.details) as [kind, values] (kind)}
+    <datalist id="sg-detail-{kind}">{#each values as v}<option value={v}></option>{/each}</datalist>
+  {/each}
+  {#each Object.entries(tree.suggestions.attributes) as [kind, values] (kind)}
+    <datalist id="sg-attr-{kind}">{#each values as v}<option value={v}></option>{/each}</datalist>
+  {/each}
+  {#each Object.entries(tree.suggestions.descriptions) as [kind, values] (kind)}
+    <datalist id="sg-desc-{kind}">{#each values as v}<option value={v}></option>{/each}</datalist>
+  {/each}
 {/if}
 
 {#if toast}<div class="toast">{toast}</div>{/if}

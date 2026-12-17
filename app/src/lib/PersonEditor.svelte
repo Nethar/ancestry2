@@ -104,10 +104,10 @@
         {#if i > 0}<button class="icon" title="Odebrat jméno" onclick={() => data.names.splice(i, 1)}>✕</button>{/if}
       </div>
       <div class="name">
-        <input class="title" bind:value={n.prefix_title} placeholder="Titul" />
-        <input bind:value={n.given} placeholder="Jméno" />
-        <input bind:value={n.surname} placeholder="Příjmení" />
-        <input class="title" bind:value={n.suffix_title} placeholder="Titul za" />
+        <input class="title" bind:value={n.prefix_title} placeholder="Titul" list="sg-prefix" />
+        <input bind:value={n.given} placeholder="Jméno" list="sg-given" />
+        <input bind:value={n.surname} placeholder="Příjmení" list="sg-surname" />
+        <input class="title" bind:value={n.suffix_title} placeholder="Titul za" list="sg-suffix" />
       </div>
     {/each}
     {#if !compact}
@@ -135,7 +135,7 @@
       {#each data.attributes as a, i (i)}
         <div class="attr">
           <span class="label">{attributeLabel(a.kind, customLabel(a.kind))}</span>
-          <input bind:value={a.value} />
+          <input bind:value={a.value} list="sg-attr-{a.kind}" />
           <button class="icon" title="Odebrat údaj" onclick={() => data.attributes.splice(i, 1)}>✕</button>
         </div>
       {/each}

@@ -37,7 +37,7 @@
       </div>
       <div class="row indent">
         <input bind:value={e.place} placeholder="Místo" list="places" />
-        <input bind:value={e.description} placeholder={e.kind === "occupation" ? "Povolání" : e.kind === "education" ? "Škola, obor" : "Popis"} />
+        <input bind:value={e.description} placeholder={e.kind === "occupation" ? "Povolání" : e.kind === "education" ? "Škola, obor" : "Popis"} list="sg-desc-{e.kind}" />
       </div>
       {#each warnings.filter((w) => w.event === i) as w}
         <div class="row indent warning">⚠ {w.message}</div>
@@ -45,7 +45,7 @@
       {#each e.details as d, j (j)}
         <div class="row indent">
           <span class="detail-label">{detailLabel(d.kind)}</span>
-          <input bind:value={d.value} />
+          <input bind:value={d.value} list="sg-detail-{d.kind}" />
           <button class="icon" title="Odebrat údaj" onclick={() => e.details.splice(j, 1)}>✕</button>
         </div>
       {/each}

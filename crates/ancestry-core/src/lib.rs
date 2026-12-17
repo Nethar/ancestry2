@@ -13,6 +13,7 @@ pub mod legacy;
 pub mod model;
 pub mod render;
 pub mod store;
+pub mod suggest;
 pub mod tree;
 
 pub use card::{MediaContent, PersonCard, PersonRef};
@@ -22,6 +23,7 @@ pub use edit::{AttributeData, EventData, HistoryState, PersonData, Relative, Rel
 pub use import::ImportReport;
 pub use model::*;
 pub use store::{Store, StoreError};
+pub use suggest::Suggestions;
 pub use tree::{TreeFamily, TreeGraph, TreeLine, TreeOptions};
 
 /// Verze jádra (shodná s verzí workspace).

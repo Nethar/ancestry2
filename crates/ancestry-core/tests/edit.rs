@@ -2,8 +2,8 @@
 
 use ancestry_core::card::EventDetail;
 use ancestry_core::{
-    EventData, Name, NameKind, PersonData, Relative, RelativeSource, Sex, Store, TreeLine,
-    TreeOptions, UnionKind,
+    AttributeData, EventData, Name, NameKind, PersonData, Relative, RelativeSource, Sex, Store,
+    TreeLine, TreeOptions, UnionKind,
 };
 
 fn person(given: &str, surname: &str, sex: Sex, birth: &str) -> PersonData {
@@ -421,4 +421,53 @@ fn tree_graph_collects_ancestors_and_descendants() {
     assert_eq!(line(TreeLine::Agnatic), agnatic);
     assert_eq!(line(TreeLine::Cognatic), [me, mother]);
     assert!(!line(TreeLine::Agnatic).contains(&grandma));
+}
+
+#[test]
+fn suggestions_rank_used_values_first() {
+    let mut s = Store::in_memory().unwrap();
+    for (given, title) in [("Jan", "Ing."), ("Jan", "Ing."), ("Petr", "Mgr. art.")] {
+        let mut p = person(given, "Novák", Sex::Male, "");
+        p.names[0].prefix_title = title.into();
+        p.attributes = vec![
+            AttributeData {
+                kind: "religion".into(),
+                value: "římskokatolické".into(),
+            },
+            AttributeData {
+                kind: "email".into(),
+                value: format!("{given}@example.com"),
+            },
+        ];
+        p.events = vec![
+            EventData {
+                kind: "death".into(),
+                date: "1950".into(),
+                details: vec![ancestry_core::card::EventDetail {
+                    kind: "cause".into(),
+                    value: "tuberkulóza".into(),
+                }],
+                ..Default::default()
+            },
+            EventData {
+                kind: "occupation".into(),
+                description: "rolník".into(),
+                ..Default::default()
+            },
+        ];
+        s.create_person(&p).unwrap();
+    }
+    let sg = s.suggestions().unwrap();
+    assert_eq!(sg.given, ["Jan", "Petr"]);
+    assert_eq!(sg.surnames, ["Novák"]);
+    // použité tituly první, pak běžné; žádný dvakrát
+    assert_eq!(&sg.prefix_titles[..2], ["Ing.", "Mgr. art."]);
+    assert!(sg.prefix_titles.contains(&"MUDr.".to_owned()));
+    assert_eq!(sg.prefix_titles.iter().filter(|t| *t == "Ing.").count(), 1);
+    assert!(sg.suffix_titles.contains(&"Ph.D.".to_owned()));
+    assert_eq!(sg.details["cause"][0], "tuberkulóza");
+    assert!(sg.details["cause"].contains(&"nehoda".to_owned()));
+    assert_eq!(sg.attributes["religion"], ["římskokatolické"]);
+    assert!(!sg.attributes.contains_key("email"));
+    assert_eq!(sg.descriptions["occupation"], ["rolník"]);
 }
