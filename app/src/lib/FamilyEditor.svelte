@@ -4,7 +4,8 @@
   import Modal from "./Modal.svelte";
   import { emptyEvent, eventData } from "./edit";
   import { FAMILY_EVENT_KINDS, UNION_KINDS, unionLabel } from "./labels";
-  import type { EventData, Union } from "./types";
+  import { invoke } from "@tauri-apps/api/core";
+  import type { EventData, Union, Warning } from "./types";
 
   let {
     union,
@@ -19,6 +20,15 @@
   let events = $state<EventData[]>(
     union.events.length ? union.events.map(eventData) : [emptyEvent("marriage")],
   );
+
+  let warnings = $state<Warning[]>([]);
+  $effect(() => {
+    const snapshot = $state.snapshot(events);
+    const timer = setTimeout(async () => {
+      warnings = await invoke<Warning[]>("check_family", { family: union.family_id, events: snapshot }).catch(() => []);
+    }, 300);
+    return () => clearTimeout(timer);
+  });
 </script>
 
 <Modal title="Svazek" {onclose} wide>
@@ -28,7 +38,7 @@
       {#each UNION_KINDS as k}<option value={k}>{unionLabel(k)}</option>{/each}
     </select>
   </label>
-  <EventsEditor bind:events kinds={FAMILY_EVENT_KINDS} />
+  <EventsEditor bind:events kinds={FAMILY_EVENT_KINDS} {warnings} />
   {#snippet footer()}
     <button onclick={onclose}>Zrušit</button>
     <button class="primary" onclick={() => onsave(kind, $state.snapshot(events) as EventData[])}>Uložit</button>

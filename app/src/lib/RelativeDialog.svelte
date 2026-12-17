@@ -3,7 +3,7 @@
   import Modal from "./Modal.svelte";
   import PersonEditor from "./PersonEditor.svelte";
   import PersonPicker from "./PersonPicker.svelte";
-  import type { PersonData, PersonSummary, RelativeSource } from "./types";
+  import type { PersonData, PersonSummary, RelativeSource, Warning } from "./types";
 
   let {
     title,
@@ -11,6 +11,7 @@
     people,
     exclude,
     customLabels,
+    check,
     onsave,
     onclose,
   }: {
@@ -19,6 +20,7 @@
     people: PersonSummary[];
     exclude: number[];
     customLabels: string[];
+    check?: (data: PersonData) => Promise<Warning[]>;
     onsave: (source: RelativeSource) => void;
     onclose: () => void;
   } = $props();
@@ -42,7 +44,7 @@
     <button class:on={mode === "existing"} onclick={() => (mode = "existing")}>Osoba z rodokmenu</button>
   </div>
   {#if mode === "new"}
-    <PersonEditor bind:data {customLabels} compact />
+    <PersonEditor bind:data {customLabels} {check} compact />
   {:else}
     <PersonPicker {people} {exclude} bind:selected />
   {/if}

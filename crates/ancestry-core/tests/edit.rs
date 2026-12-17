@@ -209,3 +209,93 @@ fn edits_are_saved_in_file() {
     assert_eq!(s.meta("name").unwrap().as_deref(), Some("Novákovi"));
     std::fs::remove_dir_all(&dir).ok();
 }
+
+#[test]
+fn warns_about_conflicting_dates() {
+    let mut s = Store::in_memory().unwrap();
+    let mut jan_data = person("Jan", "Novák", Sex::Male, "1890");
+    jan_data.events.push(EventData {
+        kind: "death".into(),
+        date: "1950".into(),
+        ..Default::default()
+    });
+    let jan = s.create_person(&jan_data).unwrap();
+
+    // dítě narozené 1880 (před otcem) a nesmyslné datum
+    let mut child = person("Petr", "Novák", Sex::Male, "1880");
+    child.events.push(EventData {
+        kind: "death".into(),
+        date: "31.2.1960".into(),
+        ..Default::default()
+    });
+    let warnings = s
+        .check_person(None, &child, Some((jan, Relative::Child { family: None })))
+        .unwrap();
+    let text: Vec<_> = warnings.iter().map(|w| w.message.as_str()).collect();
+    assert!(text.iter().any(|m| m.contains("neexistuje")), "{text:?}");
+    assert!(
+        text.iter().any(|m| m.contains("až po narození dítěte")),
+        "{text:?}"
+    );
+
+    // úmrtí před narozením u samotné osoby
+    let mut bad = person("Eva", "", Sex::Female, "1900");
+    bad.events.push(EventData {
+        kind: "death".into(),
+        date: "1899".into(),
+        ..Default::default()
+    });
+    let w = s.check_person(None, &bad, None).unwrap();
+    assert!(w.iter().any(|w| w.message.contains("Úmrtí je dřív")));
+
+    // existující dítě, otec zemřel dávno před jeho narozením
+    let petr = s
+        .add_relative(
+            jan,
+            Relative::Child { family: None },
+            &RelativeSource::New(person("Karel", "Novák", Sex::Male, "1955")),
+        )
+        .unwrap();
+    let card = s.person_card(petr).unwrap().unwrap();
+    let data = ancestry_core::PersonData {
+        sex: Some(Sex::Male),
+        names: card.names.clone(),
+        events: vec![EventData {
+            kind: "birth".into(),
+            date: "1955".into(),
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    let w = s.check_person(Some(petr), &data, None).unwrap();
+    assert!(
+        w.iter()
+            .any(|w| w.message.contains("zemřel(a) před narozením")),
+        "{w:?}"
+    );
+
+    // sňatek před narozením partnera
+    let marie = s
+        .add_relative(
+            jan,
+            Relative::Partner,
+            &RelativeSource::New(person("Marie", "", Sex::Female, "1900")),
+        )
+        .unwrap();
+    let family = s.person_card(marie).unwrap().unwrap().unions[0].family_id;
+    let w = s
+        .check_family(
+            family,
+            &[EventData {
+                kind: "marriage".into(),
+                date: "1895".into(),
+                ..Default::default()
+            }],
+        )
+        .unwrap();
+    assert!(
+        w.iter().any(|w| w.message.contains("ještě nenarodil")),
+        "{w:?}"
+    );
+    assert_eq!(s.place_names().unwrap(), ["Brno"]);
+}

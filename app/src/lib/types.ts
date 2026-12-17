@@ -40,6 +40,7 @@ export interface TreeOverview {
   active_person: number | null;
   history: HistoryState;
   custom_labels: string[];
+  places: string[];
 }
 
 export interface UiError {
@@ -172,4 +173,10 @@ export interface Edited<T> {
   people: PersonSummary[];
   stats: TreeStats;
   history: HistoryState;
+  places: string[];
+}
+
+export interface Warning {
+  event: number | null;
+  message: string;
 }

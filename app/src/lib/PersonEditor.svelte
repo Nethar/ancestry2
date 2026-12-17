@@ -3,13 +3,33 @@
   import EventsEditor from "./EventsEditor.svelte";
   import { emptyName } from "./edit";
   import { ATTRIBUTE_KINDS, PERSON_EVENT_KINDS, attributeLabel } from "./labels";
-  import type { Name, PersonData } from "./types";
+  import type { Name, PersonData, Warning } from "./types";
 
   let {
     data = $bindable(),
     customLabels = [],
     compact = false,
-  }: { data: PersonData; customLabels?: string[]; compact?: boolean } = $props();
+    check,
+  }: {
+    data: PersonData;
+    customLabels?: string[];
+    compact?: boolean;
+    /** Kontrola údajů v jádře (data, časové rozpory s příbuznými). */
+    check?: (data: PersonData) => Promise<Warning[]>;
+  } = $props();
+
+  let warnings = $state<Warning[]>([]);
+  let checkTimer: ReturnType<typeof setTimeout> | undefined;
+  $effect(() => {
+    const snapshot = $state.snapshot(data) as PersonData;
+    if (!check) return;
+    clearTimeout(checkTimer);
+    checkTimer = setTimeout(async () => {
+      warnings = await check(snapshot).catch(() => []);
+    }, 300);
+    return () => clearTimeout(checkTimer);
+  });
+  const general = $derived(warnings.filter((w) => w.event === null));
 
   const NAME_KINDS: { kind: Name["kind"]; label: string }[] = [
     { kind: "Primary", label: "Jméno" },
@@ -62,6 +82,11 @@
 </script>
 
 <div class="form">
+  {#if general.length}
+    <ul class="warnings">
+      {#each general as w}<li>⚠ {w.message}</li>{/each}
+    </ul>
+  {/if}
   <fieldset class="row sex">
     <legend>Pohlaví</legend>
     <label><input type="radio" bind:group={data.sex} value="Male" /> muž</label>
@@ -101,7 +126,7 @@
 
   <section>
     <h3>Události</h3>
-    <EventsEditor bind:events={data.events} kinds={PERSON_EVENT_KINDS} />
+    <EventsEditor bind:events={data.events} kinds={PERSON_EVENT_KINDS} {warnings} />
   </section>
 
   {#if !compact}
@@ -136,6 +161,10 @@
 </div>
 
 <style>
+  .warnings {
+    margin: 0; padding: 0.5rem 0.75rem; list-style: none; border-radius: 0.4rem; font-size: 0.85rem;
+    background: #fff8e1; color: #7a5a00; border: 1px solid #f0d58c;
+  }
   .form { display: flex; flex-direction: column; gap: 1rem; }
   fieldset { border: none; padding: 0; margin: 0; }
   legend { float: left; margin-right: 0.75rem; color: var(--muted); }

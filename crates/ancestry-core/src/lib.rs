@@ -5,6 +5,7 @@
 //! (staré `.rod`/`.rodz`, GEDCOM) a generování PDF.
 
 pub mod card;
+pub mod check;
 pub mod date;
 pub mod edit;
 pub mod import;
@@ -13,6 +14,7 @@ pub mod model;
 pub mod store;
 
 pub use card::{MediaContent, PersonCard, PersonRef};
+pub use check::{Warning, check_date};
 pub use date::{DateQualifier, GenDate};
 pub use edit::{AttributeData, EventData, HistoryState, PersonData, Relative, RelativeSource};
 pub use import::ImportReport;

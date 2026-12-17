@@ -4,7 +4,7 @@ use std::sync::Mutex;
 use ancestry_core::legacy::LegacyError;
 use ancestry_core::{
     EventData, HistoryState, ImportError, ImportReport, PersonCard, PersonData, PersonSummary,
-    Relative, RelativeSource, Store, TreeStats, UnionKind,
+    Relative, RelativeSource, Store, TreeStats, UnionKind, Warning,
 };
 use serde::Serialize;
 use tauri::http::{Response, StatusCode};
@@ -82,6 +82,8 @@ struct TreeOverview {
     history: HistoryState,
     /// Názvy uživatelských polí custom1–custom5 (prázdné, pokud nejsou pojmenovaná).
     custom_labels: Vec<String>,
+    /// Místa pro nabídku při psaní.
+    places: Vec<String>,
 }
 
 fn overview(tree: &OpenTree, report: Option<ImportReport>) -> Result<TreeOverview, UiError> {
@@ -110,6 +112,7 @@ fn overview(tree: &OpenTree, report: Option<ImportReport>) -> Result<TreeOvervie
                     .map(Option::unwrap_or_default)
             })
             .collect::<Result<_, _>>()?,
+        places: store.place_names()?,
     })
 }
 
@@ -239,6 +242,7 @@ struct Edited<T> {
     people: Vec<PersonSummary>,
     stats: TreeStats,
     history: HistoryState,
+    places: Vec<String>,
 }
 
 fn no_tree() -> UiError {
@@ -261,6 +265,7 @@ fn mutate<T>(
         people: tree.store.person_summaries()?,
         stats: tree.store.stats()?,
         history: tree.store.history_state(),
+        places: tree.store.place_names()?,
     })
 }
 
@@ -328,6 +333,31 @@ fn set_tree_name(name: String, state: State<AppState>) -> Result<Edited<()>, UiE
     mutate(&state, |s| s.set_tree_name(&name))
 }
 
+/// Upozornění k údajům osoby ve formuláři (data a časové rozpory).
+#[tauri::command]
+fn check_person(
+    id: Option<i64>,
+    data: PersonData,
+    anchor: Option<i64>,
+    relative: Option<Relative>,
+    state: State<AppState>,
+) -> Result<Vec<Warning>, UiError> {
+    let guard = state.tree.lock().expect("zámek stavu");
+    let tree = guard.as_ref().ok_or_else(no_tree)?;
+    Ok(tree.store.check_person(id, &data, anchor.zip(relative))?)
+}
+
+#[tauri::command]
+fn check_family(
+    family: i64,
+    events: Vec<EventData>,
+    state: State<AppState>,
+) -> Result<Vec<Warning>, UiError> {
+    let guard = state.tree.lock().expect("zámek stavu");
+    let tree = guard.as_ref().ok_or_else(no_tree)?;
+    Ok(tree.store.check_family(family, &events)?)
+}
+
 /// Zpět. Vrací popis vráceného kroku.
 #[tauri::command]
 fn undo(state: State<AppState>) -> Result<Edited<Option<String>>, UiError> {
@@ -367,6 +397,8 @@ pub fn run() {
             remove_partner,
             update_family,
             set_tree_name,
+            check_person,
+            check_family,
             undo,
             redo,
             close_tree

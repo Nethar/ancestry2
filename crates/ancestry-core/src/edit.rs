@@ -91,7 +91,7 @@ fn err(msg: &str) -> StoreError {
 }
 
 /// Aktuální čas UTC ve tvaru ISO 8601 (bez knihovny pro datum a čas).
-fn now_iso() -> String {
+pub(crate) fn now_iso() -> String {
     let secs = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)

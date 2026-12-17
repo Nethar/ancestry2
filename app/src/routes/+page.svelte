@@ -73,6 +73,7 @@
     tree.people = edited.people;
     tree.stats = edited.stats;
     tree.history = edited.history;
+    tree.places = edited.places;
     dirty = true;
     const target = goTo ?? (selected !== null && edited.people.some((p) => p.id === selected) ? selected : edited.people[0]?.id ?? null);
     if (target === null) {
@@ -235,7 +236,7 @@
       const report = tree.report;
       tree = { ...(await invoke<TreeOverview>("save_tree_as", { path })), report };
       dirty = false;
-      notify("Uloženo. Další změny se ukládají průběžně.");
+      notify("Uloženo. Každá další změna se do souboru uloží sama.");
     } catch (e) {
       error = (e as UiError).message ?? String(e);
     } finally {
@@ -251,7 +252,6 @@
     <strong class="brand">Ancestry 2</strong>
     <button onclick={newTree} disabled={busy}>Nový</button>
     <button onclick={openTree} disabled={busy}>Otevřít…</button>
-    <button onclick={saveAs} disabled={busy || !tree}>Uložit jako…</button>
     {#if tree}
       <button onclick={() => historyStep("undo")} disabled={!tree.history.undo} title={tree.history.undo ? `Zpět: ${tree.history.undo} (⌘Z)` : "Zpět"}>↶</button>
       <button onclick={() => historyStep("redo")} disabled={!tree.history.redo} title={tree.history.redo ? `Znovu: ${tree.history.redo} (⇧⌘Z)` : "Znovu"}>↷</button>
@@ -260,8 +260,13 @@
       <button onclick={forward} disabled={historyPos >= history.length - 1} title="Vpřed (Alt+→)">→</button>
       <span class="title">
         {tree.name}
-        {#if tree.unsaved_import}<span class="badge">{tree.report ? "převedeno, " : ""}neuloženo</span>{/if}
       </span>
+      {#if tree.unsaved_import}
+        <span class="badge">{tree.report ? "převedeno, " : ""}neuloženo</span>
+        <button class="save" onclick={saveAs} disabled={busy}>Uložit…</button>
+      {:else}
+        <span class="saved" title={`Každá změna se hned ukládá do souboru ${tree.path}`}>✓ Uloženo</span>
+      {/if}
     {/if}
     <span class="spacer"></span>
     {#if tree}
@@ -325,7 +330,12 @@
             <tr><td>Události</td><td>{tree.stats.events}</td></tr>
             <tr><td>Fotky, dokumenty a portréty</td><td>{tree.stats.media}</td></tr>
             <tr><td>Skupiny</td><td>{tree.stats.groups}</td></tr>
-            {#if tree.path}<tr><td>Soubor</td><td class="small">{tree.path}</td></tr>{/if}
+            {#if tree.path}
+              <tr>
+                <td>Soubor</td>
+                <td class="small">{tree.path}<br /><button class="copy" onclick={saveAs} disabled={busy}>Uložit kopii jako…</button></td>
+              </tr>
+            {/if}
           </tbody>
         </table>
 
@@ -333,7 +343,7 @@
           <h2>Převod ze staré verze</h2>
           <p class="small">
             Formát {tree.report.format}{tree.report.saved_by ? `, uloženo verzí ${tree.report.saved_by}` : ""}.
-            {#if tree.unsaved_import}Rodokmen uložte v novém formátu přes „Uložit jako…“. Původní soubor zůstane beze změny.{/if}
+            {#if tree.unsaved_import}Rodokmen uložte v novém formátu tlačítkem „Uložit…“. Původní soubor zůstane beze změny.{/if}
           </p>
           {#if tree.report.warnings.length}
             <details>
@@ -376,12 +386,22 @@
 
 {#if creating && tree}
   <Modal title="Nová osoba" onclose={() => (creating = null)} wide>
-    <PersonEditor bind:data={creating} customLabels={tree.custom_labels} />
+    <PersonEditor
+      bind:data={creating}
+      customLabels={tree.custom_labels}
+      check={(data) => invoke("check_person", { id: null, data, anchor: null, relative: null })}
+    />
     {#snippet footer()}
       <button onclick={() => (creating = null)}>Zrušit</button>
       <button class="primary" onclick={saveNewPerson}>Přidat</button>
     {/snippet}
   </Modal>
+{/if}
+
+{#if tree}
+  <datalist id="places">
+    {#each tree.places as place}<option value={place}></option>{/each}
+  </datalist>
 {/if}
 
 {#if toast}<div class="toast">{toast}</div>{/if}
@@ -420,6 +440,9 @@
     border-radius: 0.3rem; background: #fff3cd; color: #7a5a00;
   }
   .spacer { flex: 1; }
+  .saved { margin-left: 0.5rem; font-size: 0.85rem; color: #1a7f37; cursor: default; }
+  .save { margin-left: 0.25rem; background: var(--accent); color: #fff; border-color: var(--accent); }
+  .copy { margin-top: 0.3rem; font-size: 0.85rem; }
   :global(button) {
     font: inherit; padding: 0.3rem 0.7rem; border: 1px solid var(--border); border-radius: 0.35rem;
     background: var(--panel); color: inherit; cursor: pointer;
