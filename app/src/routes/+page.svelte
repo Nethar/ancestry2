@@ -340,7 +340,7 @@
 
 <div class="app">
   <header>
-    <strong class="brand">Ancestry 2</strong>
+    <strong class="brand"><img src="/favicon.svg" alt="" width="20" height="20" />Ancestry 2</strong>
     <button onclick={newTree} disabled={busy}>Nový</button>
     <button onclick={openTree} disabled={busy}>Otevřít…</button>
     {#if tree}
@@ -609,7 +609,8 @@
     display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem;
     border-bottom: 1px solid var(--border); background: var(--panel);
   }
-  .brand { margin-right: 0.5rem; }
+  .brand { margin-right: 0.5rem; display: inline-flex; align-items: center; gap: 0.4rem; }
+  .brand img { display: block; }
   .title { margin-left: 0.75rem; font-weight: 600; }
   .badge {
     margin-left: 0.5rem; font-size: 0.75rem; font-weight: 500; padding: 0.1rem 0.4rem;
