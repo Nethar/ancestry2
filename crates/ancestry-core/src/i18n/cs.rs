@@ -559,4 +559,90 @@ pub const TEXTS: &[(&str, &str)] = &[
     // 2. pád: „hromadné smazání 3 osob (…)“
     ("history.people#few", "{n} osob ({names})"),
     ("history.people#many", "{n} osob ({names})"),
+    // ── fotky, dokumenty a soubory ──
+    // název v uvozovkách za slovem, i s mezerou na začátku
+    ("common.quoted", " „{text}“"),
+    // 2. pád do historie: „smazání fotky „Svatba““
+    ("media.of_photo", "fotky"),
+    ("media.of_document", "dokumentu"),
+    ("media.of_portrait", "portrétu"),
+    ("media.of_file", "souboru"),
+    (
+        "media.cannot_read",
+        "Soubor {path} nejde přečíst ({error}).",
+    ),
+    ("media.not_file", "{path} není soubor."),
+    (
+        "media.too_big",
+        "Soubor {name} je příliš velký na uložení do rodokmenu, vložte ho jen odkazem.",
+    ),
+    ("media.no_path", "Chybí cesta k souboru."),
+    ("media.photo_gone", "Vybraná fotka už v rodokmenu není."),
+    (
+        "media.portrait_image",
+        "Portrét musí být obrázek (JPG, PNG …).",
+    ),
+    (
+        "media.embedded_no_path",
+        "Soubor je uložený přímo v rodokmenu, cestu nemá.",
+    ),
+    (
+        "media.enter_path_part",
+        "Zadejte, kterou část cesty nahradit.",
+    ),
+    ("media.gone", "Soubor už v rodokmenu není."),
+    ("history.media_insert", "vložení {what}"),
+    ("history.media_insert_n#one", "vložení {n} souboru"),
+    ("history.media_insert_n#few", "vložení {n} souborů"),
+    ("history.media_insert_n#many", "vložení {n} souborů"),
+    ("history.media_edit", "úprava {what}"),
+    ("history.media_assign", "přiřazení {what} osobě {name}"),
+    (
+        "history.media_assign_n#one",
+        "přiřazení {n} souboru osobě {name}",
+    ),
+    (
+        "history.media_assign_n#few",
+        "přiřazení {n} souborů osobě {name}",
+    ),
+    (
+        "history.media_assign_n#many",
+        "přiřazení {n} souborů osobě {name}",
+    ),
+    (
+        "history.media_assign_persons#one",
+        "přiřazení {what} {n} osobě",
+    ),
+    (
+        "history.media_assign_persons#few",
+        "přiřazení {what} {n} osobám",
+    ),
+    (
+        "history.media_assign_persons#many",
+        "přiřazení {what} {n} osobám",
+    ),
+    ("history.media_assign_many", "přiřazení souborů osobám"),
+    ("history.media_unassign", "odebrání {what} od osoby {name}"),
+    ("history.media_delete", "smazání {what}"),
+    ("history.media_delete_n#one", "smazání {n} souboru"),
+    ("history.media_delete_n#few", "smazání {n} souborů"),
+    ("history.media_delete_n#many", "smazání {n} souborů"),
+    ("history.media_reorder", "změna pořadí fotek osoby {name}"),
+    ("history.media_relink", "změna cesty {what}"),
+    ("history.media_embed", "uložení {what} do rodokmenu"),
+    (
+        "history.media_embed_n#one",
+        "uložení {n} souboru do rodokmenu",
+    ),
+    (
+        "history.media_embed_n#few",
+        "uložení {n} souborů do rodokmenu",
+    ),
+    (
+        "history.media_embed_n#many",
+        "uložení {n} souborů do rodokmenu",
+    ),
+    ("history.media_paths#one", "záměna cesty u {n} souboru"),
+    ("history.media_paths#few", "záměna cest u {n} souborů"),
+    ("history.media_paths#many", "záměna cest u {n} souborů"),
 ];
