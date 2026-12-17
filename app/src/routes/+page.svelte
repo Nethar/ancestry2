@@ -86,7 +86,7 @@
       history = [];
       historyPos = -1;
       selected = null;
-      showInfo = !!tree.report;
+      showInfo = false;
       const first = tree.active_person ?? tree.people[0]?.id ?? null;
       if (first !== null) go(first);
       else card = null;
@@ -156,7 +156,9 @@
     {/if}
     <span class="spacer"></span>
     {#if tree}
-      <button onclick={() => (showInfo = !showInfo)} class:on={showInfo}>O rodokmenu</button>
+      <button onclick={() => (showInfo = !showInfo)} class:on={showInfo}>
+        O rodokmenu{#if tree.report?.warnings.length}<span class="count-badge" title="Upozornění při převodu">{tree.report.warnings.length}</span>{/if}
+      </button>
     {/if}
     {#if info}<span class="muted small">verze {info.app_version}</span>{/if}
   </header>
@@ -317,6 +319,10 @@
     border-radius: 0.6rem; background: var(--panel);
   }
   .info h2 { margin-top: 1rem; font-size: 1rem; }
+  .count-badge {
+    margin-left: 0.4rem; padding: 0 0.35rem; border-radius: 1rem; font-size: 0.75rem;
+    background: #fff3cd; color: #7a5a00;
+  }
   header button.on { background: color-mix(in srgb, var(--accent) 18%, var(--panel)); }
   table { border-collapse: collapse; }
   td { padding: 0.2rem 1.5rem 0.2rem 0; }
