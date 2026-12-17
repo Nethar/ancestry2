@@ -166,7 +166,7 @@ pub(crate) fn name_kind_code(k: NameKind) -> &'static str {
     }
 }
 
-fn name_kind_from(code: &str) -> NameKind {
+pub(crate) fn name_kind_from(code: &str) -> NameKind {
     match code {
         "birth" => NameKind::Birth,
         "married" => NameKind::Married,

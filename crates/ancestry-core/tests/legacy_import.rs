@@ -119,3 +119,59 @@ fn imports_rod_with_media_directory() {
     assert_eq!(store.stats().unwrap().media, 2);
     std::fs::remove_dir_all(path.parent().unwrap()).ok();
 }
+
+#[test]
+fn person_card_shows_relatives() {
+    let path = temp("karta.rodz");
+    write_rodz(&path, None);
+    let (store, _) = import_legacy_file(&path, None).unwrap();
+    let people = store.person_summaries().unwrap();
+    let id = |given: &str| people.iter().find(|p| p.given == given).unwrap().id;
+
+    let petr = store.person_card(id("Petr")).unwrap().unwrap();
+    assert_eq!(petr.person.name, "Petr Novák");
+    assert_eq!(petr.parents.len(), 1);
+    let parents = &petr.parents[0];
+    assert_eq!(parents.father.as_ref().unwrap().id, id("Jan"));
+    assert_eq!(parents.mother.as_ref().unwrap().id, id("Marie"));
+    assert_eq!(parents.siblings.len(), 1);
+    assert_eq!(parents.siblings[0].id, id("Eva"));
+    assert!(petr.groups.iter().any(|g| g == "Linie"));
+
+    let jan = store.person_card(id("Jan")).unwrap().unwrap();
+    assert!(jan.person.portrait.is_some());
+    assert_eq!(jan.unions.len(), 1);
+    let union = &jan.unions[0];
+    assert_eq!(union.kind, "married");
+    assert_eq!(union.partner.as_ref().unwrap().id, id("Marie"));
+    // děti seřazené podle data narození: Eva (1918) před Petrem (1920)
+    let children: Vec<_> = union.children.iter().map(|c| c.name.as_str()).collect();
+    assert_eq!(children, ["Eva Nováková", "Petr Novák"]);
+    let wedding = union.events.iter().find(|e| e.kind == "marriage").unwrap();
+    assert_eq!(wedding.date, "5.5.1915");
+    assert_eq!(wedding.place, "Brno");
+    let death = jan.events.iter().find(|e| e.kind == "death").unwrap();
+    assert_eq!(death.details[0].value, "stáří");
+    let custom = jan.attributes.iter().find(|a| a.kind == "custom1").unwrap();
+    assert_eq!(custom.label.as_deref(), Some("Přezdívka"));
+    assert_eq!(custom.value, "Honza");
+    assert_eq!(jan.media.len(), 2);
+    let stored = jan.media.iter().find(|m| m.has_data).unwrap();
+    assert_eq!(
+        store.media_content(stored.id).unwrap().unwrap().data,
+        b"FOTO"
+    );
+    let linked = jan.media.iter().find(|m| !m.has_data).unwrap();
+    assert_eq!(linked.linked_path.as_deref(), Some("C:\\fotky\\dum.jpg"));
+    let portrait = store
+        .media_content(jan.person.portrait.unwrap())
+        .unwrap()
+        .unwrap();
+    assert_eq!(portrait.data, b"HLAVA");
+
+    // Karel má neznámého otce: v rodině je jen matka.
+    let karel = store.person_card(id("Karel")).unwrap().unwrap();
+    assert!(karel.parents[0].father.is_none());
+    assert_eq!(karel.parents[0].mother.as_ref().unwrap().id, id("Eva"));
+    std::fs::remove_file(&path).ok();
+}

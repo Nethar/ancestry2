@@ -2,9 +2,10 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use ancestry_core::legacy::LegacyError;
-use ancestry_core::{ImportError, ImportReport, PersonSummary, Store, TreeStats};
+use ancestry_core::{ImportError, ImportReport, PersonCard, PersonSummary, Store, TreeStats};
 use serde::Serialize;
-use tauri::State;
+use tauri::http::{Response, StatusCode};
+use tauri::{Manager, State};
 
 /// Otevřený rodokmen. Převedený starý rodokmen je jen v paměti, dokud se neuloží.
 #[derive(Default)]
@@ -148,6 +149,76 @@ fn save_tree_as(path: String, state: State<AppState>) -> Result<TreeOverview, Ui
     Ok(result)
 }
 
+/// Karta osoby: údaje, události, rodiče, sourozenci, partneři, děti a média.
+#[tauri::command]
+fn person_card(id: i64, state: State<AppState>) -> Result<Option<PersonCard>, UiError> {
+    let guard = state.tree.lock().expect("zámek stavu");
+    let Some(tree) = guard.as_ref() else {
+        return Ok(None);
+    };
+    let card = tree.store.person_card(id)?;
+    if card.is_some() && tree.path.is_some() {
+        // Zapamatuje si naposledy zobrazenou osobu, aby se příště otevřela znovu.
+        tree.store.set_meta("active_person", &id.to_string())?;
+    }
+    Ok(card)
+}
+
+fn mime_type(file_type: &str) -> &'static str {
+    match file_type.to_ascii_lowercase().trim_start_matches('.') {
+        "jpg" | "jpeg" => "image/jpeg",
+        "png" => "image/png",
+        "gif" => "image/gif",
+        "bmp" => "image/bmp",
+        "webp" => "image/webp",
+        "tif" | "tiff" => "image/tiff",
+        "svg" => "image/svg+xml",
+        "pdf" => "application/pdf",
+        "txt" => "text/plain; charset=utf-8",
+        "htm" | "html" => "text/html; charset=utf-8",
+        _ => "application/octet-stream",
+    }
+}
+
+/// Obsah fotky, dokumentu nebo portrétu pro adresu `media://localhost/<id>`.
+fn media_response(app: &tauri::AppHandle, path: &str) -> Response<Vec<u8>> {
+    let not_found = || {
+        Response::builder()
+            .status(StatusCode::NOT_FOUND)
+            .body(Vec::new())
+            .expect("odpověď")
+    };
+    let Ok(id) = path.trim_matches('/').parse::<i64>() else {
+        return not_found();
+    };
+    let state = app.state::<AppState>();
+    let guard = state.tree.lock().expect("zámek stavu");
+    let Some(tree) = guard.as_ref() else {
+        return not_found();
+    };
+    let (file_type, data) = match tree.store.media_content(id) {
+        Ok(Some(c)) => (c.file_type, c.data),
+        _ => match tree.store.media_linked_path(id) {
+            Ok(Some(linked)) => match std::fs::read(&linked) {
+                Ok(data) => {
+                    let ext = std::path::Path::new(&linked)
+                        .extension()
+                        .map(|e| e.to_string_lossy().into_owned())
+                        .unwrap_or_default();
+                    (ext, data)
+                }
+                Err(_) => return not_found(),
+            },
+            _ => return not_found(),
+        },
+    };
+    Response::builder()
+        .header("Content-Type", mime_type(&file_type))
+        .header("Cache-Control", "no-store")
+        .body(data)
+        .expect("odpověď")
+}
+
 #[tauri::command]
 fn close_tree(state: State<AppState>) {
     *state.tree.lock().expect("zámek stavu") = None;
@@ -159,10 +230,14 @@ pub fn run() {
         .manage(AppState::default())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .register_uri_scheme_protocol("media", |ctx, request| {
+            media_response(ctx.app_handle(), request.uri().path())
+        })
         .invoke_handler(tauri::generate_handler![
             app_info,
             open_tree,
             save_tree_as,
+            person_card,
             close_tree
         ])
         .run(tauri::generate_context!())

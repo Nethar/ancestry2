@@ -1,0 +1,411 @@
+//! Karta osoby: všechny údaje o jedné osobě a jejích nejbližších příbuzných
+//! pohromadě, jak je zobrazuje hlavní okno (rodiče, sourozenci, partneři, děti).
+
+use rusqlite::{OptionalExtension, params};
+use serde::{Deserialize, Serialize};
+
+use crate::model::{FamilyId, Name, PersonId, Sex};
+use crate::store::{Store, StoreError, name_kind_from};
+
+pub type MediaId = i64;
+
+/// Krátký odkaz na osobu pro rychlý přeskok (jméno a životní data).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PersonRef {
+    pub id: PersonId,
+    pub name: String,
+    pub sex: Sex,
+    pub living: bool,
+    pub birth: Option<String>,
+    pub death: Option<String>,
+    pub portrait: Option<MediaId>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EventDetail {
+    pub kind: String,
+    pub value: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CardEvent {
+    pub id: i64,
+    /// Kód druhu události (`birth`, `death`, `marriage` …).
+    pub kind: String,
+    pub date: String,
+    pub place: String,
+    pub description: String,
+    pub primary: bool,
+    pub details: Vec<EventDetail>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Attribute {
+    /// Kód údaje (`email`, `religion`, `custom1` …).
+    pub kind: String,
+    /// Název uživatelského pole, pokud ho rodokmen definuje.
+    pub label: Option<String>,
+    pub value: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CardNote {
+    /// `note` (doplňující text) nebo `registry` (informace o matrikách).
+    pub kind: String,
+    pub text: String,
+}
+
+/// Rodina, ve které osoba vyrůstala.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ParentFamily {
+    pub family_id: FamilyId,
+    /// Vztah osoby k rodině (`birth`, `adopted` …).
+    pub relation: String,
+    pub father: Option<PersonRef>,
+    pub mother: Option<PersonRef>,
+    pub siblings: Vec<PersonRef>,
+}
+
+/// Partnerský svazek osoby a děti z něj.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Union {
+    pub family_id: FamilyId,
+    /// `partners`, `married` nebo `divorced`.
+    pub kind: String,
+    pub partner: Option<PersonRef>,
+    pub events: Vec<CardEvent>,
+    pub children: Vec<PersonRef>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct MediaInfo {
+    pub id: MediaId,
+    /// `photo`, `document` nebo `file`.
+    pub kind: String,
+    pub title: String,
+    pub year: String,
+    pub comment: String,
+    pub file_type: String,
+    /// Soubor není uložený v rodokmenu, jen odkazovaný.
+    pub linked_path: Option<String>,
+    pub has_data: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PersonCard {
+    pub person: PersonRef,
+    pub names: Vec<Name>,
+    pub locked: bool,
+    pub events: Vec<CardEvent>,
+    pub attributes: Vec<Attribute>,
+    pub notes: Vec<CardNote>,
+    pub parents: Vec<ParentFamily>,
+    pub unions: Vec<Union>,
+    pub media: Vec<MediaInfo>,
+    pub groups: Vec<String>,
+    pub created_at: Option<String>,
+    pub changed_at: Option<String>,
+}
+
+/// Obsah média pro zobrazení.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MediaContent {
+    pub file_type: String,
+    pub data: Vec<u8>,
+}
+
+const PERSON_REF_SQL: &str = "SELECT p.id, p.sex, p.living, p.portrait_media_id,
+        trim(coalesce(n.given, '') || ' ' || coalesce(nullif(n.surname, ''), b.surname, '')),
+        (SELECT date_text FROM event WHERE person_id = p.id AND kind = 'birth' ORDER BY is_primary DESC, id LIMIT 1),
+        (SELECT date_text FROM event WHERE person_id = p.id AND kind = 'death' ORDER BY is_primary DESC, id LIMIT 1)
+     FROM person p
+     LEFT JOIN person_name n ON n.id = (SELECT id FROM person_name WHERE person_id = p.id ORDER BY kind <> 'primary', position LIMIT 1)
+     LEFT JOIN person_name b ON b.id = (SELECT id FROM person_name WHERE person_id = p.id AND kind = 'birth' LIMIT 1)
+     WHERE p.id = ?1";
+
+fn non_empty(s: Option<String>) -> Option<String> {
+    s.filter(|s| !s.trim().is_empty())
+}
+
+impl Store {
+    /// Odkaz na osobu (jméno, data narození a úmrtí, portrét).
+    pub fn person_ref(&self, id: PersonId) -> Result<Option<PersonRef>, StoreError> {
+        Ok(self
+            .conn
+            .query_row(PERSON_REF_SQL, [id], |r| {
+                Ok(PersonRef {
+                    id: r.get(0)?,
+                    sex: Sex::from_code(&r.get::<_, String>(1)?),
+                    living: r.get(2)?,
+                    portrait: r.get(3)?,
+                    name: r.get(4)?,
+                    birth: non_empty(r.get(5)?),
+                    death: non_empty(r.get(6)?),
+                })
+            })
+            .optional()?)
+    }
+
+    fn refs(&self, ids: impl IntoIterator<Item = PersonId>) -> Result<Vec<PersonRef>, StoreError> {
+        let mut out = Vec::new();
+        for id in ids {
+            if let Some(r) = self.person_ref(id)? {
+                out.push(r);
+            }
+        }
+        Ok(out)
+    }
+
+    fn events_where(&self, column: &str, id: i64) -> Result<Vec<CardEvent>, StoreError> {
+        let sql = format!(
+            "SELECT e.id, e.kind, e.date_text, coalesce(pl.name, ''), e.description, e.is_primary
+             FROM event e LEFT JOIN place pl ON pl.id = e.place_id
+             WHERE e.{column} = ?1
+             ORDER BY CASE e.kind WHEN 'birth' THEN 0 WHEN 'baptism' THEN 1 WHEN 'death' THEN 8 WHEN 'burial' THEN 9 ELSE 5 END,
+                      e.sort_key IS NULL, e.sort_key, e.id"
+        );
+        let mut stmt = self.conn.prepare(&sql)?;
+        let mut events = stmt
+            .query_map([id], |r| {
+                Ok(CardEvent {
+                    id: r.get(0)?,
+                    kind: r.get(1)?,
+                    date: r.get(2)?,
+                    place: r.get(3)?,
+                    description: r.get(4)?,
+                    primary: r.get(5)?,
+                    details: Vec::new(),
+                })
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut stmt = self
+            .conn
+            .prepare("SELECT kind, value FROM event_detail WHERE event_id = ?1 ORDER BY id")?;
+        for e in &mut events {
+            e.details = stmt
+                .query_map([e.id], |r| {
+                    Ok(EventDetail {
+                        kind: r.get(0)?,
+                        value: r.get(1)?,
+                    })
+                })?
+                .collect::<Result<Vec<_>, _>>()?;
+        }
+        Ok(events)
+    }
+
+    fn children_of(&self, family: FamilyId) -> Result<Vec<PersonId>, StoreError> {
+        let mut stmt = self.conn.prepare(
+            "SELECT person_id FROM family_child WHERE family_id = ?1 ORDER BY position, person_id",
+        )?;
+        let ids = stmt
+            .query_map([family], |r| r.get(0))?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(ids)
+    }
+
+    /// Celá karta osoby. Vrací `None`, pokud osoba neexistuje.
+    pub fn person_card(&self, id: PersonId) -> Result<Option<PersonCard>, StoreError> {
+        let Some(person) = self.person_ref(id)? else {
+            return Ok(None);
+        };
+        let (locked, created_at, changed_at): (bool, Option<String>, Option<String>) =
+            self.conn.query_row(
+                "SELECT locked, created_at, changed_at FROM person WHERE id = ?1",
+                [id],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )?;
+
+        let mut stmt = self.conn.prepare(
+            "SELECT kind, given, surname, prefix_title, suffix_title
+             FROM person_name WHERE person_id = ?1 ORDER BY position",
+        )?;
+        let names = stmt
+            .query_map([id], |r| {
+                Ok(Name {
+                    kind: name_kind_from(&r.get::<_, String>(0)?),
+                    given: r.get(1)?,
+                    surname: r.get(2)?,
+                    prefix_title: r.get(3)?,
+                    suffix_title: r.get(4)?,
+                })
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+
+        let mut stmt = self.conn.prepare(
+            "SELECT a.kind, m.value, a.value FROM person_attribute a
+             LEFT JOIN meta m ON m.key = a.kind || '_label'
+             WHERE a.person_id = ?1 ORDER BY a.kind, a.position",
+        )?;
+        let attributes = stmt
+            .query_map([id], |r| {
+                Ok(Attribute {
+                    kind: r.get(0)?,
+                    label: non_empty(r.get(1)?),
+                    value: r.get(2)?,
+                })
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+
+        let mut stmt = self
+            .conn
+            .prepare("SELECT kind, text FROM note WHERE person_id = ?1 ORDER BY id")?;
+        let notes = stmt
+            .query_map([id], |r| {
+                Ok(CardNote {
+                    kind: r.get(0)?,
+                    text: r.get(1)?,
+                })
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+
+        // Rodiny, ve kterých je osoba dítětem.
+        let mut stmt = self.conn.prepare(
+            "SELECT f.id, fc.relation, f.partner1, f.partner2
+             FROM family_child fc JOIN family f ON f.id = fc.family_id
+             WHERE fc.person_id = ?1 ORDER BY fc.relation <> 'birth', f.id",
+        )?;
+        let rows = stmt
+            .query_map([id], |r| {
+                Ok((
+                    r.get::<_, FamilyId>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, Option<PersonId>>(2)?,
+                    r.get::<_, Option<PersonId>>(3)?,
+                ))
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut parents = Vec::new();
+        for (family_id, relation, p1, p2) in rows {
+            let mut father = None;
+            let mut mother = None;
+            for p in [p1, p2].into_iter().flatten() {
+                let Some(r) = self.person_ref(p)? else {
+                    continue;
+                };
+                match (r.sex, father.is_none(), mother.is_none()) {
+                    (Sex::Female, _, true) => mother = Some(r),
+                    (Sex::Male, true, _) | (Sex::Unknown, true, _) => father = Some(r),
+                    (_, _, true) => mother = Some(r),
+                    _ => father = Some(r),
+                }
+            }
+            let siblings = self.refs(
+                self.children_of(family_id)?
+                    .into_iter()
+                    .filter(|&c| c != id),
+            )?;
+            parents.push(ParentFamily {
+                family_id,
+                relation,
+                father,
+                mother,
+                siblings,
+            });
+        }
+
+        // Partnerské svazky osoby v pořadí, jak po sobě následovaly.
+        let mut stmt = self.conn.prepare(
+            "SELECT id, kind, CASE WHEN partner1 = ?1 THEN partner2 ELSE partner1 END,
+                    CASE WHEN partner1 = ?1 THEN position1 ELSE position2 END AS pos
+             FROM family WHERE partner1 = ?1 OR partner2 = ?1
+             ORDER BY pos, id",
+        )?;
+        let rows = stmt
+            .query_map([id], |r| {
+                Ok((
+                    r.get::<_, FamilyId>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, Option<PersonId>>(2)?,
+                ))
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut unions = Vec::new();
+        for (family_id, kind, partner) in rows {
+            let partner = match partner {
+                Some(p) => self.person_ref(p)?,
+                None => None,
+            };
+            unions.push(Union {
+                family_id,
+                kind,
+                partner,
+                events: self.events_where("family_id", family_id)?,
+                children: self.refs(self.children_of(family_id)?)?,
+            });
+        }
+
+        let mut stmt = self.conn.prepare(
+            "SELECT m.id, m.kind, m.title, m.year, m.comment, m.file_type, m.linked_path, m.data IS NOT NULL
+             FROM media_link l JOIN media m ON m.id = l.media_id
+             WHERE l.person_id = ?1 ORDER BY l.position, m.id",
+        )?;
+        let media = stmt
+            .query_map([id], |r| {
+                Ok(MediaInfo {
+                    id: r.get(0)?,
+                    kind: r.get(1)?,
+                    title: r.get(2)?,
+                    year: r.get(3)?,
+                    comment: r.get(4)?,
+                    file_type: r.get(5)?,
+                    linked_path: r.get(6)?,
+                    has_data: r.get(7)?,
+                })
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+
+        let mut stmt = self.conn.prepare(
+            "SELECT g.name FROM group_member gm JOIN person_group g ON g.id = gm.group_id
+             WHERE gm.person_id = ?1 ORDER BY g.name COLLATE NOCASE",
+        )?;
+        let groups = stmt
+            .query_map([id], |r| r.get(0))?
+            .collect::<Result<Vec<_>, _>>()?;
+
+        Ok(Some(PersonCard {
+            events: self.events_where("person_id", id)?,
+            person,
+            names,
+            locked,
+            attributes,
+            notes,
+            parents,
+            unions,
+            media,
+            groups,
+            created_at,
+            changed_at,
+        }))
+    }
+
+    /// Obsah média uloženého v rodokmenu. U odkazovaných souborů vrací `None`.
+    pub fn media_content(&self, id: MediaId) -> Result<Option<MediaContent>, StoreError> {
+        Ok(self
+            .conn
+            .query_row(
+                "SELECT file_type, data FROM media WHERE id = ?1 AND data IS NOT NULL",
+                params![id],
+                |r| {
+                    Ok(MediaContent {
+                        file_type: r.get(0)?,
+                        data: r.get(1)?,
+                    })
+                },
+            )
+            .optional()?)
+    }
+
+    /// Odkazovaný soubor média (u médií, která nejsou uložena přímo v rodokmenu).
+    pub fn media_linked_path(&self, id: MediaId) -> Result<Option<String>, StoreError> {
+        Ok(self
+            .conn
+            .query_row(
+                "SELECT linked_path FROM media WHERE id = ?1",
+                params![id],
+                |r| r.get::<_, Option<String>>(0),
+            )
+            .optional()?
+            .flatten())
+    }
+}
