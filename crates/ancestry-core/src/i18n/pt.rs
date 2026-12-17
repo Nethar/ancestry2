@@ -1356,6 +1356,19 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("bio.sources", "Fontes"),
     ("bio.col.date", "Data"),
     ("bio.col.age", "Idade"),
-    ("bio.col.event", "Evento"),
+    ("bio.col.event", "Acontecimento"),
     ("bio.col.detail", "Detalhes"),
+    (
+        "bio.intro",
+        "Não se conhecem a data nem o local de nascimento de {name}.",
+    ),
+    ("bio.living_hidden", "Pessoa viva, dados não apresentados."),
+    (
+        "bio.book_subtitle",
+        "Pessoas: {n} · gerações: {generations}",
+    ),
+    (
+        "bio.biography_subtitle",
+        "Biografia elaborada a partir dos dados da árvore",
+    ),
 ];

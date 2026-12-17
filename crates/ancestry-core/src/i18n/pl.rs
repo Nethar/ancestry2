@@ -1361,6 +1361,23 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("bio.sources", "Źródła"),
     ("bio.col.date", "Data"),
     ("bio.col.age", "Wiek"),
-    ("bio.col.event", "Wydarzenie"),
+    ("bio.col.event", "Zdarzenie"),
     ("bio.col.detail", "Szczegóły"),
+    (
+        "bio.married@m",
+        "Ożenił się{date}{place}, jego żoną została {partner}.",
+    ),
+    (
+        "bio.married@f",
+        "Wyszła za mąż{date}{place}, jej mężem został {partner}.",
+    ),
+    (
+        "bio.intro",
+        "Data ani miejsce urodzenia osoby {name} nie są znane.",
+    ),
+    ("bio.living_hidden", "Osoba żyjąca, dane nie są podawane."),
+    (
+        "bio.biography_subtitle",
+        "Życiorys sporządzony na podstawie danych z drzewa",
+    ),
 ];
