@@ -229,7 +229,13 @@ fn event_people(store: &Store, event: i64) -> Result<Vec<PersonRef>, StoreError>
 }
 
 /// Řádek citace: událost, osoba, strana, druh a datum události.
-type UseRow = (Option<i64>, Option<PersonId>, String, Option<String>, String);
+type UseRow = (
+    Option<i64>,
+    Option<PersonId>,
+    String,
+    Option<String>,
+    String,
+);
 
 impl Store {
     /// Všechny prameny rodokmenu seřazené podle názvu.
