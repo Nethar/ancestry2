@@ -26,6 +26,8 @@ export interface AppApi {
   error(message: string): void;
   /** Před zavřením rodokmenu se zeptá na neuložené změny. */
   confirmDiscard(): Promise<boolean>;
+  /** Otevře rodokmen ze souboru (zeptá se na neuložené změny a případně na heslo). */
+  openFile(path: string): Promise<void>;
 }
 
 /** Kde se funkce nabízí. */
@@ -63,4 +65,9 @@ export interface Feature {
    * Vrátí-li true, hlavní okno hned otevře okno funkce.
    */
   onTreeOpened?: (app: AppApi) => boolean | Promise<boolean>;
+}
+
+/** Vlastnosti součásti funkce běžící na pozadí (export `background` v index.ts). */
+export interface BackgroundProps {
+  app: AppApi;
 }

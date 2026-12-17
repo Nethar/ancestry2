@@ -163,6 +163,8 @@ export interface EventData {
   place: string;
   description: string;
   details: EventDetail[];
+  /** Hlavní položka svého druhu (hlavní bydliště …); jinak je hlavní první. */
+  primary?: boolean;
 }
 
 export interface PersonData {

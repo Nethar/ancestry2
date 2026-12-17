@@ -1,2 +1,166 @@
 //! Soubor a systém: heslo k rodokmenu, otevírání souborů z průzkumníka,
 //! jedno okno programu, nápověda a tipy.
+
+use std::path::Path;
+use std::sync::Mutex;
+
+use tauri::{AppHandle, Emitter, Manager, Runtime, State};
+
+/// Přípony, které program otevírá (nový formát i rodokmeny Ancestry 1).
+const EXTENSIONS: [&str; 4] = ["ancestry", "rodz", "rodx", "rod"];
+
+/// Soubory, které má okno otevřít (z příkazové řádky, dvojklikem nebo z druhého spuštění).
+#[derive(Default)]
+pub struct PendingFiles(Mutex<Vec<String>>);
+
+/// Rodokmeny mezi argumenty příkazové řádky (první argument je program).
+pub fn files_from_args(args: &[String], cwd: Option<&Path>) -> Vec<String> {
+    args.iter()
+        .skip(1)
+        .filter(|a| !a.starts_with('-'))
+        .filter_map(|a| {
+            // macOS a některá prostředí Linuxu předávají adresu file://
+            let raw = a
+                .strip_prefix("file://")
+                .map(percent_decode)
+                .unwrap_or_else(|| a.clone());
+            let path = Path::new(&raw);
+            let path = match (path.is_relative(), cwd) {
+                (true, Some(dir)) => dir.join(path),
+                _ => path.to_path_buf(),
+            };
+            let known = path
+                .extension()
+                .and_then(|e| e.to_str())
+                .is_some_and(|e| EXTENSIONS.iter().any(|x| x.eq_ignore_ascii_case(e)));
+            (known && path.is_file()).then(|| path.to_string_lossy().into_owned())
+        })
+        .collect()
+}
+
+fn percent_decode(s: &str) -> String {
+    let bytes = s.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%'
+            && i + 2 < bytes.len()
+            && let Ok(b) = u8::from_str_radix(&s[i + 1..i + 3], 16)
+        {
+            out.push(b);
+            i += 3;
+            continue;
+        }
+        out.push(bytes[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// Předá soubory oknu: uloží je k vyzvednutí a pošle událost běžícímu oknu.
+pub fn open_files<R: Runtime>(app: &AppHandle<R>, files: Vec<String>) {
+    if files.is_empty() {
+        return;
+    }
+    if let Some(pending) = app.try_state::<PendingFiles>() {
+        pending.0.lock().expect("zámek souborů").extend(files);
+    }
+    let _ = app.emit("open-files", ());
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.unminimize();
+        let _ = w.set_focus();
+    }
+}
+
+/// Jen jedno okno programu: druhé spuštění předá soubory prvnímu a skončí.
+pub fn single_instance<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
+    tauri_plugin_single_instance::init(|app, args, cwd| {
+        let files = files_from_args(&args, Some(Path::new(&cwd)));
+        if files.is_empty() {
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.unminimize();
+                let _ = w.set_focus();
+            }
+        } else {
+            open_files(app, files);
+        }
+    })
+}
+
+/// Při startu: soubory z příkazové řádky (Windows a Linux při dvojkliku).
+pub fn setup<R: Runtime>(app: &AppHandle<R>) {
+    app.manage(PendingFiles::default());
+    let args: Vec<String> = std::env::args().collect();
+    open_files(
+        app,
+        files_from_args(&args, std::env::current_dir().ok().as_deref()),
+    );
+}
+
+/// Události běžící aplikace: na macOS přichází otevření souboru zvlášť.
+pub fn on_run_event<R: Runtime>(app: &AppHandle<R>, event: &tauri::RunEvent) {
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    if let tauri::RunEvent::Opened { urls } = event {
+        let files = urls
+            .iter()
+            .filter_map(|u| u.to_file_path().ok())
+            .map(|p| p.to_string_lossy().into_owned())
+            .collect();
+        open_files(app, files);
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "ios")))]
+    let _ = (app, event);
+}
+
+/// Vyzvedne soubory čekající na otevření (okno se ptá po načtení a po události).
+#[tauri::command]
+pub fn take_open_files(state: State<PendingFiles>) -> Vec<String> {
+    std::mem::take(&mut *state.0.lock().expect("zámek souborů"))
+}
+
+/// Čeká nějaký soubor na otevření?
+#[tauri::command]
+pub fn has_open_files(state: State<PendingFiles>) -> bool {
+    !state.0.lock().expect("zámek souborů").is_empty()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn args_to_files() {
+        let dir = std::env::temp_dir().join(format!("ancestry-args-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let tree = dir.join("Rod Nováků.ancestry");
+        let old = dir.join("stary.RODZ");
+        let other = dir.join("poznamky.txt");
+        for f in [&tree, &old, &other] {
+            std::fs::write(f, b"x").unwrap();
+        }
+        let args = vec![
+            "ancestry2".to_string(),
+            "--flag".into(),
+            tree.to_string_lossy().into_owned(),
+            "stary.RODZ".into(),
+            other.to_string_lossy().into_owned(),
+            "neexistuje.ancestry".into(),
+            format!(
+                "file://{}",
+                tree.to_string_lossy()
+                    .replace(' ', "%20")
+                    .replace('ů', "%C5%AF")
+            ),
+        ];
+        let files = files_from_args(&args, Some(&dir));
+        assert_eq!(
+            files,
+            [
+                tree.to_string_lossy().into_owned(),
+                old.to_string_lossy().into_owned(),
+                tree.to_string_lossy().into_owned()
+            ]
+        );
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+}

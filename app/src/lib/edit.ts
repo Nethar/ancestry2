@@ -17,6 +17,7 @@ export function eventData(e: CardEvent): EventData {
     place: e.place,
     description: e.description,
     details: e.details.map((d) => ({ ...d })),
+    primary: e.primary,
   };
 }
 
