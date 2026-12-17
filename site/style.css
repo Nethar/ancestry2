@@ -18,12 +18,13 @@ a { color: var(--accent); }
 .wrap { max-width: 60rem; margin: 0 auto; padding: 0 1.25rem; }
 header.top { background: var(--panel); border-bottom: 1px solid var(--border); }
 header.top .wrap { display: flex; align-items: center; gap: 1.5rem; height: 3.5rem; }
-.brand { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; text-decoration: none; color: inherit; }
-.brand img { width: 1.6rem; height: 1.6rem; }
+.brand { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; text-decoration: none; color: inherit; white-space: nowrap; flex: none; }
+.brand img { width: 1.75rem; height: 1.75rem; }
 nav { display: flex; gap: 1.25rem; margin-left: auto; }
 nav a { color: var(--muted); text-decoration: none; }
 nav a:hover, nav a.on { color: var(--text); }
-.hero { padding: 4rem 0 3rem; }
+.hero { padding: 4rem 0 3rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 3rem; align-items: center; }
+.hero .hero-logo { width: 12.5rem; height: 12.5rem; filter: drop-shadow(0 10px 24px rgba(35, 85, 194, 0.28)); }
 .hero h1 { font-size: 2.6rem; line-height: 1.15; margin: 0 0 1rem; }
 .hero p { font-size: 1.2rem; color: var(--muted); max-width: 40rem; margin: 0 0 2rem; }
 .button {
@@ -59,6 +60,10 @@ footer { border-top: 1px solid var(--border); padding: 1.5rem 0; color: var(--mu
   .help { grid-template-columns: 1fr; }
   .help aside { position: static; }
   .hero h1 { font-size: 2rem; }
+  header.top .wrap { height: auto; flex-wrap: wrap; row-gap: 0.4rem; padding-block: 0.7rem; }
+  nav { margin-left: 0; flex-wrap: wrap; gap: 0.3rem 1rem; }
+  .hero { grid-template-columns: minmax(0, 1fr); }
+  .hero .hero-logo { grid-row: 1; width: 5.5rem; height: 5.5rem; margin-bottom: 1.2rem; }
 }
 .main-download { margin: 0.5rem 0 1rem; }
 

@@ -370,7 +370,7 @@
 
 <div class="app">
   <header>
-    <strong class="brand"><img src="/favicon.svg" alt="" width="20" height="20" />Ancestry 2</strong>
+    <strong class="brand"><img src="/logo.svg" alt="" width="22" height="22" />Ancestry 2</strong>
     <button onclick={newTree} disabled={busy}>Nový</button>
     <button onclick={openTree} disabled={busy}>Otevřít…</button>
     {#if tree}
