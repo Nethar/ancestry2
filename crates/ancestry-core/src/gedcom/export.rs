@@ -849,10 +849,9 @@ impl Store {
                     .optional()?
                     .flatten();
                 let Some(data) = data else { continue };
-                let ext = if m.file_type.is_empty() {
-                    "jpg"
-                } else {
-                    &m.file_type
+                let ext = match crate::media::paths::safe_ext(&m.file_type) {
+                    e if e.is_empty() => "jpg".to_string(),
+                    e => e,
                 };
                 let base = file_name(&m.title);
                 let name = if base.is_empty() {

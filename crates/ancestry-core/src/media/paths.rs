@@ -7,6 +7,18 @@ fn is_sep(c: char) -> bool {
     c == '/' || c == '\\'
 }
 
+/// Přípona souboru bezpečná pro název souboru na disku: jen písmena a číslice
+/// (z cizího souboru může přijít třeba `../../x`), malými písmeny, nejvýš 10 znaků.
+pub fn safe_ext(ext: &str) -> String {
+    ext.trim()
+        .trim_start_matches('.')
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric())
+        .take(10)
+        .collect::<String>()
+        .to_ascii_lowercase()
+}
+
 /// Název souboru (poslední část cesty).
 pub fn file_name(path: &str) -> &str {
     path.rsplit(is_sep).next().unwrap_or(path)
