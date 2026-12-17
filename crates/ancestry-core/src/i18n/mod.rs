@@ -455,6 +455,33 @@ mod tests {
         }
     }
 
+    /// Oblasti textů, které jsou přeložené do všech jazyků. Chybějící klíč by se tiše
+    /// vzal z češtiny, takže se tu hlídá, aby v nich žádný jazyk nic nevynechal.
+    /// Oblast se sem přidá, jakmile ji přeloží všechny jazyky.
+    const COMPLETE_AREAS: &[&str] = &["bio.", "pdf."];
+
+    #[test]
+    fn complete_areas_are_translated() {
+        for lang in Lang::ALL {
+            let keys: std::collections::HashSet<&str> =
+                lang.texts().iter().map(|(k, _)| *k).collect();
+            let bases: std::collections::HashSet<&str> = keys.iter().map(|k| base(k)).collect();
+            for (key, _) in cs::TEXTS {
+                if !COMPLETE_AREAS.iter().any(|a| key.starts_with(a)) {
+                    continue;
+                }
+                // tvary podle pohlaví: buď stejný tvar, nebo základní klíč bez tvaru;
+                // množné číslo má každý jazyk vlastní, stačí některý tvar
+                let ok = if key.contains('@') {
+                    keys.contains(key) || keys.contains(base(key))
+                } else {
+                    bases.contains(base(key))
+                };
+                assert!(ok, "{}.rs: chybí překlad {key}", lang.code());
+            }
+        }
+    }
+
     /// Každý klíč použitý v kódu (`tr!("…")`, `trn!`, `trs!`) je v češtině.
     #[test]
     fn error_messages_fill_fields() {
