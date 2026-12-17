@@ -48,7 +48,7 @@ pub fn gedcom_export(
         options.media_dir = "soubory".into();
     }
     let export = read_tree(&state, |s| s.export_gedcom(&options))?;
-    let io = |e: std::io::Error| ui_error(format!("Soubor nelze uložit: {e}"));
+    let io = |e: std::io::Error| ui_error(ancestry_core::tr!("app.save_failed", detail = e));
     if gedzip {
         let data = export.to_gedzip()?;
         std::fs::write(&path, data).map_err(io)?;

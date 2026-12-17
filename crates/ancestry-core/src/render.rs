@@ -222,12 +222,12 @@ pub fn svg_to_pdf(
                     );
                     surface.pop();
                     if total > 1 {
-                        let label = format!(
-                            "Strana {} z {}  (řada {}, sloupec {})",
-                            row * cols + col + 1,
-                            total,
-                            row + 1,
-                            col + 1
+                        let label = tr!(
+                            "pdf.poster_page",
+                            page = row * cols + col + 1,
+                            total = total,
+                            row = row + 1,
+                            col = col + 1
                         );
                         surface.set_fill(Some(Fill {
                             paint: krilla::color::rgb::Color::new(120, 120, 120).into(),

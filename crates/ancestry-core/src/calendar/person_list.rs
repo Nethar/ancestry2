@@ -51,16 +51,19 @@ pub struct PersonList {
 /// Název generace vzhledem k hlavní osobě.
 pub fn generation_label(g: i32) -> String {
     match g {
-        0 => "Generace hlavní osoby".into(),
-        1 => "Generace rodičů".into(),
-        2 => "Generace prarodičů".into(),
-        3 => "Generace praprarodičů".into(),
-        -1 => "Generace dětí".into(),
-        -2 => "Generace vnoučat".into(),
-        -3 => "Generace pravnoučat".into(),
-        -4 => "Generace prapravnoučat".into(),
-        g if g > 0 => format!("{g}. generace předků"),
-        g => format!("{}. generace potomků", -g),
+        -4..=3 => crate::i18n::text(match g {
+            0 => "generation.main",
+            1 => "generation.parents",
+            2 => "generation.grandparents",
+            3 => "generation.great_grandparents",
+            -1 => "generation.children",
+            -2 => "generation.grandchildren",
+            -3 => "generation.great_grandchildren",
+            _ => "generation.great_great_grandchildren",
+        })
+        .to_string(),
+        g if g > 0 => tr!("generation.ancestors", n = g),
+        g => tr!("generation.descendants", n = -g),
     }
 }
 
@@ -139,7 +142,7 @@ impl Store {
                     .map(|k| ListGroup {
                         label: match k {
                             Some(g) => generation_label(g),
-                            None => "Osoby mimo linii".into(),
+                            None => tr!("generation.outside"),
                         },
                         generation: k,
                         persons: by_gen[&k].iter().map(|p| list_person(p)).collect(),
@@ -160,7 +163,7 @@ impl Store {
                 }];
                 if !undated.is_empty() {
                     groups.push(ListGroup {
-                        label: "Bez data narození".into(),
+                        label: tr!("generation.no_birth_date"),
                         generation: None,
                         persons: undated.into_iter().map(list_person).collect(),
                     });

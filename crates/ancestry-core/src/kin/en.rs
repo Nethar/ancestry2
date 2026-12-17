@@ -1,0 +1,197 @@
+//! Pojmenování příbuzenských vztahů anglicky (father, great-uncle,
+//! second cousin once removed, wife's cousin …).
+
+use super::{BloodRel, Link, RelName};
+use crate::model::Sex;
+
+fn pick(sex: Sex, male: &str, female: &str, unknown: &str) -> String {
+    match sex {
+        Sex::Male => male,
+        Sex::Female => female,
+        Sex::Unknown => unknown,
+    }
+    .to_string()
+}
+
+fn greats(n: u32) -> String {
+    "great-".repeat(n as usize)
+}
+
+fn ordinal(n: u32) -> String {
+    match n {
+        1 => "first".into(),
+        2 => "second".into(),
+        3 => "third".into(),
+        4 => "fourth".into(),
+        5 => "fifth".into(),
+        6 => "sixth".into(),
+        7 => "seventh".into(),
+        8 => "eighth".into(),
+        9 => "ninth".into(),
+        _ => {
+            let suffix = match (n % 10, n % 100) {
+                (1, x) if x != 11 => "st",
+                (2, x) if x != 12 => "nd",
+                (3, x) if x != 13 => "rd",
+                _ => "th",
+            };
+            format!("{n}{suffix}")
+        }
+    }
+}
+
+fn removed(n: u32) -> String {
+    match n {
+        1 => "once removed".into(),
+        2 => "twice removed".into(),
+        _ => format!("{n} times removed"),
+    }
+}
+
+fn blood_name(ga: u32, gb: u32, sex: Sex, half: bool) -> String {
+    match (ga, gb) {
+        (0, 0) => "same person".into(),
+        (0, 1) => pick(sex, "son", "daughter", "child"),
+        (0, g) => {
+            let p = greats(g - 2);
+            pick(
+                sex,
+                &format!("{p}grandson"),
+                &format!("{p}granddaughter"),
+                &format!("{p}grandchild"),
+            )
+        }
+        (1, 0) => pick(sex, "father", "mother", "parent"),
+        (g, 0) => {
+            let p = greats(g - 2);
+            pick(
+                sex,
+                &format!("{p}grandfather"),
+                &format!("{p}grandmother"),
+                &format!("{p}grandparent"),
+            )
+        }
+        (1, 1) => {
+            if half {
+                pick(sex, "half-brother", "half-sister", "half-sibling")
+            } else {
+                pick(sex, "brother", "sister", "sibling")
+            }
+        }
+        (1, g) => {
+            let p = greats(g - 2);
+            pick(
+                sex,
+                &format!("{p}nephew"),
+                &format!("{p}niece"),
+                &format!("{p}nephew/niece"),
+            )
+        }
+        (g, 1) => {
+            let p = greats(g - 2);
+            pick(
+                sex,
+                &format!("{p}uncle"),
+                &format!("{p}aunt"),
+                &format!("{p}uncle/aunt"),
+            )
+        }
+        (a, b) => {
+            let cousin = format!("{} cousin", ordinal(a.min(b) - 1));
+            match a.abs_diff(b) {
+                0 => cousin,
+                d => format!("{cousin} {}", removed(d)),
+            }
+        }
+    }
+}
+
+fn side(rel: &BloodRel) -> &'static str {
+    match rel.side {
+        Some(Sex::Male) => " on the father's side",
+        Some(Sex::Female) => " on the mother's side",
+        _ => "",
+    }
+}
+
+fn partner_name(kind: &str, sex: Sex) -> String {
+    match kind {
+        "married" => pick(sex, "husband", "wife", "spouse"),
+        "divorced" => pick(sex, "ex-husband", "ex-wife", "ex-spouse"),
+        _ => "partner".into(),
+    }
+}
+
+pub(super) fn name(rel: &RelName) -> String {
+    match rel {
+        RelName::Blood(b) => format!("{}{}", blood_name(b.ga, b.gb, b.sex, b.half), side(b)),
+        RelName::Partner { kind, sex } => partner_name(kind, *sex),
+        RelName::PartnersRelative {
+            rel: b,
+            partner_kind,
+            partner_sex,
+        } => match (b.ga, b.gb) {
+            (1, 0) => pick(b.sex, "father-in-law", "mother-in-law", "parent-in-law"),
+            (1, 1) => pick(b.sex, "brother-in-law", "sister-in-law", "sibling-in-law"),
+            (0, 1) => pick(b.sex, "stepson", "stepdaughter", "stepchild"),
+            _ => format!(
+                "{}'s {}",
+                partner_name(partner_kind, *partner_sex),
+                name(&RelName::Blood(*b))
+            ),
+        },
+        RelName::RelativesPartner { rel: b, kind, sex } => match (b.ga, b.gb) {
+            (0, 1) => pick(*sex, "son-in-law", "daughter-in-law", "child-in-law"),
+            (1, 1) => pick(*sex, "brother-in-law", "sister-in-law", "sibling-in-law"),
+            (1, 0) => pick(*sex, "stepfather", "stepmother", "step-parent"),
+            _ => format!(
+                "{}'s {}{}",
+                blood_name(b.ga, b.gb, b.sex, b.half),
+                partner_name(kind, *sex),
+                side(b)
+            ),
+        },
+        RelName::Distant => "distant relative by marriage".into(),
+    }
+}
+
+pub(super) fn link(link: Link) -> String {
+    match link {
+        Link::Parent(sex) => pick(sex, "father", "mother", "parent"),
+        Link::Child(sex) => pick(sex, "son", "daughter", "child"),
+        Link::Partner(kind, sex) => partner_name(kind, sex),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names() {
+        assert_eq!(blood_name(2, 2, Sex::Male, false), "first cousin");
+        assert_eq!(blood_name(3, 3, Sex::Female, false), "second cousin");
+        assert_eq!(
+            blood_name(2, 3, Sex::Male, false),
+            "first cousin once removed"
+        );
+        assert_eq!(blood_name(0, 4, Sex::Male, false), "great-great-grandson");
+        assert_eq!(blood_name(3, 1, Sex::Male, false), "great-uncle");
+        assert_eq!(blood_name(1, 1, Sex::Female, true), "half-sister");
+        let rel = BloodRel {
+            ga: 2,
+            gb: 1,
+            sex: Sex::Male,
+            half: false,
+            side: Some(Sex::Male),
+        };
+        assert_eq!(
+            name(&RelName::RelativesPartner {
+                rel,
+                kind: "married".into(),
+                sex: Sex::Female
+            }),
+            "uncle's wife on the father's side"
+        );
+    }
+}

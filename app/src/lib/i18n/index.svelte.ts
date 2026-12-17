@@ -75,8 +75,17 @@ export async function setLanguage(lang: Lang, remember = true): Promise<void> {
   const messages = lang === "cs" ? (cs as Messages) : merge<Messages>(cs as Messages, (await loaders[lang]()).default);
   state.lang = lang;
   state.messages = messages;
+  tellCore(lang);
   if (remember) rememberLanguage(lang);
   if (typeof document !== "undefined") document.documentElement.lang = lang;
+}
+
+/** Jazyk i pro texty z jádra (hlášky, historie změn, PDF, export). */
+function tellCore(lang: Lang) {
+  if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return;
+  import("@tauri-apps/api/core")
+    .then(({ invoke }) => invoke("set_language", { lang }))
+    .catch(() => {});
 }
 
 function rememberLanguage(lang: Lang) {

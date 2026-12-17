@@ -141,7 +141,10 @@ pub(crate) fn extract_tree(ids: Vec<i64>, state: State<AppState>) -> Result<Tree
     let store = read_tree(&state, |s| {
         let name = s.meta("name")?.unwrap_or_else(|| "Rodokmen".into());
         let part = s.extract(&ids)?;
-        part.set_meta("name", &format!("{name} – výběr"))?;
+        part.set_meta(
+            "name",
+            &ancestry_core::tr!("app.selection_name", name = name),
+        )?;
         let first = part.person_ids()?.first().copied();
         if let Some(first) = first {
             let active = s.meta("active_person")?.and_then(|a| a.parse::<i64>().ok());

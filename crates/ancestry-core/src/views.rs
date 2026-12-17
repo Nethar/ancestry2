@@ -103,14 +103,19 @@ impl Store {
         data: &serde_json::Value,
     ) -> Result<ViewId, StoreError> {
         let name = name.trim();
-        let name = if name.is_empty() { "Zobrazení" } else { name };
+        let default_name = tr!("views.default_name");
+        let name = if name.is_empty() {
+            default_name.as_str()
+        } else {
+            name
+        };
         let json = serde_json::to_string(data).expect("JSON jde serializovat");
         let label = if id.is_some() {
-            "úprava zobrazení"
+            tr!("history.edit_view")
         } else {
-            "nové zobrazení"
+            tr!("history.new_view")
         };
-        self.edit(label, |c| {
+        self.edit(&label, |c| {
             let now = now_iso();
             match id {
                 Some(id) => {
@@ -119,7 +124,7 @@ impl Store {
                         params![id, name, json, now],
                     )?;
                     if n == 0 {
-                        return Err(StoreError::Invalid("Zobrazení neexistuje.".into()));
+                        return Err(StoreError::Invalid(tr!("views.missing")));
                     }
                     Ok(id)
                 }
@@ -136,7 +141,7 @@ impl Store {
 
     pub fn rename_view(&mut self, id: ViewId, name: &str) -> Result<(), StoreError> {
         let name = name.trim().to_string();
-        self.edit("přejmenování zobrazení", |c| {
+        self.edit(&tr!("history.rename_view"), |c| {
             c.execute(
                 "UPDATE tree_view SET name = ?2 WHERE id = ?1",
                 params![id, name],
@@ -146,7 +151,7 @@ impl Store {
     }
 
     pub fn delete_view(&mut self, id: ViewId) -> Result<(), StoreError> {
-        self.edit("smazání zobrazení", |c| {
+        self.edit(&tr!("history.delete_view"), |c| {
             c.execute("DELETE FROM tree_view WHERE id = ?1", [id])?;
             Ok(())
         })
@@ -156,7 +161,7 @@ impl Store {
     pub fn copy_view(&mut self, id: ViewId, name: &str) -> Result<ViewId, StoreError> {
         let view = self
             .view(id)?
-            .ok_or_else(|| StoreError::Invalid("Zobrazení neexistuje.".into()))?;
+            .ok_or_else(|| StoreError::Invalid(tr!("views.missing")))?;
         self.save_view(None, name, &view.data)
     }
 

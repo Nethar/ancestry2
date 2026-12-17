@@ -317,17 +317,14 @@ pub(super) fn parse(xml: &str) -> Result<(LegacyTree, Vec<i64>), LegacyError> {
                     }
                     tree.people.push(person);
                 }
-                None => tree
-                    .warnings
-                    .push("Osoba bez čísla byla přeskočena.".into()),
+                None => tree.warnings.push(tr!("legacy.person_without_number")),
             }
         }
     }
     if let Some(ps) = root.child("Partnerships") {
         for p in ps.children("Partnership") {
             let (Some(partner1), Some(partner2)) = (p.i("Partner1"), p.i("Partner2")) else {
-                tree.warnings
-                    .push("Partnerství bez partnerů bylo přeskočeno.".into());
+                tree.warnings.push(tr!("legacy.union_without_partners"));
                 continue;
             };
             tree.partnerships.push(LegacyPartnership {

@@ -13,74 +13,25 @@ pub struct Ymd {
     pub day: u8,
 }
 
-pub const MONTHS: [&str; 12] = [
-    "leden",
-    "únor",
-    "březen",
-    "duben",
-    "květen",
-    "červen",
-    "červenec",
-    "srpen",
-    "září",
-    "říjen",
-    "listopad",
-    "prosinec",
-];
+/// Název měsíce (1–12) v 1. pádě: „leden“.
+pub fn month_name(month: u8) -> String {
+    crate::i18n::indexed("month", month as usize)
+}
 
-/// Měsíc ve 2. pádě („5. ledna“).
-pub const MONTHS_GENITIVE: [&str; 12] = [
-    "ledna",
-    "února",
-    "března",
-    "dubna",
-    "května",
-    "června",
-    "července",
-    "srpna",
-    "září",
-    "října",
-    "listopadu",
-    "prosince",
-];
+/// Měsíc v 6. pádě (1–12): „v lednu“ (do vět ve statistice).
+pub fn month_locative(month: u8) -> String {
+    crate::i18n::indexed("in_month", month as usize)
+}
 
-/// Měsíc v 6. pádě („v lednu“).
-pub const MONTHS_LOCATIVE: [&str; 12] = [
-    "v lednu",
-    "v únoru",
-    "v březnu",
-    "v dubnu",
-    "v květnu",
-    "v červnu",
-    "v červenci",
-    "v srpnu",
-    "v září",
-    "v říjnu",
-    "v listopadu",
-    "v prosinci",
-];
+/// Den v týdnu (0 = pondělí).
+pub fn weekday_name(weekday: usize) -> String {
+    crate::i18n::indexed("weekday", weekday + 1)
+}
 
-/// Dny v týdnu od pondělí.
-pub const WEEKDAYS: [&str; 7] = [
-    "pondělí",
-    "úterý",
-    "středa",
-    "čtvrtek",
-    "pátek",
-    "sobota",
-    "neděle",
-];
-
-/// Dny v týdnu v 6. pádě („v pondělí“).
-pub const WEEKDAYS_LOCATIVE: [&str; 7] = [
-    "v pondělí",
-    "v úterý",
-    "ve středu",
-    "ve čtvrtek",
-    "v pátek",
-    "v sobotu",
-    "v neděli",
-];
+/// Den v týdnu v 6. pádě (0 = pondělí): „v pondělí“.
+pub fn weekday_locative(weekday: usize) -> String {
+    crate::i18n::indexed("on_weekday", weekday + 1)
+}
 
 pub fn is_leap(year: i32) -> bool {
     (year % 4 == 0 && year % 100 != 0) || year % 400 == 0
@@ -154,16 +105,21 @@ impl Ymd {
 
     /// Zápis „5. 3. 1950“.
     pub fn format(self) -> String {
-        format!("{}. {}. {}", self.day, self.month, self.year)
+        tr!(
+            "date.short",
+            day = self.day,
+            month = self.month,
+            year = self.year
+        )
     }
 
     /// Zápis „5. března 1950“.
     pub fn format_long(self) -> String {
-        format!(
-            "{}. {} {}",
-            self.day,
-            MONTHS_GENITIVE[self.month as usize - 1],
-            self.year
+        tr!(
+            "date.long",
+            day = self.day,
+            month = crate::i18n::indexed("month_of", self.month as usize),
+            year = self.year
         )
     }
 
@@ -232,33 +188,19 @@ pub fn difference(a: Ymd, b: Ymd) -> DateDifference {
     }
 }
 
-fn plural(n: i64, one: &str, few: &str, many: &str) -> String {
-    let w = match n {
-        1 => one,
-        2..=4 => few,
-        _ => many,
-    };
-    format!("{n} {w}")
-}
-
 /// „1 rok, 3 měsíce a 5 dní“ (nulové části se vynechají).
 pub fn span_text(years: i64, months: i64, days: i64) -> String {
     let mut parts = Vec::new();
     if years > 0 {
-        parts.push(plural(years, "rok", "roky", "let"));
+        parts.push(trn!("time.years", years));
     }
     if months > 0 {
-        parts.push(plural(months, "měsíc", "měsíce", "měsíců"));
+        parts.push(trn!("time.months", months));
     }
     if days > 0 || parts.is_empty() {
-        parts.push(plural(days, "den", "dny", "dní"));
+        parts.push(trn!("time.days", days));
     }
-    let last = parts.pop().unwrap_or_default();
-    if parts.is_empty() {
-        last
-    } else {
-        format!("{} a {last}", parts.join(", "))
-    }
+    crate::i18n::join_and(parts)
 }
 
 /// Přičte k datu roky, měsíce a dny (záporné hodnoty odečítají).
@@ -300,8 +242,8 @@ impl DateInfo {
             date,
             text: date.format(),
             long: date.format_long(),
-            weekday: WEEKDAYS[date.weekday()].to_string(),
-            zodiac: crate::summary::zodiac(date.month, date.day).to_string(),
+            weekday: weekday_name(date.weekday()),
+            zodiac: crate::summary::zodiac(date.month, date.day),
             day_of_year: date.to_days() - jan1.to_days() + 1,
             leap_year: is_leap(date.year),
             before_gregorian: date < Ymd::new(1584, 1, 17).expect("platné datum"),
@@ -323,9 +265,9 @@ mod tests {
             assert_eq!(Ymd::from_days(days).to_days(), days);
         }
         assert_eq!(d(1970, 1, 1).to_days(), 0);
-        assert_eq!(WEEKDAYS[d(2026, 12, 17).weekday()], "čtvrtek");
-        assert_eq!(WEEKDAYS[d(1918, 10, 28).weekday()], "pondělí");
-        assert_eq!(WEEKDAYS[d(1600, 2, 29).weekday()], "úterý");
+        assert_eq!(weekday_name(d(2026, 12, 17).weekday()), "čtvrtek");
+        assert_eq!(weekday_name(d(1918, 10, 28).weekday()), "pondělí");
+        assert_eq!(weekday_name(d(1600, 2, 29).weekday()), "úterý");
     }
 
     #[test]

@@ -78,26 +78,26 @@ impl Field {
     ];
 
     pub fn label(self) -> &'static str {
-        match self {
-            Field::Birth => "Narození a křest",
-            Field::Death => "Úmrtí a pohřeb",
-            Field::Residence => "Bydliště",
-            Field::Occupation => "Povolání",
-            Field::Education => "Vzdělání",
-            Field::Contact => "E-maily a telefony",
-            Field::Web => "Webové adresy",
-            Field::Religion => "Vyznání",
-            Field::Nationality => "Národnost a občanství",
-            Field::Custom => "Vlastní údaje",
-            Field::Registry => "Informace o matrikách",
-            Field::Notes => "Poznámky a podrobnosti událostí",
-            Field::Portrait => "Portréty",
-            Field::Photos => "Fotografie",
-            Field::Documents => "Dokumenty",
-            Field::Files => "Soubory a doklady",
-            Field::MarriageDate => "Datum sňatku",
-            Field::MarriagePlace => "Místo sňatku",
-        }
+        crate::i18n::text(match self {
+            Field::Birth => "web.field.birth",
+            Field::Death => "web.field.death",
+            Field::Residence => "web.field.residence",
+            Field::Occupation => "web.field.occupation",
+            Field::Education => "web.field.education",
+            Field::Contact => "web.field.contact",
+            Field::Web => "web.field.web",
+            Field::Religion => "web.field.religion",
+            Field::Nationality => "web.field.nationality",
+            Field::Custom => "web.field.custom",
+            Field::Registry => "web.field.registry",
+            Field::Notes => "web.field.notes",
+            Field::Portrait => "web.field.portrait",
+            Field::Photos => "web.field.photos",
+            Field::Documents => "web.field.documents",
+            Field::Files => "web.field.files",
+            Field::MarriageDate => "web.field.marriage_date",
+            Field::MarriagePlace => "web.field.marriage_place",
+        })
     }
 }
 
@@ -124,12 +124,12 @@ impl Profile {
     ];
 
     pub fn label(self) -> &'static str {
-        match self {
-            Profile::Relatives => "Pro příbuzné (bez ochrany soukromí)",
-            Profile::Friends => "Pro známé (mírná ochrana)",
-            Profile::Public => "Pro veřejnost (střední ochrana)",
-            Profile::PublicStrict => "Pro veřejnost (velká ochrana)",
-        }
+        crate::i18n::text(match self {
+            Profile::Relatives => "web.profile.relatives",
+            Profile::Friends => "web.profile.friends",
+            Profile::Public => "web.profile.public",
+            Profile::PublicStrict => "web.profile.public_strict",
+        })
     }
 
     pub fn privacy(self) -> Privacy {

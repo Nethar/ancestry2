@@ -330,10 +330,9 @@ impl Store {
         let mut ids: HashMap<i64, PersonId> = HashMap::new();
         for p in &tree.people {
             if ids.contains_key(&p.number) {
-                report.warnings.push(format!(
-                    "Osoba číslo {} je v souboru dvakrát, druhý výskyt byl přeskočen.",
-                    p.number
-                ));
+                report
+                    .warnings
+                    .push(tr!("import.person_twice", number = p.number));
                 continue;
             }
             let portrait = match (&p.head, &p.head_link) {
@@ -413,9 +412,7 @@ impl Store {
         for s in &tree.partnerships {
             let (p1, p2) = (person(s.partner1), person(s.partner2));
             if p1.is_none() && p2.is_none() {
-                report
-                    .warnings
-                    .push("Svazek bez existujících partnerů byl přeskočen.".into());
+                report.warnings.push(tr!("import.union_without_partners"));
                 continue;
             }
             let kind = match s.kind {
@@ -528,7 +525,7 @@ impl Store {
         // Uložená zobrazení stromů
         for (i, v) in tree.views.iter().enumerate() {
             let name = match v.name.trim() {
-                "" => format!("Zobrazení {}", i + 1),
+                "" => tr!("import.view_name", n = i + 1),
                 n => n.to_string(),
             };
             let data = crate::views::legacy_view_data(v, &ids);

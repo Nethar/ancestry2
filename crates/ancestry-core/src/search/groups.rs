@@ -55,17 +55,17 @@ pub enum FillField {
 }
 
 impl FillField {
-    fn label(self) -> &'static str {
+    fn label(self) -> String {
         match self {
-            FillField::BirthPlace => "místo narození",
-            FillField::DeathPlace => "místo úmrtí",
-            FillField::BurialPlace => "místo pohřbení",
-            FillField::Residence => "bydliště",
-            FillField::Education => "vzdělání",
-            FillField::Occupation => "povolání",
-            FillField::Religion => "vyznání",
-            FillField::Nationality => "národnost",
-            FillField::Citizenship => "státní občanství",
+            FillField::BirthPlace => tr!("fill.birth_place"),
+            FillField::DeathPlace => tr!("fill.death_place"),
+            FillField::BurialPlace => tr!("fill.burial_place"),
+            FillField::Residence => tr!("fill.residence"),
+            FillField::Education => tr!("fill.education"),
+            FillField::Occupation => tr!("fill.occupation"),
+            FillField::Religion => tr!("fill.religion"),
+            FillField::Nationality => tr!("fill.nationality"),
+            FillField::Citizenship => tr!("fill.citizenship"),
         }
     }
 }
@@ -100,7 +100,7 @@ fn check_name(
 ) -> Result<String, StoreError> {
     let name = name.trim();
     if name.is_empty() {
-        return Err(invalid("Název skupiny nemůže být prázdný."));
+        return Err(invalid(tr!("groups.empty_name")));
     }
     let mut stmt = conn.prepare("SELECT id, name FROM person_group")?;
     let taken = stmt
@@ -111,7 +111,7 @@ fn check_name(
         .into_iter()
         .any(|(id, n)| Some(id) != except && fold(n.trim()) == fold(name));
     if taken {
-        return Err(invalid(format!("Skupina „{name}“ už existuje.")));
+        return Err(invalid(tr!("groups.exists", name = name)));
     }
     Ok(name.to_string())
 }
@@ -216,7 +216,7 @@ impl Store {
 
     pub fn create_group(&mut self, name: &str) -> Result<GroupId, StoreError> {
         let name = check_name(&self.conn, name, None)?;
-        self.edit(&format!("vytvoření skupiny {name}"), |c| {
+        self.edit(&tr!("history.group_create", name = name), |c| {
             c.execute("INSERT INTO person_group (name) VALUES (?1)", [&name])?;
             Ok(c.last_insert_rowid())
         })
@@ -226,22 +226,25 @@ impl Store {
     pub fn copy_group(&mut self, id: GroupId, name: &str) -> Result<GroupId, StoreError> {
         let name = check_name(&self.conn, name, None)?;
         let original = group_name(&self.conn, id)?;
-        self.edit(&format!("kopie skupiny {original} jako {name}"), |c| {
-            c.execute("INSERT INTO person_group (name) VALUES (?1)", [&name])?;
-            let new = c.last_insert_rowid();
-            c.execute(
-                "INSERT INTO group_member (group_id, person_id)
+        self.edit(
+            &tr!("history.group_copy", original = original, name = name),
+            |c| {
+                c.execute("INSERT INTO person_group (name) VALUES (?1)", [&name])?;
+                let new = c.last_insert_rowid();
+                c.execute(
+                    "INSERT INTO group_member (group_id, person_id)
                  SELECT ?1, person_id FROM group_member WHERE group_id = ?2",
-                params![new, id],
-            )?;
-            Ok(new)
-        })
+                    params![new, id],
+                )?;
+                Ok(new)
+            },
+        )
     }
 
     pub fn rename_group(&mut self, id: GroupId, name: &str) -> Result<(), StoreError> {
         let name = check_name(&self.conn, name, Some(id))?;
         let old = group_name(&self.conn, id)?;
-        self.edit(&format!("přejmenování skupiny {old} na {name}"), |c| {
+        self.edit(&tr!("history.group_rename", old = old, name = name), |c| {
             c.execute(
                 "UPDATE person_group SET name = ?2 WHERE id = ?1",
                 params![id, name],
@@ -252,7 +255,7 @@ impl Store {
 
     pub fn delete_group(&mut self, id: GroupId) -> Result<(), StoreError> {
         let name = group_name(&self.conn, id)?;
-        self.edit(&format!("smazání skupiny {name}"), |c| {
+        self.edit(&tr!("history.group_delete", name = name), |c| {
             c.execute("DELETE FROM person_group WHERE id = ?1", [id])?;
             Ok(())
         })
@@ -260,7 +263,7 @@ impl Store {
 
     pub fn clear_group(&mut self, id: GroupId) -> Result<(), StoreError> {
         let name = group_name(&self.conn, id)?;
-        self.edit(&format!("vyprázdnění skupiny {name}"), |c| {
+        self.edit(&tr!("history.group_clear", name = name), |c| {
             c.execute("DELETE FROM group_member WHERE group_id = ?1", [id])?;
             Ok(())
         })
@@ -279,9 +282,9 @@ impl Store {
             .map(|p| p.display_name())
             .unwrap_or_default();
         let label = if member {
-            format!("přidání osoby {who} do skupiny {name}")
+            tr!("history.group_add", who = who, name = name)
         } else {
-            format!("odebrání osoby {who} ze skupiny {name}")
+            tr!("history.group_remove", who = who, name = name)
         };
         self.edit(&label, |c| {
             if member {
@@ -300,18 +303,18 @@ impl Store {
     pub fn fill_group(&mut self, id: GroupId, how: &GroupFill) -> Result<usize, StoreError> {
         let name = group_name(&self.conn, id)?;
         let what = match how {
-            GroupFill::Men => "muži".to_string(),
-            GroupFill::Women => "ženy".to_string(),
+            GroupFill::Men => tr!("groups.fill_men"),
+            GroupFill::Women => tr!("groups.fill_women"),
             GroupFill::SurnameStarts(s) => {
                 if s.trim().is_empty() {
-                    return Err(invalid("Zadejte začátek příjmení."));
+                    return Err(invalid(tr!("groups.enter_surname")));
                 }
-                format!("příjmení {}…", s.trim())
+                tr!("groups.fill_surname", start = s.trim())
             }
-            GroupFill::Relatives(e) => e.label().to_string(),
-            GroupFill::Invert => "obrácení".to_string(),
+            GroupFill::Relatives(e) => e.label(),
+            GroupFill::Invert => tr!("groups.fill_invert"),
         };
-        self.edit(&format!("naplnění skupiny {name}: {what}"), |c| {
+        self.edit(&tr!("history.group_fill", name = name, what = what), |c| {
             match how {
                 GroupFill::Men => {
                     add_members(c, id, ids(c, "SELECT id FROM person WHERE sex = 'M'", [])?)?
@@ -353,9 +356,9 @@ impl Store {
     pub fn set_group_locked(&mut self, id: GroupId, locked: bool) -> Result<usize, StoreError> {
         let name = group_name(&self.conn, id)?;
         let label = if locked {
-            format!("uzamčení skupiny {name}")
+            tr!("history.group_lock", name = name)
         } else {
-            format!("odemčení skupiny {name}")
+            tr!("history.group_unlock", name = name)
         };
         self.edit(&label, |c| {
             Ok(c.execute(
@@ -376,13 +379,18 @@ impl Store {
     ) -> Result<FillReport, StoreError> {
         let value = value.trim().to_string();
         if value.is_empty() {
-            return Err(invalid("Zadejte text, který se má vyplnit."));
+            return Err(invalid(tr!("fill.enter_text")));
         }
         let target = match group {
-            Some(g) => format!("skupině {}", group_name(&self.conn, g)?),
-            None => "všem osobám".to_string(),
+            Some(g) => tr!("fill.to_group", name = group_name(&self.conn, g)?),
+            None => tr!("fill.to_all"),
         };
-        let label = format!("hromadné vyplnění: {} „{value}“ {target}", field.label());
+        let label = tr!(
+            "history.bulk_fill",
+            field = field.label(),
+            value = value,
+            target = target
+        );
         self.edit(&label, |c| {
             let people: Vec<(PersonId, bool, bool)> = {
                 let mut stmt = c.prepare(

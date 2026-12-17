@@ -46,7 +46,7 @@ impl Store {
         if self.tree_info()? == *info {
             return Ok(());
         }
-        self.edit("Úprava údajů o rodokmenu", |conn| {
+        self.edit(&tr!("history.edit_tree_info"), |conn| {
             for (key, value) in KEYS.iter().zip(info.values()) {
                 let value = value.trim();
                 if value.is_empty() {

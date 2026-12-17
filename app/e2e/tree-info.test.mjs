@@ -14,7 +14,7 @@ test("údaje o rodokmenu jdou upravit a vrátit", async () => {
   await click(byText("Uložit", "button"));
   await el(byText("Jan Testovací", "td"));
   await el(byText("Marie Testovací", "td"));
-  await click(By.css('button[title^="Zpět: Úprava údajů o rodokmenu"]'));
+  await click(By.css('button[title^="Zpět: úprava údajů o rodokmenu"]'));
   await el(containing("Zatím nevyplněno"));
   await gone(byText("Marie Testovací", "td"));
 });

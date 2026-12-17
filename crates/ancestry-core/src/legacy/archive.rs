@@ -85,7 +85,7 @@ fn attach_media(tree: &mut LegacyTree, heads: &[i64], files: &MediaFiles, names:
             Some(data) => m.data = Some(data.clone()),
             None => tree
                 .warnings
-                .push(format!("Chybí soubor {path} ({}).", m.name)),
+                .push(tr!("legacy.missing_file", path = path, name = m.name)),
         }
     }
     for number in heads {
@@ -94,7 +94,9 @@ fn attach_media(tree: &mut LegacyTree, heads: &[i64], files: &MediaFiles, names:
         if let Some(p) = tree.people.iter_mut().find(|p| p.number == *number) {
             match found {
                 Some(data) => p.head = Some(data),
-                None => tree.warnings.push(format!("Chybí portrét {path}.")),
+                None => tree
+                    .warnings
+                    .push(tr!("legacy.missing_portrait", path = path)),
             }
         }
     }

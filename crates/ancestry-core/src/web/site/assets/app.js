@@ -3,9 +3,10 @@
 (function () {
   "use strict";
   var D = window.ANCESTRY || { people: [], families: [], main: null };
+  var T = D.texts || { noName: "(bez jména)", nothing: "Nic nenalezeno", emptyTree: "Strom je prázdný.", treeOf: "Strom osoby" };
   var byId = {};
   D.people.forEach(function (p) {
-    byId[p[0]] = { id: p[0], name: p[1] || "(bez jména)", years: p[2], sex: p[3], img: p[4], keys: p[5] };
+    byId[p[0]] = { id: p[0], name: p[1] || T.noName, years: p[2], sex: p[3], img: p[4], keys: p[5] };
   });
 
   function norm(s) {
@@ -57,7 +58,7 @@
       active = -1;
       if (!input.value.trim()) { box.hidden = true; return; }
       found.forEach(function (p) { box.appendChild(resultLink(p)); });
-      if (!found.length) box.appendChild(el("div", { "class": "empty" }, "Nic nenalezeno"));
+      if (!found.length) box.appendChild(el("div", { "class": "empty" }, T.nothing));
       box.hidden = false;
     }
     input.addEventListener("input", render);
@@ -84,7 +85,7 @@
     var q = new URLSearchParams(location.search).get("q") || "";
     document.querySelectorAll('input[name="q"]').forEach(function (i) { i.value = q; });
     var found = search(q, 500);
-    if (q && !found.length) list.appendChild(el("li", {}, "Nic nenalezeno."));
+    if (q && !found.length) list.appendChild(el("li", {}, T.nothing + "."));
     found.forEach(function (p) { var li = el("li"); li.appendChild(resultLink(p)); list.appendChild(li); });
   }
 
@@ -257,7 +258,7 @@
   function draw(keepView) {
     var root = current();
     host.innerHTML = "";
-    if (root == null) { host.appendChild(el("p", { "class": "note" }, "Strom je prázdný.")); return; }
+    if (root == null) { host.appendChild(el("p", { "class": "note" }, T.emptyTree)); return; }
     var person = byId[root];
     document.getElementById("strom-nadpis").textContent = "Strom: " + person.name;
     document.getElementById("strom-karta").setAttribute("href", personUrl(root));
@@ -268,7 +269,7 @@
     rootBox.root = true;
     placeUp(up(root, parseInt(upSel.value, 10)), rootBox.x + W / 2, 0, out, true);
 
-    svg = svgEl("svg", { role: "img", "aria-label": "Strom osoby " + person.name });
+    svg = svgEl("svg", { role: "img", "aria-label": T.treeOf + " " + person.name });
     layer = svgEl("g", {});
     svg.appendChild(layer);
     out.lines.forEach(function (l) { layer.appendChild(svgEl("path", { d: l, "class": "line" })); });
