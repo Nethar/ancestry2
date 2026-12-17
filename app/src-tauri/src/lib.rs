@@ -152,13 +152,7 @@ pub(crate) fn overview(
         people: store.person_summaries()?,
         active_person: store.meta("active_person")?.and_then(|s| s.parse().ok()),
         history: store.history_state(),
-        custom_labels: (1..=5)
-            .map(|i| {
-                store
-                    .meta(&format!("custom{i}_label"))
-                    .map(Option::unwrap_or_default)
-            })
-            .collect::<Result<_, _>>()?,
+        custom_labels: store.custom_labels()?,
         places: store.place_names()?,
         suggestions: store.suggestions()?,
     })
@@ -394,6 +388,8 @@ pub(crate) struct Edited<T> {
     history: HistoryState,
     places: Vec<String>,
     suggestions: Suggestions,
+    /// Názvy vlastních údajů custom1–custom5 (mění se i tlačítkem Zpět).
+    custom_labels: Vec<String>,
 }
 
 pub(crate) fn no_tree() -> UiError {
@@ -418,6 +414,7 @@ pub(crate) fn mutate<T>(
         history: tree.store.history_state(),
         places: tree.store.place_names()?,
         suggestions: tree.store.suggestions()?,
+        custom_labels: tree.store.custom_labels()?,
     })
 }
 
@@ -893,9 +890,36 @@ pub fn run() {
             features::web::web_export_preview,
             features::web::web_export_open,
             // ── Výročí, kalendář, statistika (features/calendar.rs) ──
-
+            features::calendar::calendar_anniversaries,
+            features::calendar::calendar_upcoming,
+            features::calendar::calendar_save_ics,
+            features::calendar::calendar_statistics,
+            features::calendar::calendar_name_frequencies,
+            features::calendar::calendar_person_list,
+            features::calendar::calendar_save_pdf,
+            features::calendar::calendar_print_pdf,
+            features::calendar::date_info,
+            features::calendar::date_difference,
+            features::calendar::date_add,
             // ── Hledání, skupiny, hromadné úpravy, kontrola (features/search.rs) ──
-
+            features::search::search_text,
+            features::search::search_dates,
+            features::search::list_groups,
+            features::search::group_members,
+            features::search::create_group,
+            features::search::copy_group,
+            features::search::rename_group,
+            features::search::delete_group,
+            features::search::clear_group,
+            features::search::set_group_member,
+            features::search::fill_group,
+            features::search::set_group_locked,
+            features::search::fill_field,
+            features::search::unconnected_persons,
+            features::search::expand_selection,
+            features::search::delete_persons,
+            features::search::extract_tree,
+            features::search::check_tree,
             // ── Fotky, dokumenty, soubory a spojování rodokmenů (features/media.rs) ──
             features::media::media_of_person,
             features::media::media_all,
@@ -919,10 +943,16 @@ pub fn run() {
             features::media::merge_apply,
             features::media::merge_close,
             // ── Stromy a zobrazení (features/trees.rs) ──
-
+            features::trees::family_tree,
+            features::trees::box_details,
+            features::trees::union_details,
+            features::trees::person_forms_count,
+            features::trees::person_forms_pdf,
             // ── Soubor a systém: heslo, otevírání souborů, nápověda (features/system.rs) ──
             features::system::take_open_files,
             features::system::has_open_files,
+            // ── Karta osoby a ovládání (features/person.rs) ──
+            features::person::set_custom_label,
             // ── konec funkcí ──
         ])
         .build(context())

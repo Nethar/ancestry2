@@ -1,12 +1,20 @@
 // Rozvržení stromu: předci nad osobou (otec vlevo, matka vpravo),
 // potomci pod ní (partneři vedle osoby, děti pod svazkem), sourozenci
 // v řádku s osobou. U agnátního a kognátního vývodu jen jedna linie předků.
+//
+// Strom na šířku se počítá stejně, jen se osy prohodí: generace jdou zleva
+// doprava a osoby jedné generace pod sebou. Rozvržení proto pracuje
+// v „logických“ souřadnicích: u = poloha v generaci (šířka), v = hloubka
+// (generace); do souřadnic plochy (x, y) je převádí `Frame`.
 import type { PersonRef, TreeFamily, TreeGraph } from "./types";
 
 export const BOX_W = 176;
 export const BOX_H = 66;
 const GAP_X = 18;
 const GAP_Y = 64;
+/** Mezery stromu na šířku (osoby pod sebou, generace vedle sebe). */
+const GAP_H_BREADTH = 12;
+const GAP_H_DEPTH = 56;
 
 export interface NodeBox {
   key: string;
@@ -26,6 +34,8 @@ export interface NodeBox {
   partner?: boolean;
   /** Barva pozadí boxu (uložená zobrazení). */
   color?: string;
+  /** Řádky textu podle šablony boxu (bez nich jméno a roky). */
+  lines?: { text: string; bold?: boolean }[];
 }
 
 export interface Edge {
@@ -33,6 +43,12 @@ export interface Edge {
   d: string;
   /** Spojnice partnerů (svazek), jinak rodič – dítě. */
   union?: boolean;
+  /** Svazek, ke kterému spojnice patří (pro údaje o svatbě). */
+  family?: number;
+  /** Střed spojnice partnerů (místo pro údaje o svatbě). */
+  mid?: [number, number];
+  /** Popisek svatby (řádky). */
+  label?: string[];
 }
 
 /** Komentář (poznámka) na ploše uloženého zobrazení. */
@@ -46,6 +62,10 @@ export interface LayoutComment {
   color?: string;
 }
 
+export type Orientation = "vertical" | "horizontal";
+/** Spojnice rodičů a dětí: pravoúhlé (kolmé), nebo šikmé. */
+export type Connectors = "square" | "slanted";
+
 export interface Layout {
   nodes: NodeBox[];
   edges: Edge[];
@@ -54,11 +74,30 @@ export interface Layout {
   height: number;
   minX: number;
   minY: number;
+  /** Rozměry boxu osoby (výchozí BOX_W × BOX_H). */
+  boxW?: number;
+  boxH?: number;
+  orientation?: Orientation;
+  /** Strom na šířku s předky vpravo (vývod). */
+  flipped?: boolean;
+  /** Portréty v boxech: barevně (výchozí), černobíle, nebo bez. */
+  photo?: "color" | "gray" | "none";
 }
 
 export type TreeLine = "all" | "agnatic" | "cognatic";
 
-export interface LayoutOptions {
+export interface Geometry {
+  orientation?: Orientation;
+  connectors?: Connectors;
+  /** Předci vpravo místo vlevo (jen na šířku): vývod začíná vlevo výchozí osobou. */
+  flip?: boolean;
+  boxW?: number;
+  boxH?: number;
+  /** Mezera mezi partnery (kvůli údajům o svatbě); výchozí stejná jako mezi sourozenci. */
+  unionGap?: number;
+}
+
+export interface LayoutOptions extends Geometry {
   ancestors: boolean;
   descendants: boolean;
   /** Sourozenci výchozí osoby s potomky (strom příbuzenstva). */
@@ -68,7 +107,114 @@ export interface LayoutOptions {
   collapsedDown: Set<number>;
 }
 
-export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
+type P = [number, number];
+
+/** Převod logických souřadnic (u v generaci, v = hloubka) na plochu a kreslení spojnic. */
+class Frame {
+  readonly hor: boolean;
+  readonly flip: boolean;
+  readonly slanted: boolean;
+  readonly boxW: number;
+  readonly boxH: number;
+  /** Rozměr boxu v generaci (šířka) a do hloubky. */
+  readonly B: number;
+  readonly D: number;
+  /** Mezera mezi sourozenci, mezi generacemi a mezi partnery. */
+  readonly GB: number;
+  readonly GD: number;
+  readonly GU: number;
+
+  constructor(g: Geometry) {
+    this.hor = g.orientation === "horizontal";
+    this.flip = this.hor && !!g.flip;
+    this.slanted = g.connectors === "slanted";
+    this.boxW = g.boxW ?? BOX_W;
+    this.boxH = g.boxH ?? BOX_H;
+    this.B = this.hor ? this.boxH : this.boxW;
+    this.D = this.hor ? this.boxW : this.boxH;
+    this.GB = this.hor ? GAP_H_BREADTH : GAP_X;
+    this.GD = this.hor ? GAP_H_DEPTH : GAP_Y;
+    this.GU = Math.max(this.GB, g.unionGap ?? this.GB);
+  }
+
+  /** Bod plochy. */
+  pt(u: number, v: number): P {
+    if (!this.hor) return [u, v];
+    return [this.flip ? -v : v, u];
+  }
+
+  /** Levý horní roh boxu, jehož logický roh je (u, v). */
+  box(u: number, v: number): P {
+    if (!this.hor) return [u, v];
+    return [this.flip ? -(v + this.D) : v, u];
+  }
+
+  path(points: P[]): string {
+    return points
+      .map(([u, v], i) => {
+        const [x, y] = this.pt(u, v);
+        return `${i ? "L" : "M"}${round(x)},${round(y)}`;
+      })
+      .join(" ");
+  }
+
+  /**
+   * Spojnice od rodičů k dětem. `from` je střed spojnice partnerů (nebo spodek
+   * jediného rodiče), `bottom` spodní hrana rodičů, `kids` středy horních hran dětí.
+   */
+  fork(from: P, bottom: number, kids: P[]): string {
+    const [fu, fv] = from;
+    const parts: string[] = [];
+    const drop = fv < bottom ? this.path([from, [fu, bottom]]) : "";
+    if (drop) parts.push(drop);
+    if (this.slanted) {
+      for (const k of kids) parts.push(this.path([[fu, bottom], k]));
+      return parts.join(" ");
+    }
+    const top = Math.min(...kids.map((k) => k[1]));
+    const bar = Math.max(bottom, top - this.GD / 2);
+    const us = kids.map((k) => k[0]);
+    parts.push(this.path([[fu, bottom], [fu, bar]]));
+    const lo = Math.min(fu, ...us);
+    const hi = Math.max(fu, ...us);
+    if (hi > lo) parts.push(this.path([[lo, bar], [hi, bar]]));
+    for (const k of kids) parts.push(this.path([[k[0], bar], k]));
+    return parts.join(" ");
+  }
+}
+
+function round(n: number): number {
+  return Math.round(n * 10) / 10;
+}
+
+function bounds(nodes: NodeBox[], f: { boxW: number; boxH: number }) {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const n of nodes) {
+    minX = Math.min(minX, n.x);
+    minY = Math.min(minY, n.y);
+    maxX = Math.max(maxX, n.x + f.boxW);
+    maxY = Math.max(maxY, n.y + f.boxH);
+  }
+  if (minX === Infinity) return { minX: 0, minY: 0, width: f.boxW, height: f.boxH };
+  return { minX, minY, width: maxX - minX, height: maxY - minY };
+}
+
+function finish(nodes: NodeBox[], edges: Edge[], f: Frame): Layout {
+  return {
+    nodes,
+    edges,
+    ...bounds(nodes, f),
+    boxW: f.boxW,
+    boxH: f.boxH,
+    orientation: f.hor ? "horizontal" : "vertical",
+    flipped: f.flip,
+  };
+}
+
+function indexGraph(g: TreeGraph) {
   const people = new Map(g.people.map((p) => [p.id, p]));
   const parentFamily = new Map<number, TreeFamily>();
   const unions = new Map<number, TreeFamily[]>();
@@ -80,14 +226,32 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
       unions.get(p)!.push(f);
     }
   }
+  return { people, parentFamily, unions };
+}
+
+/** Otec a matka z rodiny (otec první); chybějící rodič je null. */
+function fatherMother(f: TreeFamily, people: Map<number, PersonRef>): [number | null, number | null] {
+  const ps = [f.partner1, f.partner2].map((p) => (p !== null && people.has(p) ? p : null)) as [number | null, number | null];
+  const sex = (p: number | null) => (p === null ? null : people.get(p)!.sex);
+  if (sex(ps[0]) === "Female" && sex(ps[1]) !== "Female") ps.reverse();
+  return ps;
+}
+
+export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
+  const F = new Frame(opt);
+  const { B, D, GB, GD, GU } = F;
+  const { people, parentFamily, unions } = indexGraph(g);
   const moreUp = new Set(g.more_ancestors);
   const moreDown = new Set(g.more_descendants);
 
   const nodes: NodeBox[] = [];
   const edges: Edge[] = [];
+  /** Logická poloha boxu v generaci (levý okraj). */
+  const uOf = new Map<NodeBox, number>();
   let counter = 0;
 
-  function addNode(id: number, x: number, y: number, flags: Partial<NodeBox> = {}): NodeBox {
+  function addNode(id: number, u: number, v: number, flags: Partial<NodeBox> = {}): NodeBox {
+    const [x, y] = F.box(u, v);
     const node: NodeBox = {
       key: `${id}-${counter++}`,
       person: people.get(id)!,
@@ -101,6 +265,7 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
       ...flags,
     };
     nodes.push(node);
+    uOf.set(node, u);
     return node;
   }
 
@@ -116,13 +281,16 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
     return f.partner1 === id ? f.partner2 : f.partner1;
   }
 
+  /** Šířka řádku osoby s partnery. */
+  const rowWidth = (n: number) => B * (1 + n) + GU * n;
+
   const widthCache = new Map<number, number>();
   function downWidth(id: number, stack: Set<number>): number {
     if (widthCache.has(id)) return widthCache.get(id)!;
-    if (stack.has(id)) return BOX_W;
+    if (stack.has(id)) return B;
     stack.add(id);
     const us = unionsOf(id);
-    const row = BOX_W * (1 + us.length) + GAP_X * us.length;
+    const row = rowWidth(us.length);
     let kids = 0;
     let count = 0;
     for (const f of us) {
@@ -132,23 +300,22 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
         count++;
       }
     }
-    if (count) kids += GAP_X * (count - 1);
+    if (count) kids += GB * (count - 1);
     stack.delete(id);
     const w = Math.max(row, kids);
     widthCache.set(id, w);
     return w;
   }
 
-  /** Umístí osobu s potomky do pásu začínajícího na x0. Vrací box osoby. */
-  function placeDown(id: number, x0: number, y: number, isRoot: boolean): NodeBox {
+  /** Umístí osobu s potomky do pásu začínajícího na u0. Vrací box osoby. */
+  function placeDown(id: number, u0: number, v: number, isRoot: boolean): NodeBox {
     downSeen.add(id);
     const width = downWidth(id, new Set());
     const us = unionsOf(id);
-    const row = BOX_W * (1 + us.length) + GAP_X * us.length;
-    const rowX = x0 + (width - row) / 2;
-    const node = addNode(id, rowX, y, { root: isRoot, childrenShown: us.length > 0 });
+    const rowU = u0 + (width - rowWidth(us.length)) / 2;
+    const node = addNode(id, rowU, v, { root: isRoot, childrenShown: us.length > 0 });
 
-    // děti všech svazků v jednom řádku pod osobou
+    // děti všech svazků v jedné generaci pod osobou
     const groups = us.map((f) => f.children.filter((c) => people.has(c)));
     let kidsWidth = 0;
     let count = 0;
@@ -158,79 +325,81 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
         count++;
       }
     }
-    if (count) kidsWidth += GAP_X * (count - 1);
-    let cx = x0 + (width - kidsWidth) / 2;
-    const childY = y + BOX_H + GAP_Y;
+    if (count) kidsWidth += GB * (count - 1);
+    let cu = u0 + (width - kidsWidth) / 2;
+    const childV = v + D + GD;
 
     us.forEach((f, i) => {
-      const px = rowX + (BOX_W + GAP_X) * (i + 1);
+      const pu = rowU + (B + GU) * (i + 1);
       const partner = partnerOf(f, id);
-      const unionY = y + BOX_H / 2;
+      const unionV = v + D / 2;
       if (partner !== null && people.has(partner)) {
-        addNode(partner, px, y, { childrenShown: false, hasChildren: false, partner: true });
-      } else {
-        // neznámý partner: prázdné místo
+        addNode(partner, pu, v, { childrenShown: false, hasChildren: false, partner: true });
       }
-      // spojnice svazku
-      const lineFrom = i === 0 ? rowX + BOX_W : px - GAP_X;
-      edges.push({ key: `u${f.id}-${id}`, d: `M${lineFrom},${unionY} H${px}`, union: true });
+      // spojnice svazku (od osoby, u dalších svazků od předchozího partnera)
+      const lineFrom = i === 0 ? rowU + B : pu - GU;
+      const mu = pu - GU / 2;
+      edges.push({
+        key: `u${f.id}-${id}`,
+        d: F.path([[lineFrom, unionV], [pu, unionV]]),
+        union: true,
+        family: f.id,
+        mid: F.pt(mu, unionV),
+      });
 
       const grp = groups[i];
       if (!grp.length) return;
-      const ux = px - GAP_X / 2;
-      const barY = childY - GAP_Y / 2;
       const kidCenters: number[] = [];
       for (const c of grp) {
         const w = downWidth(c, new Set());
         if (downSeen.has(c)) {
           // dítě už je ve stromu (např. svazek mezi příbuznými)
-          cx += w + GAP_X;
+          cu += w + GB;
           continue;
         }
-        const child = placeDown(c, cx, childY, false);
-        kidCenters.push(child.x + BOX_W / 2);
-        cx += w + GAP_X;
+        const child = placeDown(c, cu, childV, false);
+        kidCenters.push(uOf.get(child)! + B / 2);
+        cu += w + GB;
       }
       if (!kidCenters.length) return;
-      const left = Math.min(ux, ...kidCenters);
-      const right = Math.max(ux, ...kidCenters);
-      let d = `M${ux},${unionY} V${barY} M${left},${barY} H${right}`;
-      for (const k of kidCenters) d += ` M${k},${barY} V${childY}`;
-      edges.push({ key: `c${f.id}-${id}`, d });
+      edges.push({
+        key: `c${f.id}-${id}`,
+        d: F.fork([mu, unionV], v + D, kidCenters.map((k) => [k, childV])),
+      });
     });
     return node;
   }
 
   // ---- předci ----
   /** Zobrazení rodiče: dvojice [otec, matka] (jeden může chybět), nebo jen jeden v linii. */
-  function parentsOf(id: number): (number | null)[] | null {
+  function parentsOf(id: number): { ps: (number | null)[]; family: TreeFamily } | null {
     if (!opt.ancestors || opt.collapsedUp.has(id)) return null;
     const f = parentFamily.get(id);
     if (!f) return null;
-    const ps = [f.partner1, f.partner2].map((p) => (p !== null && people.has(p) ? p : null));
-    const sex = (p: number | null) => (p === null ? null : people.get(p)!.sex);
     const line = opt.line ?? "all";
     if (line !== "all") {
+      const ps = [f.partner1, f.partner2].map((p) => (p !== null && people.has(p) ? p : null));
+      const sex = (p: number | null) => (p === null ? null : people.get(p)!.sex);
       const [want, other, fallback] = line === "agnatic" ? ["Male", "Female", ps[0]] : ["Female", "Male", ps[1]];
       const chosen = ps.find((p) => sex(p) === want) ?? (sex(fallback) !== other ? fallback : null);
-      return chosen === null || chosen === undefined ? null : [chosen];
+      return chosen === null || chosen === undefined ? null : { ps: [chosen], family: f };
     }
-    // otec vlevo, matka vpravo
-    if (sex(ps[0]) === "Female" && sex(ps[1]) !== "Female") ps.reverse();
+    // otec vlevo (nahoře), matka vpravo (dole)
+    const ps = fatherMother(f, people);
     if (ps[0] === null && ps[1] === null) return null;
-    return ps;
+    return { ps, family: f };
   }
 
   const upCache = new Map<number, number>();
   function upWidth(id: number, stack: Set<number>): number {
     if (upCache.has(id)) return upCache.get(id)!;
-    if (stack.has(id)) return BOX_W;
+    if (stack.has(id)) return B;
     stack.add(id);
-    const ps = parentsOf(id);
-    let w = BOX_W;
-    if (ps) {
-      const ws = ps.map((p) => (p === null ? BOX_W : upWidth(p, stack)));
-      w = Math.max(BOX_W, ws.reduce((a, b) => a + b, 0) + GAP_X * (ws.length - 1));
+    const par = parentsOf(id);
+    let w = B;
+    if (par) {
+      const ws = par.ps.map((p) => (p === null ? B : upWidth(p, stack)));
+      w = Math.max(B, ws.reduce((a, b) => a + b, 0) + GU * (ws.length - 1));
     }
     stack.delete(id);
     upCache.set(id, w);
@@ -238,84 +407,190 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
   }
 
   /**
-   * Umístí předky osoby, jejíž box je na (x, y). `kids` jsou středy boxů,
-   * ke kterým vedou spojnice od rodičů (osoba a případně její sourozenci).
+   * Umístí předky osoby, jejíž box je v generaci na u, v hloubce v. `kids` jsou
+   * středy boxů, ke kterým vedou spojnice od rodičů (osoba a případně její sourozenci).
    */
-  function placeUp(id: number, x: number, y: number, node: NodeBox, stack: Set<number>, kids?: number[]) {
-    const ps = parentsOf(id);
-    if (!ps || stack.has(id)) return;
+  function placeUp(id: number, u: number, v: number, node: NodeBox, stack: Set<number>, kids?: number[]) {
+    const par = parentsOf(id);
+    if (!par || stack.has(id)) return;
+    const { ps, family } = par;
     stack.add(id);
     node.parentsShown = true;
-    const centersOfKids = kids ?? [x + BOX_W / 2];
+    const centersOfKids = kids ?? [u + B / 2];
     const anchor = (Math.min(...centersOfKids) + Math.max(...centersOfKids)) / 2;
-    const widths = ps.map((p) => (p === null ? BOX_W : upWidth(p, new Set())));
-    const total = widths.reduce((a, b) => a + b, 0) + GAP_X * (widths.length - 1);
-    let x0 = anchor - total / 2;
-    const py = y - BOX_H - GAP_Y;
-    const centers: number[] = [];
+    const widths = ps.map((p) => (p === null ? B : upWidth(p, new Set())));
+    const total = widths.reduce((a, b) => a + b, 0) + GU * (widths.length - 1);
+    let u0 = anchor - total / 2;
+    const pv = v - D - GD;
+    const starts: number[] = [];
     ps.forEach((p, i) => {
-      const bx = x0 + (widths[i] - BOX_W) / 2;
-      x0 += widths[i] + GAP_X;
-      centers.push(bx + BOX_W / 2);
+      const bu = u0 + (widths[i] - B) / 2;
+      u0 += widths[i] + GU;
+      starts.push(bu);
       if (p === null) return;
-      const n = addNode(p, bx, py, { ancestor: true });
-      placeUp(p, bx, py, n, stack);
+      const n = addNode(p, bu, pv, { ancestor: true });
+      placeUp(p, bu, pv, n, stack);
     });
-    const midY = py + BOX_H / 2;
-    const barY = y - GAP_Y / 2;
+    const midV = pv + D / 2;
     const present = ps.map((p) => p !== null);
-    let d = "";
-    let from: number;
-    let fromY: number;
+    let from: P;
     if (ps.length === 2 && present[0] && present[1]) {
-      // spojnice rodičů (svazek), z jejího středu svislice dolů
-      d += `M${centers[0] + BOX_W / 2},${midY} H${centers[1] - BOX_W / 2} `;
-      from = (centers[0] + centers[1]) / 2;
-      fromY = midY;
+      // spojnice rodičů (svazek), z jejího středu spojnice k dětem
+      const a = starts[0] + B;
+      const b = starts[1];
+      edges.push({ key: `pu${id}`, d: F.path([[a, midV], [b, midV]]), union: true, family: family.id, mid: F.pt((a + b) / 2, midV) });
+      from = [(a + b) / 2, midV];
     } else {
-      from = centers[present.indexOf(true)];
-      fromY = py + BOX_H;
+      from = [starts[present.indexOf(true)] + B / 2, pv + D];
     }
-    const left = Math.min(from, ...centersOfKids);
-    const right = Math.max(from, ...centersOfKids);
-    d += `M${from},${fromY} V${barY} M${left},${barY} H${right}`;
-    for (const k of centersOfKids) d += ` M${k},${barY} V${y}`;
-    edges.push({ key: `p${id}`, d });
+    edges.push({ key: `p${id}`, d: F.fork(from, pv + D, centersOfKids.map((k) => [k, v])) });
     stack.delete(id);
   }
 
-  // sourozenci v řádku s osobou (v pořadí z rodiny, tj. podle narození)
+  // sourozenci v generaci osoby (v pořadí z rodiny, tj. podle narození)
   const siblingIds = opt.siblings && opt.ancestors ? (parentFamily.get(g.root)?.children ?? []).filter((c) => people.has(c)) : [];
   let rootNode: NodeBox;
   if (siblingIds.length > 1) {
-    let x = 0;
+    let u = 0;
     const centers: number[] = [];
     let found: NodeBox | null = null;
     for (const c of siblingIds) {
       if (downSeen.has(c)) continue;
-      const n = placeDown(c, x, 0, c === g.root);
+      const n = placeDown(c, u, 0, c === g.root);
       if (c === g.root) found = n;
-      centers.push(n.x + BOX_W / 2);
-      x += downWidth(c, new Set()) + GAP_X;
+      centers.push(uOf.get(n)! + B / 2);
+      u += downWidth(c, new Set()) + GB;
     }
-    rootNode = found ?? placeDown(g.root, x, 0, true);
-    placeUp(g.root, rootNode.x, rootNode.y, rootNode, new Set(), centers);
+    rootNode = found ?? placeDown(g.root, u, 0, true);
+    placeUp(g.root, uOf.get(rootNode)!, 0, rootNode, new Set(), centers);
   } else {
     rootNode = placeDown(g.root, 0, 0, true);
-    placeUp(g.root, rootNode.x, rootNode.y, rootNode, new Set());
+    placeUp(g.root, uOf.get(rootNode)!, 0, rootNode, new Set());
   }
 
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
-  for (const n of nodes) {
-    minX = Math.min(minX, n.x);
-    minY = Math.min(minY, n.y);
-    maxX = Math.max(maxX, n.x + BOX_W);
-    maxY = Math.max(maxY, n.y + BOX_H);
+  return finish(nodes, edges, F);
+}
+
+/**
+ * Strom „Rodina“: jeden svazek osoby. Nahoře rodiče obou partnerů, uprostřed
+ * partneři, dole jejich děti. Bez svazku jen osoba s rodiči.
+ */
+export function layoutFamily(g: TreeGraph, family: number | null, geo: Geometry = {}): Layout {
+  const F = new Frame(geo);
+  const { B, D, GB, GD, GU } = F;
+  const { people, parentFamily } = indexGraph(g);
+  const nodes: NodeBox[] = [];
+  const edges: Edge[] = [];
+  let counter = 0;
+
+  const add = (id: number, u: number, v: number, flags: Partial<NodeBox> = {}) => {
+    const [x, y] = F.box(u, v);
+    const n: NodeBox = {
+      key: `${id}-${counter++}`,
+      person: people.get(id)!,
+      x,
+      y,
+      root: id === g.root,
+      hasParents: false,
+      hasChildren: false,
+      parentsShown: false,
+      childrenShown: false,
+      ...flags,
+    };
+    nodes.push(n);
+    return n;
+  };
+
+  const union = family === null ? undefined : g.families.find((f) => f.id === family);
+  let partners: (number | null)[];
+  if (union) {
+    partners = fatherMother(union, people);
+    // bez pohlaví nechá výchozí osobu vlevo
+    if (partners[1] === g.root && people.get(g.root)?.sex !== "Female") partners.reverse();
+  } else partners = [g.root];
+
+  // šířka sloupce partnera podle jeho rodičů
+  const parentsOf = (p: number | null): (number | null)[] => {
+    if (p === null) return [];
+    const f = parentFamily.get(p);
+    if (!f || f === union) return [];
+    const ps = fatherMother(f, people);
+    return ps[0] === null && ps[1] === null ? [] : ps;
+  };
+  const cols = partners.map((p) => {
+    const ps = parentsOf(p);
+    const w = ps.length ? 2 * B + GU : B;
+    return { p, ps, w };
+  });
+
+  const vParents = 0;
+  const vPartners = D + GD;
+  const vKids = 2 * (D + GD);
+  // sloupce partnerů vedle sebe; partneři co nejblíž ke spojnici svazku
+  const colGap = Math.max(GU, GB * 2);
+  let u = 0;
+  const partnerU: number[] = [];
+  cols.forEach((c) => {
+    // partner uprostřed pod svými rodiči
+    const pu = u + (c.w - B) / 2;
+    partnerU.push(pu);
+    if (c.p !== null) add(c.p, pu, vPartners, { partner: c.p !== g.root });
+    if (c.ps.length) {
+      const starts = [u, u + B + GU];
+      c.ps.forEach((pp, j) => pp !== null && add(pp, starts[j], vParents, { ancestor: true }));
+      const midV = vParents + D / 2;
+      let from: P;
+      if (c.ps[0] !== null && c.ps[1] !== null) {
+        const a = starts[0] + B;
+        const b = starts[1];
+        const pf = parentFamily.get(c.p!)!;
+        edges.push({ key: `pu${c.p}`, d: F.path([[a, midV], [b, midV]]), union: true, family: pf.id, mid: F.pt((a + b) / 2, midV) });
+        from = [(a + b) / 2, midV];
+      } else {
+        const j = c.ps[0] !== null ? 0 : 1;
+        from = [starts[j] + B / 2, vParents + D];
+      }
+      edges.push({ key: `p${c.p}`, d: F.fork(from, vParents + D, [[pu + B / 2, vPartners]]) });
+    }
+    u += c.w + colGap;
+  });
+
+  if (union) {
+    const midV = vPartners + D / 2;
+    let from: P;
+    if (cols.length === 2 && partners[0] !== null && partners[1] !== null) {
+      const a = partnerU[0] + B;
+      const b = partnerU[1];
+      edges.push({ key: `u${union.id}`, d: F.path([[a, midV], [b, midV]]), union: true, family: union.id, mid: F.pt((a + b) / 2, midV) });
+      from = [(a + b) / 2, midV];
+    } else {
+      const i = partners.findIndex((p) => p !== null);
+      from = [partnerU[i] + B / 2, vPartners + D];
+    }
+    const kids = union.children.filter((c) => people.has(c));
+    if (kids.length) {
+      const total = kids.length * B + (kids.length - 1) * GB;
+      let ku = from[0] - total / 2;
+      const centers: P[] = [];
+      for (const k of kids) {
+        add(k, ku, vKids);
+        centers.push([ku + B / 2, vKids]);
+        ku += B + GB;
+      }
+      edges.push({ key: `c${union.id}`, d: F.fork(from, vPartners + D, centers) });
+    }
   }
-  return { nodes, edges, minX, minY, width: maxX - minX, height: maxY - minY };
+  return finish(nodes, edges, F);
+}
+
+/** Místa kroužků +/− pro rozbalení předků a potomků u boxu. */
+export function handles(n: NodeBox, layout: Layout): { up: P; down: P } {
+  const w = layout.boxW ?? BOX_W;
+  const h = layout.boxH ?? BOX_H;
+  if (layout.orientation !== "horizontal") return { up: [n.x + w / 2, n.y], down: [n.x + w / 2, n.y + h] };
+  const left: P = [n.x, n.y + h / 2];
+  const right: P = [n.x + w, n.y + h / 2];
+  return layout.flipped ? { up: right, down: left } : { up: left, down: right };
 }
 
 // ---- texty v boxech (strom na obrazovce i při exportu) ----

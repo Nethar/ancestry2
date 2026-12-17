@@ -146,6 +146,7 @@ export interface PersonCard {
   unions: Union[];
   media: MediaInfo[];
   groups: string[];
+  group_ids: number[];
   created_at: string | null;
   changed_at: string | null;
 }
@@ -174,6 +175,8 @@ export interface PersonData {
   events: EventData[];
   attributes: { kind: string; value: string }[];
   notes: CardNote[];
+  /** Skupiny osoby; bez údaje se skupiny nemění. */
+  groups?: number[] | null;
   /** Změna portrétu při uložení (null nebo chybí = beze změny). */
   portrait?: PortraitChange | null;
   /** Jen pro formulář: upravovaná osoba a její současný portrét. */
@@ -199,6 +202,7 @@ export interface Edited<T> {
   history: HistoryState;
   places: string[];
   suggestions: Suggestions;
+  custom_labels?: string[];
 }
 
 /** Nabídky hodnot při psaní (nejpoužívanější první). */
