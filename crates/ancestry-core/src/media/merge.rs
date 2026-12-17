@@ -58,7 +58,8 @@ pub fn load_other(path: &Path, password: Option<&str>) -> Result<OtherTree, crat
         crate::edit::now_iso().replace(':', "")
     ));
     std::fs::copy(path, &copy).map_err(StoreError::from)?;
-    match Store::open(&copy) {
+    // rodokmen chráněný heslem se otevře stejným heslem jako starý .rodz
+    match Store::open_with_password(&copy, password) {
         Ok(store) => Ok(OtherTree {
             store,
             temp: Some(copy),
