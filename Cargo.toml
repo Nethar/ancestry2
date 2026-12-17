@@ -12,6 +12,9 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
 rusqlite = { version = "0.44", features = ["bundled"] }
+quick-xml = "0.42"
+zip = "9"
+encoding_rs = "0.8"
 
 [profile.release]
 codegen-units = 1

@@ -5,10 +5,13 @@
 //! (staré `.rod`/`.rodz`, GEDCOM) a generování PDF.
 
 pub mod date;
+pub mod import;
+pub mod legacy;
 pub mod model;
 pub mod store;
 
 pub use date::{DateQualifier, GenDate};
+pub use import::ImportReport;
 pub use model::*;
 pub use store::{Store, StoreError};
 
@@ -17,3 +20,22 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Přípona nového formátu souboru.
 pub const FILE_EXTENSION: &str = "ancestry";
+
+/// Převede starý rodokmen (`.rod`, `.rodz`, `.rodx`) do nového rodokmenu v paměti.
+pub fn import_legacy_file(
+    path: impl AsRef<std::path::Path>,
+    password: Option<&str>,
+) -> Result<(Store, ImportReport), ImportError> {
+    let tree = legacy::load(path, password)?;
+    let mut store = Store::in_memory()?;
+    let report = store.import_legacy(&tree)?;
+    Ok((store, report))
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum ImportError {
+    #[error(transparent)]
+    Legacy(#[from] legacy::LegacyError),
+    #[error(transparent)]
+    Store(#[from] StoreError),
+}

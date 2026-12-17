@@ -1,0 +1,186 @@
+//! Import rodokmenů ze staré verze Ancestry 1.x.
+//!
+//! Podporované formáty:
+//! - `.rodz`: archiv ZIP (volitelně s heslem) se souborem `project.rodx` (XML)
+//!   a s médii v adresářích `photos`, `documents`, `files`, `heads`,
+//! - `.rodx`: samotné XML (testovací formát),
+//! - `.rod`: nejstarší textový formát se sekcemi `[klic]` a adresářem médií
+//!   `<název>/foto`, `dokumenty`, `soubory`, `hlavy` vedle souboru.
+//!
+//! Oba formáty se nejdřív načtou do společné struktury [`LegacyTree`], kterou
+//! pak [`crate::Store::import_legacy`] převede do nového modelu.
+
+mod archive;
+mod rod;
+mod rodx;
+mod text;
+
+use std::collections::HashMap;
+use std::path::Path;
+
+use thiserror::Error;
+
+pub use archive::open_legacy_file;
+
+#[derive(Debug, Error)]
+pub enum LegacyError {
+    #[error("soubor nelze přečíst: {0}")]
+    Io(#[from] std::io::Error),
+    #[error("archiv RODZ je poškozený: {0}")]
+    Zip(#[from] zip::result::ZipError),
+    #[error("rodokmen je chráněný heslem")]
+    PasswordRequired,
+    #[error("zadané heslo není správné")]
+    WrongPassword,
+    #[error("chybné XML: {0}")]
+    Xml(String),
+    #[error("nepodporovaný formát souboru")]
+    UnknownFormat,
+}
+
+/// Údaje o rodokmenu jako celku.
+#[derive(Debug, Clone, Default)]
+pub struct LegacyGeneral {
+    pub name: String,
+    pub author: String,
+    pub created: String,
+    pub coworkers: String,
+    /// Popisky pěti uživatelských polí (`Uživ.def.` …).
+    pub user_labels: [String; 5],
+    pub additional_info: Vec<String>,
+    pub active_person: Option<i64>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum LegacyMediaKind {
+    Photo,
+    Document,
+    File,
+}
+
+/// Fotka, dokument nebo soubor.
+#[derive(Debug, Clone)]
+pub struct LegacyMedia {
+    pub kind: LegacyMediaKind,
+    pub number: i64,
+    pub name: String,
+    pub year: String,
+    pub comment: Vec<String>,
+    /// Přípona souboru (u fotek a dokumentů `jpg`).
+    pub file_type: String,
+    /// Cesta k souboru, pokud byl vložen jen odkazem.
+    pub linked_path: Option<String>,
+    /// Obsah souboru, pokud byl uložen přímo v rodokmenu a podařilo se ho najít.
+    pub data: Option<Vec<u8>>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct LegacyGroup {
+    pub name: String,
+    pub members: Vec<i64>,
+}
+
+/// Bydliště, povolání nebo vzdělání s obdobím.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct LegacyPeriod {
+    pub text: String,
+    pub from: String,
+    pub to: String,
+    pub primary: bool,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct LegacyPerson {
+    pub number: i64,
+    pub id: String,
+    pub first_name: String,
+    pub last_name: String,
+    pub birth_name: String,
+    pub male: bool,
+    pub prefix: String,
+    pub suffix: String,
+    pub locked: bool,
+    pub living: bool,
+    pub birth_date: String,
+    pub birth_place: String,
+    pub death_date: String,
+    pub death_place: String,
+    pub burial_place: String,
+    pub death_cause: String,
+    /// Portrét („hlava“) uložený v rodokmenu.
+    pub head: Option<Vec<u8>>,
+    /// Portrét vložený odkazem.
+    pub head_link: Option<String>,
+    pub father: Option<i64>,
+    pub mother: Option<i64>,
+    pub residences: Vec<LegacyPeriod>,
+    pub occupations: Vec<LegacyPeriod>,
+    pub educations: Vec<LegacyPeriod>,
+    pub religion: String,
+    pub christening: String,
+    pub godparent1: String,
+    pub godparent2: String,
+    pub nationality: String,
+    pub citizenship: String,
+    pub emails: [String; 2],
+    pub phones: [String; 2],
+    pub webs: [String; 2],
+    pub insert_date: String,
+    pub last_change: String,
+    pub user: [String; 5],
+    pub additional_text: Vec<String>,
+    pub registry_text: Vec<String>,
+    pub photos: Vec<i64>,
+    pub documents: Vec<i64>,
+    pub files: Vec<i64>,
+}
+
+/// Partnerský svazek. `kind`: 0 partneři, 1 oddáni, 2 rozvedeni.
+#[derive(Debug, Clone, Default)]
+pub struct LegacyPartnership {
+    pub partner1: i64,
+    pub partner2: i64,
+    /// Pořadí svazku u prvního a druhého partnera.
+    pub order1: i64,
+    pub order2: i64,
+    pub kind: u8,
+    pub wedding_date: String,
+    pub wedding_place: String,
+    pub priest: String,
+    pub witnesses: String,
+    pub divorce_date: String,
+}
+
+/// Rodokmen načtený ze starého formátu.
+#[derive(Debug, Clone, Default)]
+pub struct LegacyTree {
+    pub format: &'static str,
+    /// Verze programu, který soubor uložil (je-li známa).
+    pub saved_by: String,
+    pub general: LegacyGeneral,
+    pub media: Vec<LegacyMedia>,
+    pub groups: Vec<LegacyGroup>,
+    pub people: Vec<LegacyPerson>,
+    pub partnerships: Vec<LegacyPartnership>,
+    /// Upozornění vzniklá při načítání (chybějící soubory apod.).
+    pub warnings: Vec<String>,
+}
+
+/// Číslo „neznámého otce“ ve staré verzi.
+pub const UNKNOWN_PERSON: i64 = -2;
+
+impl LegacyTree {
+    pub fn media_mut(&mut self, kind: LegacyMediaKind, number: i64) -> Option<&mut LegacyMedia> {
+        self.media
+            .iter_mut()
+            .find(|m| m.kind == kind && m.number == number)
+    }
+}
+
+/// Načte starý rodokmen ze souboru. Formát se pozná podle obsahu a přípony.
+pub fn load(path: impl AsRef<Path>, password: Option<&str>) -> Result<LegacyTree, LegacyError> {
+    open_legacy_file(path.as_ref(), password)
+}
+
+/// Média dostupná pro starý formát (cesta v archivu nebo adresáři → obsah).
+pub(crate) type MediaFiles = HashMap<String, Vec<u8>>;
