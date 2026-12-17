@@ -407,6 +407,13 @@ impl Store {
             }
         };
 
+        // Odkaz na osobu, která v souboru není (poškozený soubor): vazba se vynechá.
+        let missing = |from: i64, to: i64, warnings: &mut Vec<String>| {
+            if to != UNKNOWN_PERSON && !ids.contains_key(&to) {
+                warnings.push(tr!("import.missing_person", number = from, missing = to));
+            }
+        };
+
         // Partnerské svazky
         let mut families: HashMap<(Option<PersonId>, Option<PersonId>), i64> = HashMap::new();
         for s in &tree.partnerships {
@@ -415,6 +422,14 @@ impl Store {
                 report.warnings.push(tr!("import.union_without_partners"));
                 continue;
             }
+            if p1 == p2 {
+                report
+                    .warnings
+                    .push(tr!("import.union_with_self", number = s.partner1));
+                continue;
+            }
+            missing(s.partner1, s.partner2, &mut report.warnings);
+            missing(s.partner2, s.partner1, &mut report.warnings);
             let kind = match s.kind {
                 1 => UnionKind::Married,
                 2 => UnionKind::Divorced,
@@ -465,8 +480,20 @@ impl Store {
             let Some(&child) = ids.get(&p.number) else {
                 continue;
             };
-            let father = p.father.and_then(person);
-            let mother = p.mother.and_then(person);
+            for parent in [p.father, p.mother].into_iter().flatten() {
+                missing(p.number, parent, &mut report.warnings);
+            }
+            // vlastní rodič (poškozený soubor) se vynechá
+            let not_self = |parent: Option<PersonId>, warnings: &mut Vec<String>| {
+                if parent == Some(child) {
+                    warnings.push(tr!("import.own_parent", number = p.number));
+                    None
+                } else {
+                    parent
+                }
+            };
+            let father = not_self(p.father.and_then(person), &mut report.warnings);
+            let mother = not_self(p.mother.and_then(person), &mut report.warnings);
             if father.is_none() && mother.is_none() {
                 continue;
             }

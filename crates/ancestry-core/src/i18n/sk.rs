@@ -1058,6 +1058,18 @@ pub const TEXTS: &[(&str, &str)] = &[
         "import.union_without_partners",
         "Zväzok bez existujúcich partnerov bol preskočený.",
     ),
+    (
+        "import.union_with_self",
+        "Zväzok osoby číslo {number} so sebou samou bol preskočený.",
+    ),
+    (
+        "import.missing_person",
+        "Osoba číslo {number} odkazuje na osobu číslo {missing}, ktorá v súbore nie je; väzba bola vynechaná.",
+    ),
+    (
+        "import.own_parent",
+        "Osoba číslo {number} bola v súbore uvedená ako svoj vlastný rodič; táto väzba bola vynechaná.",
+    ),
     ("import.view_name", "Zobrazenie {n}"),
     ("legacy.missing_file", "Chýba súbor {path} ({name})."),
     ("legacy.missing_portrait", "Chýba portrét {path}."),

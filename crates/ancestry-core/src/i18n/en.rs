@@ -968,6 +968,18 @@ pub const TEXTS: &[(&str, &str)] = &[
         "import.union_without_partners",
         "A union without existing partners was skipped.",
     ),
+    (
+        "import.union_with_self",
+        "A union of person no. {number} with themselves was skipped.",
+    ),
+    (
+        "import.missing_person",
+        "Person no. {number} refers to person no. {missing}, who is not in the file; the link was left out.",
+    ),
+    (
+        "import.own_parent",
+        "Person no. {number} was listed as their own parent; this link was left out.",
+    ),
     ("import.view_name", "View {n}"),
     ("legacy.missing_file", "File {path} ({name}) is missing."),
     ("legacy.missing_portrait", "Portrait {path} is missing."),
