@@ -27,6 +27,22 @@ export const tx = localized({
     about: "Family tree software by Martin “Nethar” Doležal.",
     license: "Free software under the GNU GPL, version 3 or later. The program is free of charge.",
   },
+  de: {
+    menu: "Über das Programm",
+    menuTitle: "Version, Autor und Lizenz",
+    title: "Über das Programm",
+    version: (v) => `Version ${v}`,
+    about: "Programm für Stammbäume. Autor: Martin „Nethar“ Doležal.",
+    license: "Freie Software unter der GNU GPL Version 3 oder neuer. Das Programm ist kostenlos.",
+  },
+  fr: {
+    menu: "À propos",
+    menuTitle: "Version, auteur et licence",
+    title: "À propos d’Ancestry",
+    version: (v) => `version ${v}`,
+    about: "Logiciel de généalogie. Auteur : Martin « Nethar » Doležal.",
+    license: "Logiciel libre sous licence GNU GPL version 3 ou ultérieure. Le programme est gratuit.",
+  },
   pl: {
     menu: "O programie",
     menuTitle: "Wersja, autor i licencja",

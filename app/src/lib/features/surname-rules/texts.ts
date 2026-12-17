@@ -28,7 +28,7 @@ export const tx = localized({
   },
   de: {
     title: "Nachnamen neuer Verwandter",
-    hint: "Was beim Hinzufügen eines Verwandten auf der Personenkarte vorausgefüllt wird. Der vorgeschlagene Nachname lässt sich jederzeit überschreiben.",
+    hint: "Was beim Hinzufügen eines Verwandten auf dem Personenblatt vorausgefüllt wird. Der vorgeschlagene Nachname lässt sich jederzeit überschreiben.",
     parents: "Bei neuem Vater oder neuer Mutter den Familiennamen eintragen",
     children: "Bei neuen Kindern und Geschwistern den Nachnamen des Vaters eintragen",
     partner: "Beim neuen Ehepartner den Nachnamen der Person eintragen (die Ehefrau erhält den Namen des Mannes)",
