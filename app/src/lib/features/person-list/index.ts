@@ -1,10 +1,15 @@
 import type { Feature } from "../types";
 import PersonListDialog from "./PersonListDialog.svelte";
+import { tx } from "./texts";
 
 export const feature: Feature = {
   id: "person-list",
-  label: "Seznam osob po generacích",
-  title: "Seznam osob po generacích, abecedně nebo chronologicky; tisk, PDF a Excel",
+  get label() {
+    return tx().menu;
+  },
+  get title() {
+    return tx().menuTitle;
+  },
   menu: "tools",
   order: 30,
   component: PersonListDialog,
