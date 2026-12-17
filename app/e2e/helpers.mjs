@@ -22,9 +22,16 @@ export const containing = (text, tag = "*") => By.xpath(`//${tag}[contains(norma
 
 export async function el(locator, timeout = 10000) {
   try {
-    const e = await driver.wait(until.elementLocated(locator), timeout);
-    await driver.wait(until.elementIsVisible(e), timeout);
-    return e;
+    // Prvek se mezi nalezením a kontrolou viditelnosti může překreslit; pak se najde znovu.
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const e = await driver.wait(until.elementLocated(locator), timeout);
+        await driver.wait(until.elementIsVisible(e), timeout);
+        return e;
+      } catch (err) {
+        if (err.name !== "StaleElementReferenceError" || attempt >= 3) throw err;
+      }
+    }
   } catch (err) {
     // pro ladění v CI: co okno právě ukazuje
     if (err.name === "TimeoutError") {
