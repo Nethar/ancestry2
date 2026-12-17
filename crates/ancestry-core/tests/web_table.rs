@@ -1,0 +1,167 @@
+//! Export tabulky (CSV, XLSX) na vymyšlené rodině.
+
+use std::io::Read;
+
+use ancestry_core::card::EventDetail;
+use ancestry_core::web::{Column, Delimiter, TableOptions, build_table, columns};
+use ancestry_core::{
+    AttributeData, EventData, Name, NameKind, PersonData, Relative, RelativeSource, Sex, Store,
+};
+
+fn person(given: &str, surname: &str, sex: Sex, living: bool) -> PersonData {
+    PersonData {
+        sex: Some(sex),
+        living,
+        names: vec![Name {
+            given: given.into(),
+            surname: surname.into(),
+            kind: NameKind::Primary,
+            ..Default::default()
+        }],
+        ..Default::default()
+    }
+}
+
+fn event(kind: &str, date: &str, place: &str, description: &str) -> EventData {
+    EventData {
+        kind: kind.into(),
+        date: date.into(),
+        place: place.into(),
+        description: description.into(),
+        ..Default::default()
+    }
+}
+
+fn family() -> Store {
+    let mut s = Store::in_memory().unwrap();
+    let mut father = person("Josef", "Zkušební", Sex::Male, false);
+    father.events = vec![
+        event("birth", "3.4.1900", "Tábor", ""),
+        EventData {
+            details: vec![EventDetail {
+                kind: "cause".into(),
+                value: "zápal plic".into(),
+            }],
+            ..event("death", "1.1.1970", "Praha", "")
+        },
+        event("occupation", "1920–1960", "Praha", "učitel"),
+        event("occupation", "", "", "včelař"),
+    ];
+    father.attributes = vec![AttributeData {
+        kind: "religion".into(),
+        value: "římskokatolické".into(),
+    }];
+    let f = s.create_person(&father).unwrap();
+    let mut mother = person("Marie", "Zkušební", Sex::Female, false);
+    mother.names.push(Name {
+        surname: "Rodná; \"Malá\"".into(),
+        kind: NameKind::Birth,
+        ..Default::default()
+    });
+    s.add_relative(f, Relative::Partner, &RelativeSource::New(mother))
+        .unwrap();
+    s.add_relative(
+        f,
+        Relative::Child { family: None },
+        &RelativeSource::New(person("Čeněk", "Zkušební", Sex::Male, true)),
+    )
+    .unwrap();
+    s
+}
+
+#[test]
+fn table_columns_and_csv() {
+    let s = family();
+    let all = columns(&s).unwrap();
+    assert!(all.iter().any(|c| c.column == Column::Ident && c.default));
+    // nepojmenovaná a nevyplněná uživatelská pole se nenabízejí
+    assert!(!all.iter().any(|c| c.column == Column::Custom1));
+
+    let options = TableOptions {
+        columns: vec![
+            Column::Given,
+            Column::BirthSurname,
+            Column::DeathDate,
+            Column::DeathCause,
+            Column::Occupation,
+            Column::FatherName,
+            Column::Religion,
+            Column::Children,
+        ],
+        header: true,
+        ..Default::default()
+    };
+    let t = build_table(&s, &options, None).unwrap();
+    assert_eq!(t.header[0], "Jméno");
+    assert_eq!(t.rows.len(), 3);
+    let row = |given: &str| t.rows.iter().find(|r| r[0] == given).unwrap().clone();
+    let josef = row("Josef");
+    assert_eq!(josef[2], "1.1.1970");
+    assert_eq!(josef[3], "zápal plic");
+    assert_eq!(josef[4], "učitel, Praha (1920–1960); včelař");
+    assert_eq!(josef[6], "římskokatolické");
+    assert_eq!(josef[7], "1");
+    let cenek = row("Čeněk");
+    assert_eq!(cenek[2], "", "žijící nemá datum úmrtí");
+    assert_eq!(cenek[5], "Josef Zkušební");
+    // zemřelá bez data úmrtí má otazník (jako v Ancestry 1)
+    assert_eq!(row("Marie")[2], "?");
+
+    // stejné příjmení, řadí se podle jména v české abecedě
+    assert_eq!(
+        t.rows.iter().map(|r| r[0].as_str()).collect::<Vec<_>>(),
+        ["Čeněk", "Josef", "Marie"]
+    );
+
+    let csv = String::from_utf8(t.to_csv(Delimiter::Semicolon, true)).unwrap();
+    assert!(csv.starts_with("\u{feff}Jméno;Rodné příjmení;"));
+    assert!(csv.contains("\"Rodná; \"\"Malá\"\"\""));
+
+    let preview = build_table(&s, &options, Some(1)).unwrap();
+    assert_eq!(preview.rows.len(), 1);
+}
+
+#[test]
+fn table_xlsx_is_valid_zip() {
+    let s = family();
+    let options = TableOptions {
+        columns: Column::DEFAULT.to_vec(),
+        header: true,
+        ..Default::default()
+    };
+    let t = build_table(&s, &options, None).unwrap();
+    let bytes = t.to_xlsx(true, "Rodokmen").unwrap();
+    let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
+    for name in [
+        "[Content_Types].xml",
+        "_rels/.rels",
+        "xl/workbook.xml",
+        "xl/styles.xml",
+    ] {
+        assert!(zip.by_name(name).is_ok(), "chybí {name}");
+    }
+    let mut sheet = String::new();
+    zip.by_name("xl/worksheets/sheet1.xml")
+        .unwrap()
+        .read_to_string(&mut sheet)
+        .unwrap();
+    assert!(sheet.contains("Čeněk"));
+    assert!(sheet.contains("Rodná; &quot;Malá&quot;"));
+    assert!(sheet.contains(r#"<autoFilter ref="A1:J4"/>"#));
+    assert!(sheet.contains("state=\"frozen\""));
+}
+
+/// Ruční kontrola: `XLSX_OUT=/tmp/x.xlsx cargo test --test web_table write_sample`.
+#[test]
+fn write_sample() {
+    if let Ok(path) = std::env::var("XLSX_OUT") {
+        let s = family();
+        let options = TableOptions {
+            columns: Column::ALL.to_vec(),
+            header: true,
+            ..Default::default()
+        };
+        let t = build_table(&s, &options, None).unwrap();
+        std::fs::write(path, t.to_xlsx(true, "Rodokmen").unwrap()).unwrap();
+    }
+}
