@@ -185,6 +185,18 @@ pub fn text_opt(key: &str) -> Option<&'static str> {
         .find_map(|l| table(l).get(key).copied())
 }
 
+/// Text jen v aktuálním jazyce, bez náhrady češtinou (např. lidové názvy výročí).
+pub fn text_own(key: &str) -> Option<&'static str> {
+    table(language()).get(key).copied()
+}
+
+/// Položka číslované řady (`month.1` … `month.12`, `weekday.1` …).
+pub fn indexed(prefix: &str, i: usize) -> String {
+    text_opt(&format!("{prefix}.{i}"))
+        .unwrap_or_default()
+        .to_string()
+}
+
 /// Název události nebo údaje (`birth` → „Narození“); neznámý druh vrátí beze změny.
 pub fn event_label(kind: &str) -> String {
     text_opt(&format!("event.{kind}")).map_or_else(|| kind.to_string(), str::to_string)

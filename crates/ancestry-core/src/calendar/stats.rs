@@ -11,7 +11,7 @@ use crate::store::{Store, StoreError};
 use crate::summary::duration;
 
 use super::data::{Fact, PersonInfo, TreeData};
-use super::gregorian::{MONTHS_LOCATIVE, WEEKDAYS_LOCATIVE, Ymd};
+use super::gregorian::{Ymd, month_locative, weekday_locative};
 
 /// Žijící osoby starší než tolik let (bez údaje o úmrtí) se nepočítají mezi žijící.
 pub const MAX_LIVING_AGE: f64 = 110.0;
@@ -157,9 +157,9 @@ fn avg(sum: f64, n: usize) -> Option<f64> {
 
 fn century_label(year: i32) -> String {
     if year > 0 {
-        format!("{}. století", (year - 1) / 100 + 1)
+        tr!("stats.century", n = (year - 1) / 100 + 1)
     } else {
-        "před naším letopočtem".into()
+        tr!("stats.bc")
     }
 }
 
@@ -232,7 +232,7 @@ fn most_common<'a>(values: impl Iterator<Item = &'a str>) -> (Vec<String>, usize
 /// Věta o nejčastějším a nejvzácnějším měsíci či dni.
 fn extremes_sentences(
     counts: &[usize],
-    names: &[&str],
+    names: &[String],
     most: &str,
     least: &str,
     out: &mut Vec<String>,
@@ -247,12 +247,17 @@ fn extremes_sentences(
             .iter()
             .enumerate()
             .filter(|(_, c)| **c == v)
-            .map(|(i, _)| names[i])
+            .map(|(i, _)| names[i].as_str())
             .collect::<Vec<_>>()
             .join(", ")
     };
-    out.push(format!("{most} {} ({max}).", list(max)));
-    out.push(format!("{least} {} ({min}).", list(min)));
+    out.push(tr!("stats.extreme", what = most, when = list(max), n = max));
+    out.push(tr!(
+        "stats.extreme",
+        what = least,
+        when = list(min),
+        n = min
+    ));
 }
 
 impl Store {
@@ -284,9 +289,9 @@ impl Store {
         let mut ignored_old_living = 0;
         let mut groups = Vec::new();
         for (label, sex) in [
-            ("Muži", Some(Sex::Male)),
-            ("Ženy", Some(Sex::Female)),
-            ("Všichni", None),
+            (tr!("stats.men"), Some(Sex::Male)),
+            (tr!("stats.women"), Some(Sex::Female)),
+            (tr!("stats.everyone"), None),
         ] {
             let members: Vec<&PersonInfo> = data
                 .persons
@@ -294,7 +299,7 @@ impl Store {
                 .filter(|p| sex.is_none_or(|s| p.sex == s))
                 .collect();
             let mut g = GroupStats {
-                label: label.into(),
+                label,
                 count: members.len(),
                 living: members.iter().filter(|p| !p.deceased()).count(),
                 oldest_deceased: None,
@@ -392,7 +397,7 @@ impl Store {
                 .collect();
             who.sort_by_key(|p| p.sort_name());
             records.push(Record {
-                label: "Nejvíce dětí".into(),
+                label: tr!("stats.most_children"),
                 value: most_kids.to_string(),
                 persons: who.into_iter().map(stat_person).collect(),
             });
@@ -508,30 +513,30 @@ impl Store {
             }
         }
         for (label, cand) in [
-            ("Nejmladší nevěsta", bride.0),
-            ("Nejstarší nevěsta", bride.1),
-            ("Nejmladší ženich", groom.0),
-            ("Nejstarší ženich", groom.1),
-            ("Nejmladší matka", mother.0),
-            ("Nejstarší matka", mother.1),
-            ("Nejmladší otec", father.0),
-            ("Nejstarší otec", father.1),
-            ("Nejmladší babička", grandmother.0),
-            ("Nejstarší babička", grandmother.1),
-            ("Nejmladší děda", grandfather.0),
-            ("Nejstarší děda", grandfather.1),
+            (tr!("stats.youngest_bride"), bride.0),
+            (tr!("stats.oldest_bride"), bride.1),
+            (tr!("stats.youngest_groom"), groom.0),
+            (tr!("stats.oldest_groom"), groom.1),
+            (tr!("stats.youngest_mother"), mother.0),
+            (tr!("stats.oldest_mother"), mother.1),
+            (tr!("stats.youngest_father"), father.0),
+            (tr!("stats.oldest_father"), father.1),
+            (tr!("stats.youngest_grandmother"), grandmother.0),
+            (tr!("stats.oldest_grandmother"), grandmother.1),
+            (tr!("stats.youngest_grandfather"), grandfather.0),
+            (tr!("stats.oldest_grandfather"), grandfather.1),
         ] {
-            if let Some(r) = record_age(label, cand) {
+            if let Some(r) = record_age(&label, cand) {
                 records.push(r);
             }
         }
         for (label, m) in [
-            ("Nejdelší manželství", longest),
-            ("Nejkratší manželství", shortest),
+            (tr!("stats.longest_marriage"), longest),
+            (tr!("stats.shortest_marriage"), shortest),
         ] {
             if let Some((_, text, persons)) = m {
                 records.push(Record {
-                    label: label.into(),
+                    label,
                     value: text,
                     persons,
                 });
@@ -546,8 +551,8 @@ impl Store {
         }));
         if surname_count > 0 {
             records.push(Record {
-                label: "Nejčastější rodné příjmení".into(),
-                value: format!("{} ({surname_count}×)", surnames.join(", ")),
+                label: tr!("stats.common_surname"),
+                value: tr!("stats.times", what = surnames.join(", "), n = surname_count),
                 persons: Vec::new(),
             });
         }
@@ -556,8 +561,8 @@ impl Store {
             && f.children.len() > 1
         {
             records.push(Record {
-                label: "Nejpočetnější rodina".into(),
-                value: format!("{} dětí", f.children.len()),
+                label: tr!("stats.largest_family"),
+                value: trn!("stats.children", f.children.len()),
                 persons: f
                     .partners()
                     .filter_map(|id| data.person(id))
@@ -589,14 +594,16 @@ impl Store {
         }
         let mut trivia = Vec::new();
         for (col, most, least) in [
-            (0, "Nejvíce lidí se narodilo", "Nejméně lidí se narodilo"),
-            (1, "Nejvíce lidí zemřelo", "Nejméně lidí zemřelo"),
-            (2, "Nejvíce svateb bylo", "Nejméně svateb bylo"),
+            (0, tr!("stats.most_born"), tr!("stats.least_born")),
+            (1, tr!("stats.most_died"), tr!("stats.least_died")),
+            (2, tr!("stats.most_weddings"), tr!("stats.least_weddings")),
         ] {
+            let month_names: Vec<String> = (1..=12).map(month_locative).collect();
+            let weekday_names: Vec<String> = (0..7).map(weekday_locative).collect();
             let m: Vec<usize> = months.iter().map(|r| r[col]).collect();
-            extremes_sentences(&m, &MONTHS_LOCATIVE, most, least, &mut trivia);
+            extremes_sentences(&m, &month_names, &most, &least, &mut trivia);
             let w: Vec<usize> = weekdays.iter().map(|r| r[col]).collect();
-            extremes_sentences(&w, &WEEKDAYS_LOCATIVE, most, least, &mut trivia);
+            extremes_sentences(&w, &weekday_names, &most, &least, &mut trivia);
         }
 
         // Po stoletích
@@ -692,11 +699,5 @@ fn consider<'a>(slot: &mut (Best<'a>, Best<'a>), p: &'a PersonInfo, age: (f64, S
 
 /// Roky slovy pro průměry („asi 64 let“).
 pub fn years_text(years: f64) -> String {
-    let y = years.round() as i64;
-    let word = match y {
-        1 => "rok",
-        2..=4 => "roky",
-        _ => "let",
-    };
-    format!("{y} {word}")
+    trn!("time.years", years.round() as i64)
 }

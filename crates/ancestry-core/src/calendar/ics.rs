@@ -26,7 +26,7 @@ impl Default for IcsOptions {
             filter: AnniversaryFilter::default(),
             from_year: 2000,
             remind_days: None,
-            name: "Výročí".into(),
+            name: tr!("ics.calendar_name"),
         }
     }
 }
@@ -78,26 +78,29 @@ impl Store {
                 .iter()
                 .map(|p| p.name.as_str())
                 .collect::<Vec<_>>()
-                .join(" a ");
+                .join(&tr!("ics.and"));
             let (what, detail) = match o.kind {
                 AnniversaryKind::Birth if o.living => {
-                    ("Narozeniny", format!("narozen(a) {}", o.year))
+                    (tr!("ics.birthday"), tr!("ics.born", year = o.year))
                 }
-                AnniversaryKind::Birth => ("Výročí narození", o.life.clone()),
-                AnniversaryKind::Death => ("Výročí úmrtí", o.life.clone()),
-                AnniversaryKind::Wedding => ("Výročí svatby", format!("svatba {}", o.year)),
+                AnniversaryKind::Birth => (tr!("ics.birth"), o.life.clone()),
+                AnniversaryKind::Death => (tr!("ics.death"), o.life.clone()),
+                AnniversaryKind::Wedding => {
+                    (tr!("ics.wedding"), tr!("ics.wedding_year", year = o.year))
+                }
             };
             let summary = if detail.is_empty() {
                 format!("{what}: {names}")
             } else {
                 format!("{what}: {names} ({detail})")
             };
-            let mut description = format!("Datum: {}", o.date);
+            let mut description = tr!("ics.date", date = o.date);
             if o.approximate {
-                description.push_str(" (přibližné)");
+                description.push_str(&tr!("ics.approximate"));
             }
             if !tree_name.is_empty() {
-                description.push_str(&format!("\nRodokmen: {tree_name}"));
+                description.push('\n');
+                description.push_str(&tr!("ics.tree", name = tree_name));
             }
             // 29. 2. se slaví poslední den února
             let (start, rule) = if o.month == 2 && day == 29 {
@@ -139,9 +142,9 @@ impl Store {
             lines.push(format!(
                 "CATEGORIES:{}",
                 match o.kind {
-                    AnniversaryKind::Birth => "Narozeniny",
-                    AnniversaryKind::Death => "Úmrtí",
-                    AnniversaryKind::Wedding => "Svatby",
+                    AnniversaryKind::Birth => tr!("ics.category_birthdays"),
+                    AnniversaryKind::Death => tr!("ics.category_deaths"),
+                    AnniversaryKind::Wedding => tr!("ics.category_weddings"),
                 }
             ));
             if let Some(days) = options.remind_days {
