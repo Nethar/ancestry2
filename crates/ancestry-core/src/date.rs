@@ -249,12 +249,13 @@ impl GenDate {
                 | "um" | "etwa" | "ca" | "ca." | "ok." | "vers" | "env." | "environ" | "cerca"
                 | "c."),
             ) => Some(DateQualifier::About),
-            Some(&("odhadem" | "est" | "geschatzt" | "estime" | "estimado" | "szacunkowo")) => {
-                Some(DateQualifier::Estimated)
-            }
             Some(
-                &("spocteno" | "vypocteno" | "cal" | "berechnet" | "calcule" | "calculado"
-                | "obliczono" | "wyliczono"),
+                &("odhadem" | "odhadom" | "est" | "estimated" | "geschatzt" | "estime"
+                | "estimado" | "szacunkowo"),
+            ) => Some(DateQualifier::Estimated),
+            Some(
+                &("spocteno" | "vypocteno" | "vypocitane" | "cal" | "calculated" | "berechnet"
+                | "calcule" | "calculado" | "obliczono" | "wyliczono"),
             ) => Some(DateQualifier::Calculated),
             _ => None,
         };
@@ -315,6 +316,10 @@ mod legacy_tests {
             ("geschätzt 1890", DateQualifier::Estimated),
             ("estimé 1890", DateQualifier::Estimated),
             ("berechnet 1890", DateQualifier::Calculated),
+            ("odhadom 1890", DateQualifier::Estimated),
+            ("estimated 1890", DateQualifier::Estimated),
+            ("vypočítané 1890", DateQualifier::Calculated),
+            ("calculated 1890", DateQualifier::Calculated),
             ("szacunkowo 1890", DateQualifier::Estimated),
             ("obliczono 1890", DateQualifier::Calculated),
             ("estimado 1890", DateQualifier::Estimated),

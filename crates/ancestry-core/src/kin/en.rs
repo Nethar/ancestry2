@@ -144,6 +144,29 @@ pub(super) fn name(rel: &RelName) -> String {
             (0, 1) => pick(*sex, "son-in-law", "daughter-in-law", "child-in-law"),
             (1, 1) => pick(*sex, "brother-in-law", "sister-in-law", "sibling-in-law"),
             (1, 0) => pick(*sex, "stepfather", "stepmother", "step-parent"),
+            // the wife of an uncle is an aunt by marriage, the husband of a niece a nephew by marriage
+            (g, 1) if g >= 2 => {
+                let p = greats(g - 2);
+                format!(
+                    "{}{}",
+                    pick(
+                        *sex,
+                        &format!("{p}uncle by marriage"),
+                        &format!("{p}aunt by marriage"),
+                        &format!("{p}uncle/aunt by marriage"),
+                    ),
+                    side(b)
+                )
+            }
+            (1, g) if g >= 2 => {
+                let p = greats(g - 2);
+                pick(
+                    *sex,
+                    &format!("{p}nephew by marriage"),
+                    &format!("{p}niece by marriage"),
+                    &format!("{p}nephew/niece by marriage"),
+                )
+            }
             _ => format!(
                 "{}'s {}{}",
                 blood_name(b.ga, b.gb, b.sex, b.half),
@@ -191,7 +214,7 @@ mod tests {
                 kind: "married".into(),
                 sex: Sex::Female
             }),
-            "uncle's wife on the father's side"
+            "aunt by marriage on the father's side"
         );
     }
 }
