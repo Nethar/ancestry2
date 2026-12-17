@@ -120,8 +120,20 @@ before(async () => {
   const caps = new Capabilities();
   caps.set("tauri:options", { application: exe });
   caps.setBrowserName("wry");
-  driver = await new Builder().withCapabilities(caps).usingServer("http://127.0.0.1:4444/").build();
-});
+  // Na Windows se relace občas nevytvoří („DevToolsActivePort file doesn't exist“),
+  // typicky když je runner zrovna vytížený. Pak se zbylá instance ukončí a zkusí se to znovu.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      driver = await new Builder().withCapabilities(caps).usingServer("http://127.0.0.1:4444/").build();
+      break;
+    } catch (e) {
+      if (attempt >= 3 || e.name !== "SessionNotCreatedError") throw e;
+      console.log(`relace se nevytvořila (${e.message}), pokus ${attempt + 1}`);
+      killApp();
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+  }
+}, { timeout: 300000 });
 
 after(async () => {
   await driver?.quit().catch(() => {});
