@@ -8,7 +8,14 @@
     events = $bindable(),
     kinds,
     warnings = [],
-  }: { events: EventData[]; kinds: string[]; warnings?: Warning[] } = $props();
+    exclude = [],
+  }: {
+    events: EventData[];
+    kinds: string[];
+    warnings?: Warning[];
+    /** Druhy upravované jinde (období bydliště, vzdělání a zaměstnání). */
+    exclude?: readonly string[];
+  } = $props();
 
   let adding = $state("");
 
@@ -25,6 +32,7 @@
 
 <div class="events">
   {#each events as e, i (i)}
+    {#if !exclude.includes(e.kind)}
     <div class="event">
       <div class="row">
         {#if kinds.includes(e.kind)}
@@ -57,10 +65,11 @@
         </div>
       {/if}
     </div>
+    {/if}
   {/each}
   <select bind:value={adding} onchange={() => add(adding)}>
     <option value="">+ Přidat událost…</option>
-    {#each kinds as k}<option value={k}>{eventLabel(k)}</option>{/each}
+    {#each kinds.filter((k) => !exclude.includes(k)) as k}<option value={k}>{eventLabel(k)}</option>{/each}
     <option value="__custom">Jiná událost…</option>
   </select>
 </div>

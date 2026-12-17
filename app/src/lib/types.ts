@@ -199,6 +199,7 @@ export interface Edited<T> {
   history: HistoryState;
   places: string[];
   suggestions: Suggestions;
+  custom_labels?: string[];
 }
 
 /** Nabídky hodnot při psaní (nejpoužívanější první). */
