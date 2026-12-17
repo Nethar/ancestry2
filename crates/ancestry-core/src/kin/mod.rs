@@ -390,6 +390,7 @@ mod cs;
 mod de;
 mod en;
 mod fr;
+mod sk;
 
 /// Pokrevní vztah: osoba `to` je o `gb` generací pod společným předkem, osoba `from` o `ga`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -438,11 +439,12 @@ pub enum Link<'a> {
 }
 
 /// Pojmenování vztahu v jazyce programu. Jazyky bez vlastních pravidel zatím
-/// používají nejbližší hotový (slovenština češtinu, polština a portugalština angličtinu).
+/// používají angličtinu (polština, portugalština).
 pub fn relationship_name(rel: &RelName) -> String {
     use crate::i18n::Lang;
     match crate::i18n::language() {
-        Lang::Cs | Lang::Sk => cs::name(rel),
+        Lang::Cs => cs::name(rel),
+        Lang::Sk => sk::name(rel),
         Lang::De => de::name(rel),
         Lang::Fr => fr::name(rel),
         _ => en::name(rel),
@@ -453,7 +455,8 @@ pub fn relationship_name(rel: &RelName) -> String {
 pub fn link_label(link: Link) -> String {
     use crate::i18n::Lang;
     match crate::i18n::language() {
-        Lang::Cs | Lang::Sk => cs::link(link),
+        Lang::Cs => cs::link(link),
+        Lang::Sk => sk::link(link),
         Lang::De => de::link(link),
         Lang::Fr => fr::link(link),
         _ => en::link(link),

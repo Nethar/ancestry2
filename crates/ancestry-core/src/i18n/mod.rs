@@ -247,7 +247,20 @@ pub fn text_sex(key: &str, sex: Option<Sex>) -> &'static str {
     lookup_in(lang, &[key])
 }
 
-/// Dosadí parametry do šablony: `{jméno}` → hodnota.
+/// Anglická řadová číslovka: 1st, 2nd, 3rd, 4th, 11th, 21st …
+fn english_ordinal(n: i64) -> String {
+    let suffix = match (n.unsigned_abs() % 10, n.unsigned_abs() % 100) {
+        (_, 11..=13) => "th",
+        (1, _) => "st",
+        (2, _) => "nd",
+        (3, _) => "rd",
+        _ => "th",
+    };
+    format!("{n}{suffix}")
+}
+
+/// Dosadí parametry do šablony: `{jméno}` → hodnota; `{nth}` je anglická řadová
+/// číslovka z parametru `n`.
 pub fn fill(template: &str, args: &[(&str, &dyn Display)]) -> String {
     if args.is_empty() || !template.contains('{') {
         return template.to_string();
@@ -262,6 +275,15 @@ pub fn fill(template: &str, args: &[(&str, &dyn Display)]) -> String {
                 let name = &after[..end];
                 match args.iter().find(|(n, _)| *n == name) {
                     Some((_, v)) => out.push_str(&v.to_string()),
+                    // {nth} = anglická řadová číslovka z {n}: 1st, 2nd, 3rd, 21st …
+                    None if name == "nth"
+                        && let Some(n) = args
+                            .iter()
+                            .find(|(k, _)| *k == "n")
+                            .and_then(|(_, v)| v.to_string().parse::<i64>().ok()) =>
+                    {
+                        out.push_str(&english_ordinal(n))
+                    }
                     None => {
                         out.push('{');
                         out.push_str(name);
@@ -317,6 +339,23 @@ macro_rules! trs {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fill_english_ordinal() {
+        for (n, want) in [
+            (1, "1st"),
+            (2, "2nd"),
+            (3, "3rd"),
+            (4, "4th"),
+            (11, "11th"),
+            (12, "12th"),
+            (13, "13th"),
+            (21, "21st"),
+            (102, "102nd"),
+        ] {
+            assert_eq!(fill("{nth}", &[("n", &n)]), want);
+        }
+    }
 
     #[test]
     fn fill_replaces_known_params() {
@@ -394,7 +433,7 @@ mod tests {
                     .iter()
                     .filter(|(k, _)| base(k) == base(key))
                     .flat_map(|(_, v)| params(v))
-                    .chain(["n"])
+                    .chain(["n", "nth"])
                     .collect();
                 for p in params(value) {
                     assert!(
