@@ -28,6 +28,7 @@ pub mod tree;
 pub mod views;
 
 // Samostatné funkce vyvíjené souběžně, každá ve vlastním adresáři (viz CLAUDE.md).
+pub mod biography;
 pub mod calendar;
 pub mod gedcom;
 pub mod media;

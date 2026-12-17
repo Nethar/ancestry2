@@ -1,0 +1,150 @@
+<script lang="ts">
+  // Životopis osoby: souvislý text z údajů rodokmenu (věty skládá jádro v jazyce
+  // programu), časová osa života a seznam pramenů. Text jde zkopírovat, uložit,
+  // nebo uložit a vytisknout jako PDF i s portrétem a fotkami.
+  import { t } from "$lib/i18n";
+  import { invoke } from "@tauri-apps/api/core";
+  import { save } from "@tauri-apps/plugin-dialog";
+  import Modal from "$lib/Modal.svelte";
+  import { mediaUrl } from "$lib/labels";
+  import type { FeatureProps } from "../types";
+  import { tx } from "./texts";
+  import { loadOptions, plainText, safeFileName, storeOptions, type Biography } from "./types";
+
+  let { app, onclose }: FeatureProps = $props();
+
+  let options = $state(loadOptions());
+  let bio = $state<Biography | null>(null);
+  let busy = $state(false);
+  let copied = $state(false);
+  let error = $state("");
+
+  $effect(() => {
+    const person = app.selected;
+    const { sources, notes, roles, hide_living } = options;
+    void app.version;
+    storeOptions(options);
+    if (person === null) {
+      bio = null;
+      return;
+    }
+    invoke<Biography | null>("biography", { person, options: { sources, notes, roles, hide_living } })
+      .then((b) => (bio = b))
+      .catch((e) => (error = e?.message ?? String(e)));
+  });
+
+  const text = $derived(bio ? plainText(bio, { timeline: tx().timelineHeading, sources: tx().sourcesHeading }) : "");
+
+  async function copy() {
+    await navigator.clipboard.writeText(text);
+    copied = true;
+    setTimeout(() => (copied = false), 1500);
+  }
+
+  async function saveText() {
+    if (!bio) return;
+    const path = await save({
+      defaultPath: `${safeFileName(tx().fileBio(bio.person.name))}.txt`,
+      filters: [{ name: tx().textFilter, extensions: ["txt"] }],
+    });
+    if (path) await invoke("save_text", { path, text }).catch((e) => (error = e?.message ?? String(e)));
+  }
+
+  async function pdf(path: string | null) {
+    if (app.selected === null) return;
+    busy = true;
+    error = "";
+    try {
+      const pages = await invoke<number>("family_book_pdf", {
+        person: app.selected,
+        options: { ...options, generations: 1 },
+        path,
+      });
+      if (path) app.notify(tx().saved(pages));
+    } catch (e) {
+      error = (e as { message?: string })?.message ?? String(e);
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function savePdf() {
+    if (!bio) return;
+    const path = await save({
+      defaultPath: `${safeFileName(tx().fileBio(bio.person.name))}.pdf`,
+      filters: [{ name: tx().pdfFilter, extensions: ["pdf"] }],
+    });
+    if (path) await pdf(path);
+  }
+</script>
+
+<Modal title={tx().title} {onclose} wide>
+  <div class="bio">
+    {#if !bio}
+      <p class="muted">{tx().noPerson}</p>
+    {:else}
+      <article>
+        {#if bio.portrait && !bio.hidden}<img class="portrait" src={mediaUrl(bio.portrait)} alt="" />{/if}
+        <h3>{bio.title}</h3>
+        {#each bio.paragraphs as p}<p>{p}</p>{/each}
+        {#if bio.timeline.length}
+          <h4>{tx().timelineHeading}</h4>
+          <table>
+            <thead>
+              <tr><th>{tx().colDate}</th><th class="num">{tx().colAge}</th><th>{tx().colEvent}</th><th>{tx().colDetail}</th></tr>
+            </thead>
+            <tbody>
+              {#each bio.timeline as row}
+                <tr class:other={!row.own}>
+                  <td>{row.date}</td><td class="num">{row.age ?? ""}</td><td>{row.text}</td><td>{row.detail}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        {/if}
+        {#if bio.sources.length}
+          <h4>{tx().sourcesHeading}</h4>
+          <ol class="sources">
+            {#each bio.sources as s}
+              <li value={s.number}>{s.text}{#if s.url} – <span class="url">{s.url}</span>{/if}</li>
+            {/each}
+          </ol>
+        {/if}
+      </article>
+      <fieldset>
+        <label><input type="checkbox" bind:checked={options.sources} /> {tx().sources}</label>
+        <label><input type="checkbox" bind:checked={options.notes} /> {tx().notes}</label>
+        <label><input type="checkbox" bind:checked={options.roles} /> {tx().roles}</label>
+        <label><input type="checkbox" bind:checked={options.photos} /> {tx().photos} (PDF)</label>
+        <label><input type="checkbox" bind:checked={options.timeline} /> {tx().timeline} (PDF)</label>
+      </fieldset>
+    {/if}
+    {#if error}<p class="error">{error}</p>{/if}
+  </div>
+  {#snippet footer()}
+    <button onclick={onclose}>{t().common.close}</button>
+    <button onclick={copy} disabled={!bio}>{copied ? tx().copied : tx().copy}</button>
+    <button onclick={saveText} disabled={!bio}>{tx().saveText}</button>
+    <button onclick={savePdf} disabled={!bio || busy}>{tx().savePdf}</button>
+    <button class="primary" onclick={() => pdf(null)} disabled={!bio || busy}>{busy ? tx().preparing : tx().print}</button>
+  {/snippet}
+</Modal>
+
+<style>
+  .bio { display: flex; flex-direction: column; gap: 0.75rem; }
+  article { max-height: 60vh; overflow: auto; line-height: 1.5; padding-right: 0.5rem; }
+  h3 { margin: 0 0 0.5rem; }
+  h4 { margin: 1rem 0 0.35rem; font-size: 0.95rem; }
+  p { margin: 0 0 0.6rem; }
+  .portrait { float: right; max-width: 9rem; max-height: 11rem; margin: 0 0 0.5rem 0.75rem; border-radius: 0.35rem; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.88rem; clear: both; }
+  th, td { text-align: left; padding: 0.2rem 0.4rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .num { text-align: right; }
+  tr.other td { color: var(--muted); }
+  .sources { font-size: 0.88rem; padding-left: 1.6rem; margin: 0; }
+  .url { word-break: break-all; color: var(--muted); }
+  fieldset { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.45rem 0.75rem; display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; }
+  label { display: flex; align-items: center; gap: 0.4rem; }
+  .muted { color: var(--muted); }
+  .error { color: #c0392b; margin: 0; }
+</style>
