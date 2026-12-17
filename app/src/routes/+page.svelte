@@ -6,6 +6,7 @@
   import Modal from "$lib/Modal.svelte";
   import PersonCardView from "$lib/PersonCardView.svelte";
   import PersonEditor from "$lib/PersonEditor.svelte";
+  import TreeView from "$lib/TreeView.svelte";
   import { newPersonData } from "$lib/edit";
   import { lifespan } from "$lib/labels";
   import type {
@@ -26,6 +27,9 @@
   let selected = $state<number | null>(null);
   let card = $state<PersonCard | null>(null);
   let showInfo = $state(false);
+  let view = $state<"card" | "tree">("card");
+  /** Zvyšuje se po každé úpravě, aby se strom načetl znovu. */
+  let treeVersion = $state(0);
   // Historie procházení pro tlačítka Zpět a Vpřed.
   let history = $state<number[]>([]);
   let historyPos = $state(-1);
@@ -74,6 +78,7 @@
     tree.stats = edited.stats;
     tree.history = edited.history;
     tree.places = edited.places;
+    treeVersion++;
     dirty = true;
     const target = goTo ?? (selected !== null && edited.people.some((p) => p.id === selected) ? selected : edited.people[0]?.id ?? null);
     if (target === null) {
@@ -319,6 +324,24 @@
         </ul>
       </aside>
 
+      <div class="right">
+      {#if tree.people.length}
+        <div class="tabs">
+          <button class:on={view === "card"} onclick={() => (view = "card")}>Karta osoby</button>
+          <button class:on={view === "tree"} onclick={() => (view = "tree")}>Strom</button>
+        </div>
+      {/if}
+      {#if view === "tree" && selected !== null && !showInfo}
+        <TreeView
+          root={selected}
+          version={treeVersion}
+          onselect={go}
+          onopen={(id) => {
+            go(id);
+            view = "card";
+          }}
+        />
+      {:else}
       <section class="detail">
         {#if showInfo}
           <div class="info">
@@ -374,6 +397,8 @@
           </div>
         {/if}
       </section>
+      {/if}
+      </div>
     </div>
   {:else}
     <div class="empty">
@@ -413,6 +438,7 @@
     font-size: 14px;
     color: #1f2328;
     background: #f6f7f9;
+    --bg: #f6f7f9;
     --border: #d8dce2;
     --panel: #ffffff;
     --accent: #2f6fde;
@@ -422,6 +448,7 @@
     :global(body) {
       color: #e6e6e6;
       background: #1b1d21;
+      --bg: #1b1d21;
       --border: #3a3e45;
       --panel: #24272c;
       --accent: #6ea1ff;
@@ -478,6 +505,10 @@
   .sex.Male { background: #4a86e8; }
   .sex.Female { background: #e06c9f; }
   .dates { grid-column: 2; }
+  .right { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .tabs { display: flex; gap: 0.25rem; padding: 0.5rem 0.75rem 0; border-bottom: 1px solid var(--border); background: var(--panel); }
+  .tabs button { border-bottom: none; border-radius: 0.4rem 0.4rem 0 0; background: transparent; margin-bottom: -1px; }
+  .tabs button.on { background: var(--bg, #f6f7f9); border-color: var(--border); font-weight: 600; }
   .detail { flex: 1; padding: 1.5rem 2rem; overflow-y: auto; }
   .info {
     max-width: 52rem; margin-bottom: 1.5rem; padding: 0.25rem 1rem 1rem; border: 1px solid var(--border);

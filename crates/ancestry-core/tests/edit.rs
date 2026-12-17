@@ -299,3 +299,61 @@ fn warns_about_conflicting_dates() {
     );
     assert_eq!(s.place_names().unwrap(), ["Brno"]);
 }
+
+#[test]
+fn tree_graph_collects_ancestors_and_descendants() {
+    let mut s = Store::in_memory().unwrap();
+    let me = s
+        .create_person(&person("Petr", "Novák", Sex::Male, "1950"))
+        .unwrap();
+    let new = |g: &str, sex: Sex| RelativeSource::New(person(g, "", sex, ""));
+    let father = s
+        .add_relative(me, Relative::Parent, &new("Jan", Sex::Male))
+        .unwrap();
+    let mother = s
+        .add_relative(me, Relative::Parent, &new("Marie", Sex::Female))
+        .unwrap();
+    let grandpa = s
+        .add_relative(father, Relative::Parent, &new("Karel", Sex::Male))
+        .unwrap();
+    let great = s
+        .add_relative(grandpa, Relative::Parent, &new("Josef", Sex::Male))
+        .unwrap();
+    let wife = s
+        .add_relative(me, Relative::Partner, &new("Eva", Sex::Female))
+        .unwrap();
+    let card = s.person_card(me).unwrap().unwrap();
+    let fam = card.unions[0].family_id;
+    let kid = s
+        .add_relative(
+            me,
+            Relative::Child { family: Some(fam) },
+            &new("Adam", Sex::Male),
+        )
+        .unwrap();
+    let grandkid = s
+        .add_relative(
+            kid,
+            Relative::Child { family: None },
+            &new("Ben", Sex::Male),
+        )
+        .unwrap();
+
+    let g = s.tree_graph(me, 2, 1).unwrap().unwrap();
+    let ids: Vec<_> = g.people.iter().map(|p| p.id).collect();
+    for id in [me, father, mother, grandpa, wife, kid] {
+        assert!(ids.contains(&id), "chybí {id}");
+    }
+    assert!(!ids.contains(&great));
+    assert!(!ids.contains(&grandkid));
+    assert_eq!(g.more_ancestors, [grandpa]);
+    assert_eq!(g.more_descendants, [kid]);
+    let parents = g
+        .families
+        .iter()
+        .find(|f| f.children.contains(&me))
+        .unwrap();
+    assert_eq!(parents.partner1, Some(father));
+    assert_eq!(parents.partner2, Some(mother));
+    assert!(s.tree_graph(9999, 1, 1).unwrap().is_none());
+}

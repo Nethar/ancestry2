@@ -12,6 +12,7 @@ pub mod import;
 pub mod legacy;
 pub mod model;
 pub mod store;
+pub mod tree;
 
 pub use card::{MediaContent, PersonCard, PersonRef};
 pub use check::{Warning, check_date};
@@ -20,6 +21,7 @@ pub use edit::{AttributeData, EventData, HistoryState, PersonData, Relative, Rel
 pub use import::ImportReport;
 pub use model::*;
 pub use store::{Store, StoreError};
+pub use tree::{TreeFamily, TreeGraph};
 
 /// Verze jádra (shodná s verzí workspace).
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
