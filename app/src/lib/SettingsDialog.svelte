@@ -2,28 +2,29 @@
   // Nastavení programu: jazyk a vlastní texty na klávesách F9–F12.
   import Modal from "./Modal.svelte";
   import { SNIPPET_KEYS, loadSnippets, saveSnippets } from "./snippets";
-  import { LANGUAGES, language, setLanguage, t, type Lang } from "./i18n";
+  import { LANGUAGES, language, preferredLanguage, setLanguage, t, type Lang } from "./i18n";
 
   let { onclose }: { onclose: () => void } = $props();
   let snippets = $state(loadSnippets());
-  // jazyk se přepne hned, aby bylo vidět, jak okno vypadá; Zrušit vrátí původní
+  // jazyk se přepne hned jako náhled; uloží se až tlačítkem Uložit, Zrušit vrátí původní
   const original = language();
   let lang = $state<Lang>(original);
 
   function cancel() {
-    if (language() !== original) setLanguage(original);
+    if (language() !== original) setLanguage(original, false);
     onclose();
   }
 
   function done() {
     saveSnippets($state.snapshot(snippets));
+    if (lang !== preferredLanguage()) setLanguage(lang);
     onclose();
   }
 </script>
 
 <Modal title={t().settings.title} onclose={cancel}>
   <h3><label for="settings-language">{t().settings.language}</label></h3>
-  <select id="settings-language" bind:value={lang} onchange={() => setLanguage(lang)}>
+  <select id="settings-language" bind:value={lang} onchange={() => setLanguage(lang, false)}>
     {#each LANGUAGES as l (l.code)}<option value={l.code}>{l.name}</option>{/each}
   </select>
   <p class="muted small">{t().settings.languageHint}</p>
