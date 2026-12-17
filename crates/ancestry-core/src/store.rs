@@ -9,7 +9,7 @@ use crate::date::{DateQualifier, GenDate};
 use crate::model::{Name, NameKind, Person, PersonId, PersonSummary, Sex, TreeStats};
 
 /// Verze schématu databáze. Zvyšuje se při každé změně tabulek.
-pub const SCHEMA_VERSION: i64 = 3;
+pub const SCHEMA_VERSION: i64 = 4;
 
 /// Identifikace souboru Ancestry v hlavičce SQLite (`PRAGMA application_id`, „ANC2“).
 pub const APPLICATION_ID: i32 = 0x414E_4332;
@@ -138,14 +138,18 @@ CREATE TABLE event (
 CREATE INDEX event_person ON event(person_id);
 CREATE INDEX event_family ON event(family_id);
 
--- Doplňující údaje k události: cause, officiant, witnesses, godparent …
+-- Doplňující údaje k události: cause, officiant, witness, godparent …
+-- U osob v roli (kmotr, svědek …) je value jméno, jak je zapsané, a person_id
+-- odkaz na osobu v rodokmenu, pokud ji uživatel propojil.
 CREATE TABLE event_detail (
-    id       INTEGER PRIMARY KEY,
-    event_id INTEGER NOT NULL REFERENCES event(id) ON DELETE CASCADE,
-    kind     TEXT NOT NULL,
-    value    TEXT NOT NULL
+    id        INTEGER PRIMARY KEY,
+    event_id  INTEGER NOT NULL REFERENCES event(id) ON DELETE CASCADE,
+    kind      TEXT NOT NULL,
+    value     TEXT NOT NULL,
+    person_id INTEGER REFERENCES person(id) ON DELETE SET NULL
 );
 CREATE INDEX event_detail_event ON event_detail(event_id);
+CREATE INDEX event_detail_person ON event_detail(person_id);
 
 -- Fotky, dokumenty, soubory a portréty. Obsah je buď přímo v souboru (data), nebo odkazem.
 CREATE TABLE media (
@@ -209,6 +213,16 @@ fn migrate(conn: &Connection, from: i64) -> Result<(), StoreError> {
         if from < 3 && !has_column(conn, "event", "position")? {
             // verze 3: ruční pořadí událostí (bydliště, vzdělání, zaměstnání)
             conn.execute_batch("ALTER TABLE event ADD COLUMN position INTEGER")?;
+        }
+        if from < 4 {
+            // verze 4: prameny a citace, osoby v roli u události (kmotr, svědek …)
+            if !has_column(conn, "event_detail", "person_id")? {
+                conn.execute_batch(
+                    "ALTER TABLE event_detail ADD COLUMN person_id INTEGER REFERENCES person(id) ON DELETE SET NULL;
+                     CREATE INDEX IF NOT EXISTS event_detail_person ON event_detail(person_id);",
+                )?;
+            }
+            conn.execute_batch(crate::sources::SOURCES_SCHEMA)?;
         }
         conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         Ok(())
@@ -315,6 +329,7 @@ impl Store {
             }
             conn.execute_batch(SCHEMA)?;
             conn.execute_batch(crate::views::VIEWS_SCHEMA)?;
+            conn.execute_batch(crate::sources::SOURCES_SCHEMA)?;
             conn.pragma_update(None, "application_id", APPLICATION_ID)?;
             conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         } else if app_id != APPLICATION_ID {

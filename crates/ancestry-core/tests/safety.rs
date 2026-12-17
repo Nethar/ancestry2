@@ -151,6 +151,10 @@ fn damaged_file_is_detected_and_restored_from_backup() {
         .flatten()
         .any(|e| e.file_name().to_string_lossy().contains("před obnovením"));
     assert!(aside);
+    // odložený stav je v seznamu záloh, takže se obnovení dá vrátit
+    let list = backups.list();
+    assert_eq!(list.len(), 2, "{list:?}");
+    assert_eq!(list.iter().filter(|b| b.before_restore).count(), 1);
 }
 
 #[test]
@@ -170,8 +174,22 @@ fn backups_rotate() {
             store.save_as(&p).unwrap();
         }
     }
+    // stav odložený před obnovením (název v jazyce programu) se rotací nemaže
+    let aside = backups
+        .dir()
+        .join("rodina before restore 2026-10-01 08-00-00.ancestry");
+    store.save_as(&aside).unwrap();
     backups.create(&store, 3, 5).unwrap();
-    let list = backups.list();
+    assert!(aside.exists(), "odložený stav zůstane");
+    let list: Vec<_> = backups
+        .list()
+        .into_iter()
+        .filter(|b| !b.before_restore)
+        .collect();
+    assert_eq!(
+        backups.list().iter().filter(|b| b.before_restore).count(),
+        1
+    );
     // 3 nejnovější + nejnovější z dalších dnů, celkem nejvýš 5 dnů
     let days: std::collections::BTreeSet<_> =
         list.iter().map(|b| b.created[..10].to_string()).collect();
