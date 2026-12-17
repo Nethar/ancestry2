@@ -37,7 +37,27 @@
   }
 
   box.innerHTML = "";
-  for (const os of ["Windows", "macOS", "Linux"]) {
+
+  // Hlavní tlačítko pro systém návštěvníka; ostatní soubory zůstávají v seznamu pod ním.
+  const ua = navigator.userAgent;
+  const myOs = /Windows/i.test(ua) ? "Windows" : /Mac/i.test(ua) && !/iPhone|iPad/i.test(ua) ? "macOS" : /Linux/i.test(ua) && !/Android/i.test(ua) ? "Linux" : null;
+  const main = myOs && KINDS.filter((k) => k.os === myOs).map((k) => ({ kind: k, asset: release.assets.find((a) => k.test.test(a.name)) })).find((x) => x.asset);
+  if (main) {
+    const p = document.createElement("p");
+    p.className = "main-download";
+    const a = document.createElement("a");
+    a.className = "button";
+    a.href = main.asset.browser_download_url;
+    a.textContent = `Stáhnout pro ${myOs}`;
+    const small = document.createElement("span");
+    small.className = "note";
+    small.textContent = ` ${main.kind.label}, ${Math.round(main.asset.size / 1e6)} MB`;
+    p.append(a, small);
+    box.before(p);
+  }
+
+  const order = ["Windows", "macOS", "Linux"].sort((a, b) => (b === myOs) - (a === myOs));
+  for (const os of order) {
     const items = KINDS.filter((k) => k.os === os)
       .map((k) => ({ kind: k, asset: release.assets.find((a) => k.test.test(a.name)) }))
       .filter((x) => x.asset);
