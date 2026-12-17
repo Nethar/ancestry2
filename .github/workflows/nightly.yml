@@ -79,7 +79,7 @@ jobs:
         with:
           projectPath: app
           tagName: nightly
-          commitish: ${{ github.sha }}
+          releaseCommitish: ${{ github.sha }}
           releaseName: "Testovací verze (vývojová)"
           releaseBody: |
             Automaticky sestavená vývojová verze z posledního stavu větve main (${{ github.sha }}).
@@ -89,7 +89,8 @@ jobs:
           prerelease: true
           args: ${{ matrix.args }}
           # latest.json sestaví až job „updater“ po všech sestaveních
-          uploadUpdaterJson: false
+          includeUpdaterJson: false
+          retryAttempts: 3
 
   finish:
     name: Dokončit testovací verzi

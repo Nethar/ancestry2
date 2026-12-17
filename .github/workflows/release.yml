@@ -64,7 +64,8 @@ jobs:
           prerelease: ${{ contains(github.ref_name, '-') }}
           args: ${{ matrix.args }}
           # latest.json sestaví až job „updater“ po všech sestaveních
-          uploadUpdaterJson: false
+          includeUpdaterJson: false
+          retryAttempts: 3
       - name: Uložit instalačky (ruční spuštění bez tagu)
         if: github.ref_type != 'tag'
         uses: actions/upload-artifact@v4
