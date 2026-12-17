@@ -895,10 +895,8 @@ pub fn run() {
             // ── Soubor a systém: heslo, otevírání souborů, nápověda (features/system.rs) ──
             features::system::take_open_files,
             features::system::has_open_files,
-
             // ── Karta osoby a ovládání (features/person.rs) ──
             features::person::set_custom_label,
-
             // ── konec funkcí ──
         ])
         .build(tauri::generate_context!())
