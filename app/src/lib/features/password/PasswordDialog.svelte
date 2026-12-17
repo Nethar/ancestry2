@@ -5,7 +5,7 @@
   import Modal from "$lib/Modal.svelte";
   import type { UiError } from "$lib/types";
   import type { FeatureProps } from "../types";
-  import { texts } from "./texts";
+  import { tx } from "./texts";
 
   let { app, onclose }: FeatureProps = $props();
 
@@ -31,8 +31,8 @@
   async function apply(password: string | null) {
     error = "";
     if (password !== null) {
-      if (!password) return void (error = texts.empty);
-      if (password !== repeat) return void (error = texts.mismatch);
+      if (!password) return void (error = tx().empty);
+      if (password !== repeat) return void (error = tx().mismatch);
     }
     busy = true;
     try {
@@ -41,11 +41,11 @@
         current: was ? current : null,
         password,
       });
-      app.notify(password === null ? texts.doneRemoved : was ? texts.doneChanged : texts.doneSet);
+      app.notify(password === null ? tx().doneRemoved : was ? tx().doneChanged : tx().doneSet);
       onclose();
     } catch (e) {
       const err = e as UiError;
-      error = err.code === "wrong_password" ? texts.wrongCurrent : (err.message ?? String(e));
+      error = err.code === "wrong_password" ? tx().wrongCurrent : (err.message ?? String(e));
     } finally {
       busy = false;
       confirmingRemove = false;
@@ -53,13 +53,13 @@
   }
 </script>
 
-<Modal title={texts.title} {onclose}>
+<Modal title={tx().title} {onclose}>
   <div class="password-dialog">
-    <p>{texts.intro}</p>
-    <p class="warning" role="alert">{texts.warning}</p>
+    <p>{tx().intro}</p>
+    <p class="warning" role="alert">{tx().warning}</p>
     {#if status}
-      <p><strong>{status.protected ? texts.protectedNow : texts.unprotectedNow}</strong></p>
-      {#if !status.saved}<p class="muted small">{texts.unsavedNote}</p>{/if}
+      <p><strong>{status.protected ? tx().protectedNow : tx().unprotectedNow}</strong></p>
+      {#if !status.saved}<p class="muted small">{tx().unsavedNote}</p>{/if}
       <form
         onsubmit={(e) => {
           e.preventDefault();
@@ -68,34 +68,34 @@
       >
         {#if status.protected}
           <label>
-            {texts.current}
+            {tx().current}
             <input type="password" name="current" bind:value={current} autocomplete="current-password" />
           </label>
         {/if}
         <label>
-          {texts.newPassword}
+          {tx().newPassword}
           <input type="password" name="new" bind:value={next} autocomplete="new-password" />
         </label>
         <label>
-          {texts.repeat}
+          {tx().repeat}
           <input type="password" name="repeat" bind:value={repeat} autocomplete="new-password" />
         </label>
-        {#if tooShort}<p class="muted small">{texts.short}</p>{/if}
+        {#if tooShort}<p class="muted small">{tx().short}</p>{/if}
         {#if error}<p class="error-text">{error}</p>{/if}
         <div class="actions">
           {#if status.protected}
-            <button type="button" disabled={busy} onclick={() => (confirmingRemove = true)}>{texts.remove}</button>
+            <button type="button" disabled={busy} onclick={() => (confirmingRemove = true)}>{tx().remove}</button>
           {/if}
           <button type="submit" class="primary" disabled={busy}>
-            {status.protected ? texts.change : texts.set}
+            {status.protected ? tx().change : tx().set}
           </button>
         </div>
       </form>
       {#if confirmingRemove}
         <div class="confirm">
-          <p>{texts.confirmRemove}</p>
-          <button onclick={() => (confirmingRemove = false)}>{texts.cancel}</button>
-          <button class="primary" disabled={busy} onclick={() => apply(null)}>{texts.remove}</button>
+          <p>{tx().confirmRemove}</p>
+          <button onclick={() => (confirmingRemove = false)}>{tx().cancel}</button>
+          <button class="primary" disabled={busy} onclick={() => apply(null)}>{tx().remove}</button>
         </div>
       {/if}
     {:else if error}
@@ -103,7 +103,7 @@
     {/if}
   </div>
   {#snippet footer()}
-    <button onclick={onclose}>{texts.close}</button>
+    <button onclick={onclose}>{tx().close}</button>
   {/snippet}
 </Modal>
 

@@ -71,3 +71,23 @@ export interface Feature {
 export interface BackgroundProps {
   app: AppApi;
 }
+
+/** Vlastnosti oddílu v okně Nastavení (export `settings` v index.ts). */
+export interface SettingsProps {
+  /**
+   * Oddíl zaregistruje, co se má stát po stisku Uložit (zápis nastavení).
+   * Zrušit nic neukládá, takže oddíl má do té doby měnit jen svůj vlastní stav.
+   */
+  onsave: (save: () => void | Promise<void>) => void;
+}
+
+/** Oddíl okna Nastavení, který přidává funkce. */
+export interface SettingsSection {
+  /** Jednoznačný název (shodný se složkou). */
+  id: string;
+  /** Nadpis oddílu (jako getter, aby se přeložil podle jazyka). */
+  readonly label: string;
+  /** Pořadí v okně (menší dřív), výchozí 100. */
+  order?: number;
+  component: Component<SettingsProps>;
+}

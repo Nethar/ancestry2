@@ -29,6 +29,60 @@ struct Span {
 
 const YEAR: i64 = 10_000;
 
+/// Meze kontrol, které si uživatel může nastavit (v Ancestry 1 „Nastavení → Meze“).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct CheckLimits {
+    /// Rok, před kterým je datum podezřele dávno (nechybí číslice?).
+    pub min_year: i32,
+    /// Rok, po kterém je datum podezřelé; `None` = upozornit jen na budoucnost.
+    pub max_year: Option<i32>,
+    /// Nejvyšší věk, kterého se osoba může dožít.
+    pub max_age: i64,
+    /// Nejnižší věk rodiče při narození dítěte (a partnera při sňatku).
+    pub min_parent_age: i64,
+    /// Nejvyšší věk matky při narození dítěte.
+    pub max_mother_age: i64,
+    /// Nejvyšší věk otce při narození dítěte.
+    pub max_father_age: i64,
+    /// Upozornit, když otec zemřel víc než rok před narozením dítěte.
+    pub father_death: bool,
+}
+
+impl Default for CheckLimits {
+    fn default() -> Self {
+        CheckLimits {
+            min_year: 1000,
+            max_year: None,
+            max_age: 120,
+            min_parent_age: 12,
+            max_mother_age: 55,
+            max_father_age: 80,
+            father_death: true,
+        }
+    }
+}
+
+static LIMITS: std::sync::RwLock<CheckLimits> = std::sync::RwLock::new(CheckLimits {
+    min_year: 1000,
+    max_year: None,
+    max_age: 120,
+    min_parent_age: 12,
+    max_mother_age: 55,
+    max_father_age: 80,
+    father_death: true,
+});
+
+/// Nastaví meze kontrol pro celý program (z nastavení uživatele).
+pub fn set_check_limits(limits: CheckLimits) {
+    *LIMITS.write().unwrap_or_else(|e| e.into_inner()) = limits;
+}
+
+/// Platné meze kontrol.
+pub fn check_limits() -> CheckLimits {
+    *LIMITS.read().unwrap_or_else(|e| e.into_inner())
+}
+
 fn day_key(y: i32, m: u8, d: u8) -> i64 {
     y as i64 * YEAR + m as i64 * 100 + d as i64
 }
@@ -111,6 +165,11 @@ fn today() -> i64 {
 
 /// Zkontroluje zápis jednoho data. Vrací popis problému, nebo `None`.
 pub fn check_date(text: &str) -> Option<String> {
+    check_date_with(text, &check_limits())
+}
+
+/// Kontrola zápisu data se zadanými mezemi.
+pub fn check_date_with(text: &str, limits: &CheckLimits) -> Option<String> {
     let date = GenDate::parse_legacy(text)?;
     if let GenDate::Text(_) = date {
         return Some(format!(
@@ -130,11 +189,14 @@ pub fn check_date(text: &str) -> Option<String> {
         {
             return Some(format!("Den {day}.{m}.{} neexistuje.", d.year));
         }
-        if d.year < 1000 {
+        if d.year < limits.min_year {
             return Some(format!(
                 "Rok {} je neobvykle dávno. Nechybí v datu číslice?",
                 d.year
             ));
+        }
+        if limits.max_year.is_some_and(|max| d.year > max) {
+            return Some(format!("Rok {} je za nastavenou mezí.", d.year));
         }
     }
     if let Some(s) = span(&date)
@@ -205,32 +267,59 @@ fn parent_child(
     female: bool,
     out: &mut Vec<String>,
 ) {
+    parent_child_with(parent, child, parent_label, female, &check_limits(), out)
+}
+
+fn parent_child_with(
+    parent: &Life,
+    child: &Life,
+    parent_label: &str,
+    female: bool,
+    limits: &CheckLimits,
+    out: &mut Vec<String>,
+) {
+    let min_age = limits.min_parent_age;
     if surely_before(child.birth, parent.birth, 0) {
         out.push(format!(
             "{parent_label} se narodil(a) až po narození dítěte."
         ));
-    } else if surely_before(child.birth, parent.birth, -12) {
+    } else if min_age > 0 && surely_before(child.birth, parent.birth, -min_age) {
         out.push(format!(
-            "{parent_label} by při narození dítěte měl(a) méně než 12 let."
+            "{parent_label} by při narození dítěte měl(a) méně než {min_age} let."
         ));
     }
-    if surely_before(parent.birth, child.birth, if female { 55 } else { 80 }) {
+    let max_age = if female {
+        limits.max_mother_age
+    } else {
+        limits.max_father_age
+    };
+    if surely_before(parent.birth, child.birth, max_age) {
         out.push(format!(
-            "{parent_label} by při narození dítěte byl(a) starší než {} let.",
-            if female { 55 } else { 80 }
+            "{parent_label} by při narození dítěte byl(a) starší než {max_age} let."
         ));
     }
     // Otec mohl zemřít až devět měsíců před narozením dítěte.
-    if surely_before(parent.death, child.birth, if female { 0 } else { 1 }) {
+    if (female || limits.father_death)
+        && surely_before(parent.death, child.birth, if female { 0 } else { 1 })
+    {
         out.push(format!("{parent_label} zemřel(a) před narozením dítěte."));
     }
 }
 
+/// Od kolika let věku je „žijící“ osoba podezřelá (o něco méně než nejvyšší věk).
+fn living_limit(limits: &CheckLimits) -> i64 {
+    (limits.max_age - 10).max(1)
+}
+
 /// Kontroly údajů jedné osoby bez ohledu na příbuzné (data, pořadí událostí, věk).
 fn own_checks(data: &PersonData) -> Vec<Warning> {
+    own_checks_with(data, &check_limits())
+}
+
+fn own_checks_with(data: &PersonData, limits: &CheckLimits) -> Vec<Warning> {
     let mut out = Vec::new();
     for (i, e) in data.events.iter().enumerate() {
-        if let Some(m) = check_date(&e.date) {
+        if let Some(m) = check_date_with(&e.date, limits) {
             out.push(Warning {
                 event: Some(i),
                 message: m,
@@ -243,10 +332,10 @@ fn own_checks(data: &PersonData) -> Vec<Warning> {
             event: death_ix,
             message: "Úmrtí je dřív než narození.".into(),
         });
-    } else if surely_before(life.birth, life.death, 120) {
+    } else if surely_before(life.birth, life.death, limits.max_age) {
         out.push(Warning {
             event: death_ix,
-            message: "Osoba by se dožila víc než 120 let.".into(),
+            message: format!("Osoba by se dožila víc než {} let.", limits.max_age),
         });
     }
     for (i, e) in data
@@ -294,13 +383,15 @@ fn own_checks(data: &PersonData) -> Vec<Warning> {
                 min: today(),
                 max: today(),
             }),
-            110,
+            living_limit(limits),
         )
     {
         out.push(Warning {
             event: birth_ix,
-            message: "Osoba je označena jako žijící, ale narodila se před více než 110 lety."
-                .into(),
+            message: format!(
+                "Osoba je označena jako žijící, ale narodila se před více než {} lety.",
+                living_limit(limits)
+            ),
         });
     }
     out
@@ -401,6 +492,7 @@ impl Store {
         events: &[EventData],
     ) -> Result<Vec<Warning>, StoreError> {
         let partners = self.family_partners(family)?;
+        let min_age = check_limits().min_parent_age;
         let mut out = Vec::new();
         for (i, e) in events.iter().enumerate() {
             if let Some(m) = check_date(&e.date) {
@@ -418,10 +510,10 @@ impl Store {
                         event: Some(i),
                         message: format!("{} se v té době ještě nenarodil(a).", name(p)),
                     });
-                } else if surely_before(s, life.birth, -12) {
+                } else if min_age > 0 && surely_before(s, life.birth, -min_age) {
                     out.push(Warning {
                         event: Some(i),
-                        message: format!("{} by měl(a) méně než 12 let.", name(p)),
+                        message: format!("{} by měl(a) méně než {min_age} let.", name(p)),
                     });
                 }
                 if surely_before(life.death, s, 0) {
@@ -552,6 +644,7 @@ impl Store {
             }
         }
 
+        let min_age = check_limits().min_parent_age;
         let mut issues: Vec<(PersonId, &str, String)> = Vec::new();
         let mut lives: HashMap<PersonId, Life> = HashMap::new();
         let no_events = Vec::new();
@@ -665,8 +758,8 @@ impl Store {
                     let Some(life) = lives.get(&p) else { continue };
                     let msg = if surely_before(s, life.birth, 0) {
                         Some("osoba se v té době ještě nenarodila.")
-                    } else if surely_before(s, life.birth, -12) {
-                        Some("osobě by bylo méně než 12 let.")
+                    } else if min_age > 0 && surely_before(s, life.birth, -min_age) {
+                        Some("osobě by bylo méně, než je nejnižší věk v nastavení.")
                     } else if surely_before(life.death, s, 0) {
                         Some("osoba v té době už nežila.")
                     } else {
@@ -782,5 +875,109 @@ mod tests {
         assert!(surely_before(text_span("1870"), text_span("1890"), 0));
         assert!(!surely_before(text_span("1890"), text_span("1890"), 0));
         assert!(!surely_before(text_span("před 1890"), text_span("1880"), 0));
+    }
+}
+
+#[cfg(test)]
+mod limits_tests {
+    //! Nastavitelné meze kontrol (s mezemi předanými přímo, aby se testy neovlivňovaly).
+    use super::*;
+
+    fn life(birth: &str, death: &str) -> Life {
+        Life {
+            birth: text_span(birth),
+            death: text_span(death),
+        }
+    }
+
+    fn person(birth: &str, death: &str) -> PersonData {
+        PersonData {
+            living: death.is_empty(),
+            events: [("birth", birth), ("death", death)]
+                .into_iter()
+                .filter(|(_, d)| !d.is_empty())
+                .map(|(k, d)| EventData {
+                    kind: k.into(),
+                    date: d.into(),
+                    ..Default::default()
+                })
+                .collect(),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn year_limits() {
+        let l = CheckLimits {
+            min_year: 1600,
+            max_year: Some(1950),
+            ..Default::default()
+        };
+        assert!(check_date_with("1550", &l).is_some());
+        assert!(check_date_with("1550", &CheckLimits::default()).is_none());
+        assert!(check_date_with("1960", &l).unwrap().contains("mezí"));
+        assert!(check_date_with("1900", &l).is_none());
+    }
+
+    #[test]
+    fn max_age() {
+        let data = person("1800", "1905");
+        assert!(own_checks_with(&data, &CheckLimits::default()).is_empty());
+        let l = CheckLimits {
+            max_age: 100,
+            ..Default::default()
+        };
+        let w = own_checks_with(&data, &l);
+        assert_eq!(w.len(), 1);
+        assert!(w[0].message.contains("100 let"));
+    }
+
+    #[test]
+    fn parent_ages_and_father_death() {
+        let child = life("1900", "");
+        let mut out = Vec::new();
+        parent_child_with(
+            &life("1886", ""),
+            &child,
+            "Otec",
+            false,
+            &CheckLimits::default(),
+            &mut out,
+        );
+        assert!(out.is_empty());
+        let strict = CheckLimits {
+            min_parent_age: 15,
+            ..Default::default()
+        };
+        parent_child_with(&life("1886", ""), &child, "Otec", false, &strict, &mut out);
+        assert_eq!(out.len(), 1);
+        assert!(out[0].contains("15 let"));
+
+        out.clear();
+        let mother = CheckLimits {
+            max_mother_age: 40,
+            ..Default::default()
+        };
+        parent_child_with(&life("1855", ""), &child, "Matka", true, &mother, &mut out);
+        assert!(out[0].contains("40 let"));
+
+        out.clear();
+        let dead_father = life("1860", "1897");
+        parent_child_with(
+            &dead_father,
+            &child,
+            "Otec",
+            false,
+            &CheckLimits::default(),
+            &mut out,
+        );
+        assert_eq!(out.len(), 1);
+        out.clear();
+        let off = CheckLimits {
+            father_death: false,
+            ..Default::default()
+        };
+        parent_child_with(&dead_father, &child, "Otec", false, &off, &mut out);
+        assert!(out.is_empty());
     }
 }
