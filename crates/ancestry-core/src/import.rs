@@ -320,7 +320,7 @@ impl Store {
             }
             w.tx.execute(
                 "INSERT INTO media (kind, title, year, comment, file_type, linked_path, data) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-                params![kind, m.name.trim(), m.year.trim(), m.comment.join("\n"), m.file_type, m.linked_path, m.data],
+                params![kind, m.name.trim(), m.year.trim(), m.comment.join("\n"), crate::media::paths::safe_ext(&m.file_type), m.linked_path, m.data],
             )?;
             media_ids.insert((m.kind, m.number), w.tx.last_insert_rowid());
         }

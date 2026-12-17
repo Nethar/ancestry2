@@ -490,7 +490,7 @@ impl<'a> Ctx<'a> {
         let linked = data.is_none().then(|| path.clone());
         w.tx.execute(
             "INSERT INTO media (kind, title, year, comment, file_type, linked_path, data) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-            params![kind, title, year, comment, ext, linked, data],
+            params![kind, title, year, comment, crate::media::paths::safe_ext(&ext), linked, data],
         )?;
         let id = w.tx.last_insert_rowid();
         self.media.insert(key, id);
