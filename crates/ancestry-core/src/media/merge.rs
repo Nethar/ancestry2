@@ -74,16 +74,16 @@ pub fn load_other(path: &Path, password: Option<&str>) -> Result<OtherTree, crat
 // ───────────────────────── načtení rodokmenu ─────────────────────────
 
 #[derive(Debug, Clone, Default)]
-struct EventRow {
-    id: i64,
-    kind: String,
-    date_text: String,
-    date_json: Option<String>,
-    sort_key: Option<i64>,
-    place: String,
-    description: String,
-    primary: bool,
-    details: Vec<(String, String)>,
+pub(crate) struct EventRow {
+    pub(crate) id: i64,
+    pub(crate) kind: String,
+    pub(crate) date_text: String,
+    pub(crate) date_json: Option<String>,
+    pub(crate) sort_key: Option<i64>,
+    pub(crate) place: String,
+    pub(crate) description: String,
+    pub(crate) primary: bool,
+    pub(crate) details: Vec<(String, String)>,
 }
 
 impl EventRow {
@@ -96,40 +96,40 @@ impl EventRow {
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
-struct NameRow {
-    kind: String,
-    given: String,
-    surname: String,
-    prefix: String,
-    suffix: String,
+pub(crate) struct NameRow {
+    pub(crate) kind: String,
+    pub(crate) given: String,
+    pub(crate) surname: String,
+    pub(crate) prefix: String,
+    pub(crate) suffix: String,
 }
 
 #[derive(Debug, Clone, Default)]
-struct PersonRow {
-    id: PersonId,
-    sex: String,
-    living: bool,
-    locked: bool,
-    ident: String,
-    portrait: Option<MediaId>,
-    created: Option<String>,
-    names: Vec<NameRow>,
-    events: Vec<EventRow>,
-    attributes: Vec<(String, String)>,
-    notes: Vec<(String, String)>,
-    media: Vec<MediaId>,
-    groups: Vec<String>,
+pub(crate) struct PersonRow {
+    pub(crate) id: PersonId,
+    pub(crate) sex: String,
+    pub(crate) living: bool,
+    pub(crate) locked: bool,
+    pub(crate) ident: String,
+    pub(crate) portrait: Option<MediaId>,
+    pub(crate) created: Option<String>,
+    pub(crate) names: Vec<NameRow>,
+    pub(crate) events: Vec<EventRow>,
+    pub(crate) attributes: Vec<(String, String)>,
+    pub(crate) notes: Vec<(String, String)>,
+    pub(crate) media: Vec<MediaId>,
+    pub(crate) groups: Vec<String>,
 }
 
 impl PersonRow {
-    fn primary(&self) -> Option<&NameRow> {
+    pub(crate) fn primary(&self) -> Option<&NameRow> {
         self.names
             .iter()
             .find(|n| n.kind == "primary")
             .or(self.names.first())
     }
 
-    fn display(&self) -> String {
+    pub(crate) fn display(&self) -> String {
         match self.primary() {
             Some(n) => {
                 let surname = if n.surname.is_empty() {
@@ -164,21 +164,21 @@ impl PersonRow {
             .collect()
     }
 
-    fn event(&self, kind: &str) -> Option<&EventRow> {
+    pub(crate) fn event(&self, kind: &str) -> Option<&EventRow> {
         self.events
             .iter()
             .filter(|e| e.kind == kind)
             .max_by_key(|e| e.primary)
     }
 
-    fn year(&self, kind: &str) -> Option<i64> {
+    pub(crate) fn year(&self, kind: &str) -> Option<i64> {
         let e = self.event(kind)?;
         e.sort_key
             .map(|k| k / 10_000)
             .or_else(|| year_in(&e.date_text))
     }
 
-    fn lifespan(&self) -> String {
+    pub(crate) fn lifespan(&self) -> String {
         let b = self
             .event("birth")
             .map(|e| e.date_text.trim())
@@ -197,29 +197,29 @@ impl PersonRow {
 }
 
 #[derive(Debug, Clone, Default)]
-struct FamilyRow {
-    id: FamilyId,
-    kind: String,
+pub(crate) struct FamilyRow {
+    pub(crate) id: FamilyId,
+    pub(crate) kind: String,
     p1: Option<PersonId>,
     p2: Option<PersonId>,
-    events: Vec<EventRow>,
-    children: Vec<(PersonId, String)>,
+    pub(crate) events: Vec<EventRow>,
+    pub(crate) children: Vec<(PersonId, String)>,
 }
 
 impl FamilyRow {
-    fn partners(&self) -> impl Iterator<Item = PersonId> + '_ {
+    pub(crate) fn partners(&self) -> impl Iterator<Item = PersonId> + '_ {
         self.p1.into_iter().chain(self.p2)
     }
 }
 
 #[derive(Debug, Default)]
-struct TreeData {
-    persons: BTreeMap<PersonId, PersonRow>,
-    families: BTreeMap<FamilyId, FamilyRow>,
+pub(crate) struct TreeData {
+    pub(crate) persons: BTreeMap<PersonId, PersonRow>,
+    pub(crate) families: BTreeMap<FamilyId, FamilyRow>,
 }
 
 impl TreeData {
-    fn children_of(&self, p: PersonId) -> Vec<PersonId> {
+    pub(crate) fn children_of(&self, p: PersonId) -> Vec<PersonId> {
         self.families
             .values()
             .filter(|f| f.partners().any(|x| x == p))
@@ -227,7 +227,7 @@ impl TreeData {
             .collect()
     }
 
-    fn partners_of(&self, p: PersonId) -> Vec<PersonId> {
+    pub(crate) fn partners_of(&self, p: PersonId) -> Vec<PersonId> {
         self.families
             .values()
             .filter(|f| f.partners().any(|x| x == p))
@@ -236,7 +236,7 @@ impl TreeData {
             .collect()
     }
 
-    fn parents_of(&self, p: PersonId) -> Vec<PersonId> {
+    pub(crate) fn parents_of(&self, p: PersonId) -> Vec<PersonId> {
         self.families
             .values()
             .filter(|f| f.children.iter().any(|c| c.0 == p))
@@ -284,7 +284,7 @@ fn read_events(conn: &Connection, owner: &str, id: i64) -> rusqlite::Result<Vec<
     Ok(events)
 }
 
-fn read_tree(conn: &Connection) -> Result<TreeData, StoreError> {
+pub(crate) fn read_tree(conn: &Connection) -> Result<TreeData, StoreError> {
     let mut data = TreeData::default();
     let mut stmt = conn.prepare(
         "SELECT id, sex, living, locked, coalesce(nullif(trim(legacy_id), ''), CAST(id AS TEXT)),
@@ -398,7 +398,7 @@ pub fn fold(s: &str) -> String {
 }
 
 /// Základ příjmení bez ženské koncovky (novakova → novak, novotna → novotn).
-fn surname_base(s: &str) -> String {
+pub(crate) fn surname_base(s: &str) -> String {
     for suffix in ["ova", "a", "y"] {
         if let Some(base) = s.strip_suffix(suffix)
             && base.chars().count() >= 3
@@ -409,7 +409,7 @@ fn surname_base(s: &str) -> String {
     s.to_string()
 }
 
-fn year_in(text: &str) -> Option<i64> {
+pub(crate) fn year_in(text: &str) -> Option<i64> {
     let digits: Vec<char> = text.chars().collect();
     let mut i = 0;
     while i < digits.len() {
@@ -724,7 +724,8 @@ pub struct MergeReport {
     pub same_media: usize,
 }
 
-const SINGLE_EVENTS: &[&str] = &["birth", "baptism", "death", "burial", "marriage", "divorce"];
+pub(crate) const SINGLE_EVENTS: &[&str] =
+    &["birth", "baptism", "death", "burial", "marriage", "divorce"];
 const SINGLE_ATTRIBUTES: &[&str] = &[
     "religion",
     "nationality",
@@ -765,7 +766,7 @@ fn name_field_label(field: &str, kind: &str) -> String {
     crate::i18n::text(&format!("merge.name.{kind}.{field}")).to_string()
 }
 
-fn union_label(kind: &str) -> &'static str {
+pub(crate) fn union_label(kind: &str) -> &'static str {
     crate::i18n::text(match kind {
         "married" => "merge.union.married",
         "divorced" => "merge.union.divorced",
@@ -775,16 +776,16 @@ fn union_label(kind: &str) -> &'static str {
 
 /// Rozhodování o rozdílných údajích. Při zjišťování rozdílů (`collect`) je zapisuje,
 /// při spojení použije volby uživatele (výchozí je hodnota tohoto rodokmenu).
-struct Decider<'a> {
-    choices: &'a MergeChoices,
-    conflicts: Vec<MergeConflict>,
-    subject: String,
-    person: Option<PersonId>,
+pub(crate) struct Decider<'a> {
+    pub(crate) choices: &'a MergeChoices,
+    pub(crate) conflicts: Vec<MergeConflict>,
+    pub(crate) subject: String,
+    pub(crate) person: Option<PersonId>,
 }
 
 impl Decider<'_> {
     /// Vrací `true`, má-li se vzít hodnota druhého rodokmenu.
-    fn pick(&mut self, key: String, label: &str, this: &str, other: &str) -> bool {
+    pub(crate) fn pick(&mut self, key: String, label: &str, this: &str, other: &str) -> bool {
         let (t, o) = (this.trim(), other.trim());
         if t == o || o.is_empty() || o == "?" {
             return false;
@@ -843,7 +844,12 @@ fn merge_single_event(d: &mut Decider, key: &str, this: &mut EventRow, other: &E
 }
 
 /// Spojí události: jednorázové po druzích, ostatní (bydliště, povolání …) sjednotí.
-fn merge_events(d: &mut Decider, key: &str, this: &mut Vec<EventRow>, other: &[EventRow]) {
+pub(crate) fn merge_events(
+    d: &mut Decider,
+    key: &str,
+    this: &mut Vec<EventRow>,
+    other: &[EventRow],
+) {
     for kind in SINGLE_EVENTS {
         let Some(o) = other
             .iter()
@@ -872,7 +878,12 @@ fn merge_events(d: &mut Decider, key: &str, this: &mut Vec<EventRow>, other: &[E
 }
 
 /// Spojená podoba osoby (zapisuje se do tohoto rodokmenu).
-fn merge_person(d: &mut Decider, key: &str, this: &PersonRow, other: &PersonRow) -> PersonRow {
+pub(crate) fn merge_person(
+    d: &mut Decider,
+    key: &str,
+    this: &PersonRow,
+    other: &PersonRow,
+) -> PersonRow {
     let mut p = this.clone();
     if p.sex == "U" {
         p.sex = other.sex.clone();
@@ -994,7 +1005,7 @@ fn matching_family(this: &TreeData, other_fam: &FamilyRow, map: &MergePairs) -> 
         .min()
 }
 
-fn place_id(conn: &Connection, name: &str) -> Result<Option<i64>, StoreError> {
+pub(crate) fn place_id(conn: &Connection, name: &str) -> Result<Option<i64>, StoreError> {
     let name = name.trim();
     if name.is_empty() {
         return Ok(None);
@@ -1010,7 +1021,7 @@ fn place_id(conn: &Connection, name: &str) -> Result<Option<i64>, StoreError> {
 }
 
 /// Zapíše události osoby nebo rodiny (stávající upraví, nové vloží, chybějící smaže).
-fn write_events(
+pub(crate) fn write_events(
     conn: &Connection,
     owner: &str,
     owner_id: i64,
@@ -1078,7 +1089,7 @@ fn write_events(
     Ok(())
 }
 
-fn write_person_data(conn: &Connection, p: &PersonRow) -> Result<(), StoreError> {
+pub(crate) fn write_person_data(conn: &Connection, p: &PersonRow) -> Result<(), StoreError> {
     conn.execute(
         "UPDATE person SET sex = ?2, living = ?3, locked = ?4, created_at = ?5, changed_at = ?6 WHERE id = ?1",
         params![p.id, p.sex, p.living, p.locked, p.created, crate::edit::now_iso()],

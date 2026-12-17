@@ -994,6 +994,10 @@ pub fn run() {
             features::search::delete_persons,
             features::search::extract_tree,
             features::search::check_tree,
+            features::search::find_duplicates,
+            features::search::person_merge_preview,
+            features::search::merge_persons,
+            features::search::mark_not_duplicate,
             // ── Fotky, dokumenty, soubory a spojování rodokmenů (features/media.rs) ──
             features::media::media_of_person,
             features::media::media_all,

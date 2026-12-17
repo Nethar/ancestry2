@@ -66,7 +66,8 @@
   $effect(() => {
     const a = from;
     const s = sign;
-    const [y, m, d] = [years || 0, months || 0, days || 0];
+    // prázdné pole je null, desetinné číslo jádro nepřijme
+    const [y, m, d] = [years, months, days].map((v) => Math.trunc(Number(v) || 0));
     invoke<DateInfo>("date_add", { date: a, years: s * y, months: s * m, days: s * d })
       .then((i) => (added = i))
       .catch((e) => (added = a.trim() ? errorText(e) : null));

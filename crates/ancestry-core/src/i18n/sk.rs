@@ -1194,4 +1194,37 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("app.untitled", "Bez názvu"),
     ("app.selection_name", "{name} – výber"),
     ("app.person_forms", "Formuláre osôb"),
+    // sloučení osob a možné duplicity
+    ("duplicates.reason.name_variant", "variant mena {a} = {b}"),
+    ("duplicates.reason.similar_surname", "podobné priezvisko"),
+    ("duplicates.reason.same_name", "rovnaké meno"),
+    ("duplicates.reason.birth_date", "rovnaký dátum narodenia"),
+    (
+        "duplicates.reason.birth_year",
+        "narodenie okolo roku {year}",
+    ),
+    ("duplicates.reason.death_date", "rovnaký dátum úmrtia"),
+    ("duplicates.reason.death_year", "úmrtie okolo roku {year}"),
+    ("duplicates.reason.birth_place", "rovnaké miesto narodenia"),
+    ("duplicates.reason.same_parents", "rovnakí rodičia"),
+    ("duplicates.reason.parent_names", "rodičia rovnakého mena"),
+    ("duplicates.reason.same_partner", "rovnaký partner"),
+    ("duplicates.reason.same_children", "rovnaké deti"),
+    (
+        "duplicates.same_person",
+        "Osobu nemožno zlúčiť so sebou samou.",
+    ),
+    ("duplicates.union_with", "Zväzok s osobou {name}"),
+    ("duplicates.field.id", "Identifikátor"),
+    ("duplicates.field.parents", "Rodičia"),
+    ("duplicates.field.partners", "Partneri"),
+    ("duplicates.field.children", "Deti"),
+    (
+        "history.not_duplicate",
+        "označenie „nie sú totožné“: {names}",
+    ),
+    (
+        "history.merge_persons",
+        "zlúčenie osoby {remove} do osoby {keep}",
+    ),
 ];

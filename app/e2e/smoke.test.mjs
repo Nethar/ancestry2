@@ -192,6 +192,16 @@ test(
       (await driver.findElements(By.css("svg g.node"))).length > 1,
       "strom má osoby",
     );
+    // prázdné a desetinné pole počtu generací nesmí skončit chybou
+    await (await driver.findElements(byText("Vývod", "button")))[0].click();
+    for (const value of ["", "2.5"]) {
+      const input = await driver.findElement(
+        By.xpath("//label[contains(., 'Generace předků')]//input"),
+      );
+      await input.sendKeys(Key.chord(Key.CONTROL, "a"), Key.BACK_SPACE, value);
+      await new Promise((r) => setTimeout(r, 800));
+      found.push(...(await problems(`generace předků „${value}“`)));
+    }
 
     assert.deepEqual(found, []);
     await driver.executeScript(
