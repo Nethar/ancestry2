@@ -788,9 +788,12 @@ fn close_tree(state: State<AppState>) {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // jedno okno programu: musí být první zapojený doplněk
+        .plugin(features::system::single_instance())
         .manage(AppState::default())
         .setup(|app| {
             let _ = APP.set(app.handle().clone());
+            features::system::setup(app.handle());
             Ok(())
         })
         .plugin(tauri_plugin_opener::init())
@@ -878,9 +881,11 @@ pub fn run() {
             // ── Stromy a zobrazení (features/trees.rs) ──
 
             // ── Soubor a systém: heslo, otevírání souborů, nápověda (features/system.rs) ──
-
+            features::system::take_open_files,
+            features::system::has_open_files,
             // ── konec funkcí ──
         ])
-        .run(tauri::generate_context!())
-        .expect("chyba při spuštění aplikace");
+        .build(tauri::generate_context!())
+        .expect("chyba při spuštění aplikace")
+        .run(|app, event| features::system::on_run_event(app, &event));
 }

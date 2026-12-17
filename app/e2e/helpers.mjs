@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { Builder, By, Capabilities, Key, until } from "selenium-webdriver";
 
 const root = path.resolve(import.meta.dirname, "../..");
-const exe = path.join(root, "target", "debug", process.platform === "win32" ? "ancestry2.exe" : "ancestry2");
+export const exe = path.join(root, "target", "debug", process.platform === "win32" ? "ancestry2.exe" : "ancestry2");
 const driverBin = path.join(os.homedir(), ".cargo", "bin", process.platform === "win32" ? "tauri-driver.exe" : "tauri-driver");
 
 let driverProc;

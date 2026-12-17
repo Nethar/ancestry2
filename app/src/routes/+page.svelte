@@ -13,7 +13,8 @@
   import HistoryDialog from "$lib/HistoryDialog.svelte";
   import { insertSnippet } from "$lib/snippets";
   import FeatureMenu from "$lib/features/FeatureMenu.svelte";
-  import { featureAfterOpen } from "$lib/features/registry";
+  import { backgrounds, featureAfterOpen } from "$lib/features/registry";
+  import { hasFilesToOpen } from "$lib/features/open-files";
   import type { AppApi, Feature } from "$lib/features/types";
   import TreeView from "$lib/TreeView.svelte";
   import ViewEditor from "$lib/ViewEditor.svelte";
@@ -91,7 +92,11 @@
 
   onMount(() => {
     invoke<AppInfo>("app_info").then((i) => (info = i)).catch(() => null);
-    if (openLast && recent.length && !tree) load(recent[0].path, null, true);
+    // soubor předaný při spuštění (dvojklik) má přednost před naposledy otevřeným
+    if (openLast && recent.length && !tree)
+      hasFilesToOpen().then((has) => {
+        if (!has && !tree) load(recent[0].path, null, true);
+      });
     // Kontrola nové verze; při vývoji (`tauri dev`) ne, verze tam nemá číslo sestavení.
     // Bez připojení tiše selže.
     if (!import.meta.env.DEV) {
@@ -401,6 +406,7 @@
     notify,
     error: (m) => (error = m),
     confirmDiscard,
+    openFile: openRecent,
   };
 </script>
 
@@ -461,6 +467,7 @@
       }}
     />
   {/if}
+  {#each backgrounds as Background, i (i)}<Background {app} />{/each}
   {#if openFeature}
     {@const FeatureView = openFeature.component}
     <FeatureView {app} onclose={() => (openFeature = null)} />
