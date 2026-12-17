@@ -2,7 +2,10 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use ancestry_core::legacy::LegacyError;
-use ancestry_core::{ImportError, ImportReport, PersonCard, PersonSummary, Store, TreeStats};
+use ancestry_core::{
+    EventData, HistoryState, ImportError, ImportReport, PersonCard, PersonData, PersonSummary,
+    Relative, RelativeSource, Store, TreeStats, UnionKind,
+};
 use serde::Serialize;
 use tauri::http::{Response, StatusCode};
 use tauri::{Manager, State};
@@ -76,6 +79,9 @@ struct TreeOverview {
     report: Option<ImportReport>,
     people: Vec<PersonSummary>,
     active_person: Option<i64>,
+    history: HistoryState,
+    /// Názvy uživatelských polí custom1–custom5 (prázdné, pokud nejsou pojmenovaná).
+    custom_labels: Vec<String>,
 }
 
 fn overview(tree: &OpenTree, report: Option<ImportReport>) -> Result<TreeOverview, UiError> {
@@ -96,6 +102,14 @@ fn overview(tree: &OpenTree, report: Option<ImportReport>) -> Result<TreeOvervie
         report,
         people: store.person_summaries()?,
         active_person: store.meta("active_person")?.and_then(|s| s.parse().ok()),
+        history: store.history_state(),
+        custom_labels: (1..=5)
+            .map(|i| {
+                store
+                    .meta(&format!("custom{i}_label"))
+                    .map(Option::unwrap_or_default)
+            })
+            .collect::<Result<_, _>>()?,
     })
 }
 
@@ -135,13 +149,12 @@ fn save_tree_as(path: String, state: State<AppState>) -> Result<TreeOverview, Ui
         path.set_extension(ancestry_core::FILE_EXTENSION);
     }
     let mut guard = state.tree.lock().expect("zámek stavu");
-    let current = guard.as_ref().ok_or(UiError {
-        code: "error",
-        message: "Není otevřený žádný rodokmen.".into(),
-    })?;
+    let current = guard.as_mut().ok_or_else(no_tree)?;
     current.store.save_as(&path)?;
+    let mut store = Store::open(&path)?;
+    store.take_history_from(&mut current.store);
     let tree = OpenTree {
-        store: Store::open(&path)?,
+        store,
         path: Some(path),
     };
     let result = overview(&tree, None)?;
@@ -219,6 +232,113 @@ fn media_response(app: &tauri::AppHandle, path: &str) -> Response<Vec<u8>> {
         .expect("odpověď")
 }
 
+/// Výsledek úpravy: nové údaje pro seznam osob a stav historie.
+#[derive(Serialize)]
+struct Edited<T> {
+    value: T,
+    people: Vec<PersonSummary>,
+    stats: TreeStats,
+    history: HistoryState,
+}
+
+fn no_tree() -> UiError {
+    UiError {
+        code: "error",
+        message: "Není otevřený žádný rodokmen.".into(),
+    }
+}
+
+/// Provede úpravu otevřeného rodokmenu.
+fn mutate<T>(
+    state: &State<AppState>,
+    f: impl FnOnce(&mut Store) -> Result<T, ancestry_core::StoreError>,
+) -> Result<Edited<T>, UiError> {
+    let mut guard = state.tree.lock().expect("zámek stavu");
+    let tree = guard.as_mut().ok_or_else(no_tree)?;
+    let value = f(&mut tree.store)?;
+    Ok(Edited {
+        value,
+        people: tree.store.person_summaries()?,
+        stats: tree.store.stats()?,
+        history: tree.store.history_state(),
+    })
+}
+
+/// Založí nový prázdný rodokmen (v paměti, dokud se neuloží).
+#[tauri::command]
+fn new_tree(state: State<AppState>) -> Result<TreeOverview, UiError> {
+    let tree = OpenTree {
+        store: Store::in_memory()?,
+        path: None,
+    };
+    let result = overview(&tree, None)?;
+    *state.tree.lock().expect("zámek stavu") = Some(tree);
+    Ok(result)
+}
+
+#[tauri::command]
+fn create_person(data: PersonData, state: State<AppState>) -> Result<Edited<i64>, UiError> {
+    mutate(&state, |s| s.create_person(&data))
+}
+
+#[tauri::command]
+fn update_person(id: i64, data: PersonData, state: State<AppState>) -> Result<Edited<()>, UiError> {
+    mutate(&state, |s| s.update_person(id, &data))
+}
+
+#[tauri::command]
+fn delete_person(id: i64, state: State<AppState>) -> Result<Edited<()>, UiError> {
+    mutate(&state, |s| s.delete_person(id))
+}
+
+#[tauri::command]
+fn add_relative(
+    anchor: i64,
+    relative: Relative,
+    source: RelativeSource,
+    state: State<AppState>,
+) -> Result<Edited<i64>, UiError> {
+    mutate(&state, |s| s.add_relative(anchor, relative, &source))
+}
+
+#[tauri::command]
+fn remove_child(family: i64, child: i64, state: State<AppState>) -> Result<Edited<()>, UiError> {
+    mutate(&state, |s| s.remove_child(family, child))
+}
+
+#[tauri::command]
+fn remove_partner(family: i64, person: i64, state: State<AppState>) -> Result<Edited<()>, UiError> {
+    mutate(&state, |s| s.remove_partner(family, person))
+}
+
+#[tauri::command]
+fn update_family(
+    family: i64,
+    kind: String,
+    events: Vec<EventData>,
+    state: State<AppState>,
+) -> Result<Edited<()>, UiError> {
+    mutate(&state, |s| {
+        s.update_family(family, UnionKind::from_code(&kind), &events)
+    })
+}
+
+#[tauri::command]
+fn set_tree_name(name: String, state: State<AppState>) -> Result<Edited<()>, UiError> {
+    mutate(&state, |s| s.set_tree_name(&name))
+}
+
+/// Zpět. Vrací popis vráceného kroku.
+#[tauri::command]
+fn undo(state: State<AppState>) -> Result<Edited<Option<String>>, UiError> {
+    mutate(&state, |s| s.undo())
+}
+
+#[tauri::command]
+fn redo(state: State<AppState>) -> Result<Edited<Option<String>>, UiError> {
+    mutate(&state, |s| s.redo())
+}
+
 #[tauri::command]
 fn close_tree(state: State<AppState>) {
     *state.tree.lock().expect("zámek stavu") = None;
@@ -238,6 +358,17 @@ pub fn run() {
             open_tree,
             save_tree_as,
             person_card,
+            new_tree,
+            create_person,
+            update_person,
+            delete_person,
+            add_relative,
+            remove_child,
+            remove_partner,
+            update_family,
+            set_tree_name,
+            undo,
+            redo,
             close_tree
         ])
         .run(tauri::generate_context!())

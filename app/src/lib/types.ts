@@ -38,6 +38,8 @@ export interface TreeOverview {
   report: ImportReport | null;
   people: PersonSummary[];
   active_person: number | null;
+  history: HistoryState;
+  custom_labels: string[];
 }
 
 export interface UiError {
@@ -135,4 +137,39 @@ export interface PersonCard {
   groups: string[];
   created_at: string | null;
   changed_at: string | null;
+}
+
+export interface HistoryState {
+  undo: string | null;
+  redo: string | null;
+}
+
+export interface EventData {
+  id: number | null;
+  kind: string;
+  date: string;
+  place: string;
+  description: string;
+  details: EventDetail[];
+}
+
+export interface PersonData {
+  sex: Sex | null;
+  living: boolean;
+  locked: boolean;
+  names: Name[];
+  events: EventData[];
+  attributes: { kind: string; value: string }[];
+  notes: CardNote[];
+}
+
+export type Relative = "parent" | "partner" | "sibling" | { child: { family: number | null } };
+
+export type RelativeSource = { existing: number } | { new: PersonData };
+
+export interface Edited<T> {
+  value: T;
+  people: PersonSummary[];
+  stats: TreeStats;
+  history: HistoryState;
 }

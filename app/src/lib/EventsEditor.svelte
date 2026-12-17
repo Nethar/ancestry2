@@ -1,0 +1,73 @@
+<script lang="ts">
+  // Seznam událostí ve formuláři: druh, datum, místo, popis a doplňující údaje.
+  import { emptyEvent } from "./edit";
+  import { EVENT_DETAILS, detailLabel, eventLabel } from "./labels";
+  import type { EventData } from "./types";
+
+  let { events = $bindable(), kinds }: { events: EventData[]; kinds: string[] } = $props();
+
+  let adding = $state("");
+
+  function add(kind: string) {
+    if (!kind) return;
+    events.push(emptyEvent(kind === "__custom" ? "" : kind));
+    adding = "";
+  }
+
+  function detailKinds(e: EventData): string[] {
+    return EVENT_DETAILS[e.kind] ?? [];
+  }
+</script>
+
+<div class="events">
+  {#each events as e, i (i)}
+    <div class="event">
+      <div class="row">
+        {#if kinds.includes(e.kind)}
+          <span class="kind">{eventLabel(e.kind)}</span>
+        {:else}
+          <input class="kind" bind:value={e.kind} placeholder="Druh události" />
+        {/if}
+        <input class="date" bind:value={e.date} placeholder="Datum (např. 12.3.1890, okolo 1900)" />
+        <button class="icon" title="Odebrat událost" onclick={() => events.splice(i, 1)}>✕</button>
+      </div>
+      <div class="row indent">
+        <input bind:value={e.place} placeholder="Místo" />
+        <input bind:value={e.description} placeholder={e.kind === "occupation" ? "Povolání" : e.kind === "education" ? "Škola, obor" : "Popis"} />
+      </div>
+      {#each e.details as d, j (j)}
+        <div class="row indent">
+          <span class="detail-label">{detailLabel(d.kind)}</span>
+          <input bind:value={d.value} />
+          <button class="icon" title="Odebrat údaj" onclick={() => e.details.splice(j, 1)}>✕</button>
+        </div>
+      {/each}
+      {#if detailKinds(e).length}
+        <div class="row indent add-detail">
+          {#each detailKinds(e) as k}
+            <button class="link" onclick={() => e.details.push({ kind: k, value: "" })}>+ {detailLabel(k)}</button>
+          {/each}
+        </div>
+      {/if}
+    </div>
+  {/each}
+  <select bind:value={adding} onchange={() => add(adding)}>
+    <option value="">+ Přidat událost…</option>
+    {#each kinds as k}<option value={k}>{eventLabel(k)}</option>{/each}
+    <option value="__custom">Jiná událost…</option>
+  </select>
+</div>
+
+<style>
+  .events { display: flex; flex-direction: column; gap: 0.6rem; }
+  .event { display: flex; flex-direction: column; gap: 0.3rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--border); }
+  .row { display: flex; gap: 0.4rem; align-items: center; }
+  .row > input { flex: 1; min-width: 0; }
+  .indent { margin-left: 7rem; }
+  .kind { width: 6.5rem; flex: none !important; font-weight: 500; }
+  .detail-label { width: 6rem; color: var(--muted); font-size: 0.85rem; }
+  .add-detail { gap: 0.75rem; }
+  .icon { border: none; background: transparent; color: var(--muted); padding: 0.2rem 0.4rem; }
+  .link { border: none; background: transparent; color: var(--accent); padding: 0; font-size: 0.85rem; }
+  select { align-self: flex-start; }
+</style>

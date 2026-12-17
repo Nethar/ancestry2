@@ -1,0 +1,57 @@
+<script lang="ts">
+  // Výběr existující osoby z rodokmenu s hledáním.
+  import { lifespan } from "./labels";
+  import type { PersonSummary } from "./types";
+
+  let {
+    people,
+    exclude = [],
+    selected = $bindable(null),
+  }: { people: PersonSummary[]; exclude?: number[]; selected?: number | null } = $props();
+
+  let query = $state("");
+
+  function fold(s: string): string {
+    return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  }
+
+  const list = $derived.by(() => {
+    const q = fold(query.trim());
+    return people
+      .filter((p) => !exclude.includes(p.id))
+      .filter((p) => !q || fold(`${p.given} ${p.surname} ${p.birth_surname} ${p.birth ?? ""}`).includes(q))
+      .slice(0, 200);
+  });
+</script>
+
+<!-- svelte-ignore a11y_autofocus -->
+<input type="search" bind:value={query} placeholder="Hledat osobu…" autofocus />
+<ul>
+  {#each list as p (p.id)}
+    <li>
+      <button class:active={selected === p.id} onclick={() => (selected = p.id)}>
+        <span class="sex {p.sex}"></span>
+        {[p.surname || p.birth_surname, p.given].filter(Boolean).join(" ") || "(bez jména)"}
+        <span class="muted">{lifespan(p)}</span>
+      </button>
+    </li>
+  {:else}
+    <li class="muted">Nikdo nevyhovuje.</li>
+  {/each}
+</ul>
+
+<style>
+  input { width: 100%; box-sizing: border-box; }
+  ul { list-style: none; margin: 0.5rem 0 0; padding: 0; height: 18rem; overflow-y: auto; border: 1px solid var(--border); border-radius: 0.4rem; }
+  li button {
+    width: 100%; text-align: left; border: none; border-radius: 0; background: transparent;
+    display: flex; gap: 0.5rem; align-items: center; padding: 0.3rem 0.6rem;
+  }
+  li button:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  li button.active { background: color-mix(in srgb, var(--accent) 20%, transparent); }
+  li.muted { padding: 0.5rem; }
+  .muted { color: var(--muted); font-size: 0.85rem; margin-left: auto; }
+  .sex { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #9aa1ab; flex: none; }
+  .sex.Male { background: #4a86e8; }
+  .sex.Female { background: #e06c9f; }
+</style>

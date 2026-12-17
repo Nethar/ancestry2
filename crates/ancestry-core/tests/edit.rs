@@ -1,0 +1,211 @@
+//! Úpravy rodokmenu a historie Zpět/Znovu na syntetických datech.
+
+use ancestry_core::card::EventDetail;
+use ancestry_core::{
+    EventData, Name, NameKind, PersonData, Relative, RelativeSource, Sex, Store, UnionKind,
+};
+
+fn person(given: &str, surname: &str, sex: Sex, birth: &str) -> PersonData {
+    PersonData {
+        sex: Some(sex),
+        living: true,
+        names: vec![Name {
+            given: given.into(),
+            surname: surname.into(),
+            kind: NameKind::Primary,
+            ..Default::default()
+        }],
+        events: if birth.is_empty() {
+            vec![]
+        } else {
+            vec![EventData {
+                kind: "birth".into(),
+                date: birth.into(),
+                place: "Brno".into(),
+                ..Default::default()
+            }]
+        },
+        ..Default::default()
+    }
+}
+
+#[test]
+fn builds_family_and_undoes_everything() {
+    let mut s = Store::in_memory().unwrap();
+    let jan = s
+        .create_person(&person("Jan", "Novák", Sex::Male, "1890"))
+        .unwrap();
+    let marie = s
+        .add_relative(
+            jan,
+            Relative::Partner,
+            &RelativeSource::New(person("Marie", "Nováková", Sex::Female, "1895")),
+        )
+        .unwrap();
+    let card = s.person_card(jan).unwrap().unwrap();
+    assert_eq!(card.unions.len(), 1);
+    let family = card.unions[0].family_id;
+
+    let petr = s
+        .add_relative(
+            jan,
+            Relative::Child {
+                family: Some(family),
+            },
+            &RelativeSource::New(person("Petr", "Novák", Sex::Male, "1920")),
+        )
+        .unwrap();
+    let eva = s
+        .add_relative(
+            petr,
+            Relative::Sibling,
+            &RelativeSource::New(person("Eva", "Nováková", Sex::Female, "1918")),
+        )
+        .unwrap();
+    let card = s.person_card(petr).unwrap().unwrap();
+    assert_eq!(card.parents[0].father.as_ref().unwrap().id, jan);
+    assert_eq!(card.parents[0].mother.as_ref().unwrap().id, marie);
+    assert_eq!(card.parents[0].siblings[0].id, eva);
+    // děti seřazené podle narození
+    let jan_card = s.person_card(jan).unwrap().unwrap();
+    let kids: Vec<_> = jan_card.unions[0].children.iter().map(|c| c.id).collect();
+    assert_eq!(kids, [eva, petr]);
+
+    // sňatek k rodině
+    s.update_family(
+        family,
+        UnionKind::Married,
+        &[EventData {
+            kind: "marriage".into(),
+            date: "5.5.1915".into(),
+            place: "Brno".into(),
+            details: vec![EventDetail {
+                kind: "witnesses".into(),
+                value: "Josef".into(),
+            }],
+            ..Default::default()
+        }],
+    )
+    .unwrap();
+    let before_delete = s.person_card(jan).unwrap().unwrap();
+    assert_eq!(before_delete.unions[0].events[0].date, "5.5.1915");
+
+    // Smazání Marie a návrat zpět obnoví vše včetně vazeb.
+    s.delete_person(marie).unwrap();
+    assert!(s.person_card(marie).unwrap().is_none());
+    let after = s.person_card(jan).unwrap().unwrap();
+    assert!(after.unions[0].partner.is_none());
+    assert_eq!(s.history_state().undo.as_deref(), Some("smazání osoby"));
+    s.undo().unwrap();
+    assert_eq!(s.person_card(jan).unwrap().unwrap(), before_delete);
+    s.redo().unwrap();
+    assert!(s.person_card(marie).unwrap().is_none());
+    s.undo().unwrap();
+
+    // Vrácení všech kroků vede k prázdnému rodokmenu, Znovu vše obnoví.
+    while s.undo().unwrap().is_some() {}
+    assert_eq!(s.stats().unwrap().people, 0);
+    assert_eq!(s.stats().unwrap().families, 0);
+    while s.redo().unwrap().is_some() {}
+    // posledním krokem je znovu smazání Marie
+    assert!(s.person_card(marie).unwrap().is_none());
+    s.undo().unwrap();
+    assert_eq!(s.person_card(jan).unwrap().unwrap(), before_delete);
+}
+
+#[test]
+fn second_parent_joins_existing_union() {
+    let mut s = Store::in_memory().unwrap();
+    let child = s
+        .create_person(&person("Karel", "", Sex::Male, ""))
+        .unwrap();
+    let mother = s
+        .add_relative(
+            child,
+            Relative::Parent,
+            &RelativeSource::New(person("Eva", "", Sex::Female, "")),
+        )
+        .unwrap();
+    let father = s
+        .add_relative(
+            mother,
+            Relative::Partner,
+            &RelativeSource::New(person("Adam", "", Sex::Male, "")),
+        )
+        .unwrap();
+    // Otec se přidá jako rodič: dítě se přesune do svazku Eva + Adam.
+    s.add_relative(child, Relative::Parent, &RelativeSource::Existing(father))
+        .unwrap();
+    let card = s.person_card(child).unwrap().unwrap();
+    assert_eq!(card.parents.len(), 1);
+    assert_eq!(card.parents[0].father.as_ref().unwrap().id, father);
+    assert_eq!(card.parents[0].mother.as_ref().unwrap().id, mother);
+    assert_eq!(s.stats().unwrap().families, 1);
+
+    // třetí rodič už nejde
+    let other = s.create_person(&person("Jiný", "", Sex::Male, "")).unwrap();
+    assert!(
+        s.add_relative(child, Relative::Parent, &RelativeSource::Existing(other))
+            .is_err()
+    );
+}
+
+#[test]
+fn update_person_replaces_data_and_keeps_event_ids() {
+    let mut s = Store::in_memory().unwrap();
+    let id = s
+        .create_person(&person("Jan", "Novák", Sex::Male, "1890"))
+        .unwrap();
+    let card = s.person_card(id).unwrap().unwrap();
+    let birth_id = card.events[0].id;
+
+    let mut data = person("Jan", "Novák", Sex::Male, "");
+    data.living = false;
+    data.events = vec![
+        EventData {
+            id: Some(birth_id),
+            kind: "birth".into(),
+            date: "12.3.1890".into(),
+            place: "Olomouc".into(),
+            ..Default::default()
+        },
+        EventData {
+            kind: "death".into(),
+            date: "okolo 1950".into(),
+            ..Default::default()
+        },
+    ];
+    s.update_person(id, &data).unwrap();
+    let card = s.person_card(id).unwrap().unwrap();
+    assert_eq!(card.events.len(), 2);
+    assert_eq!(card.events[0].id, birth_id);
+    assert_eq!(card.events[0].place, "Olomouc");
+    assert_eq!(card.person.death.as_deref(), Some("okolo 1950"));
+    assert!(!card.person.living);
+    // nepoužité místo „Brno“ zmizí
+    let summaries = s.person_summaries().unwrap();
+    assert_eq!(summaries[0].birth.as_deref(), Some("12.3.1890"));
+
+    s.undo().unwrap();
+    let card = s.person_card(id).unwrap().unwrap();
+    assert_eq!(card.events.len(), 1);
+    assert_eq!(card.events[0].place, "Brno");
+}
+
+#[test]
+fn edits_are_saved_in_file() {
+    let dir = std::env::temp_dir().join(format!("ancestry-edit-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("strom.ancestry");
+    std::fs::remove_file(&path).ok();
+    {
+        let mut s = Store::open(&path).unwrap();
+        s.create_person(&person("Jan", "Novák", Sex::Male, "1890"))
+            .unwrap();
+        s.set_tree_name("Novákovi").unwrap();
+    }
+    let s = Store::open(&path).unwrap();
+    assert_eq!(s.stats().unwrap().people, 1);
+    assert_eq!(s.meta("name").unwrap().as_deref(), Some("Novákovi"));
+    std::fs::remove_dir_all(&dir).ok();
+}

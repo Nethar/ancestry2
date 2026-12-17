@@ -1,10 +1,22 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
-  import { open, save } from "@tauri-apps/plugin-dialog";
+  import { ask, open, save } from "@tauri-apps/plugin-dialog";
+  import { getCurrentWindow } from "@tauri-apps/api/window";
   import { onMount } from "svelte";
+  import Modal from "$lib/Modal.svelte";
   import PersonCardView from "$lib/PersonCardView.svelte";
+  import PersonEditor from "$lib/PersonEditor.svelte";
+  import { newPersonData } from "$lib/edit";
   import { lifespan } from "$lib/labels";
-  import type { AppInfo, PersonCard, PersonSummary, TreeOverview, UiError } from "$lib/types";
+  import type {
+    AppInfo,
+    Edited,
+    PersonCard,
+    PersonData,
+    PersonSummary,
+    TreeOverview,
+    UiError,
+  } from "$lib/types";
 
   let info = $state<AppInfo | null>(null);
   let tree = $state<TreeOverview | null>(null);
@@ -23,9 +35,86 @@
   let password = $state("");
   let passwordError = $state("");
 
-  onMount(async () => {
-    info = await invoke<AppInfo>("app_info").catch(() => null);
+  // Rodokmen v paměti (převedený nebo nový) se změnami, které ještě nejsou v souboru.
+  let dirty = $state(false);
+  let creating = $state<PersonData | null>(null);
+  let toast = $state("");
+  let toastTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function notify(text: string) {
+    toast = text;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (toast = ""), 2500);
+  }
+
+  onMount(() => {
+    invoke<AppInfo>("app_info").then((i) => (info = i)).catch(() => null);
+    const unlisten = getCurrentWindow().onCloseRequested(async (event) => {
+      if (!(await confirmDiscard())) event.preventDefault();
+    });
+    return () => {
+      unlisten.then((f) => f());
+    };
   });
+
+  /** U neuloženého rodokmenu se změnami se zeptá, zda je zahodit. */
+  async function confirmDiscard(): Promise<boolean> {
+    if (!tree || !tree.unsaved_import || !dirty) return true;
+    return ask("Rodokmen ještě není uložený a změny by se ztratily. Pokračovat bez uložení?", {
+      title: "Neuložené změny",
+      kind: "warning",
+      okLabel: "Zahodit změny",
+      cancelLabel: "Zpět k rodokmenu",
+    });
+  }
+
+  function applyEdited(edited: Edited<unknown>, goTo?: number) {
+    if (!tree) return;
+    tree.people = edited.people;
+    tree.stats = edited.stats;
+    tree.history = edited.history;
+    dirty = true;
+    const target = goTo ?? (selected !== null && edited.people.some((p) => p.id === selected) ? selected : edited.people[0]?.id ?? null);
+    if (target === null) {
+      card = null;
+      selected = null;
+    } else if (target === selected) showPerson(target);
+    else go(target);
+  }
+
+  async function historyStep(cmd: "undo" | "redo") {
+    if (!tree) return;
+    try {
+      const edited = await invoke<Edited<string | null>>(cmd, {});
+      if (edited.value) notify(`${cmd === "undo" ? "Vráceno" : "Znovu provedeno"}: ${edited.value}`);
+      applyEdited(edited as Edited<unknown>);
+    } catch (e) {
+      error = (e as UiError).message ?? String(e);
+    }
+  }
+
+  async function newTree() {
+    if (!(await confirmDiscard())) return;
+    tree = await invoke<TreeOverview>("new_tree");
+    dirty = false;
+    history = [];
+    historyPos = -1;
+    selected = null;
+    card = null;
+    query = "";
+    creating = newPersonData();
+  }
+
+  async function saveNewPerson() {
+    if (!creating) return;
+    try {
+      const edited = await invoke<Edited<number>>("create_person", { data: $state.snapshot(creating) });
+      creating = null;
+      applyEdited(edited as Edited<unknown>, edited.value);
+    } catch (e) {
+      error = (e as UiError).message ?? String(e);
+    }
+  }
 
   function fold(s: string): string {
     return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -71,7 +160,20 @@
   }
 
   function onKey(e: KeyboardEvent) {
-    if (!e.altKey || !tree) return;
+    if (!tree) return;
+    const target = e.target as HTMLElement;
+    const typing = target.closest("input, textarea, select, [contenteditable]");
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !typing && !document.querySelector("[aria-modal]")) {
+      e.preventDefault();
+      historyStep(e.shiftKey ? "redo" : "undo");
+      return;
+    }
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "y" && !typing) {
+      e.preventDefault();
+      historyStep("redo");
+      return;
+    }
+    if (!e.altKey) return;
     if (e.key === "ArrowLeft") back();
     else if (e.key === "ArrowRight") forward();
     else return;
@@ -85,6 +187,7 @@
       tree = await invoke<TreeOverview>("open_tree", { path, password: pw });
       history = [];
       historyPos = -1;
+      dirty = false;
       selected = null;
       showInfo = false;
       const first = tree.active_person ?? tree.people[0]?.id ?? null;
@@ -116,7 +219,7 @@
         { name: "Všechny soubory", extensions: ["*"] },
       ],
     });
-    if (typeof path === "string") await load(path, null);
+    if (typeof path === "string" && (await confirmDiscard())) await load(path, null);
   }
 
   async function saveAs() {
@@ -131,6 +234,8 @@
     try {
       const report = tree.report;
       tree = { ...(await invoke<TreeOverview>("save_tree_as", { path })), report };
+      dirty = false;
+      notify("Uloženo. Další změny se ukládají průběžně.");
     } catch (e) {
       error = (e as UiError).message ?? String(e);
     } finally {
@@ -144,14 +249,18 @@
 <div class="app">
   <header>
     <strong class="brand">Ancestry 2</strong>
-    <button onclick={openTree} disabled={busy}>Otevřít rodokmen…</button>
+    <button onclick={newTree} disabled={busy}>Nový</button>
+    <button onclick={openTree} disabled={busy}>Otevřít…</button>
     <button onclick={saveAs} disabled={busy || !tree}>Uložit jako…</button>
     {#if tree}
+      <button onclick={() => historyStep("undo")} disabled={!tree.history.undo} title={tree.history.undo ? `Zpět: ${tree.history.undo} (⌘Z)` : "Zpět"}>↶</button>
+      <button onclick={() => historyStep("redo")} disabled={!tree.history.redo} title={tree.history.redo ? `Znovu: ${tree.history.redo} (⇧⌘Z)` : "Znovu"}>↷</button>
+      <span class="sep"></span>
       <button onclick={back} disabled={historyPos <= 0} title="Zpět (Alt+←)">←</button>
       <button onclick={forward} disabled={historyPos >= history.length - 1} title="Vpřed (Alt+→)">→</button>
       <span class="title">
         {tree.name}
-        {#if tree.unsaved_import}<span class="badge">převedeno, neuloženo</span>{/if}
+        {#if tree.unsaved_import}<span class="badge">{tree.report ? "převedeno, " : ""}neuloženo</span>{/if}
       </span>
     {/if}
     <span class="spacer"></span>
@@ -164,7 +273,7 @@
   </header>
 
   {#if error}
-    <div class="error">{error}</div>
+    <div class="error">{error} <button class="link" onclick={() => (error = "")}>zavřít</button></div>
   {/if}
 
   {#if passwordFor}
@@ -187,7 +296,10 @@
   {#if tree}
     <div class="main">
       <aside>
-        <input class="search" type="search" bind:value={query} placeholder="Hledat osobu…" />
+        <div class="list-head">
+          <input class="search" type="search" bind:value={query} placeholder="Hledat osobu…" />
+          <button onclick={() => (creating = newPersonData())} title="Přidat osobu bez vazeb">+ Osoba</button>
+        </div>
         <div class="count muted small">{filtered.length} z {tree.people.length} osob</div>
         <ul>
           {#each filtered as p (p.id)}
@@ -237,9 +349,19 @@
           </div>
         {/if}
         {#if card}
-          <PersonCardView {card} onselect={go} />
+          <PersonCardView
+            {card}
+            people={tree.people}
+            customLabels={tree.custom_labels}
+            onselect={go}
+            onchanged={applyEdited}
+            onerror={(m) => (error = m)}
+          />
         {:else if tree.people.length === 0}
-          <p class="muted">Rodokmen neobsahuje žádné osoby.</p>
+          <div class="empty-tree">
+            <p class="muted">Rodokmen zatím neobsahuje žádné osoby.</p>
+            <button class="primary" onclick={() => (creating = newPersonData())}>Přidat první osobu</button>
+          </div>
         {/if}
       </section>
     </div>
@@ -251,6 +373,18 @@
     </div>
   {/if}
 </div>
+
+{#if creating && tree}
+  <Modal title="Nová osoba" onclose={() => (creating = null)} wide>
+    <PersonEditor bind:data={creating} customLabels={tree.custom_labels} />
+    {#snippet footer()}
+      <button onclick={() => (creating = null)}>Zrušit</button>
+      <button class="primary" onclick={saveNewPerson}>Přidat</button>
+    {/snippet}
+  </Modal>
+{/if}
+
+{#if toast}<div class="toast">{toast}</div>{/if}
 
 <style>
   :global(body) {
@@ -286,21 +420,29 @@
     border-radius: 0.3rem; background: #fff3cd; color: #7a5a00;
   }
   .spacer { flex: 1; }
-  button {
+  :global(button) {
     font: inherit; padding: 0.3rem 0.7rem; border: 1px solid var(--border); border-radius: 0.35rem;
     background: var(--panel); color: inherit; cursor: pointer;
   }
-  button:disabled { opacity: 0.5; cursor: default; }
-  button.primary { background: var(--accent); color: white; border-color: var(--accent); padding: 0.5rem 1rem; }
+  :global(button:disabled) { opacity: 0.5; cursor: default; }
+  :global(button.primary) { background: var(--accent); color: white; border-color: var(--accent); padding: 0.5rem 1rem; }
   .muted { color: var(--muted); }
   .small { font-size: 0.85rem; }
   .error { padding: 0.5rem 0.75rem; background: #fde8e8; color: #8a1c1c; }
   .error-text { color: #c0392b; }
   .password { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; background: var(--panel); border-bottom: 1px solid var(--border); }
-  input { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--border); border-radius: 0.35rem; background: var(--panel); color: inherit; }
+  :global(input:not([type="radio"]):not([type="checkbox"]), select, textarea) { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--border); border-radius: 0.35rem; background: var(--panel); color: inherit; }
   .main { flex: 1; display: flex; min-height: 0; }
   aside { width: 22rem; display: flex; flex-direction: column; border-right: 1px solid var(--border); background: var(--panel); }
-  .search { margin: 0.5rem; }
+  .list-head { display: flex; gap: 0.4rem; margin: 0.5rem; }
+  .search { flex: 1; min-width: 0; }
+  .sep { width: 0.5rem; }
+  .empty-tree { text-align: center; margin-top: 4rem; }
+  .link { border: none; background: transparent; text-decoration: underline; color: inherit; padding: 0 0.3rem; }
+  .toast {
+    position: fixed; bottom: 1.25rem; left: 50%; transform: translateX(-50%); z-index: 30;
+    padding: 0.5rem 1rem; border-radius: 0.5rem; background: #1f2328; color: #fff; font-size: 0.9rem;
+  }
   .count { padding: 0 0.75rem 0.25rem; }
   aside ul { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
   aside li button {

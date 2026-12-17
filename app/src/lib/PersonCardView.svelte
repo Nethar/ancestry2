@@ -1,23 +1,128 @@
 <script lang="ts">
   // Karta osoby: nahoře rodiče a sourozenci, uprostřed osoba a její údaje,
   // dole partneři a děti. Každý příbuzný je odkaz na svou kartu.
+  import { invoke } from "@tauri-apps/api/core";
+  import { ask } from "@tauri-apps/plugin-dialog";
+  import FamilyEditor from "./FamilyEditor.svelte";
+  import Modal from "./Modal.svelte";
   import PersonChip from "./PersonChip.svelte";
+  import PersonEditor from "./PersonEditor.svelte";
+  import RelativeDialog from "./RelativeDialog.svelte";
+  import { cardToData, newPersonData } from "./edit";
   import {
     attributeLabel,
     bySex,
     detailLabel,
     eventLabel,
+    femaleSurname,
+    maleSurname,
     mediaUrl,
     relationLabel,
     unionLabel,
   } from "./labels";
-  import type { CardEvent, MediaInfo, PersonCard } from "./types";
+  import type {
+    CardEvent,
+    Edited,
+    EventData,
+    MediaInfo,
+    PersonCard,
+    PersonData,
+    PersonSummary,
+    Relative,
+    RelativeSource,
+    Sex,
+    UiError,
+    Union,
+  } from "./types";
 
-  let { card, onselect }: { card: PersonCard; onselect: (id: number) => void } = $props();
+  let {
+    card,
+    people,
+    customLabels,
+    onselect,
+    onchanged,
+    onerror,
+  }: {
+    card: PersonCard;
+    people: PersonSummary[];
+    customLabels: string[];
+    onselect: (id: number) => void;
+    /** Po úpravě: nové údaje rodokmenu a případně osoba, na kterou přejít. */
+    onchanged: (edited: Edited<unknown>, goTo?: number) => void;
+    onerror: (message: string) => void;
+  } = $props();
+
+  // Otevřené dialogy
+  let editing = $state<PersonData | null>(null);
+  let adding = $state<{ relative: Relative; title: string; initial: PersonData } | null>(null);
+  let editingUnion = $state<Union | null>(null);
+
+  async function run<T>(cmd: string, args: Record<string, unknown>, goTo?: (v: T) => number | undefined) {
+    try {
+      const edited = await invoke<Edited<T>>(cmd, args);
+      onchanged(edited as Edited<unknown>, goTo?.(edited.value));
+      return true;
+    } catch (e) {
+      onerror((e as UiError).message ?? String(e));
+      return false;
+    }
+  }
+
+  async function saveEdit() {
+    if (!editing) return;
+    if (await run("update_person", { id: p.id, data: $state.snapshot(editing) })) editing = null;
+  }
+
+  async function deletePerson() {
+    const ok = await ask(`Opravdu smazat osobu ${p.name || "(bez jména)"}? Krok jde vrátit tlačítkem Zpět.`, {
+      title: "Smazat osobu",
+      kind: "warning",
+      okLabel: "Smazat",
+      cancelLabel: "Ponechat",
+    });
+    if (!ok) return;
+    const next = card.parents[0]?.father?.id ?? card.parents[0]?.mother?.id ?? card.unions[0]?.partner?.id;
+    if (await run("delete_person", { id: p.id }, () => next)) editing = null;
+  }
+
+  function startAdd(relative: Relative, title: string, sex: Sex | null, surname = "") {
+    adding = { relative, title, initial: newPersonData(sex, surname) };
+  }
+
+  /** Příjmení po otci pro děti a sourozence. */
+  function familySurname(): string {
+    const father = card.parents[0]?.father;
+    const own = primary?.surname ?? "";
+    if (p.sex === "Male") return own;
+    return father?.name.split(" ").slice(1).join(" ") || maleSurname(own);
+  }
+
+  function childSurname(u: Union | null): string {
+    if (p.sex === "Male") return primary?.surname ?? "";
+    const partnerName = u?.partner?.sex === "Male" ? u.partner.name.split(" ").slice(1).join(" ") : "";
+    return partnerName || maleSurname(primary?.surname ?? "");
+  }
+
+  async function saveRelative(source: RelativeSource) {
+    if (!adding) return;
+    const ok = await run<number>(
+      "add_relative",
+      { anchor: p.id, relative: adding.relative, source },
+      () => undefined,
+    );
+    if (ok) adding = null;
+  }
+
+  async function saveUnion(kind: string, events: EventData[]) {
+    if (!editingUnion) return;
+    if (await run("update_family", { family: editingUnion.family_id, kind, events })) editingUnion = null;
+  }
+
 
   let enlarged = $state<MediaInfo | null>(null);
 
   const p = $derived(card.person);
+  const exclude = $derived([p.id]);
   const primary = $derived(card.names.find((n) => n.kind === "Primary") ?? card.names[0]);
   const otherNames = $derived(card.names.filter((n) => n !== primary));
   const titledName = $derived(
@@ -71,7 +176,10 @@
 <div class="card">
   <section class="parents">
     {#if card.parents.length === 0}
-      <div class="placeholder">Rodiče nejsou zadáni</div>
+      <div class="pair">
+        <button class="placeholder add" onclick={() => startAdd("parent", "Přidat otce", "Male", maleSurname(familySurname()))}>+ Přidat otce</button>
+        <button class="placeholder add" onclick={() => startAdd("parent", "Přidat matku", "Female", femaleSurname(familySurname()))}>+ Přidat matku</button>
+      </div>
     {/if}
     {#each card.parents as fam (fam.family_id)}
       <div class="parent-family">
@@ -80,24 +188,48 @@
         {/if}
         <div class="pair">
           {#if fam.father}
-            <PersonChip person={fam.father} {onselect} note="otec" large />
+            <PersonChip
+              person={fam.father}
+              {onselect}
+              note="otec"
+              large
+              onremove={() => run("remove_partner", { family: fam.family_id, person: fam.father!.id })}
+              removeTitle="Odpojit otce (osoba zůstane v rodokmenu)"
+            />
           {:else}
-            <div class="placeholder">Otec neznámý</div>
+            <button class="placeholder add" onclick={() => startAdd("parent", "Přidat otce", "Male", maleSurname(familySurname()))}>+ Přidat otce</button>
           {/if}
           {#if fam.mother}
-            <PersonChip person={fam.mother} {onselect} note="matka" large />
+            <PersonChip
+              person={fam.mother}
+              {onselect}
+              note="matka"
+              large
+              onremove={() => run("remove_partner", { family: fam.family_id, person: fam.mother!.id })}
+              removeTitle="Odpojit matku (osoba zůstane v rodokmenu)"
+            />
           {:else}
-            <div class="placeholder">Matka neznámá</div>
+            <button class="placeholder add" onclick={() => startAdd("parent", "Přidat matku", "Female", femaleSurname(familySurname()))}>+ Přidat matku</button>
           {/if}
         </div>
         {#if fam.siblings.length}
           <div class="label">Sourozenci</div>
           <div class="chips">
-            {#each fam.siblings as s (s.id)}<PersonChip person={s} {onselect} />{/each}
+            {#each fam.siblings as s (s.id)}
+              <PersonChip
+                person={s}
+                {onselect}
+                onremove={() => run("remove_child", { family: fam.family_id, child: s.id })}
+                removeTitle="Odpojit sourozence z rodiny"
+              />
+            {/each}
           </div>
         {/if}
       </div>
     {/each}
+    <div class="actions">
+      <button class="link" onclick={() => startAdd("sibling", "Přidat sourozence", null, familySurname())}>+ Přidat sourozence</button>
+    </div>
   </section>
 
   <section class="person {p.sex}">
@@ -119,6 +251,7 @@
         {#each card.groups as g}<span class="flag group">{g}</span>{/each}
       </div>
     </div>
+    <button class="edit" onclick={() => (editing = cardToData(card))}>Upravit</button>
   </section>
 
   {#if card.events.length}
@@ -130,28 +263,45 @@
 
   <section>
     <h2>Partneři a děti</h2>
-    {#if card.unions.length === 0}
-      <div class="placeholder">Žádný partner ani děti</div>
-    {/if}
+
     {#each card.unions as u, i (u.family_id)}
       <div class="union">
         <div class="label">
           {card.unions.length > 1 ? `${i + 1}. ` : ""}{unionLabel(u.kind)}
+          <button class="link" onclick={() => (editingUnion = u)}>upravit</button>
         </div>
         {#if u.partner}
-          <PersonChip person={u.partner} {onselect} large />
+          <PersonChip
+            person={u.partner}
+            {onselect}
+            large
+            onremove={() => run("remove_partner", { family: u.family_id, person: u.partner!.id })}
+            removeTitle="Odpojit partnera (osoba zůstane v rodokmenu)"
+          />
         {:else}
           <div class="placeholder">Partner neznámý</div>
         {/if}
         {#if u.events.length}{@render events(u.events)}{/if}
-        {#if u.children.length}
-          <div class="label">Děti ({u.children.length})</div>
-          <div class="chips">
-            {#each u.children as c (c.id)}<PersonChip person={c} {onselect} />{/each}
-          </div>
-        {/if}
+        <div class="label">Děti{u.children.length ? ` (${u.children.length})` : ""}</div>
+        <div class="chips">
+          {#each u.children as c (c.id)}
+            <PersonChip
+              person={c}
+              {onselect}
+              onremove={() => run("remove_child", { family: u.family_id, child: c.id })}
+              removeTitle="Odpojit dítě z rodiny"
+            />
+          {/each}
+          <button class="placeholder add small-add" onclick={() => startAdd({ child: { family: u.family_id } }, "Přidat dítě", null, childSurname(u))}>+ Dítě</button>
+        </div>
       </div>
     {/each}
+    <div class="actions">
+      <button class="link" onclick={() => startAdd("partner", "Přidat partnera", p.sex === "Male" ? "Female" : p.sex === "Female" ? "Male" : null)}>+ Přidat partnera</button>
+      {#if card.unions.length === 0}
+        <button class="link" onclick={() => startAdd({ child: { family: null } }, "Přidat dítě", null, childSurname(null))}>+ Přidat dítě</button>
+      {/if}
+    </div>
   </section>
 
   {#if card.attributes.length}
@@ -214,6 +364,34 @@
   {/if}
 </div>
 
+{#if editing}
+  <Modal title="Upravit osobu" onclose={() => (editing = null)} wide>
+    <PersonEditor bind:data={editing} {customLabels} />
+    {#snippet footer()}
+      <button class="danger" onclick={deletePerson}>Smazat osobu</button>
+      <span style="flex: 1"></span>
+      <button onclick={() => (editing = null)}>Zrušit</button>
+      <button class="primary" onclick={saveEdit}>Uložit</button>
+    {/snippet}
+  </Modal>
+{/if}
+
+{#if adding}
+  <RelativeDialog
+    title={adding.title}
+    initial={adding.initial}
+    {people}
+    {exclude}
+    {customLabels}
+    onsave={saveRelative}
+    onclose={() => (adding = null)}
+  />
+{/if}
+
+{#if editingUnion}
+  <FamilyEditor union={editingUnion} onsave={saveUnion} onclose={() => (editingUnion = null)} />
+{/if}
+
 {#if enlarged}
   <div
     class="lightbox"
@@ -241,6 +419,14 @@
     padding: 0.5rem 0.7rem; border: 1px dashed var(--border); border-radius: 0.4rem;
     color: var(--muted); font-size: 0.85rem;
   }
+  .add { cursor: pointer; background: transparent; text-align: left; font: inherit; font-size: 0.85rem; }
+  .add:hover { border-color: var(--accent); color: var(--accent); }
+  .small-add { padding: 0.35rem 0.6rem; }
+  .actions { display: flex; gap: 1rem; }
+  .link { border: none; background: transparent; color: var(--accent); padding: 0; font: inherit; font-size: 0.85rem; cursor: pointer; }
+  .label .link { margin-left: 0.5rem; font-size: 0.8rem; }
+  .edit { align-self: flex-start; margin-left: auto; }
+  .danger { color: #c0392b; }
   .parents { display: flex; flex-direction: column; gap: 0.75rem; }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }

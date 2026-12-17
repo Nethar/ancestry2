@@ -8,9 +8,19 @@
     onselect,
     note = "",
     large = false,
-  }: { person: PersonRef; onselect: (id: number) => void; note?: string; large?: boolean } = $props();
+    onremove,
+    removeTitle = "Odpojit",
+  }: {
+    person: PersonRef;
+    onselect: (id: number) => void;
+    note?: string;
+    large?: boolean;
+    onremove?: () => void;
+    removeTitle?: string;
+  } = $props();
 </script>
 
+<span class="wrap" class:large>
 <button class="chip {person.sex}" class:large onclick={() => onselect(person.id)} title="Přejít na kartu osoby">
   {#if large}
     <span class="avatar">
@@ -24,8 +34,21 @@
     {/if}
   </span>
 </button>
+{#if onremove}
+  <button class="remove" title={removeTitle} aria-label={removeTitle} onclick={onremove}>✕</button>
+{/if}
+</span>
 
 <style>
+  .wrap { position: relative; display: inline-flex; min-width: 0; }
+  .wrap.large { display: flex; }
+  .remove {
+    position: absolute; top: -0.45rem; right: -0.45rem; width: 1.2rem; height: 1.2rem; padding: 0;
+    border-radius: 50%; font-size: 0.65rem; line-height: 1; display: none;
+    background: var(--panel); border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+  }
+  .wrap:hover .remove { display: block; }
+  .remove:hover { color: #c0392b; border-color: #c0392b; }
   .chip {
     display: inline-flex; align-items: center; gap: 0.5rem; text-align: left;
     padding: 0.35rem 0.6rem; border: 1px solid var(--border); border-left: 3px solid #9aa1ab;
@@ -35,7 +58,7 @@
   .chip:hover { background: color-mix(in srgb, var(--accent) 8%, var(--panel)); }
   .chip.Male { border-left-color: #4a86e8; }
   .chip.Female { border-left-color: #e06c9f; }
-  .large { width: 100%; padding: 0.5rem 0.7rem; }
+  .chip.large { width: 100%; padding: 0.5rem 0.7rem; }
   .avatar {
     flex: none; width: 2.4rem; height: 2.4rem; border-radius: 50%; overflow: hidden;
     background: color-mix(in srgb, var(--muted) 25%, transparent);
