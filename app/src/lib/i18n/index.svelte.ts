@@ -48,6 +48,13 @@ export function t(): Messages {
   return state.messages;
 }
 
+const LOCALES: Record<Lang, string> = { cs: "cs-CZ", sk: "sk-SK", en: "en-GB", de: "de-DE", pl: "pl-PL", fr: "fr-FR", pt: "pt-PT" };
+
+/** Národní prostředí pro formátování dat a čísel (toLocaleString …). */
+export function locale(): string {
+  return LOCALES[state.lang];
+}
+
 /** Aktuální jazyk. */
 export function language(): Lang {
   return state.lang;

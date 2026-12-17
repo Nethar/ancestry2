@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
   // Výběr existující osoby z rodokmenu s hledáním.
   import { lifespan } from "./labels";
   import type { PersonSummary } from "./types";
@@ -25,7 +26,7 @@
 </script>
 
 <!-- svelte-ignore a11y_autofocus -->
-<input type="search" bind:value={query} placeholder="Hledat osobu…" autofocus />
+<input type="search" bind:value={query} placeholder={t().list.searchPlaceholder} autofocus />
 <ul>
   {#each list as p (p.id)}
     <li>
@@ -36,7 +37,7 @@
       </button>
     </li>
   {:else}
-    <li class="muted">Nikdo nevyhovuje.</li>
+    <li class="muted">{t().dialogs.noMatch}</li>
   {/each}
 </ul>
 

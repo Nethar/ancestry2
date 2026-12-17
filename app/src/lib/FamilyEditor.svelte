@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
   // Úprava svazku: druh (manželství, partneři, rozvod) a jeho události.
   import EventsEditor from "./EventsEditor.svelte";
   import Modal from "./Modal.svelte";
@@ -31,17 +32,17 @@
   });
 </script>
 
-<Modal title="Svazek" {onclose} wide>
+<Modal title={t().editor.union} {onclose} wide>
   <label class="kind">
-    Druh svazku
+    {t().editor.unionKind}
     <select bind:value={kind}>
       {#each UNION_KINDS as k}<option value={k}>{unionLabel(k)}</option>{/each}
     </select>
   </label>
   <EventsEditor bind:events kinds={FAMILY_EVENT_KINDS} {warnings} />
   {#snippet footer()}
-    <button onclick={onclose}>Zrušit</button>
-    <button class="primary" onclick={() => onsave(kind, $state.snapshot(events) as EventData[])}>Uložit</button>
+    <button onclick={onclose}>{t().common.cancel}</button>
+    <button class="primary" onclick={() => onsave(kind, $state.snapshot(events) as EventData[])}>{t().common.save}</button>
   {/snippet}
 </Modal>
 

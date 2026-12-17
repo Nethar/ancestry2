@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, t } from "$lib/i18n";
   // Karta osoby: nahoře rodiče a sourozenci, uprostřed osoba a její údaje,
   // dole partneři a děti. Každý příbuzný je odkaz na svou kartu.
   import SaveTextButton from "./features/person-fields/SaveTextButton.svelte";
@@ -117,11 +118,11 @@
   }
 
   async function deletePerson() {
-    const ok = await ask(`Opravdu smazat osobu ${p.name || "(bez jména)"}? Krok jde vrátit tlačítkem Zpět.`, {
-      title: "Smazat osobu",
+    const ok = await ask(t().card.deleteQuestion(p.name || t().common.noName), {
+      title: t().card.deleteTitle,
       kind: "warning",
-      okLabel: "Smazat",
-      cancelLabel: "Ponechat",
+      okLabel: t().card.deleteOk,
+      cancelLabel: t().card.keep,
     });
     if (!ok) return;
     const next = card.parents[0]?.father?.id ?? card.parents[0]?.mother?.id ?? card.unions[0]?.partner?.id;
@@ -183,13 +184,13 @@
   function nameKind(kind: string): string {
     switch (kind) {
       case "Birth":
-        return bySex(p.sex, "rozený", "rozená");
+        return bySex(p.sex, t().card.bornMale, t().card.bornFemale);
       case "Married":
-        return "po sňatku";
+        return t().card.marriedName;
       case "Nickname":
-        return "přezdívka";
+        return t().card.nickname;
       default:
-        return "jméno";
+        return t().card.otherName;
     }
   }
 </script>
@@ -200,7 +201,7 @@
       <dt>{eventLabel(e.kind)}</dt>
       <dd>
         {eventLine(e) || "—"}
-        {#if e.primary && list.filter((x) => x.kind === e.kind).length > 1}<span class="main-tag">hlavní</span>{/if}
+        {#if e.primary && list.filter((x) => x.kind === e.kind).length > 1}<span class="main-tag">{t().card.primary}</span>{/if}
         {#each e.details as d}
           <span class="detail">{detailLabel(d.kind)}: {d.value}</span>
         {/each}
@@ -213,8 +214,8 @@
   <section class="parents">
     {#if card.parents.length === 0}
       <div class="pair">
-        <button class="placeholder add" onclick={() => startAdd("parent", "Přidat otce", "Male", maleSurname(familySurname()))}>+ Přidat otce</button>
-        <button class="placeholder add" onclick={() => startAdd("parent", "Přidat matku", "Female", femaleSurname(familySurname()))}>+ Přidat matku</button>
+        <button class="placeholder add" onclick={() => startAdd("parent", t().card.addFather, "Male", maleSurname(familySurname()))}>+ {t().card.addFather}</button>
+        <button class="placeholder add" onclick={() => startAdd("parent", t().card.addMother, "Female", femaleSurname(familySurname()))}>+ {t().card.addMother}</button>
       </div>
     {/if}
     {#each card.parents as fam (fam.family_id)}
@@ -227,43 +228,43 @@
             <PersonChip
               person={fam.father}
               {onselect}
-              note="otec"
+              note={t().card.father}
               large
               onremove={() => run("remove_partner", { family: fam.family_id, person: fam.father!.id })}
-              removeTitle="Odpojit otce (osoba zůstane v rodokmenu)"
+              removeTitle={t().card.unlinkFather}
             />
           {:else}
-            <button class="placeholder add" onclick={() => startAdd("parent", "Přidat otce", "Male", maleSurname(familySurname()))}>+ Přidat otce</button>
+            <button class="placeholder add" onclick={() => startAdd("parent", t().card.addFather, "Male", maleSurname(familySurname()))}>+ {t().card.addFather}</button>
           {/if}
           {#if fam.mother}
             <PersonChip
               person={fam.mother}
               {onselect}
-              note="matka"
+              note={t().card.mother}
               large
               onremove={() => run("remove_partner", { family: fam.family_id, person: fam.mother!.id })}
-              removeTitle="Odpojit matku (osoba zůstane v rodokmenu)"
+              removeTitle={t().card.unlinkMother}
             />
           {:else}
-            <button class="placeholder add" onclick={() => startAdd("parent", "Přidat matku", "Female", femaleSurname(familySurname()))}>+ Přidat matku</button>
+            <button class="placeholder add" onclick={() => startAdd("parent", t().card.addMother, "Female", femaleSurname(familySurname()))}>+ {t().card.addMother}</button>
           {/if}
         </div>
         {#if fam.siblings.length}
-          <div class="label">Sourozenci</div>
+          <div class="label">{t().card.siblings}</div>
           <div class="chips">
             {#each fam.siblings as s (s.id)}
               <PersonChip
                 person={s}
                 {onselect}
                 onremove={() => run("remove_child", { family: fam.family_id, child: s.id })}
-                removeTitle="Odpojit sourozence z rodiny"
+                removeTitle={t().card.unlinkSibling}
               />
             {/each}
           </div>
         {/if}
-        {#each [{ list: fam.paternal_half_siblings, note: "po otci" }, { list: fam.maternal_half_siblings, note: "po matce" }] as half (half.note)}
+        {#each [{ list: fam.paternal_half_siblings, label: t().card.halfSiblingsPaternal }, { list: fam.maternal_half_siblings, label: t().card.halfSiblingsMaternal }] as half (half.label)}
           {#if half.list.length}
-            <div class="label">Nevlastní sourozenci {half.note}</div>
+            <div class="label">{half.label}</div>
             <div class="chips">
               {#each half.list as s (s.id)}
                 <PersonChip person={s} {onselect} />
@@ -274,11 +275,11 @@
       </div>
     {/each}
     <div class="actions">
-      <button class="link" onclick={() => startAdd("sibling", "Přidat sourozence", null, familySurname())}>+ Přidat sourozence</button>
+      <button class="link" onclick={() => startAdd("sibling", t().card.addSibling, null, familySurname())}>+ {t().card.addSibling}</button>
       {#if card.parents[0]?.father && card.parents[0]?.mother}
         {@const fam = card.parents[0]}
-        <button class="link" title="Sourozenec, který má společného jen otce" onclick={() => startAdd({ half_sibling: { parent: fam.father!.id } }, "Přidat nevlastního sourozence po otci", null, familySurname())}>+ Nevlastní po otci</button>
-        <button class="link" title="Sourozenec, který má společnou jen matku" onclick={() => startAdd({ half_sibling: { parent: fam.mother!.id } }, "Přidat nevlastního sourozence po matce", null, "")}>+ Nevlastní po matce</button>
+        <button class="link" title={t().card.addHalfPaternalTitle} onclick={() => startAdd({ half_sibling: { parent: fam.father!.id } }, t().card.addHalfPaternalDialog, null, familySurname())}>{t().card.addHalfPaternal}</button>
+        <button class="link" title={t().card.addHalfMaternalTitle} onclick={() => startAdd({ half_sibling: { parent: fam.mother!.id } }, t().card.addHalfMaternalDialog, null, "")}>{t().card.addHalfMaternal}</button>
       {/if}
     </div>
   </section>
@@ -286,26 +287,26 @@
   <section class="person {p.sex}">
     <div class="portrait">
       {#if p.portrait}
-        <img src={mediaUrl(p.portrait)} alt="Portrét" />
+        <img src={mediaUrl(p.portrait)} alt={t().card.portrait} />
       {:else}
         <span class="initials">{(primary?.given?.[0] ?? "") + (primary?.surname?.[0] ?? "")}</span>
       {/if}
     </div>
     <div class="heading">
-      <h1>{titledName || "(bez jména)"}</h1>
+      <h1>{titledName || t().common.noName}</h1>
       {#each otherNames as n}
         <div class="muted">{nameKind(n.kind)} {[n.given, n.surname].filter(Boolean).join(" ")}</div>
       {/each}
       <div class="flags">
-        {#if p.living}<span class="flag">žije</span>{/if}
-        {#if card.locked}<span class="flag">uzamčeno</span>{/if}
+        {#if p.living}<span class="flag">{t().card.living}</span>{/if}
+        {#if card.locked}<span class="flag">{t().card.locked}</span>{/if}
         {#each card.groups as g}<span class="flag group">{g}</span>{/each}
       </div>
     </div>
     <div class="edit">
-      <button onclick={() => (editing = cardToData(card))}>Upravit</button>
-      <button onclick={() => (summary = { title: "Shrnutí osoby", family: null, file: p.name })} title="Shrnutí osoby jako text k uložení nebo tisku">Shrnutí</button>
-      <button onclick={() => (kinTab = "kin")} title="Bratři, tety, bratranci, švagři… a vztah k jiné osobě">Příbuzní a vztahy</button>
+      <button onclick={() => (editing = cardToData(card))}>{t().card.edit}</button>
+      <button onclick={() => (summary = { title: t().card.personSummary, family: null, file: p.name })} title={t().card.summaryTitle}>{t().card.summary}</button>
+      <button onclick={() => (kinTab = "kin")} title={t().card.kinTitle}>{t().card.kin}</button>
       {#each featuresIn("person", true) as f (f.id)}
         <button onclick={() => onfeature?.(f)} title={f.title}>{f.label}</button>
       {/each}
@@ -314,23 +315,23 @@
 
   {#if card.events.length}
     <section>
-      <h2>Události</h2>
+      <h2>{t().card.events}</h2>
       {@render events(card.events)}
     </section>
   {/if}
 
   <section>
-    <h2>Partneři a děti</h2>
+    <h2>{t().card.unions}</h2>
 
     {#each card.unions as u, i (u.family_id)}
       <div class="union">
         <div class="label">
           {card.unions.length > 1 ? `${i + 1}. ` : ""}{unionLabel(u.kind)}
-          <button class="link" onclick={() => (editingUnion = u)}>upravit</button>
-          <button class="link" onclick={() => (summary = { title: "Shrnutí svatby", family: u.family_id, file: `${p.name} a ${u.partner?.name ?? "partner"}` })}>shrnutí</button>
+          <button class="link" onclick={() => (editingUnion = u)}>{t().card.editUnion}</button>
+          <button class="link" onclick={() => (summary = { title: t().card.unionSummaryDialog, family: u.family_id, file: t().card.unionFile(p.name, u.partner?.name ?? null) })}>{t().card.unionSummary}</button>
           {#if card.unions.length > 1}
-            <button class="link order" disabled={i === 0} title="Posunout v pořadí partnerů nahoru" onclick={() => run("move_union", { person: p.id, family: u.family_id, delta: -1 })}>▲</button>
-            <button class="link order" disabled={i === card.unions.length - 1} title="Posunout v pořadí partnerů dolů" onclick={() => run("move_union", { person: p.id, family: u.family_id, delta: 1 })}>▼</button>
+            <button class="link order" disabled={i === 0} title={t().card.moveUp} onclick={() => run("move_union", { person: p.id, family: u.family_id, delta: -1 })}>▲</button>
+            <button class="link order" disabled={i === card.unions.length - 1} title={t().card.moveDown} onclick={() => run("move_union", { person: p.id, family: u.family_id, delta: 1 })}>▼</button>
           {/if}
         </div>
         {#if u.partner}
@@ -339,43 +340,43 @@
             {onselect}
             large
             onremove={() => run("remove_partner", { family: u.family_id, person: u.partner!.id })}
-            removeTitle="Odpojit partnera (osoba zůstane v rodokmenu)"
+            removeTitle={t().card.unlinkPartner}
           />
         {:else}
-          <div class="placeholder">Partner neznámý</div>
+          <div class="placeholder">{t().card.unknownPartner}</div>
         {/if}
         {#if u.events.length}{@render events(u.events)}{/if}
-        <div class="label">Děti{u.children.length ? ` (${u.children.length})` : ""}</div>
+        <div class="label">{t().card.children(u.children.length)}</div>
         <div class="chips">
           {#each u.children as c (c.id)}
             <PersonChip
               person={c}
               {onselect}
               onremove={() => run("remove_child", { family: u.family_id, child: c.id })}
-              removeTitle="Odpojit dítě z rodiny"
+              removeTitle={t().card.unlinkChild}
             />
           {/each}
-          <button class="placeholder add small-add" onclick={() => startAdd({ child: { family: u.family_id } }, "Přidat dítě", null, childSurname(u))}>+ Dítě</button>
+          <button class="placeholder add small-add" onclick={() => startAdd({ child: { family: u.family_id } }, t().card.addChildDialog, null, childSurname(u))}>{t().card.addChildShort}</button>
         </div>
       </div>
     {/each}
     <div class="actions">
-      <button class="link" onclick={() => startAdd("partner", "Přidat partnera", p.sex === "Male" ? "Female" : p.sex === "Female" ? "Male" : null)}>+ Přidat partnera</button>
+      <button class="link" onclick={() => startAdd("partner", t().card.addPartner, p.sex === "Male" ? "Female" : p.sex === "Female" ? "Male" : null)}>+ {t().card.addPartner}</button>
       {#if card.unions.length === 0}
-        <button class="link" onclick={() => startAdd({ child: { family: null } }, "Přidat dítě", null, childSurname(null))}>+ Přidat dítě</button>
+        <button class="link" onclick={() => startAdd({ child: { family: null } }, t().card.addChild, null, childSurname(null))}>+ {t().card.addChild}</button>
       {/if}
     </div>
   </section>
 
   {#if card.attributes.length}
     <section>
-      <h2>Další údaje</h2>
+      <h2>{t().card.otherDetails}</h2>
       <dl class="events">
         {#each card.attributes as a}
           <dt>{attributeLabel(a.kind, a.label)}</dt>
           <dd>
             {#if contactUrl(a.kind, a.value)}
-              <a href={contactUrl(a.kind, a.value)} onclick={(e) => { e.preventDefault(); openUrl(contactUrl(a.kind, a.value)!).catch((err) => onerror(String(err))); }} title={a.kind === "email" ? "Napsat e-mail" : a.kind === "phone" ? "Zavolat" : "Otevřít v prohlížeči"}>{a.value}</a>
+              <a href={contactUrl(a.kind, a.value)} onclick={(e) => { e.preventDefault(); openUrl(contactUrl(a.kind, a.value)!).catch((err) => onerror(String(err))); }} title={a.kind === "email" ? t().card.writeEmail : a.kind === "phone" ? t().card.call : t().card.openBrowser}>{a.value}</a>
             {:else}{a.value}{/if}
           </dd>
         {/each}
@@ -385,14 +386,14 @@
 
   {#if notes.length}
     <section>
-      <h2 class="with-action">Poznámky <SaveTextButton text={notes.map((n) => n.text).join("\n\n")} name="{card.person.name} – poznámky" {onerror} /></h2>
+      <h2 class="with-action">{t().card.notes} <SaveTextButton text={notes.map((n) => n.text).join("\n\n")} name={t().card.notesFile(card.person.name)} {onerror} /></h2>
       {#each notes as n}<p class="note">{n.text}</p>{/each}
     </section>
   {/if}
 
   {#if registry.length}
     <section>
-      <h2 class="with-action">Matriky <SaveTextButton text={registry.map((n) => n.text).join("\n\n")} name="{card.person.name} – matriky" {onerror} /></h2>
+      <h2 class="with-action">{t().card.registry} <SaveTextButton text={registry.map((n) => n.text).join("\n\n")} name={t().card.registryFile(card.person.name)} {onerror} /></h2>
       {#each registry as n}<p class="note">{n.text}</p>{/each}
     </section>
   {/if}
@@ -400,22 +401,22 @@
   <PersonMedia {card} {people} {onchanged} {onerror} {onselect} />
 
   <p class="muted small">
-    ID {mine?.ident ?? card.person.id} <button class="link" onclick={() => (identEdit = mine?.ident ?? "")}>změnit</button>{#if filledPct !== null}, vyplněno {filledPct} % důležitých údajů{/if}.
+    {t().card.id(String(mine?.ident ?? card.person.id))} <button class="link" onclick={() => (identEdit = mine?.ident ?? "")}>{t().card.changeId}</button>{#if filledPct !== null}{t().card.filled(filledPct)}{/if}.
     {#if card.created_at || card.changed_at}
-      {#if card.created_at}Zapsáno {new Date(card.created_at).toLocaleString("cs-CZ")}.{/if}
-      {#if card.changed_at}Naposledy změněno {new Date(card.changed_at).toLocaleString("cs-CZ")}.{/if}
+      {#if card.created_at}{t().card.created(new Date(card.created_at).toLocaleString(locale()))}{/if}
+      {#if card.changed_at}{t().card.changed(new Date(card.changed_at).toLocaleString(locale()))}{/if}
     {/if}
   </p>
 </div>
 
 {#if editing}
-  <Modal title="Upravit osobu" onclose={() => (editing = null)} wide>
-    <PersonEditor bind:data={editing} {customLabels} onedited={(e) => onchanged(e)} check={checkFor(p.id, null)} sexLock={card.unions.length ? "Pohlaví nejde změnit, osoba má partnera nebo děti. Nejdřív je odeberte." : null} />
+  <Modal title={t().card.editPerson} onclose={() => (editing = null)} wide>
+    <PersonEditor bind:data={editing} {customLabels} onedited={(e) => onchanged(e)} check={checkFor(p.id, null)} sexLock={card.unions.length ? t().card.sexLocked : null} />
     {#snippet footer()}
-      <button class="danger" onclick={deletePerson}>Smazat osobu</button>
+      <button class="danger" onclick={deletePerson}>{t().card.deletePerson}</button>
       <span style="flex: 1"></span>
-      <button onclick={() => (editing = null)}>Zrušit</button>
-      <button class="primary" onclick={saveEdit}>Uložit</button>
+      <button onclick={() => (editing = null)}>{t().common.cancel}</button>
+      <button class="primary" onclick={saveEdit}>{t().common.save}</button>
     {/snippet}
   </Modal>
 {/if}
@@ -438,13 +439,13 @@
 {/if}
 
 {#if identEdit !== null}
-  <Modal title="Změna identifikátoru" onclose={() => (identEdit = null)}>
+  <Modal title={t().card.changeIdTitle} onclose={() => (identEdit = null)}>
     <!-- svelte-ignore a11y_autofocus -->
-    <label>Identifikátor (ID) <input bind:value={identEdit} autofocus onkeydown={(e) => e.key === "Enter" && saveIdent()} /></label>
-    <p class="muted small">Musí být v rodokmenu jedinečný. Prázdné pole vrátí výchozí číslo.</p>
+    <label>{t().card.idLabel} <input bind:value={identEdit} autofocus onkeydown={(e) => e.key === "Enter" && saveIdent()} /></label>
+    <p class="muted small">{t().card.idHint}</p>
     {#snippet footer()}
-      <button onclick={() => (identEdit = null)}>Zrušit</button>
-      <button class="primary" onclick={saveIdent}>Uložit</button>
+      <button onclick={() => (identEdit = null)}>{t().common.cancel}</button>
+      <button class="primary" onclick={saveIdent}>{t().common.save}</button>
     {/snippet}
   </Modal>
 {/if}

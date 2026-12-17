@@ -167,6 +167,199 @@ export const cs = {
     notFilled: "nevyplněno",
   },
 
+  /** Karta osoby (pravá část okna). */
+  card: {
+    deleteQuestion: (name: string) => `Opravdu smazat osobu ${name}? Krok jde vrátit tlačítkem Zpět.`,
+    deleteTitle: "Smazat osobu",
+    /** Tlačítko v potvrzení mazání. */
+    deleteOk: "Smazat",
+    /** Tlačítko v potvrzení mazání: osobu nemazat. */
+    keep: "Ponechat",
+    /** Druh dalšího jména osoby, píše se před jméno: „rozená Dvořáková“. */
+    bornMale: "rozený",
+    bornFemale: "rozená",
+    marriedName: "po sňatku",
+    nickname: "přezdívka",
+    otherName: "jméno",
+    /** Štítek u hlavní z více událostí stejného druhu (např. hlavní bydliště). */
+    primary: "hlavní",
+    addFather: "Přidat otce",
+    addMother: "Přidat matku",
+    /** Popisek pod osobou na kartě. */
+    father: "otec",
+    mother: "matka",
+    unlinkFather: "Odpojit otce (osoba zůstane v rodokmenu)",
+    unlinkMother: "Odpojit matku (osoba zůstane v rodokmenu)",
+    siblings: "Sourozenci",
+    unlinkSibling: "Odpojit sourozence z rodiny",
+    /** Sourozenci se společným jen jedním rodičem. */
+    halfSiblingsPaternal: "Nevlastní sourozenci po otci",
+    halfSiblingsMaternal: "Nevlastní sourozenci po matce",
+    addSibling: "Přidat sourozence",
+    addHalfPaternal: "+ Nevlastní po otci",
+    addHalfPaternalTitle: "Sourozenec, který má společného jen otce",
+    addHalfPaternalDialog: "Přidat nevlastního sourozence po otci",
+    addHalfMaternal: "+ Nevlastní po matce",
+    addHalfMaternalTitle: "Sourozenec, který má společnou jen matku",
+    addHalfMaternalDialog: "Přidat nevlastního sourozence po matce",
+    portrait: "Portrét",
+    /** Štítek u osoby, která žije. */
+    living: "žije",
+    /** Štítek u osoby uzamčené proti hromadným úpravám. */
+    locked: "uzamčeno",
+    edit: "Upravit",
+    summary: "Shrnutí",
+    summaryTitle: "Shrnutí osoby jako text k uložení nebo tisku",
+    personSummary: "Shrnutí osoby",
+    kin: "Příbuzní a vztahy",
+    kinTitle: "Bratři, tety, bratranci, švagři… a vztah k jiné osobě",
+    events: "Události",
+    unions: "Partneři a děti",
+    /** Malý odkaz u svazku. */
+    editUnion: "upravit",
+    unionSummary: "shrnutí",
+    unionSummaryDialog: "Shrnutí svatby",
+    /** Název souboru se shrnutím svatby. */
+    unionFile: (a: string, b: string | null) => `${a} a ${b ?? "partner"}`,
+    moveUp: "Posunout v pořadí partnerů nahoru",
+    moveDown: "Posunout v pořadí partnerů dolů",
+    unlinkPartner: "Odpojit partnera (osoba zůstane v rodokmenu)",
+    unknownPartner: "Partner neznámý",
+    children: (n: number) => (n ? `Děti (${n})` : "Děti"),
+    unlinkChild: "Odpojit dítě z rodiny",
+    addChildDialog: "Přidat dítě",
+    /** Krátké tlačítko mezi dětmi. */
+    addChildShort: "+ Dítě",
+    addPartner: "Přidat partnera",
+    addChild: "Přidat dítě",
+    otherDetails: "Další údaje",
+    writeEmail: "Napsat e-mail",
+    call: "Zavolat",
+    openBrowser: "Otevřít v prohlížeči",
+    notes: "Poznámky",
+    /** Název souboru s poznámkami. */
+    notesFile: (name: string) => `${name} – poznámky`,
+    /** Záznamy z matrik (citace zápisů). */
+    registry: "Matriky",
+    registryFile: (name: string) => `${name} – matriky`,
+    /** Řádek dole na kartě; „změnit“ je odkaz pro změnu ID. */
+    id: (id: string) => `ID ${id}`,
+    changeId: "změnit",
+    filled: (p: number) => `, vyplněno ${p} % důležitých údajů`,
+    created: (date: string) => `Zapsáno ${date}.`,
+    changed: (date: string) => `Naposledy změněno ${date}.`,
+    editPerson: "Upravit osobu",
+    sexLocked: "Pohlaví nejde změnit, osoba má partnera nebo děti. Nejdřív je odeberte.",
+    deletePerson: "Smazat osobu",
+    changeIdTitle: "Změna identifikátoru",
+    idLabel: "Identifikátor (ID)",
+    idHint: "Musí být v rodokmenu jedinečný. Prázdné pole vrátí výchozí číslo.",
+  },
+
+  /** Formulář osoby a svazku, přidání příbuzného. */
+  editor: {
+    sex: "Pohlaví",
+    male: "muž",
+    female: "žena",
+    /** Pohlaví neznámé. */
+    unknownSex: "neznámé",
+    /** Zaškrtávátko: osoba žije. */
+    living: "žijící",
+    /** Zaškrtávátko: osoba je chráněná před hromadnými úpravami. */
+    locked: "uzamčeno",
+    /** Druhy jmen osoby. */
+    namePrimary: "Jméno",
+    nameBirth: "Rodné jméno",
+    nameMarried: "Jméno po sňatku",
+    nameNickname: "Přezdívka",
+    removeName: "Odebrat jméno",
+    /** Titul před jménem (Ing., MUDr.). */
+    prefixTitle: "Titul",
+    given: "Jméno",
+    surname: "Příjmení",
+    /** Titul za jménem (Ph.D., CSc.). */
+    suffixTitle: "Titul za",
+    addName: "+ Další jméno…",
+    events: "Události",
+    otherDetails: "Další údaje",
+    nameCustom: "Pojmenovat vlastní údaj",
+    removeDetail: "Odebrat údaj",
+    addDetail: "+ Přidat údaj…",
+    customNames: "Názvy vlastních údajů…",
+    notes: "Poznámky",
+    registry: "Matriky",
+    registryPlaceholder: "Odkud údaje pocházejí (matrika, kniha, strana)…",
+    eventKind: "Druh události",
+    datePlaceholder: "Datum (např. 12.3.1890, okolo 1900)",
+    removeEvent: "Odebrat událost",
+    place: "Místo",
+    /** Popis události podle druhu: u povolání název povolání, u vzdělání škola. */
+    occupation: "Povolání",
+    school: "Škola, obor",
+    description: "Popis",
+    addEvent: "+ Přidat událost…",
+    otherEvent: "Jiná událost…",
+    /** Okno úpravy svazku (manželství, partnerství). */
+    union: "Svazek",
+    unionKind: "Druh svazku",
+    /** Záložky při přidávání příbuzného. */
+    newPerson: "Nová osoba",
+    existingPerson: "Osoba z rodokmenu",
+  },
+
+  /** Menší okna hlavní části programu. */
+  dialogs: {
+    /** Shrnutí osoby nebo svatby jako text. */
+    copied: "Zkopírováno ✓",
+    copy: "Kopírovat",
+    saveFile: "Uložit…",
+    print: "Tisknout…",
+    /** Výchozí název souboru se shrnutím. */
+    summaryFile: "shrnutí",
+    textFilter: "Text",
+    /** Údaje o rodokmenu (stránka O rodokmenu). */
+    treeInfoTitle: "Údaje o rodokmenu",
+    edit: "Upravit",
+    infoName: "Název",
+    infoNamePlaceholder: "např. Rodokmen rodu Novákových",
+    infoAuthor: "Autor",
+    /** Kdy byl rodokmen založen; volný text. */
+    infoCreated: "Vytvořeno",
+    infoCreatedPlaceholder: "např. 1998 nebo jaro 2004",
+    /** Lidé, kteří s rodokmenem pomáhali. */
+    infoCoworkers: "Spolupracovali",
+    infoNote: "Další údaje",
+    infoEmpty: "Zatím nevyplněno. Můžete doplnit název, autora a další údaje.",
+    /** Historie změn. */
+    historyTitle: "Historie změn",
+    historyHint:
+      "Všechny úpravy od otevření rodokmenu (až 500 kroků). Kliknutím na řádek se rodokmen vrátí do stavu po této úpravě. " +
+      "Vrácené úpravy zůstanou v seznamu šedě, dokud neprovedete novou změnu, a jde je zase obnovit. Starší stavy najdete v zálohách.",
+    historyStart: "Stav při otevření",
+    /** Štítek u aktuálního stavu v historii. */
+    historyNow: "teď",
+    historyBack: (n: number) => `Rodokmen je vrácený o ${n} ${pluralCs(n, "krok", "kroky", "kroků")}`,
+    historyForward: (n: number) => `Znovu provedeno ${n} ${pluralCs(n, "krok", "kroky", "kroků")}`,
+    /** Zálohy. */
+    damagedTitle: "Rodokmen je poškozený",
+    backupsTitle: "Zálohy rodokmenu",
+    damagedText: (file: string) =>
+      `Soubor ${file} nejde bezpečně otevřít, je poškozený. Obnovte ho prosím ze zálohy. Poškozený soubor se neztratí, odloží se mezi zálohy.`,
+    backupsHint:
+      "Program zálohuje rodokmen při každém otevření a během práce každých 15 minut. Drží posledních 10 záloh a k tomu jednu zálohu z každého z posledních 30 dnů.",
+    noBackups: "Pro tento rodokmen zatím žádné zálohy nejsou.",
+    newest: "(nejnovější)",
+    restore: "Obnovit",
+    backupPassword: (date: string) => `Záloha z ${date} je chráněná heslem. Zadejte heslo, které rodokmen měl v době zálohy.`,
+    wrongBackupPassword: "Heslo k záloze není správné.",
+    restoreQuestion: (date: string) =>
+      `Obnovit rodokmen do stavu z ${date}? Současný stav se předtím odloží mezi zálohy, takže se k němu můžete vrátit.`,
+    openBackupsFolder: "Otevřít složku záloh",
+    /** Výběr osoby ze seznamu. */
+    goToCard: "Přejít na kartu osoby",
+    noMatch: "Nikdo nevyhovuje.",
+  },
+
   /** Názvy údajů z rodokmenu (stejné v oknech, výpisech i PDF). */
   labels: {
     /** Druhy událostí. */

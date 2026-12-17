@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
   // Přidání příbuzného: nová osoba, nebo výběr osoby, která už v rodokmenu je.
   import Modal from "./Modal.svelte";
   import PersonEditor from "./PersonEditor.svelte";
@@ -40,8 +41,8 @@
 
 <Modal {title} {onclose} wide={mode === "new"}>
   <div class="tabs">
-    <button class:on={mode === "new"} onclick={() => (mode = "new")}>Nová osoba</button>
-    <button class:on={mode === "existing"} onclick={() => (mode = "existing")}>Osoba z rodokmenu</button>
+    <button class:on={mode === "new"} onclick={() => (mode = "new")}>{t().editor.newPerson}</button>
+    <button class:on={mode === "existing"} onclick={() => (mode = "existing")}>{t().editor.existingPerson}</button>
   </div>
   {#if mode === "new"}
     <PersonEditor bind:data {customLabels} {check} compact />
@@ -49,8 +50,8 @@
     <PersonPicker {people} {exclude} bind:selected />
   {/if}
   {#snippet footer()}
-    <button onclick={onclose}>Zrušit</button>
-    <button class="primary" onclick={save} disabled={!canSave}>Přidat</button>
+    <button onclick={onclose}>{t().common.cancel}</button>
+    <button class="primary" onclick={save} disabled={!canSave}>{t().common.add}</button>
   {/snippet}
 </Modal>
 
