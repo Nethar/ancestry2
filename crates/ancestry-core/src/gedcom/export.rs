@@ -464,11 +464,12 @@ impl Store {
             "SELECT kind, given, surname, prefix_title, suffix_title FROM person_name WHERE person_id = ?1 ORDER BY position",
         )?;
         let mut events_stmt = conn.prepare(
-            "SELECT e.id, e.kind, e.date_text, e.date_json, coalesce(pl.name, ''), e.description
+            "SELECT e.id, e.kind, e.date_text, e.date_json, coalesce(pl.name, ''), e.description,
+                    e.is_primary AND (SELECT count(*) FROM event x WHERE x.person_id = e.person_id AND x.kind = e.kind) > 1
              FROM event e LEFT JOIN place pl ON pl.id = e.place_id
              WHERE e.person_id = ?1
              ORDER BY CASE e.kind WHEN 'birth' THEN 0 WHEN 'baptism' THEN 1 WHEN 'death' THEN 8 WHEN 'burial' THEN 9 ELSE 5 END,
-                      e.sort_key IS NULL, e.sort_key, e.id",
+                      e.position IS NULL, e.position, e.sort_key IS NULL, e.sort_key, e.id",
         )?;
         let mut details_stmt =
             conn.prepare("SELECT kind, value FROM event_detail WHERE event_id = ?1 ORDER BY id")?;
@@ -480,13 +481,13 @@ impl Store {
         let mut links_stmt =
             conn.prepare("SELECT media_id FROM media_link WHERE person_id = ?1 ORDER BY position")?;
 
-        type Ev = (i64, String, String, Option<String>, String, String);
+        type Ev = (i64, String, String, Option<String>, String, String, bool);
         let write_event = |out: &mut Out,
                            details_stmt: &mut rusqlite::Statement<'_>,
                            source_ref: &mut dyn FnMut(&str) -> String,
                            ev: &Ev|
          -> Result<(), StoreError> {
-            let (id, kind, date_text, date_json, place, desc) = ev;
+            let (id, kind, date_text, date_json, place, desc, marked_primary) = ev;
             let (tag, custom) = event_tag(kind);
             let details: Vec<(String, String)> = details_stmt
                 .query_map([id], |r| Ok((r.get(0)?, r.get(1)?)))?
@@ -513,6 +514,10 @@ impl Store {
                     None => desc.lines().next().unwrap_or("Událost").to_string(),
                 };
                 out.line(2, "TYPE", if ty.is_empty() { "Událost" } else { &ty });
+            }
+            // hlavní položka druhu, který má víc záznamů (např. hlavní bydliště)
+            if *marked_primary {
+                out.raw(2, "_PRIM", "Y");
             }
             out.date(2, date_json.as_deref(), date_text);
             if !place.is_empty() {
@@ -625,6 +630,7 @@ impl Store {
                             r.get(3)?,
                             r.get(4)?,
                             r.get(5)?,
+                            r.get(6)?,
                         ))
                     })?
                     .collect::<Result<_, _>>()?;
@@ -751,9 +757,10 @@ impl Store {
                 .collect::<Result<_, _>>()?
         };
         let mut fam_events = conn.prepare(
-            "SELECT e.id, e.kind, e.date_text, e.date_json, coalesce(pl.name, ''), e.description
+            "SELECT e.id, e.kind, e.date_text, e.date_json, coalesce(pl.name, ''), e.description,
+                    e.is_primary AND (SELECT count(*) FROM event x WHERE x.family_id = e.family_id AND x.kind = e.kind) > 1
              FROM event e LEFT JOIN place pl ON pl.id = e.place_id
-             WHERE e.family_id = ?1 ORDER BY e.sort_key IS NULL, e.sort_key, e.id",
+             WHERE e.family_id = ?1 ORDER BY e.position IS NULL, e.position, e.sort_key IS NULL, e.sort_key, e.id",
         )?;
         let mut children_stmt = conn.prepare(
             "SELECT person_id FROM family_child WHERE family_id = ?1 ORDER BY position, person_id",
@@ -793,6 +800,7 @@ impl Store {
                         r.get(3)?,
                         r.get(4)?,
                         r.get(5)?,
+                        r.get(6)?,
                     ))
                 })?
                 .collect::<Result<_, _>>()?;
