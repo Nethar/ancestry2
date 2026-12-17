@@ -1,0 +1,152 @@
+<script lang="ts">
+  // Formulář úprav osoby: pohlaví, jména, události, další údaje a poznámky.
+  import EventsEditor from "./EventsEditor.svelte";
+  import { emptyName } from "./edit";
+  import { ATTRIBUTE_KINDS, PERSON_EVENT_KINDS, attributeLabel } from "./labels";
+  import type { Name, PersonData } from "./types";
+
+  let {
+    data = $bindable(),
+    customLabels = [],
+    compact = false,
+  }: { data: PersonData; customLabels?: string[]; compact?: boolean } = $props();
+
+  const NAME_KINDS: { kind: Name["kind"]; label: string }[] = [
+    { kind: "Primary", label: "Jméno" },
+    { kind: "Birth", label: "Rodné jméno" },
+    { kind: "Married", label: "Jméno po sňatku" },
+    { kind: "Nickname", label: "Přezdívka" },
+  ];
+
+  const attributeKinds = $derived([
+    ...ATTRIBUTE_KINDS,
+    ...customLabels.map((_, i) => `custom${i + 1}`),
+  ]);
+
+  function customLabel(kind: string): string | null {
+    const m = /^custom(\d)$/.exec(kind);
+    return m ? customLabels[Number(m[1]) - 1] || null : null;
+  }
+
+  let noteText = $state("");
+  let registryText = $state("");
+  $effect.pre(() => {
+    // Poznámky se ve formuláři upravují jako jeden text na druh.
+    noteText = data.notes.filter((n) => n.kind !== "registry").map((n) => n.text).join("\n\n");
+    registryText = data.notes.filter((n) => n.kind === "registry").map((n) => n.text).join("\n\n");
+  });
+
+  function syncNotes() {
+    data.notes = [
+      ...(noteText.trim() ? [{ kind: "note", text: noteText }] : []),
+      ...(registryText.trim() ? [{ kind: "registry", text: registryText }] : []),
+    ];
+  }
+
+  let addingName = $state("");
+  let addingAttribute = $state("");
+
+  // Zemřelá osoba nežije: s vyplněným úmrtím se zaškrtnutí zruší samo.
+  const hasDeath = $derived(
+    data.events.some((e) => (e.kind === "death" || e.kind === "burial") && (e.date.trim() || e.place.trim())),
+  );
+  // Narození před více než 110 lety znamená, že osoba už nežije.
+  const longAgo = $derived.by(() => {
+    const birth = data.events.find((e) => e.kind === "birth" || e.kind === "baptism");
+    const year = Number(/\b(\d{4})\b/.exec(birth?.date ?? "")?.[1]);
+    return year > 0 && year < new Date().getFullYear() - 110;
+  });
+  $effect(() => {
+    if (hasDeath || longAgo) data.living = false;
+  });
+</script>
+
+<div class="form">
+  <fieldset class="row sex">
+    <legend>Pohlaví</legend>
+    <label><input type="radio" bind:group={data.sex} value="Male" /> muž</label>
+    <label><input type="radio" bind:group={data.sex} value="Female" /> žena</label>
+    <label><input type="radio" bind:group={data.sex} value={null} /> neznámé</label>
+    <span class="spacer"></span>
+    <label><input type="checkbox" bind:checked={data.living} /> žijící</label>
+    {#if !compact}<label><input type="checkbox" bind:checked={data.locked} /> uzamčeno</label>{/if}
+  </fieldset>
+
+  <section>
+    {#each data.names as n, i (i)}
+      <div class="name-head">
+        <span class="label">{NAME_KINDS.find((k) => k.kind === n.kind)?.label}</span>
+        {#if i > 0}<button class="icon" title="Odebrat jméno" onclick={() => data.names.splice(i, 1)}>✕</button>{/if}
+      </div>
+      <div class="name">
+        <input class="title" bind:value={n.prefix_title} placeholder="Titul" />
+        <input bind:value={n.given} placeholder="Jméno" />
+        <input bind:value={n.surname} placeholder="Příjmení" />
+        <input class="title" bind:value={n.suffix_title} placeholder="Titul za" />
+      </div>
+    {/each}
+    {#if !compact}
+      <select
+        bind:value={addingName}
+        onchange={() => {
+          if (addingName) data.names.push(emptyName(addingName as Name["kind"]));
+          addingName = "";
+        }}
+      >
+        <option value="">+ Další jméno…</option>
+        {#each NAME_KINDS.slice(1) as k}<option value={k.kind}>{k.label}</option>{/each}
+      </select>
+    {/if}
+  </section>
+
+  <section>
+    <h3>Události</h3>
+    <EventsEditor bind:events={data.events} kinds={PERSON_EVENT_KINDS} />
+  </section>
+
+  {#if !compact}
+    <section>
+      <h3>Další údaje</h3>
+      {#each data.attributes as a, i (i)}
+        <div class="attr">
+          <span class="label">{attributeLabel(a.kind, customLabel(a.kind))}</span>
+          <input bind:value={a.value} />
+          <button class="icon" title="Odebrat údaj" onclick={() => data.attributes.splice(i, 1)}>✕</button>
+        </div>
+      {/each}
+      <select
+        bind:value={addingAttribute}
+        onchange={() => {
+          if (addingAttribute) data.attributes.push({ kind: addingAttribute, value: "" });
+          addingAttribute = "";
+        }}
+      >
+        <option value="">+ Přidat údaj…</option>
+        {#each attributeKinds as k}<option value={k}>{attributeLabel(k, customLabel(k))}</option>{/each}
+      </select>
+    </section>
+
+    <section>
+      <h3>Poznámky</h3>
+      <textarea rows="4" bind:value={noteText} oninput={syncNotes}></textarea>
+      <h3>Matriky</h3>
+      <textarea rows="2" bind:value={registryText} oninput={syncNotes} placeholder="Odkud údaje pocházejí (matrika, kniha, strana)…"></textarea>
+    </section>
+  {/if}
+</div>
+
+<style>
+  .form { display: flex; flex-direction: column; gap: 1rem; }
+  fieldset { border: none; padding: 0; margin: 0; }
+  legend { float: left; margin-right: 0.75rem; color: var(--muted); }
+  .row { display: flex; gap: 0.9rem; align-items: center; flex-wrap: wrap; }
+  .spacer { flex: 1; }
+  h3 { margin: 0 0 0.4rem; font-size: 0.9rem; }
+  .label { color: var(--muted); font-size: 0.85rem; }
+  .name-head { display: flex; align-items: center; gap: 0.25rem; margin-top: 0.3rem; }
+  .name { display: grid; grid-template-columns: 5rem 1fr 1fr 5rem; gap: 0.4rem; margin-bottom: 0.4rem; }
+  .name input { min-width: 0; }
+  .attr { display: grid; grid-template-columns: 9rem 1fr auto; gap: 0.4rem; align-items: center; margin-bottom: 0.3rem; }
+  textarea { width: 100%; box-sizing: border-box; resize: vertical; margin-bottom: 0.5rem; }
+  .icon { border: none; background: transparent; color: var(--muted); padding: 0.2rem 0.4rem; }
+</style>

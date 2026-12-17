@@ -21,10 +21,15 @@ pub enum StoreError {
     TooNew(i64),
     #[error("soubor není rodokmen Ancestry")]
     NotAncestry,
+    /// Úprava, kterou nelze provést (text je určen uživateli).
+    #[error("{0}")]
+    Invalid(String),
 }
 
 pub struct Store {
     pub(crate) conn: Connection,
+    /// Historie úprav pro Zpět a Znovu (sady změn SQLite session).
+    pub(crate) history: crate::edit::History,
 }
 
 const SCHEMA: &str = r#"
@@ -205,7 +210,10 @@ impl Store {
         } else if app_id != APPLICATION_ID {
             return Err(StoreError::NotAncestry);
         }
-        Ok(Self { conn })
+        Ok(Self {
+            conn,
+            history: Default::default(),
+        })
     }
 
     /// Uloží kopii celého rodokmenu do souboru (např. „Uložit jako“ pro rodokmen v paměti).

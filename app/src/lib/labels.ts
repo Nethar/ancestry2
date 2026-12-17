@@ -74,3 +74,46 @@ export function mediaUrl(id: number): string {
 export function displayName(p: PersonRef | null): string {
   return p?.name || "(bez jména)";
 }
+
+/** Druhy událostí osoby nabízené ve formuláři. */
+export const PERSON_EVENT_KINDS = [
+  "birth",
+  "baptism",
+  "death",
+  "burial",
+  "residence",
+  "occupation",
+  "education",
+];
+
+/** Druhy událostí svazku. */
+export const FAMILY_EVENT_KINDS = ["marriage", "divorce"];
+
+/** Doplňující údaje nabízené k jednotlivým druhům událostí. */
+export const EVENT_DETAILS: Record<string, string[]> = {
+  baptism: ["godparent", "officiant"],
+  death: ["cause"],
+  burial: [],
+  marriage: ["officiant", "witnesses"],
+};
+
+export const ATTRIBUTE_KINDS = ["religion", "nationality", "citizenship", "email", "phone", "web"];
+
+export const UNION_KINDS = ["married", "partners", "divorced"];
+
+/** Ženská podoba příjmení pro předvyplnění (Novák → Nováková, Novotný → Novotná). */
+export function femaleSurname(surname: string): string {
+  const s = surname.trim();
+  if (!s || /ová$|á$/i.test(s)) return s;
+  if (/ý$/.test(s)) return s.slice(0, -1) + "á";
+  if (/[aeě]$/i.test(s)) return s.slice(0, -1) + "ová";
+  return s + "ová";
+}
+
+/** Mužská podoba příjmení pro předvyplnění (Nováková → Novák, Novotná → Novotný). */
+export function maleSurname(surname: string): string {
+  const s = surname.trim();
+  if (/ová$/.test(s)) return s.slice(0, -3);
+  if (/á$/.test(s)) return s.slice(0, -1) + "ý";
+  return s;
+}

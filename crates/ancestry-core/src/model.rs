@@ -175,6 +175,14 @@ impl UnionKind {
             UnionKind::Divorced => "divorced",
         }
     }
+
+    pub fn from_code(code: &str) -> Self {
+        match code {
+            "married" => UnionKind::Married,
+            "divorced" => UnionKind::Divorced,
+            _ => UnionKind::Partners,
+        }
+    }
 }
 
 impl ChildRelation {

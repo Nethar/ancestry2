@@ -1,0 +1,777 @@
+//! Úpravy rodokmenu s historií Zpět/Znovu.
+//!
+//! Každá úprava proběhne jako jeden celek (savepoint) a SQLite session z ní
+//! zaznamená sadu změn. Zpět použije obrácenou sadu, Znovu původní. Rodokmen
+//! uložený v souboru se tím průběžně ukládá; historie platí jen do zavření.
+
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use rusqlite::session::{ConflictAction, ConflictType, Session, invert_strm};
+use rusqlite::{Connection, OptionalExtension, params};
+use serde::{Deserialize, Serialize};
+
+use crate::card::{CardNote, EventDetail};
+use crate::date::GenDate;
+use crate::model::{ChildRelation, FamilyId, Name, PersonId, Sex, UnionKind};
+use crate::store::{Store, StoreError, insert_names};
+
+/// Kolik kroků zpět si program pamatuje.
+const HISTORY_LIMIT: usize = 500;
+
+#[derive(Default)]
+pub(crate) struct History {
+    undo: Vec<Step>,
+    redo: Vec<Step>,
+}
+
+struct Step {
+    label: String,
+    changes: Vec<u8>,
+}
+
+/// Stav historie pro tlačítka Zpět a Znovu (popisy kroků).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HistoryState {
+    pub undo: Option<String>,
+    pub redo: Option<String>,
+}
+
+/// Údaje osoby z formuláře úprav.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct PersonData {
+    pub sex: Option<Sex>,
+    pub living: bool,
+    pub locked: bool,
+    pub names: Vec<Name>,
+    pub events: Vec<EventData>,
+    pub attributes: Vec<AttributeData>,
+    pub notes: Vec<CardNote>,
+}
+
+/// Událost z formuláře. `id` je `None` u nové události.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct EventData {
+    pub id: Option<i64>,
+    pub kind: String,
+    pub date: String,
+    pub place: String,
+    pub description: String,
+    pub details: Vec<EventDetail>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct AttributeData {
+    pub kind: String,
+    pub value: String,
+}
+
+/// Vztah nově připojované osoby k osobě, ze které se přidává.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Relative {
+    Parent,
+    Partner,
+    /// Dítě v dané rodině; bez rodiny vznikne rodina jen s touto osobou.
+    Child {
+        family: Option<FamilyId>,
+    },
+    Sibling,
+}
+
+/// Koho připojit: existující osobu, nebo novou.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RelativeSource {
+    Existing(PersonId),
+    New(PersonData),
+}
+
+fn err(msg: &str) -> StoreError {
+    StoreError::Invalid(msg.to_string())
+}
+
+/// Aktuální čas UTC ve tvaru ISO 8601 (bez knihovny pro datum a čas).
+fn now_iso() -> String {
+    let secs = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    let (days, rem) = (secs.div_euclid(86_400), secs.rem_euclid(86_400));
+    // Převod počtu dnů na kalendářní datum (algoritmus H. Hinnanta).
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    format!(
+        "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}Z",
+        rem / 3600,
+        rem / 60 % 60,
+        rem % 60
+    )
+}
+
+fn place_id(conn: &Connection, name: &str) -> Result<Option<i64>, StoreError> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Ok(None);
+    }
+    if let Some(id) = conn
+        .query_row("SELECT id FROM place WHERE name = ?1", [name], |r| r.get(0))
+        .optional()?
+    {
+        return Ok(Some(id));
+    }
+    conn.execute("INSERT INTO place (name) VALUES (?1)", [name])?;
+    Ok(Some(conn.last_insert_rowid()))
+}
+
+/// Nahradí události osoby nebo rodiny (`owner` je `person_id` nebo `family_id`).
+fn write_events(
+    conn: &Connection,
+    owner: &str,
+    owner_id: i64,
+    events: &[EventData],
+) -> Result<(), StoreError> {
+    let mut stmt = conn.prepare(&format!("SELECT id FROM event WHERE {owner} = ?1"))?;
+    let existing: Vec<i64> = stmt
+        .query_map([owner_id], |r| r.get(0))?
+        .collect::<Result<_, _>>()?;
+    let kept: Vec<i64> = events
+        .iter()
+        .filter_map(|e| e.id)
+        .filter(|id| existing.contains(id))
+        .collect();
+    for id in existing.iter().filter(|id| !kept.contains(id)) {
+        conn.execute("DELETE FROM event WHERE id = ?1", [id])?;
+    }
+    let mut seen_kinds: Vec<&str> = Vec::new();
+    for e in events {
+        let kind = e.kind.trim();
+        if kind.is_empty() {
+            continue;
+        }
+        let empty = e.date.trim().is_empty()
+            && e.place.trim().is_empty()
+            && e.description.trim().is_empty()
+            && e.details.iter().all(|d| d.value.trim().is_empty());
+        if empty {
+            if let Some(id) = e.id.filter(|id| kept.contains(id)) {
+                conn.execute("DELETE FROM event WHERE id = ?1", [id])?;
+            }
+            continue;
+        }
+        let primary = !seen_kinds.contains(&kind);
+        seen_kinds.push(kind);
+        let date = GenDate::parse_legacy(&e.date);
+        let json = date
+            .as_ref()
+            .map(|d| serde_json::to_string(d).expect("datum jde serializovat"));
+        let sort_key = date.as_ref().and_then(GenDate::sort_key);
+        let place = place_id(conn, &e.place)?;
+        let id = match e.id.filter(|id| kept.contains(id)) {
+            Some(id) => {
+                conn.execute(
+                    "UPDATE event SET kind = ?2, date_text = ?3, date_json = ?4, sort_key = ?5,
+                        place_id = ?6, description = ?7, is_primary = ?8 WHERE id = ?1",
+                    params![
+                        id,
+                        kind,
+                        e.date.trim(),
+                        json,
+                        sort_key,
+                        place,
+                        e.description.trim(),
+                        primary
+                    ],
+                )?;
+                conn.execute("DELETE FROM event_detail WHERE event_id = ?1", [id])?;
+                id
+            }
+            None => {
+                conn.execute(
+                    &format!(
+                        "INSERT INTO event (kind, {owner}, date_text, date_json, sort_key, place_id, description, is_primary)
+                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)"
+                    ),
+                    params![
+                        kind,
+                        owner_id,
+                        e.date.trim(),
+                        json,
+                        sort_key,
+                        place,
+                        e.description.trim(),
+                        primary
+                    ],
+                )?;
+                conn.last_insert_rowid()
+            }
+        };
+        for d in e.details.iter().filter(|d| !d.value.trim().is_empty()) {
+            conn.execute(
+                "INSERT INTO event_detail (event_id, kind, value) VALUES (?1, ?2, ?3)",
+                params![id, d.kind, d.value.trim()],
+            )?;
+        }
+    }
+    Ok(())
+}
+
+fn write_person(conn: &Connection, id: PersonId, data: &PersonData) -> Result<(), StoreError> {
+    conn.execute(
+        "UPDATE person SET sex = ?2, living = ?3, locked = ?4, changed_at = ?5 WHERE id = ?1",
+        params![
+            id,
+            data.sex.unwrap_or(Sex::Unknown).code(),
+            data.living,
+            data.locked,
+            now_iso()
+        ],
+    )?;
+    conn.execute("DELETE FROM person_name WHERE person_id = ?1", [id])?;
+    let names: Vec<Name> = data
+        .names
+        .iter()
+        .filter(|n| {
+            !(n.given.trim().is_empty()
+                && n.surname.trim().is_empty()
+                && n.prefix_title.trim().is_empty()
+                && n.suffix_title.trim().is_empty())
+        })
+        .map(|n| Name {
+            given: n.given.trim().to_string(),
+            surname: n.surname.trim().to_string(),
+            prefix_title: n.prefix_title.trim().to_string(),
+            suffix_title: n.suffix_title.trim().to_string(),
+            kind: n.kind,
+        })
+        .collect();
+    insert_names(conn, id, &names)?;
+
+    conn.execute("DELETE FROM person_attribute WHERE person_id = ?1", [id])?;
+    for (pos, a) in data.attributes.iter().enumerate() {
+        if !a.kind.trim().is_empty() && !a.value.trim().is_empty() {
+            conn.execute(
+                "INSERT INTO person_attribute (person_id, kind, position, value) VALUES (?1, ?2, ?3, ?4)",
+                params![id, a.kind.trim(), pos as i64, a.value.trim()],
+            )?;
+        }
+    }
+    conn.execute("DELETE FROM note WHERE person_id = ?1", [id])?;
+    for n in data.notes.iter().filter(|n| !n.text.trim().is_empty()) {
+        conn.execute(
+            "INSERT INTO note (person_id, kind, text) VALUES (?1, ?2, ?3)",
+            params![id, n.kind, n.text.trim_end()],
+        )?;
+    }
+    write_events(conn, "person_id", id, &data.events)?;
+    prune_places(conn)
+}
+
+fn insert_person(conn: &Connection, data: &PersonData) -> Result<PersonId, StoreError> {
+    let now = now_iso();
+    conn.execute(
+        "INSERT INTO person (sex, living, created_at, changed_at) VALUES ('U', 1, ?1, ?1)",
+        [&now],
+    )?;
+    let id = conn.last_insert_rowid();
+    write_person(conn, id, data)?;
+    Ok(id)
+}
+
+fn prune_places(conn: &Connection) -> Result<(), StoreError> {
+    conn.execute(
+        "DELETE FROM place WHERE id NOT IN (SELECT place_id FROM event WHERE place_id IS NOT NULL)
+           AND id NOT IN (SELECT parent FROM place WHERE parent IS NOT NULL)",
+        [],
+    )?;
+    Ok(())
+}
+
+/// Odstraní rodiny, které už nic nespojují (nejvýš jeden partner a žádné děti).
+fn prune_families(conn: &Connection) -> Result<(), StoreError> {
+    conn.execute(
+        "DELETE FROM family WHERE (partner1 IS NULL OR partner2 IS NULL)
+           AND NOT EXISTS (SELECT 1 FROM family_child WHERE family_id = family.id)",
+        [],
+    )?;
+    prune_places(conn)
+}
+
+fn sex_of(conn: &Connection, id: PersonId) -> Result<Sex, StoreError> {
+    let code: Option<String> = conn
+        .query_row("SELECT sex FROM person WHERE id = ?1", [id], |r| r.get(0))
+        .optional()?;
+    code.map(|c| Sex::from_code(&c))
+        .ok_or_else(|| err("Osoba neexistuje."))
+}
+
+fn next_union_position(conn: &Connection, person: PersonId) -> Result<i64, StoreError> {
+    Ok(conn.query_row(
+        "SELECT coalesce(max(CASE WHEN partner1 = ?1 THEN position1 ELSE position2 END) + 1, 0)
+         FROM family WHERE partner1 = ?1 OR partner2 = ?1",
+        [person],
+        |r| r.get(0),
+    )?)
+}
+
+/// Nová rodina. Muž je partner1, žena partner2 (u stejného pohlaví v zadaném pořadí).
+fn create_family(
+    conn: &Connection,
+    a: Option<PersonId>,
+    b: Option<PersonId>,
+    kind: UnionKind,
+) -> Result<FamilyId, StoreError> {
+    let (mut p1, mut p2) = (a, b);
+    let female_first = match (a, b) {
+        (Some(a), Some(b)) => sex_of(conn, a)? == Sex::Female && sex_of(conn, b)? != Sex::Female,
+        (Some(a), None) => sex_of(conn, a)? == Sex::Female,
+        _ => false,
+    };
+    if female_first {
+        std::mem::swap(&mut p1, &mut p2);
+    }
+    let pos1 = p1.map(|p| next_union_position(conn, p)).transpose()?;
+    let pos2 = p2.map(|p| next_union_position(conn, p)).transpose()?;
+    conn.execute(
+        "INSERT INTO family (kind, partner1, partner2, position1, position2) VALUES (?1, ?2, ?3, ?4, ?5)",
+        params![kind.code(), p1, p2, pos1.unwrap_or(0), pos2.unwrap_or(0)],
+    )?;
+    Ok(conn.last_insert_rowid())
+}
+
+fn partners(conn: &Connection, family: FamilyId) -> Result<(Option<i64>, Option<i64>), StoreError> {
+    conn.query_row(
+        "SELECT partner1, partner2 FROM family WHERE id = ?1",
+        [family],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )
+    .optional()?
+    .ok_or_else(|| err("Rodina neexistuje."))
+}
+
+fn find_union(conn: &Connection, a: PersonId, b: PersonId) -> Result<Option<FamilyId>, StoreError> {
+    Ok(conn
+        .query_row(
+            "SELECT id FROM family WHERE (partner1 = ?1 AND partner2 = ?2) OR (partner1 = ?2 AND partner2 = ?1)
+             ORDER BY id LIMIT 1",
+            [a, b],
+            |r| r.get(0),
+        )
+        .optional()?)
+}
+
+/// Rodina, ve které je osoba vlastním dítětem.
+fn birth_family(conn: &Connection, child: PersonId) -> Result<Option<FamilyId>, StoreError> {
+    Ok(conn
+        .query_row(
+            "SELECT family_id FROM family_child WHERE person_id = ?1
+             ORDER BY relation <> 'birth', family_id LIMIT 1",
+            [child],
+            |r| r.get(0),
+        )
+        .optional()?)
+}
+
+fn add_child(
+    conn: &Connection,
+    family: FamilyId,
+    child: PersonId,
+    relation: ChildRelation,
+) -> Result<(), StoreError> {
+    let (p1, p2) = partners(conn, family)?;
+    if p1 == Some(child) || p2 == Some(child) {
+        return Err(err("Osoba nemůže být svým vlastním dítětem."));
+    }
+    conn.execute(
+        "INSERT OR IGNORE INTO family_child (family_id, person_id, relation, position)
+         VALUES (?1, ?2, ?3, (SELECT coalesce(max(position) + 1, 0) FROM family_child WHERE family_id = ?1))",
+        params![family, child, relation.code()],
+    )?;
+    reorder_children(conn, family)
+}
+
+/// Seřadí děti v rodině podle data narození (děti bez data zůstanou na konci).
+fn reorder_children(conn: &Connection, family: FamilyId) -> Result<(), StoreError> {
+    let mut stmt = conn.prepare(
+        "SELECT fc.person_id FROM family_child fc
+         WHERE fc.family_id = ?1
+         ORDER BY coalesce((SELECT min(sort_key) FROM event e WHERE e.person_id = fc.person_id AND e.kind = 'birth'), 99999999),
+                  fc.position, fc.person_id",
+    )?;
+    let ids: Vec<PersonId> = stmt
+        .query_map([family], |r| r.get(0))?
+        .collect::<Result<_, _>>()?;
+    for (pos, id) in ids.iter().enumerate() {
+        conn.execute(
+            "UPDATE family_child SET position = ?3 WHERE family_id = ?1 AND person_id = ?2 AND position <> ?3",
+            params![family, id, pos as i64],
+        )?;
+    }
+    Ok(())
+}
+
+fn add_parent(conn: &Connection, child: PersonId, parent: PersonId) -> Result<(), StoreError> {
+    if child == parent {
+        return Err(err("Osoba nemůže být svým vlastním rodičem."));
+    }
+    let Some(family) = birth_family(conn, child)? else {
+        let family = create_family(conn, Some(parent), None, UnionKind::Partners)?;
+        return add_child(conn, family, child, ChildRelation::Birth);
+    };
+    let (p1, p2) = partners(conn, family)?;
+    if p1 == Some(parent) || p2 == Some(parent) {
+        return Ok(());
+    }
+    let other = match (p1, p2) {
+        (Some(_), Some(_)) => return Err(err("Osoba už má oba rodiče.")),
+        (Some(o), None) | (None, Some(o)) => Some(o),
+        (None, None) => None,
+    };
+    // Mají-li oba rodiče už společnou rodinu, přesune se dítě do ní.
+    if let Some(other) = other
+        && let Some(union) = find_union(conn, other, parent)?
+    {
+        let relation: String = conn.query_row(
+            "SELECT relation FROM family_child WHERE family_id = ?1 AND person_id = ?2",
+            [family, child],
+            |r| r.get(0),
+        )?;
+        conn.execute(
+            "DELETE FROM family_child WHERE family_id = ?1 AND person_id = ?2",
+            [family, child],
+        )?;
+        conn.execute(
+            "INSERT OR IGNORE INTO family_child (family_id, person_id, relation, position) VALUES (?1, ?2, ?3, 9999)",
+            params![union, child, relation],
+        )?;
+        reorder_children(conn, union)?;
+        return prune_families(conn);
+    }
+    let parent_female = sex_of(conn, parent)? == Sex::Female;
+    // Muž patří do partner1, žena do partner2, pokud je místo volné.
+    let into_first = match (p1, p2) {
+        (None, None) => !parent_female,
+        (None, Some(_)) => true,
+        _ => false,
+    };
+    let pos = next_union_position(conn, parent)?;
+    if into_first {
+        conn.execute(
+            "UPDATE family SET partner1 = ?2, position1 = ?3 WHERE id = ?1",
+            params![family, parent, pos],
+        )?;
+    } else {
+        conn.execute(
+            "UPDATE family SET partner2 = ?2, position2 = ?3 WHERE id = ?1",
+            params![family, parent, pos],
+        )?;
+    }
+    Ok(())
+}
+
+impl Store {
+    /// Provede úpravu jako jeden krok historie.
+    fn edit<T>(
+        &mut self,
+        label: &str,
+        f: impl FnOnce(&Connection) -> Result<T, StoreError>,
+    ) -> Result<T, StoreError> {
+        let conn = &self.conn;
+        conn.execute_batch("SAVEPOINT edit")?;
+        let mut changes = Vec::new();
+        let result = (|| {
+            let mut session = Session::new(conn)?;
+            session.attach(None::<&str>)?;
+            let value = f(conn)?;
+            if !session.is_empty() {
+                session.changeset_strm(&mut changes)?;
+            }
+            Ok(value)
+        })();
+        match result {
+            Ok(value) => {
+                conn.execute_batch("RELEASE edit")?;
+                if !changes.is_empty() {
+                    let history = &mut self.history;
+                    history.redo.clear();
+                    history.undo.push(Step {
+                        label: label.to_string(),
+                        changes,
+                    });
+                    if history.undo.len() > HISTORY_LIMIT {
+                        history.undo.remove(0);
+                    }
+                }
+                Ok(value)
+            }
+            Err(e) => {
+                conn.execute_batch("ROLLBACK TO edit; RELEASE edit").ok();
+                Err(e)
+            }
+        }
+    }
+
+    fn apply_changes(&self, changes: &[u8]) -> Result<(), StoreError> {
+        // Sada změn už obsahuje i důsledky cizích klíčů (kaskádové mazání),
+        // proto se při jejím použití nesmí spouštět znovu.
+        self.conn.pragma_update(None, "foreign_keys", false)?;
+        let result = self.apply_changes_inner(changes);
+        self.conn.pragma_update(None, "foreign_keys", true)?;
+        result
+    }
+
+    fn apply_changes_inner(&self, changes: &[u8]) -> Result<(), StoreError> {
+        self.conn.execute_batch("SAVEPOINT history")?;
+        let result = self.conn.apply_strm(
+            &mut &changes[..],
+            None::<fn(&str) -> bool>,
+            |conflict, _| match conflict {
+                // Údaj mezitím změněný mimo historii (např. naposledy zobrazená osoba)
+                ConflictType::SQLITE_CHANGESET_DATA | ConflictType::SQLITE_CHANGESET_CONFLICT => {
+                    ConflictAction::SQLITE_CHANGESET_REPLACE
+                }
+                _ => ConflictAction::SQLITE_CHANGESET_ABORT,
+            },
+        );
+        match result {
+            Ok(()) => {
+                self.conn.execute_batch("RELEASE history")?;
+                Ok(())
+            }
+            Err(e) => {
+                self.conn
+                    .execute_batch("ROLLBACK TO history; RELEASE history")
+                    .ok();
+                Err(e.into())
+            }
+        }
+    }
+
+    /// Vrátí poslední úpravu. Vrací její popis, nebo `None`, když není co vracet.
+    pub fn undo(&mut self) -> Result<Option<String>, StoreError> {
+        let Some(step) = self.history.undo.pop() else {
+            return Ok(None);
+        };
+        let mut inverted = Vec::new();
+        let result = invert_strm(&mut &step.changes[..], &mut inverted)
+            .map_err(StoreError::from)
+            .and_then(|()| self.apply_changes(&inverted));
+        if let Err(e) = result {
+            self.history.undo.push(step);
+            return Err(e);
+        }
+        let label = step.label.clone();
+        self.history.redo.push(step);
+        Ok(Some(label))
+    }
+
+    /// Znovu provede vrácenou úpravu.
+    pub fn redo(&mut self) -> Result<Option<String>, StoreError> {
+        let Some(step) = self.history.redo.pop() else {
+            return Ok(None);
+        };
+        if let Err(e) = self.apply_changes(&step.changes) {
+            self.history.redo.push(step);
+            return Err(e);
+        }
+        let label = step.label.clone();
+        self.history.undo.push(step);
+        Ok(Some(label))
+    }
+
+    /// Převezme historii úprav z jiného otevření téhož rodokmenu
+    /// (po „Uložit jako“ se dál pracuje s nově uloženým souborem).
+    pub fn take_history_from(&mut self, other: &mut Store) {
+        self.history = std::mem::take(&mut other.history);
+    }
+
+    pub fn history_state(&self) -> HistoryState {
+        HistoryState {
+            undo: self.history.undo.last().map(|s| s.label.clone()),
+            redo: self.history.redo.last().map(|s| s.label.clone()),
+        }
+    }
+
+    /// Přidá novou osobu bez vazeb.
+    pub fn create_person(&mut self, data: &PersonData) -> Result<PersonId, StoreError> {
+        self.edit("přidání osoby", |c| insert_person(c, data))
+    }
+
+    /// Uloží údaje osoby z formuláře (jména, události, další údaje, poznámky).
+    pub fn update_person(&mut self, id: PersonId, data: &PersonData) -> Result<(), StoreError> {
+        self.edit("úprava osoby", |c| {
+            sex_of(c, id)?;
+            write_person(c, id, data)
+        })
+    }
+
+    /// Smaže osobu i s jejími událostmi; rodiny, které tím ztratí smysl, zaniknou.
+    pub fn delete_person(&mut self, id: PersonId) -> Result<(), StoreError> {
+        self.edit("smazání osoby", |c| {
+            sex_of(c, id)?;
+            c.execute("DELETE FROM person WHERE id = ?1", [id])?;
+            prune_families(c)
+        })
+    }
+
+    /// Připojí k osobě příbuzného (existujícího, nebo nově zapsaného).
+    /// Vrací id připojené osoby.
+    pub fn add_relative(
+        &mut self,
+        anchor: PersonId,
+        relative: Relative,
+        source: &RelativeSource,
+    ) -> Result<PersonId, StoreError> {
+        let label = match relative {
+            Relative::Parent => "přidání rodiče",
+            Relative::Partner => "přidání partnera",
+            Relative::Child { .. } => "přidání dítěte",
+            Relative::Sibling => "přidání sourozence",
+        };
+        self.edit(label, |c| {
+            sex_of(c, anchor)?;
+            let other = match source {
+                RelativeSource::Existing(id) => {
+                    sex_of(c, *id)?;
+                    *id
+                }
+                RelativeSource::New(data) => insert_person(c, data)?,
+            };
+            if other == anchor {
+                return Err(err("Osobu nelze připojit k sobě samé."));
+            }
+            match relative {
+                Relative::Parent => add_parent(c, anchor, other)?,
+                Relative::Partner => {
+                    if find_union(c, anchor, other)?.is_some() {
+                        return Err(err("Tito partneři už spolu svazek mají."));
+                    }
+                    create_family(c, Some(anchor), Some(other), UnionKind::Married)?;
+                }
+                Relative::Child { family } => {
+                    let family = match family {
+                        Some(f) => {
+                            let (p1, p2) = partners(c, f)?;
+                            if p1 != Some(anchor) && p2 != Some(anchor) {
+                                return Err(err("Rodina nepatří k této osobě."));
+                            }
+                            f
+                        }
+                        None => match c
+                            .query_row(
+                                "SELECT id FROM family WHERE (partner1 = ?1 AND partner2 IS NULL)
+                                    OR (partner2 = ?1 AND partner1 IS NULL) ORDER BY id LIMIT 1",
+                                [anchor],
+                                |r| r.get(0),
+                            )
+                            .optional()?
+                        {
+                            Some(f) => f,
+                            None => create_family(c, Some(anchor), None, UnionKind::Partners)?,
+                        },
+                    };
+                    if birth_family(c, other)?.is_some()
+                        && matches!(source, RelativeSource::Existing(_))
+                    {
+                        return Err(err(
+                            "Tato osoba už rodiče má. Připojte ji raději jako rodiče k ní.",
+                        ));
+                    }
+                    add_child(c, family, other, ChildRelation::Birth)?;
+                }
+                Relative::Sibling => {
+                    let family = match birth_family(c, anchor)? {
+                        Some(f) => f,
+                        None => {
+                            let f = create_family(c, None, None, UnionKind::Partners)?;
+                            add_child(c, f, anchor, ChildRelation::Birth)?;
+                            f
+                        }
+                    };
+                    if birth_family(c, other)?.is_some()
+                        && matches!(source, RelativeSource::Existing(_))
+                    {
+                        return Err(err("Tato osoba už rodiče má."));
+                    }
+                    add_child(c, family, other, ChildRelation::Birth)?;
+                }
+            }
+            Ok(other)
+        })
+    }
+
+    /// Zruší vazbu dítěte na rodinu (osoba zůstane v rodokmenu).
+    pub fn remove_child(&mut self, family: FamilyId, child: PersonId) -> Result<(), StoreError> {
+        self.edit("odebrání dítěte z rodiny", |c| {
+            c.execute(
+                "DELETE FROM family_child WHERE family_id = ?1 AND person_id = ?2",
+                [family, child],
+            )?;
+            prune_families(c)
+        })
+    }
+
+    /// Odebere osobu z rodiny jako partnera či rodiče (osoba zůstane v rodokmenu).
+    pub fn remove_partner(&mut self, family: FamilyId, person: PersonId) -> Result<(), StoreError> {
+        self.edit("odebrání vazby", |c| {
+            c.execute(
+                "UPDATE family SET partner1 = NULL WHERE id = ?1 AND partner1 = ?2",
+                [family, person],
+            )?;
+            c.execute(
+                "UPDATE family SET partner2 = NULL WHERE id = ?1 AND partner2 = ?2",
+                [family, person],
+            )?;
+            prune_families(c)
+        })
+    }
+
+    /// Změní druh svazku a jeho události (sňatek, rozvod).
+    pub fn update_family(
+        &mut self,
+        family: FamilyId,
+        kind: UnionKind,
+        events: &[EventData],
+    ) -> Result<(), StoreError> {
+        self.edit("úprava svazku", |c| {
+            partners(c, family)?;
+            c.execute(
+                "UPDATE family SET kind = ?2 WHERE id = ?1",
+                params![family, kind.code()],
+            )?;
+            write_events(c, "family_id", family, events)?;
+            prune_places(c)
+        })
+    }
+
+    /// Změní název rodokmenu.
+    pub fn set_tree_name(&mut self, name: &str) -> Result<(), StoreError> {
+        self.edit("přejmenování rodokmenu", |c| {
+            c.execute(
+                "INSERT INTO meta (key, value) VALUES ('name', ?1)
+                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                [name.trim()],
+            )?;
+            Ok(())
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::now_iso;
+
+    #[test]
+    fn iso_time_has_expected_shape() {
+        let t = now_iso();
+        assert_eq!(t.len(), 20, "{t}");
+        assert!(t.starts_with("20"));
+        assert!(t.ends_with('Z'));
+    }
+}
