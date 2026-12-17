@@ -265,6 +265,7 @@ fn snapshot(s: &Store) -> String {
 }
 
 #[test]
+#[ignore = "pomalý test, spouští se v CI jen v main (cargo test -- --ignored)"]
 fn large_tree_survives_save_and_reopen() {
     let s = generate(42, 1500);
     let count = s.stats().unwrap().people;
@@ -281,6 +282,7 @@ fn large_tree_survives_save_and_reopen() {
 }
 
 #[test]
+#[ignore = "pomalý test, spouští se v CI jen v main (cargo test -- --ignored)"]
 fn large_tree_is_fast() {
     let s = generate(7, 3000);
     let n = s.stats().unwrap().people as usize;
@@ -329,6 +331,7 @@ fn large_tree_is_fast() {
 }
 
 #[test]
+#[ignore = "pomalý test, spouští se v CI jen v main (cargo test -- --ignored)"]
 fn random_edits_undo_to_original() {
     let mut s = generate(99, 300);
     let original = snapshot(&s);

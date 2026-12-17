@@ -25,6 +25,10 @@ jobs:
         with:
           components: clippy, rustfmt
       - uses: Swatinem/rust-cache@v2
+        with:
+          # Ukládá jen main, ostatní větve ji jen čtou: větve si navzájem
+          # nevytlačují mezipaměť z limitu 10 GB.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -44,3 +48,6 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Testy
         run: cargo test --workspace
+      - name: Pomalé testy na velkých rodokmenech (jen main)
+        if: github.ref == 'refs/heads/main'
+        run: cargo test -p ancestry-core --test generated -- --ignored

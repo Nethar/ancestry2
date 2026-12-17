@@ -42,18 +42,27 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: e2e
+          # Mezipaměť ukládá jen main (i po neúspěšném běhu), větve ji jen čtou:
+          # navzájem si ji nevytlačují z limitu 10 GB. Uložené jsou i nástroje
+          # z cargo install (tauri-driver, msedgedriver-tool).
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          cache-on-failure: true
       - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: app/package-lock.json
       - name: tauri-driver
-        run: cargo install tauri-driver --locked
+        shell: bash
+        # z mezipaměti; kompiluje se jen poprvé
+        run: command -v tauri-driver || cargo install tauri-driver --locked
       - name: msedgedriver (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          cargo install --git https://github.com/chippers/msedgedriver-tool
+          if (-not (Test-Path "$HOME/.cargo/bin/msedgedriver-tool.exe")) {
+            cargo install --git https://github.com/chippers/msedgedriver-tool
+          }
           & "$HOME/.cargo/bin/msedgedriver-tool.exe"
           "NATIVE_DRIVER=$PWD\msedgedriver.exe" | Out-File -FilePath $env:GITHUB_ENV -Append
       - name: Sestavení aplikace
