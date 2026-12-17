@@ -905,6 +905,7 @@ pub fn run() {
         .register_uri_scheme_protocol("media", |ctx, request| {
             media_response(ctx.app_handle(), request.uri().path())
         })
+        .register_asynchronous_uri_scheme_protocol("maptile", features::places::tile_protocol)
         .invoke_handler(tauri::generate_handler![
             app_info,
             set_language,
@@ -1039,6 +1040,13 @@ pub fn run() {
             features::biography::biography,
             features::biography::family_book_count,
             features::biography::family_book_pdf,
+            // ── Prameny a citace (features/sources.rs) ──
+            features::sources::sources_list,
+            features::sources::source_create,
+            features::sources::source_update,
+            features::sources::source_delete,
+            features::sources::source_merge,
+            features::sources::source_uses,
             // ── Místa a mapa (features/places.rs) ──
             features::places::places_overview,
             features::places::place_uses,
@@ -1047,6 +1055,7 @@ pub fn run() {
             features::places::place_add,
             features::places::place_merge,
             features::places::place_delete,
+            features::places::map_data,
             // ── konec funkcí ──
         ])
         .build(context())

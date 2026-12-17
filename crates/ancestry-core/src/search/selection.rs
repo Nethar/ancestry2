@@ -192,7 +192,10 @@ impl Store {
             let mut stmt = c.prepare("DELETE FROM person WHERE id = ?1")?;
             let mut n = 0;
             for id in &ids {
+                // bezdětné svazky mazané osoby zaniknou i se sňatkem (jako u jedné osoby)
+                crate::edit::drop_childless_unions(c, *id, None)?;
                 n += stmt.execute([id])?;
+                crate::views::forget_person(c, *id)?;
             }
             prune(c)?;
             Ok(n)
@@ -222,6 +225,9 @@ impl Store {
             "CREATE TEMP TABLE linked AS
                  SELECT media_id AS id FROM media_link
                  UNION SELECT portrait_media_id FROM person WHERE portrait_media_id IS NOT NULL;
+             DELETE FROM family WHERE (partner1 NOT IN (SELECT id FROM temp.keep)
+                                        OR partner2 NOT IN (SELECT id FROM temp.keep))
+                 AND NOT EXISTS (SELECT 1 FROM family_child WHERE family_id = family.id);
              DELETE FROM person WHERE id NOT IN (SELECT id FROM temp.keep);",
         )?;
         prune(&tx)?;

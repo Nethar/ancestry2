@@ -390,6 +390,8 @@ mod cs;
 mod de;
 mod en;
 mod fr;
+mod pl;
+mod pt;
 mod sk;
 
 /// Pokrevní vztah: osoba `to` je o `gb` generací pod společným předkem, osoba `from` o `ga`.
@@ -447,6 +449,8 @@ pub fn relationship_name(rel: &RelName) -> String {
         Lang::Sk => sk::name(rel),
         Lang::De => de::name(rel),
         Lang::Fr => fr::name(rel),
+        Lang::Pl => pl::name(rel),
+        Lang::Pt => pt::name(rel),
         _ => en::name(rel),
     }
 }
@@ -459,6 +463,8 @@ pub fn link_label(link: Link) -> String {
         Lang::Sk => sk::link(link),
         Lang::De => de::link(link),
         Lang::Fr => fr::link(link),
+        Lang::Pl => pl::link(link),
+        Lang::Pt => pt::link(link),
         _ => en::link(link),
     }
 }

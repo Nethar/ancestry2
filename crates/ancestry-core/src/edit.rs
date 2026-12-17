@@ -90,6 +90,9 @@ pub struct PersonData {
     /// Změna portrétu (chybí-li, portrét zůstává).
     #[serde(default)]
     pub portrait: Option<crate::media::PortraitChange>,
+    /// Prameny k osobě obecně; `None` je ponechá beze změny.
+    #[serde(default)]
+    pub citations: Option<Vec<crate::sources::Citation>>,
 }
 
 /// Událost z formuláře. `id` je `None` u nové události.
@@ -105,6 +108,9 @@ pub struct EventData {
     /// označena žádná, je hlavní první v pořadí.
     #[serde(default)]
     pub primary: bool,
+    /// Prameny události; `None` ponechá dosavadní beze změny.
+    #[serde(default)]
+    pub citations: Option<Vec<crate::sources::Citation>>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -276,10 +282,22 @@ fn write_events(
             }
         };
         for d in e.details.iter().filter(|d| !d.value.trim().is_empty()) {
+            // propojená osoba musí existovat (mohla být mezitím smazána)
+            let person = match d.person {
+                Some(p) => conn
+                    .query_row("SELECT id FROM person WHERE id = ?1", [p], |r| {
+                        r.get::<_, i64>(0)
+                    })
+                    .optional()?,
+                None => None,
+            };
             conn.execute(
-                "INSERT INTO event_detail (event_id, kind, value) VALUES (?1, ?2, ?3)",
-                params![id, d.kind, d.value.trim()],
+                "INSERT INTO event_detail (event_id, kind, value, person_id) VALUES (?1, ?2, ?3, ?4)",
+                params![id, d.kind, d.value.trim(), person],
             )?;
+        }
+        if let Some(citations) = &e.citations {
+            crate::sources::write_citations(conn, "event_id", id, citations)?;
         }
     }
     Ok(())
@@ -291,6 +309,7 @@ fn is_blank(e: &EventData) -> bool {
         && e.place.trim().is_empty()
         && e.description.trim().is_empty()
         && e.details.iter().all(|d| d.value.trim().is_empty())
+        && e.citations.as_ref().is_none_or(|c| c.is_empty())
 }
 
 fn write_person(conn: &Connection, id: PersonId, data: &PersonData) -> Result<(), StoreError> {
@@ -347,6 +366,9 @@ fn write_person(conn: &Connection, id: PersonId, data: &PersonData) -> Result<()
     if let Some(change) = &data.portrait {
         crate::media::apply_portrait(conn, id, change)?;
     }
+    if let Some(citations) = &data.citations {
+        crate::sources::write_citations(conn, "person_id", id, citations)?;
+    }
     prune_places(conn)
 }
 
@@ -400,7 +422,7 @@ pub(crate) fn prune_families(conn: &Connection) -> Result<(), StoreError> {
 
 /// Bezdětné svazky osoby, která z nich odchází (smazání, odpojení partnera),
 /// zaniknou i s událostmi; `family` omezí úklid na jeden svazek.
-fn drop_childless_unions(
+pub(crate) fn drop_childless_unions(
     conn: &Connection,
     person: PersonId,
     family: Option<FamilyId>,

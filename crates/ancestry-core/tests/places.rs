@@ -292,3 +292,78 @@ fn version_4_file_gets_place_details() {
     assert_eq!(version, ancestry_core::store::SCHEMA_VERSION);
     std::fs::remove_dir_all(dir).ok();
 }
+
+#[test]
+fn map_data_places_paths_and_missing() {
+    let mut s = Store::in_memory().unwrap();
+    let a = s
+        .create_person(&person(
+            "Jan",
+            vec![
+                event("death", "Brno", ""),
+                event("residence", "Praha", "1930"),
+                event("birth", "Tábor", "1900"),
+                event("residence", "Kocourkov", "1950"),
+            ],
+        ))
+        .unwrap();
+    let b = s
+        .create_person(&person(
+            "Petr",
+            vec![event("birth", "Praha-Smíchov", "1920")],
+        ))
+        .unwrap();
+    let places = s.places_overview().unwrap();
+    let set = |s: &mut Store, name: &str, lat: f64, lon: f64, parent: Option<i64>| {
+        let p = place(&places, name);
+        let mut d = p.data.clone();
+        d.lat = Some(lat);
+        d.lon = Some(lon);
+        d.parent = parent;
+        s.update_place(p.id, &d).unwrap();
+    };
+    set(&mut s, "Tábor", 49.41, 14.68, None);
+    set(&mut s, "Praha", 50.08, 14.42, None);
+    set(&mut s, "Brno", 49.19, 16.61, None);
+    // část obce bez souřadnic převezme souřadnice nadřazeného místa
+    let smichov = place(&places, "Praha-Smíchov");
+    let mut d = smichov.data.clone();
+    d.parent = Some(place(&places, "Praha").id);
+    s.update_place(smichov.id, &d).unwrap();
+
+    let map = s.map_data(None, None).unwrap();
+    assert_eq!(map.places.len(), 4);
+    let sm = map
+        .places
+        .iter()
+        .find(|p| p.name == "Praha-Smíchov")
+        .unwrap();
+    assert!(sm.inherited);
+    assert_eq!(sm.lat, 50.08);
+    assert_eq!(map.missing, vec![("Kocourkov".to_string(), 1)]);
+    // Jan: narození Tábor → Praha → úmrtí bez data na konci
+    assert_eq!(map.paths.len(), 1);
+    let names: Vec<&str> = map.paths[0]
+        .places
+        .iter()
+        .map(|id| {
+            map.places
+                .iter()
+                .find(|p| p.id == *id)
+                .unwrap()
+                .name
+                .as_str()
+        })
+        .collect();
+    assert_eq!(names, ["Tábor", "Praha", "Brno"]);
+    let tabor = map.places.iter().find(|p| p.name == "Tábor").unwrap();
+    assert_eq!(tabor.events[0].year, Some(1900));
+    assert_eq!(tabor.events[0].person, a);
+
+    // jen vybrané osoby a druhy
+    let only_b = s.map_data(Some(&[b]), None).unwrap();
+    assert_eq!(only_b.places.len(), 1);
+    let births = s.map_data(None, Some(&["birth".to_string()])).unwrap();
+    assert_eq!(births.places.len(), 2);
+    assert!(births.paths.is_empty());
+}

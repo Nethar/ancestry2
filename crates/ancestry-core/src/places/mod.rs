@@ -11,6 +11,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::store::{Store, StoreError};
 
+pub mod map;
+pub use map::{MapData, MapEvent, MapPath, MapPlace};
+
 /// Rozšíření tabulky míst (verze schématu 5). Volá se při založení nového
 /// rodokmenu i při převodu staršího; sloupce přidává jen tam, kde chybí.
 pub(crate) fn ensure_schema(conn: &Connection) -> Result<(), StoreError> {

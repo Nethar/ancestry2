@@ -85,6 +85,7 @@ fn periods_keep_manual_order_and_marked_primary() {
             description: e.description,
             details: e.details,
             primary: false,
+            citations: None,
         })
         .collect();
     data.events.swap(1, 3); // Ostrava nahoru, Praha dolů

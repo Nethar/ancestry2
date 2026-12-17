@@ -84,6 +84,10 @@ pub(crate) struct EventRow {
     pub(crate) description: String,
     pub(crate) primary: bool,
     pub(crate) details: Vec<(String, String)>,
+    /// Číslo události v rodokmenu, ze kterého byla načtena (nemění se ani u nově vkládané).
+    pub(crate) origin: i64,
+    /// Události druhého rodokmenu spojené do této (kvůli pramenům a propojeným osobám).
+    pub(crate) merged_from: Vec<i64>,
 }
 
 impl EventRow {
@@ -271,6 +275,8 @@ fn read_events(conn: &Connection, owner: &str, id: i64) -> rusqlite::Result<Vec<
                 description: r.get(6)?,
                 primary: r.get(7)?,
                 details: Vec::new(),
+                origin: r.get(0)?,
+                merged_from: Vec::new(),
             })
         })?
         .collect::<Result<_, _>>()?;
@@ -841,6 +847,7 @@ fn merge_single_event(d: &mut Decider, key: &str, this: &mut EventRow, other: &E
             this.details.push(det.clone());
         }
     }
+    this.merged_from.push(other.origin);
 }
 
 /// Spojí události: jednorázové po druzích, ostatní (bydliště, povolání …) sjednotí.
@@ -871,8 +878,9 @@ pub(crate) fn merge_events(
         .iter()
         .filter(|e| !SINGLE_EVENTS.contains(&e.kind.as_str()))
     {
-        if !this.iter().any(|t| t.same(o)) {
-            this.push(EventRow { id: 0, ..o.clone() });
+        match this.iter_mut().find(|t| t.same(o)) {
+            Some(t) => t.merged_from.push(o.origin),
+            None => this.push(EventRow { id: 0, ..o.clone() }),
         }
     }
 }
@@ -1021,12 +1029,15 @@ pub(crate) fn place_id(conn: &Connection, name: &str) -> Result<Option<i64>, Sto
 }
 
 /// Zapíše události osoby nebo rodiny (stávající upraví, nové vloží, chybějící smaže).
+/// Vrátí dvojice (událost tohoto rodokmenu, událost druhého rodokmenu), ze kterých
+/// se potom převezmou prameny a propojené osoby.
 pub(crate) fn write_events(
     conn: &Connection,
     owner: &str,
     owner_id: i64,
     events: &[EventRow],
-) -> Result<(), StoreError> {
+) -> Result<Vec<(i64, i64)>, StoreError> {
+    let mut origins = Vec::new();
     let keep: Vec<i64> = events.iter().map(|e| e.id).filter(|&id| id != 0).collect();
     let existing: Vec<i64> = conn
         .prepare(&format!("SELECT id FROM event WHERE {owner} = ?1"))?
@@ -1067,7 +1078,19 @@ pub(crate) fn write_events(
                     primary
                 ],
             )?;
-            conn.execute("DELETE FROM event_detail WHERE event_id = ?1", [e.id])?;
+            // údaje, které zůstávají, se nepřepisují (nesou odkazy na osoby)
+            let old: Vec<(i64, String, String)> = conn
+                .prepare_cached("SELECT id, kind, value FROM event_detail WHERE event_id = ?1")?
+                .query_map([e.id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+                .collect::<Result<_, _>>()?;
+            for (did, k, v) in &old {
+                if !e.details.iter().any(|(dk, dv)| dk == k && dv == v) {
+                    conn.execute("DELETE FROM event_detail WHERE id = ?1", [did])?;
+                }
+            }
+            for o in &e.merged_from {
+                origins.push((e.id, *o));
+            }
             e.id
         } else {
             conn.execute(
@@ -1077,19 +1100,34 @@ pub(crate) fn write_events(
                 ),
                 params![e.kind, owner_id, e.date_text, e.date_json, e.sort_key, place, e.description, primary, position],
             )?;
-            conn.last_insert_rowid()
+            let id = conn.last_insert_rowid();
+            origins.push((id, e.origin));
+            for o in &e.merged_from {
+                origins.push((id, *o));
+            }
+            id
         };
         for (kind, value) in &e.details {
-            conn.execute(
-                "INSERT INTO event_detail (event_id, kind, value) VALUES (?1, ?2, ?3)",
+            let present: bool = conn.query_row(
+                "SELECT EXISTS (SELECT 1 FROM event_detail WHERE event_id = ?1 AND kind = ?2 AND value = ?3)",
                 params![id, kind, value],
+                |r| r.get(0),
             )?;
+            if !present {
+                conn.execute(
+                    "INSERT INTO event_detail (event_id, kind, value) VALUES (?1, ?2, ?3)",
+                    params![id, kind, value],
+                )?;
+            }
         }
     }
-    Ok(())
+    Ok(origins)
 }
 
-pub(crate) fn write_person_data(conn: &Connection, p: &PersonRow) -> Result<(), StoreError> {
+pub(crate) fn write_person_data(
+    conn: &Connection,
+    p: &PersonRow,
+) -> Result<Vec<(i64, i64)>, StoreError> {
     conn.execute(
         "UPDATE person SET sex = ?2, living = ?3, locked = ?4, created_at = ?5, changed_at = ?6 WHERE id = ?1",
         params![p.id, p.sex, p.living, p.locked, p.created, crate::edit::now_iso()],
@@ -1116,7 +1154,7 @@ pub(crate) fn write_person_data(conn: &Connection, p: &PersonRow) -> Result<(), 
             params![p.id, kind, text],
         )?;
     }
-    write_events(conn, "person_id", p.id, &p.events)?;
+    let origins = write_events(conn, "person_id", p.id, &p.events)?;
     for g in &p.groups {
         let gid: i64 = match conn
             .query_row("SELECT id FROM person_group WHERE name = ?1", [g], |r| {
@@ -1135,7 +1173,7 @@ pub(crate) fn write_person_data(conn: &Connection, p: &PersonRow) -> Result<(), 
             [gid, p.id],
         )?;
     }
-    Ok(())
+    Ok(origins)
 }
 
 /// Volný identifikátor pro novou osobu (jako v Ancestry 1: případně s „_“ na konci).
@@ -1490,10 +1528,12 @@ fn apply(
     };
     // osoba druhého rodokmenu → osoba tohoto
     let mut ids: HashMap<PersonId, PersonId> = pairs.iter().map(|(o, t)| (*o, *t)).collect();
+    // událost tohoto rodokmenu ← událost druhého (prameny a propojené osoby)
+    let mut event_origins: Vec<(i64, i64)> = Vec::new();
 
     // shodné osoby
     for (merged, portrait) in plan_persons(&mut d, this, other, pairs, conn, other_conn)? {
-        write_person_data(conn, &merged)?;
+        event_origins.extend(write_person_data(conn, &merged)?);
         if let Some(om) = portrait
             && let Some(m) = media.copy(conn, om)?
         {
@@ -1526,7 +1566,7 @@ fn apply(
         for e in &mut row.events {
             e.id = 0;
         }
-        write_person_data(conn, &row)?;
+        event_origins.extend(write_person_data(conn, &row)?);
         if let Some(om) = p.portrait
             && let Some(m) = media.copy(conn, om)?
         {
@@ -1615,7 +1655,7 @@ fn apply(
                         )?;
                     }
                 }
-                write_events(conn, "family_id", tf, &events)?;
+                event_origins.extend(write_events(conn, "family_id", tf, &events)?);
                 add_children(tf, &[])?;
                 report.merged_families += 1;
             }
@@ -1633,7 +1673,7 @@ fn apply(
                 for e in &mut events {
                     e.id = 0;
                 }
-                write_events(conn, "family_id", fam, &events)?;
+                event_origins.extend(write_events(conn, "family_id", fam, &events)?);
                 // dítě převzaté k rodičům z druhého rodokmenu opustí původní rodinu
                 for (child, relation) in &of.children {
                     if relation == "birth"
@@ -1671,6 +1711,16 @@ fn apply(
             [k, v],
         )?;
     }
+
+    // prameny a osoby propojené u událostí (kmotři, svědci …)
+    let mut sources = crate::sources::SourceCopier::new(other_conn);
+    for (target, origin) in event_origins {
+        crate::sources::copy_event_links(conn, other_conn, target, origin, &ids, &mut sources)?;
+    }
+    for (o, t) in &ids {
+        crate::sources::copy_person_citations(conn, other_conn, *t, *o, &mut sources)?;
+    }
+    sources.copy_unused(conn)?;
 
     report.added_media = media.added;
     report.same_media = media.same;

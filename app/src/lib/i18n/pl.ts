@@ -626,6 +626,7 @@ const messages: Translation = {
       cause: "przyczyna",
       officiant: "udzielający ślubu",
       witnesses: "świadkowie",
+      witness: "świadek",
       godparent: "chrzestny",
       source: "źródło",
     },

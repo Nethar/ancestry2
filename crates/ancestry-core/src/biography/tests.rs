@@ -51,6 +51,7 @@ fn family() -> (Store, PersonId, PersonId, PersonId) {
     jan.events[3].details = vec![crate::card::EventDetail {
         kind: "cause".into(),
         value: "stáří".into(),
+        person: None,
     }];
     let jan = s.create_person(&jan).unwrap();
     let marie = s

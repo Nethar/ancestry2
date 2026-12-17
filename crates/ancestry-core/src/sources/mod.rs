@@ -37,3 +37,519 @@ CREATE INDEX IF NOT EXISTS citation_source ON citation(source_id);
 CREATE INDEX IF NOT EXISTS citation_event ON citation(event_id);
 CREATE INDEX IF NOT EXISTS citation_person ON citation(person_id);
 "#;
+
+use rusqlite::{Connection, params};
+use serde::{Deserialize, Serialize};
+
+use crate::card::PersonRef;
+use crate::model::PersonId;
+use crate::store::{Store, StoreError};
+
+pub type SourceId = i64;
+
+/// Údaje pramene (formulář i seznam).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SourceData {
+    pub title: String,
+    pub author: String,
+    pub repository: String,
+    pub call_number: String,
+    pub url: String,
+    pub note: String,
+}
+
+/// Pramen v seznamu pramenů rodokmenu.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SourceInfo {
+    pub id: SourceId,
+    #[serde(flatten)]
+    pub data: SourceData,
+    /// Kolikrát je pramen citovaný.
+    pub citations: usize,
+}
+
+/// Citace pramene u události nebo osoby.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Citation {
+    /// `None` u nové citace.
+    pub id: Option<i64>,
+    pub source: SourceId,
+    /// Strana, folio, číslo zápisu.
+    pub page: String,
+    /// Odkaz přímo na snímek se zápisem.
+    pub url: String,
+    pub note: String,
+}
+
+/// Kde je pramen citovaný (seznam ve správě pramenů).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SourceUse {
+    /// Osoba, u které citace je (u události svazku oba partneři).
+    pub people: Vec<PersonRef>,
+    /// Druh události; `None` = citace u osoby obecně.
+    pub event_kind: Option<String>,
+    pub date: String,
+    pub page: String,
+}
+
+/// Osoba zapsaná u cizí události v roli (kmotr, svědek …), pro kartu osoby.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EventRole {
+    /// Kód role (`godparent`, `witness`, `officiant` …).
+    pub role: String,
+    /// Druh události (`baptism`, `marriage` …).
+    pub event_kind: String,
+    pub date: String,
+    /// Osoba nebo partneři, ke kterým událost patří.
+    pub people: Vec<PersonRef>,
+}
+
+/// Citace u události (`column` = `event_id`) nebo u osoby (`person_id`).
+pub(crate) fn read_citations(
+    conn: &Connection,
+    column: &str,
+    id: i64,
+) -> Result<Vec<Citation>, StoreError> {
+    let extra = if column == "person_id" {
+        " AND event_id IS NULL"
+    } else {
+        ""
+    };
+    let mut stmt = conn.prepare_cached(&format!(
+        "SELECT id, source_id, page, url, note FROM citation WHERE {column} = ?1{extra}
+         ORDER BY position, id"
+    ))?;
+    let out = stmt
+        .query_map([id], |r| {
+            Ok(Citation {
+                id: Some(r.get(0)?),
+                source: r.get(1)?,
+                page: r.get(2)?,
+                url: r.get(3)?,
+                note: r.get(4)?,
+            })
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(out)
+}
+
+/// Nahradí citace události nebo osoby. Citace s neexistujícím pramenem se přeskočí.
+pub(crate) fn write_citations(
+    conn: &Connection,
+    column: &str,
+    id: i64,
+    citations: &[Citation],
+) -> Result<(), StoreError> {
+    let extra = if column == "person_id" {
+        " AND event_id IS NULL"
+    } else {
+        ""
+    };
+    conn.execute(
+        &format!("DELETE FROM citation WHERE {column} = ?1{extra}"),
+        [id],
+    )?;
+    for (pos, c) in citations.iter().enumerate() {
+        let exists: bool = conn.query_row(
+            "SELECT EXISTS (SELECT 1 FROM source WHERE id = ?1)",
+            [c.source],
+            |r| r.get(0),
+        )?;
+        if !exists {
+            continue;
+        }
+        conn.execute(
+            &format!(
+                "INSERT INTO citation (source_id, {column}, position, page, url, note)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)"
+            ),
+            params![
+                c.source,
+                id,
+                pos as i64,
+                c.page.trim(),
+                c.url.trim(),
+                c.note.trim()
+            ],
+        )?;
+    }
+    Ok(())
+}
+
+fn trimmed(d: &SourceData) -> SourceData {
+    SourceData {
+        title: d.title.trim().to_string(),
+        author: d.author.trim().to_string(),
+        repository: d.repository.trim().to_string(),
+        call_number: d.call_number.trim().to_string(),
+        url: d.url.trim().to_string(),
+        note: d.note.trim_end().to_string(),
+    }
+}
+
+pub(crate) fn insert_source(conn: &Connection, d: &SourceData) -> Result<SourceId, StoreError> {
+    let d = trimmed(d);
+    conn.execute(
+        "INSERT INTO source (title, author, repository, call_number, url, note)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        params![
+            d.title,
+            d.author,
+            d.repository,
+            d.call_number,
+            d.url,
+            d.note
+        ],
+    )?;
+    Ok(conn.last_insert_rowid())
+}
+
+/// Osoby, ke kterým patří událost (osoba sama, u svazku partneři).
+fn event_people(store: &Store, event: i64) -> Result<Vec<PersonRef>, StoreError> {
+    let ids: Vec<PersonId> = {
+        let mut stmt = store.conn.prepare_cached(
+            "SELECT e.person_id FROM event e WHERE e.id = ?1 AND e.person_id IS NOT NULL
+             UNION ALL SELECT f.partner1 FROM event e JOIN family f ON f.id = e.family_id
+               WHERE e.id = ?1 AND f.partner1 IS NOT NULL
+             UNION ALL SELECT f.partner2 FROM event e JOIN family f ON f.id = e.family_id
+               WHERE e.id = ?1 AND f.partner2 IS NOT NULL",
+        )?;
+        stmt.query_map([event], |r| r.get(0))?
+            .collect::<Result<_, _>>()?
+    };
+    let mut out = Vec::new();
+    for id in ids {
+        if let Some(r) = store.person_ref(id)? {
+            out.push(r);
+        }
+    }
+    Ok(out)
+}
+
+/// Řádek citace: událost, osoba, strana, druh a datum události.
+type UseRow = (
+    Option<i64>,
+    Option<PersonId>,
+    String,
+    Option<String>,
+    String,
+);
+
+impl Store {
+    /// Všechny prameny rodokmenu seřazené podle názvu.
+    pub fn sources(&self) -> Result<Vec<SourceInfo>, StoreError> {
+        let mut stmt = self.conn.prepare(
+            "SELECT s.id, s.title, s.author, s.repository, s.call_number, s.url, s.note,
+                    (SELECT count(*) FROM citation c WHERE c.source_id = s.id)
+             FROM source s",
+        )?;
+        let mut out = stmt
+            .query_map([], |r| {
+                Ok(SourceInfo {
+                    id: r.get(0)?,
+                    data: SourceData {
+                        title: r.get(1)?,
+                        author: r.get(2)?,
+                        repository: r.get(3)?,
+                        call_number: r.get(4)?,
+                        url: r.get(5)?,
+                        note: r.get(6)?,
+                    },
+                    citations: r.get::<_, i64>(7)? as usize,
+                })
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        out.sort_by(|a, b| {
+            crate::web::data::cmp_cs(&a.data.title, &b.data.title)
+                .then_with(|| crate::web::data::cmp_cs(&a.data.repository, &b.data.repository))
+                .then(a.id.cmp(&b.id))
+        });
+        Ok(out)
+    }
+
+    /// Nový pramen.
+    pub fn create_source(&mut self, data: &SourceData) -> Result<SourceId, StoreError> {
+        if data.title.trim().is_empty() {
+            return Err(StoreError::Invalid(tr!("sources.title_required")));
+        }
+        let label = tr!("history.source_create", name = data.title.trim());
+        self.edit(&label, |c| insert_source(c, data))
+    }
+
+    /// Uloží změněné údaje pramene.
+    pub fn update_source(&mut self, id: SourceId, data: &SourceData) -> Result<(), StoreError> {
+        if data.title.trim().is_empty() {
+            return Err(StoreError::Invalid(tr!("sources.title_required")));
+        }
+        let label = tr!("history.source_edit", name = data.title.trim());
+        self.edit(&label, |c| {
+            let d = trimmed(data);
+            let n = c.execute(
+                "UPDATE source SET title = ?2, author = ?3, repository = ?4, call_number = ?5,
+                    url = ?6, note = ?7 WHERE id = ?1",
+                params![
+                    id,
+                    d.title,
+                    d.author,
+                    d.repository,
+                    d.call_number,
+                    d.url,
+                    d.note
+                ],
+            )?;
+            if n == 0 {
+                return Err(StoreError::Invalid(tr!("sources.no_source")));
+            }
+            Ok(())
+        })
+    }
+
+    /// Smaže pramen i všechny jeho citace.
+    pub fn delete_source(&mut self, id: SourceId) -> Result<(), StoreError> {
+        let title: String = self
+            .conn
+            .query_row("SELECT title FROM source WHERE id = ?1", [id], |r| r.get(0))
+            .map_err(|_| StoreError::Invalid(tr!("sources.no_source")))?;
+        let label = tr!("history.source_delete", name = title);
+        self.edit(&label, |c| {
+            c.execute("DELETE FROM source WHERE id = ?1", [id])?;
+            Ok(())
+        })
+    }
+
+    /// Spojí pramen `other` do pramene `into`: citace přejdou, `other` zanikne.
+    pub fn merge_sources(&mut self, into: SourceId, other: SourceId) -> Result<(), StoreError> {
+        if into == other {
+            return Ok(());
+        }
+        let title = |id: SourceId| -> Result<String, StoreError> {
+            self.conn
+                .query_row("SELECT title FROM source WHERE id = ?1", [id], |r| r.get(0))
+                .map_err(|_| StoreError::Invalid(tr!("sources.no_source")))
+        };
+        let label = tr!(
+            "history.source_merge",
+            name = title(other)?,
+            into = title(into)?
+        );
+        self.edit(&label, |c| {
+            c.execute(
+                "UPDATE citation SET source_id = ?1 WHERE source_id = ?2",
+                [into, other],
+            )?;
+            c.execute("DELETE FROM source WHERE id = ?1", [other])?;
+            Ok(())
+        })
+    }
+
+    /// Kde všude je pramen citovaný.
+    pub fn source_uses(&self, id: SourceId) -> Result<Vec<SourceUse>, StoreError> {
+        let rows: Vec<UseRow> = {
+            let mut stmt = self.conn.prepare(
+                "SELECT c.event_id, c.person_id, c.page, e.kind, coalesce(e.date_text, '')
+                 FROM citation c LEFT JOIN event e ON e.id = c.event_id
+                 WHERE c.source_id = ?1
+                 ORDER BY e.sort_key IS NULL, e.sort_key, c.id",
+            )?;
+            stmt.query_map([id], |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+            })?
+            .collect::<Result<_, _>>()?
+        };
+        let mut out = Vec::new();
+        for (event, person, page, kind, date) in rows {
+            let people = match (event, person) {
+                (Some(e), _) => event_people(self, e)?,
+                (None, Some(p)) => self.person_ref(p)?.into_iter().collect(),
+                (None, None) => Vec::new(),
+            };
+            out.push(SourceUse {
+                people,
+                event_kind: kind,
+                date,
+                page,
+            });
+        }
+        Ok(out)
+    }
+
+    /// Události jiných osob, u kterých je osoba zapsaná v roli (kmotr, svědek …).
+    pub fn event_roles(&self, person: PersonId) -> Result<Vec<EventRole>, StoreError> {
+        let rows: Vec<(i64, String, String, String)> = {
+            let mut stmt = self.conn.prepare_cached(
+                "SELECT e.id, d.kind, e.kind, e.date_text
+                 FROM event_detail d JOIN event e ON e.id = d.event_id
+                 WHERE d.person_id = ?1
+                 ORDER BY e.sort_key IS NULL, e.sort_key, e.id, d.id",
+            )?;
+            stmt.query_map([person], |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+            })?
+            .collect::<Result<_, _>>()?
+        };
+        let mut out = Vec::new();
+        for (event, role, event_kind, date) in rows {
+            out.push(EventRole {
+                role,
+                event_kind,
+                date,
+                people: event_people(self, event)?,
+            });
+        }
+        Ok(out)
+    }
+}
+
+// ───────────────────── spojování rodokmenů ─────────────────────
+
+/// Převádí prameny druhého rodokmenu do tohoto; stejný pramen (shodné údaje)
+/// se nezakládá dvakrát.
+pub(crate) struct SourceCopier<'a> {
+    other: &'a Connection,
+    map: std::collections::HashMap<SourceId, SourceId>,
+}
+
+fn read_source(conn: &Connection, id: SourceId) -> Result<SourceData, StoreError> {
+    Ok(conn.query_row(
+        "SELECT title, author, repository, call_number, url, note FROM source WHERE id = ?1",
+        [id],
+        |r| {
+            Ok(SourceData {
+                title: r.get(0)?,
+                author: r.get(1)?,
+                repository: r.get(2)?,
+                call_number: r.get(3)?,
+                url: r.get(4)?,
+                note: r.get(5)?,
+            })
+        },
+    )?)
+}
+
+impl<'a> SourceCopier<'a> {
+    pub(crate) fn new(other: &'a Connection) -> Self {
+        Self {
+            other,
+            map: Default::default(),
+        }
+    }
+
+    /// Číslo pramene `id` druhého rodokmenu v tomto rodokmenu.
+    pub(crate) fn copy(&mut self, conn: &Connection, id: SourceId) -> Result<SourceId, StoreError> {
+        if let Some(&t) = self.map.get(&id) {
+            return Ok(t);
+        }
+        let d = read_source(self.other, id)?;
+        let found: Option<SourceId> = {
+            use rusqlite::OptionalExtension;
+            conn.query_row(
+                "SELECT id FROM source WHERE title = ?1 AND author = ?2 AND repository = ?3
+                   AND call_number = ?4 ORDER BY id LIMIT 1",
+                params![d.title, d.author, d.repository, d.call_number],
+                |r| r.get(0),
+            )
+            .optional()?
+        };
+        let t = match found {
+            Some(t) => t,
+            None => insert_source(conn, &d)?,
+        };
+        self.map.insert(id, t);
+        Ok(t)
+    }
+
+    /// Převezme i prameny, které druhý rodokmen nikde necituje.
+    pub(crate) fn copy_unused(&mut self, conn: &Connection) -> Result<(), StoreError> {
+        let ids: Vec<SourceId> = self
+            .other
+            .prepare("SELECT id FROM source ORDER BY id")?
+            .query_map([], |r| r.get(0))?
+            .collect::<Result<_, _>>()?;
+        for id in ids {
+            self.copy(conn, id)?;
+        }
+        Ok(())
+    }
+}
+
+/// Přidá citaci, pokud stejná (pramen a strana) u cíle ještě není.
+pub(crate) fn add_citation(
+    conn: &Connection,
+    column: &str,
+    id: i64,
+    c: &Citation,
+) -> Result<(), StoreError> {
+    let extra = if column == "person_id" {
+        " AND event_id IS NULL"
+    } else {
+        ""
+    };
+    let present: bool = conn.query_row(
+        &format!(
+            "SELECT EXISTS (SELECT 1 FROM citation WHERE {column} = ?1{extra}
+               AND source_id = ?2 AND page = ?3)"
+        ),
+        params![id, c.source, c.page],
+        |r| r.get(0),
+    )?;
+    if !present {
+        conn.execute(
+            &format!(
+                "INSERT INTO citation (source_id, {column}, position, page, url, note)
+                 VALUES (?1, ?2, (SELECT coalesce(max(position) + 1, 0) FROM citation WHERE {column} = ?2{extra}), ?3, ?4, ?5)"
+            ),
+            params![c.source, id, c.page, c.url, c.note],
+        )?;
+    }
+    Ok(())
+}
+
+/// Převezme k události `target` prameny a propojené osoby události `origin`
+/// druhého rodokmenu (`ids` převádí osoby druhého rodokmenu na osoby tohoto).
+pub(crate) fn copy_event_links(
+    conn: &Connection,
+    other: &Connection,
+    target: i64,
+    origin: i64,
+    ids: &std::collections::HashMap<PersonId, PersonId>,
+    sources: &mut SourceCopier<'_>,
+) -> Result<(), StoreError> {
+    for mut c in read_citations(other, "event_id", origin)? {
+        c.source = sources.copy(conn, c.source)?;
+        add_citation(conn, "event_id", target, &c)?;
+    }
+    let linked: Vec<(String, String, PersonId)> = other
+        .prepare_cached(
+            "SELECT kind, value, person_id FROM event_detail
+             WHERE event_id = ?1 AND person_id IS NOT NULL",
+        )?
+        .query_map([origin], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+        .collect::<Result<_, _>>()?;
+    for (kind, value, person) in linked {
+        if let Some(p) = ids.get(&person) {
+            conn.execute(
+                "UPDATE event_detail SET person_id = ?4
+                 WHERE event_id = ?1 AND kind = ?2 AND value = ?3 AND person_id IS NULL",
+                params![target, kind, value, p],
+            )?;
+        }
+    }
+    Ok(())
+}
+
+/// Převezme prameny k osobě obecně z osoby `origin` druhého rodokmenu.
+pub(crate) fn copy_person_citations(
+    conn: &Connection,
+    other: &Connection,
+    target: PersonId,
+    origin: PersonId,
+    sources: &mut SourceCopier<'_>,
+) -> Result<(), StoreError> {
+    for mut c in read_citations(other, "person_id", origin)? {
+        c.source = sources.copy(conn, c.source)?;
+        add_citation(conn, "person_id", target, &c)?;
+    }
+    Ok(())
+}

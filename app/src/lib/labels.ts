@@ -57,8 +57,8 @@ export const FAMILY_EVENT_KINDS = ["marriage", "divorce"];
 export const EVENT_DETAILS: Record<string, string[]> = {
   baptism: ["godparent", "officiant"],
   death: ["cause"],
-  burial: [],
-  marriage: ["officiant", "witnesses"],
+  burial: ["officiant"],
+  marriage: ["officiant", "witness"],
 };
 
 export const ATTRIBUTE_KINDS = ["religion", "nationality", "citizenship", "email", "phone", "web"];
