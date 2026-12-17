@@ -1,8 +1,10 @@
 <script lang="ts">
+  import { tx } from "./texts";
+  import { t } from "$lib/i18n";
   // Vložení vybraných souborů: druh, název, rok a způsob uložení (do rodokmenu, nebo odkazem).
   import { untrack } from "svelte";
   import Modal from "$lib/Modal.svelte";
-  import { extension, fileName, isImagePath, KIND_LABELS, prefs, savePrefs, stem, type NewMedia } from "./api";
+  import { extension, fileName, isImagePath, kindLabel, prefs, savePrefs, stem, type NewMedia } from "./api";
 
   let {
     paths,
@@ -41,23 +43,23 @@
   }
 </script>
 
-<Modal title={personName ? `Vložit k osobě ${personName}` : "Vložit do rodokmenu"} {onclose} wide>
+<Modal title={personName ? tx().insertToPerson(personName) : tx().insertToTree} {onclose} wide>
   <table>
-    <thead><tr><th>Soubor</th><th>Druh</th><th>Název</th><th>Rok</th></tr></thead>
+    <thead><tr><th>{tx().file}</th><th>{tx().kind}</th><th>{tx().name}</th><th>{tx().year}</th></tr></thead>
     <tbody>
       {#each files as f, i (f.path)}
         <tr>
           <td class="file" title={f.path}>{fileName(f.path)}</td>
           <td>
-            <select bind:value={f.kind} aria-label="Druh">
-              {#each ["photo", "document", "file"] as k}<option value={k}>{KIND_LABELS[k]}</option>{/each}
+            <select bind:value={f.kind} aria-label={tx().kind}>
+              {#each ["photo", "document", "file"] as k}<option value={k}>{kindLabel(k)}</option>{/each}
             </select>
           </td>
-          <td><input bind:value={f.title} aria-label="Název" /></td>
-          <td><input class="year" bind:value={f.year} aria-label="Rok" /></td>
+          <td><input bind:value={f.title} aria-label={tx().name} /></td>
+          <td><input class="year" bind:value={f.year} aria-label={tx().year} /></td>
           <td>
             {#if files.length > 1}
-              <button class="icon" title="Nevkládat" onclick={() => files.splice(i, 1)}>✕</button>
+              <button class="icon" title={tx().dontInsert} onclick={() => files.splice(i, 1)}>✕</button>
             {/if}
           </td>
         </tr>
@@ -65,16 +67,16 @@
     </tbody>
   </table>
   {#if files.some((f) => f.kind !== "file" && !isImagePath(f.path) && extension(f.path) !== "pdf")}
-    <p class="muted small">Soubory, které nejsou obrázky, se zobrazí jako ikona a otevřou se v jiném programu.</p>
+    <p class="muted small">{tx().notImages}</p>
   {/if}
   <fieldset>
-    <label><input type="radio" bind:group={link} value={false} /> Uložit do rodokmenu <span class="muted">(doporučeno: soubor se nikdy neztratí a přenese se s rodokmenem)</span></label>
-    <label><input type="radio" bind:group={link} value={true} /> Jen odkaz na soubor na disku <span class="muted">(rodokmen zůstane menší, soubor ale nesmíte přesunout)</span></label>
+    <label><input type="radio" bind:group={link} value={false} /> {tx().embedOption} <span class="muted">{tx().embedHint}</span></label>
+    <label><input type="radio" bind:group={link} value={true} /> {tx().linkOption} <span class="muted">{tx().linkHint}</span></label>
   </fieldset>
   {#snippet footer()}
-    <button onclick={onclose}>Zrušit</button>
+    <button onclick={onclose}>{t().common.cancel}</button>
     <button class="primary" onclick={insert} disabled={busy || !files.length}>
-      {busy ? "Vkládám…" : files.length === 1 ? "Vložit" : `Vložit (${files.length})`}
+      {busy ? tx().inserting : files.length === 1 ? tx().insert : tx().insertN(files.length)}
     </button>
   {/snippet}
 </Modal>

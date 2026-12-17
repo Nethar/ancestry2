@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tx } from "./texts";
+  import { t } from "$lib/i18n";
   // Detail fotky, dokumentu nebo souboru: náhled, název, rok, komentář, osoby,
   // uložení na disk, otevření, přepojení chybějícího souboru a smazání.
   import { ask } from "@tauri-apps/plugin-dialog";
@@ -13,7 +15,7 @@
     caption,
     errorText,
     fileName,
-    KIND_LABELS,
+    kindLabel,
     pickFiles,
     pickSavePath,
     personsLabel,
@@ -133,8 +135,8 @@
     await load();
     if (fix) {
       const yes = await ask(
-        `Ve stejném umístění se našlo dalších ${fix.found} chybějících souborů.\n\nNahradit ve všech cestách k souborům\n${fix.from}\nza\n${fix.to}?`,
-        { title: "Přepojit další soubory", okLabel: "Nahradit", cancelLabel: "Ne" },
+        tx().relinkAsk(fix.found, fix.from, fix.to),
+        { title: tx().relinkTitle, okLabel: tx().replace, cancelLabel: t().common.no },
       );
       if (yes) await run(() => api.replacePaths(fix.from, fix.to));
     }
@@ -163,10 +165,10 @@
   async function remove() {
     if (!detail) return;
     const n = detail.item.persons + detail.item.portraits;
-    const who = n > 1 ? ` Má ji ${personsLabel(n)}.` : "";
+    const who = n > 1 ? tx().hasIt(personsLabel(n)) : "";
     const yes = await ask(
-      `Smazat „${caption(detail.item)}“ z celého rodokmenu?${who} Krok jde vrátit tlačítkem Zpět.`,
-      { title: "Smazat úplně", kind: "warning", okLabel: "Smazat", cancelLabel: "Ponechat" },
+      tx().deleteAsk(caption(detail.item), who),
+      { title: tx().deleteAll, kind: "warning", okLabel: tx().delete, cancelLabel: tx().keep },
     );
     if (!yes) return;
     if ((await run(() => api.remove([current]))) !== undefined) onclose();
@@ -182,57 +184,57 @@
   }}
 />
 
-<Modal title={detail ? caption(detail.item) : "Soubor"} onclose={close} wide>
+<Modal title={detail ? caption(detail.item) : tx().detailFallback} onclose={close} wide>
   {#if detail}
     {@const m = detail.item}
     <div class="layout">
       <div class="preview">
-        <button class="image" onclick={openExternally} title="Otevřít v programu pro prohlížení">
+        <button class="image" onclick={openExternally} title={tx().openExternal}>
           <MediaThumb item={m} {version} fit="contain" />
         </button>
         {#if ids.length > 1}
           <div class="nav">
-            <button onclick={() => go(-1)} disabled={index <= 0} title="Předchozí (←)">‹</button>
+            <button onclick={() => go(-1)} disabled={index <= 0} title={tx().previous}>‹</button>
             <span class="muted small">{index + 1} / {ids.length}</span>
-            <button onclick={() => go(1)} disabled={index >= ids.length - 1} title="Další (→)">›</button>
+            <button onclick={() => go(1)} disabled={index >= ids.length - 1} title={tx().next}>›</button>
           </div>
         {/if}
         <div class="buttons">
-          <button onclick={openExternally} disabled={m.missing}>Otevřít</button>
-          <button onclick={saveToDisk} disabled={m.missing}>Uložit na disk…</button>
+          <button onclick={openExternally} disabled={m.missing}>{tx().open}</button>
+          <button onclick={saveToDisk} disabled={m.missing}>{tx().saveToDisk}</button>
         </div>
       </div>
       <div class="fields">
-        <label>Druh
+        <label>{tx().kind}
           <select bind:value={form.kind}>
             {#each ["photo", "document", "file", ...(m.kind === "portrait" ? ["portrait"] : [])] as k}
-              <option value={k}>{KIND_LABELS[k]}</option>
+              <option value={k}>{kindLabel(k)}</option>
             {/each}
           </select>
         </label>
-        <label>Název <input bind:value={form.title} /></label>
-        <label>Rok <input bind:value={form.year} class="year" /></label>
-        <label>Komentář <textarea rows="4" bind:value={form.comment}></textarea></label>
+        <label>{tx().name} <input bind:value={form.title} /></label>
+        <label>{tx().year} <input bind:value={form.year} class="year" /></label>
+        <label>{tx().comment} <textarea rows="4" bind:value={form.comment}></textarea></label>
 
         <div class="info small">
-          <span>{m.file_type.toUpperCase() || "Soubor"}{m.size !== null ? `, ${sizeLabel(m.size)}` : ""}</span>
+          <span>{m.file_type.toUpperCase() || tx().file}{m.size !== null ? `, ${sizeLabel(m.size)}` : ""}</span>
           {#if m.embedded}
-            <span class="muted">uloženo v rodokmenu</span>
+            <span class="muted">{tx().embedded}</span>
           {:else}
             <span class="path" class:missing={m.missing} title={m.linked_path ?? ""}>
-              {m.missing ? "Soubor chybí: " : "Odkaz: "}{m.linked_path}
+              {m.missing ? tx().missingPath : tx().linkPath}{m.linked_path}
             </span>
             <span class="row">
-              <button onclick={relink}>{m.missing ? "Najít soubor…" : "Změnit cestu…"}</button>
+              <button onclick={relink}>{m.missing ? tx().findFile : tx().changePath}</button>
               {#if !m.missing}
-                <button onclick={embed} title="Zkopíruje soubor do rodokmenu, pak už na disku nemusí být">Uložit do rodokmenu</button>
+                <button onclick={embed} title={tx().embedTitle}>{tx().embed}</button>
               {/if}
             </span>
           {/if}
         </div>
 
         <div class="persons">
-          <div class="label">Osoby ({detail.persons.length})</div>
+          <div class="label">{tx().personsN(detail.persons.length)}</div>
           <div class="chips">
             {#each detail.persons as p (p.id)}
               <PersonChip
@@ -242,36 +244,36 @@
                   close();
                 }}
                 onremove={() => unassign(p.id)}
-                removeTitle="Odebrat od této osoby"
+                removeTitle={tx().removeFromThis}
               />
             {/each}
           </div>
           {#if detail.portraits.length}
-            <div class="label">Portrét u: {detail.portraits.map((p) => p.name).join(", ")}</div>
+            <div class="label">{tx().portraitOf(detail.portraits.map((p) => p.name).join(", "))}</div>
           {/if}
           {#if assigning}
             <div class="assign">
               <PersonPicker {people} exclude={detail.persons.map((p) => p.id)} bind:selected={assignTo} />
               <div class="row">
-                <button onclick={() => (assigning = false)}>Zrušit</button>
-                <button class="primary" onclick={assign} disabled={assignTo === null}>Přiřadit</button>
+                <button onclick={() => (assigning = false)}>{t().common.cancel}</button>
+                <button class="primary" onclick={assign} disabled={assignTo === null}>{tx().assign}</button>
               </div>
             </div>
           {:else}
-            <button class="link" onclick={() => (assigning = true)}>+ Přiřadit další osobě</button>
+            <button class="link" onclick={() => (assigning = true)}>{tx().assignAnother}</button>
           {/if}
         </div>
       </div>
     </div>
   {/if}
   {#snippet footer()}
-    <button class="danger" onclick={remove}>Smazat úplně</button>
+    <button class="danger" onclick={remove}>{tx().deleteAll}</button>
     {#if person && detail?.persons.some((p) => p.id === person.id)}
-      <button onclick={() => unassign(person.id)}>Odebrat od osoby {person.name}</button>
+      <button onclick={() => unassign(person.id)}>{tx().removeFrom(person.name)}</button>
     {/if}
     <span style="flex: 1"></span>
-    {#if dirty}<button onclick={() => load(true)}>Vrátit změny</button>{/if}
-    <button class={dirty ? "primary" : ""} onclick={close}>{dirty ? "Uložit" : "Zavřít"}</button>
+    {#if dirty}<button onclick={() => load(true)}>{tx().discard}</button>{/if}
+    <button class={dirty ? "primary" : ""} onclick={close}>{dirty ? t().common.save : t().common.close}</button>
   {/snippet}
 </Modal>
 
