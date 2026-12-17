@@ -138,6 +138,9 @@ test(
     await driver.navigate().refresh();
     await el(containing("Jan Kořen", "h1"), 20000);
     await watchErrors();
+    // po otevření se může samo ukázat okno (např. připomenutí výročí)
+    await new Promise((r) => setTimeout(r, 1500));
+    await closeAll();
     const found = [];
 
     for (const menu of ["Import", "Export", "Nástroje"]) {
