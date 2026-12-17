@@ -347,7 +347,14 @@
   {@const other = choosing}
   <Modal title={tx().sameFor(other.name || t().common.noName)} onclose={() => (choosing = null)}>
     <p class="muted small">{[other.lifespan, other.parents && tx().parents(other.parents)].filter(Boolean).join(" · ")}</p>
-    <PersonPicker people={app.people} bind:selected={chosen} />
+    <PersonPicker
+      people={app.people}
+      bind:selected={chosen}
+      onpick={(id) => {
+        setPair(other.id, id);
+        choosing = null;
+      }}
+    />
     {#snippet footer()}
       <button onclick={() => (choosing = null)}>{t().common.cancel}</button>
       <button

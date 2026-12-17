@@ -1,6 +1,6 @@
 <script lang="ts">
   import { t } from "$lib/i18n";
-  // Výběr existující osoby z rodokmenu s hledáním.
+  // Výběr existující osoby z rodokmenu s hledáním. Dvojklik osobu rovnou potvrdí (`onpick`).
   import { lifespan } from "./labels";
   import type { PersonSummary } from "./types";
 
@@ -8,7 +8,14 @@
     people,
     exclude = [],
     selected = $bindable(null),
-  }: { people: PersonSummary[]; exclude?: number[]; selected?: number | null } = $props();
+    onpick,
+  }: {
+    people: PersonSummary[];
+    exclude?: number[];
+    selected?: number | null;
+    /** Dvojklik na osobu: vybere ji a potvrdí (jako tlačítko pod seznamem). */
+    onpick?: (id: number) => void;
+  } = $props();
 
   let query = $state("");
 
@@ -30,9 +37,16 @@
 <ul>
   {#each list as p (p.id)}
     <li>
-      <button class:active={selected === p.id} onclick={() => (selected = p.id)}>
+      <button
+        class:active={selected === p.id}
+        onclick={() => (selected = p.id)}
+        ondblclick={() => {
+          selected = p.id;
+          onpick?.(p.id);
+        }}
+      >
         <span class="sex {p.sex}"></span>
-        {[p.surname || p.birth_surname, p.given].filter(Boolean).join(" ") || "(bez jména)"}
+        {[p.surname || p.birth_surname, p.given].filter(Boolean).join(" ") || t().common.noName}
         <span class="muted">{lifespan(p)}</span>
       </button>
     </li>

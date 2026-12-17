@@ -253,7 +253,7 @@
           {/if}
           {#if assigning}
             <div class="assign">
-              <PersonPicker {people} exclude={detail.persons.map((p) => p.id)} bind:selected={assignTo} />
+              <PersonPicker {people} exclude={detail.persons.map((p) => p.id)} bind:selected={assignTo} onpick={assign} />
               <div class="row">
                 <button onclick={() => (assigning = false)}>{t().common.cancel}</button>
                 <button class="primary" onclick={assign} disabled={assignTo === null}>{tx().assign}</button>
