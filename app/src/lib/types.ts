@@ -197,11 +197,16 @@ export type RelativeSource = { existing: number } | { new: PersonData };
 
 export interface Edited<T> {
   value: T;
-  people: PersonSummary[];
+  /** Celý seznam osob, nebo null, když stačí změny v people_delta. */
+  people: PersonSummary[] | null;
+  /** Jen změněné a smazané osoby (viz applyPeopleDelta v edit.ts). */
+  people_delta: { changed: PersonSummary[]; removed: number[] } | null;
   stats: TreeStats;
   history: HistoryState;
-  places: string[];
-  suggestions: Suggestions;
+  /** null = seznam míst se nezměnil */
+  places: string[] | null;
+  /** null = nabídky hodnot se nezměnily */
+  suggestions: Suggestions | null;
   custom_labels?: string[];
 }
 

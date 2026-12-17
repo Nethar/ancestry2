@@ -462,3 +462,144 @@ fn without_event_ids(s: &str) -> String {
     out.push_str(rest);
     out
 }
+
+/// Po každé úpravě, Zpět i Znovu dá seznam změněných osob (a příznaky nabídek)
+/// stejný výsledek jako načtení všeho znovu.
+#[test]
+fn edits_report_exact_changes() {
+    use std::collections::BTreeMap;
+    let mut s = generate(42, 200);
+    let mut rng = Rng(777);
+    let mut list: BTreeMap<_, _> = s
+        .person_summaries()
+        .unwrap()
+        .into_iter()
+        .map(|p| (p.id, p))
+        .collect();
+    let mut places = s.place_names().unwrap();
+    let mut suggestions = s.suggestions().unwrap();
+    let mut checked = 0;
+    for round in 0..160 {
+        let ids = s.person_ids().unwrap();
+        let id = ids[rng.below(ids.len() as u64) as usize];
+        let fam = rng.below(8) as usize;
+        s.track_changes();
+        let _ = match rng.below(9) {
+            0 => s
+                .add_relative(
+                    id,
+                    Relative::Child { family: None },
+                    &RelativeSource::New(person(&mut rng, Sex::Male, fam, 1900)),
+                )
+                .map(|_| ()),
+            1 => s
+                .add_relative(
+                    id,
+                    Relative::Parent,
+                    &RelativeSource::New(person(&mut rng, Sex::Female, 1, 1850)),
+                )
+                .map(|_| ()),
+            2 => s.delete_person(id),
+            3 => s.set_identifier(id, &format!("X{}", rng.below(1000))),
+            4 => {
+                let mut data = person(&mut rng, Sex::Male, fam, 1850);
+                data.names[0].given = format!("Nové{}", rng.below(5));
+                s.update_person(id, &data)
+            }
+            5 | 6 => s.undo().map(|_| ()),
+            7 => s.redo().map(|_| ()),
+            _ => {
+                let other = ids[rng.below(ids.len() as u64) as usize];
+                s.add_relative(id, Relative::Partner, &RelativeSource::Existing(other))
+                    .map(|_| ())
+            }
+        };
+        // neúspěšná úprava nebo prázdné Zpět: okno by načetlo vše znovu
+        let Some(touched) = s.take_touched().unwrap() else {
+            list = s
+                .person_summaries()
+                .unwrap()
+                .into_iter()
+                .map(|p| (p.id, p))
+                .collect();
+            places = s.place_names().unwrap();
+            suggestions = s.suggestions().unwrap();
+            continue;
+        };
+        checked += 1;
+        let delta = s.people_delta(&touched.people).unwrap();
+        for id in &delta.removed {
+            list.remove(id);
+        }
+        for p in delta.changed {
+            list.insert(p.id, p);
+        }
+        let full: BTreeMap<_, _> = s
+            .person_summaries()
+            .unwrap()
+            .into_iter()
+            .map(|p| (p.id, p))
+            .collect();
+        assert_eq!(list, full, "seznam osob po kroku {round}");
+        let now_places = s.place_names().unwrap();
+        let mut sorted_old = places.clone();
+        let mut sorted_new = now_places.clone();
+        sorted_old.sort();
+        sorted_new.sort();
+        if sorted_old != sorted_new {
+            assert!(touched.places, "změna míst nehlášena v kroku {round}");
+        }
+        places = now_places;
+        let now = s.suggestions().unwrap();
+        let set = |v: &Vec<String>| v.iter().cloned().collect::<std::collections::BTreeSet<_>>();
+        let changed = set(&now.given) != set(&suggestions.given)
+            || set(&now.surnames) != set(&suggestions.surnames)
+            || set(&now.prefix_titles) != set(&suggestions.prefix_titles)
+            || set(&now.suffix_titles) != set(&suggestions.suffix_titles)
+            || now.details.values().map(set).collect::<Vec<_>>()
+                != suggestions.details.values().map(set).collect::<Vec<_>>()
+            || now.attributes.values().map(set).collect::<Vec<_>>()
+                != suggestions.attributes.values().map(set).collect::<Vec<_>>()
+            || now.descriptions.values().map(set).collect::<Vec<_>>()
+                != suggestions
+                    .descriptions
+                    .values()
+                    .map(set)
+                    .collect::<Vec<_>>();
+        if changed {
+            assert!(
+                touched.suggestions,
+                "změna nabídek nehlášena v kroku {round}"
+            );
+        }
+        suggestions = now;
+    }
+    assert!(checked > 100, "ověřeno jen {checked} kroků");
+}
+
+/// Úprava jedné osoby ve velkém rodokmenu pošle do okna jen ji, v řádu milisekund.
+#[test]
+fn single_edit_delta_is_fast() {
+    let mut s = generate(7, 3000);
+    let id = s.person_ids().unwrap()[10];
+    let mut data = person(&mut Rng(5), Sex::Male, 3, 1880);
+    data.names[0].given = "Rychlý".into();
+    s.track_changes();
+    let _ = s.update_person(id, &data);
+    let t = Instant::now();
+    let touched = s.take_touched().unwrap().unwrap();
+    let delta = s.people_delta(&touched.people).unwrap();
+    let took = t.elapsed();
+    assert!(
+        delta
+            .changed
+            .iter()
+            .any(|p| p.id == id && p.given == "Rychlý")
+    );
+    assert!(
+        delta.changed.len() <= 5,
+        "změněno {} osob",
+        delta.changed.len()
+    );
+    assert!(took.as_millis() < 200, "zjištění změn trvalo {took:?}");
+}

@@ -29,7 +29,7 @@
   import { personDrag } from "$lib/personDrag";
   import type { ViewData } from "$lib/viewLayout";
   import { fileName, forgetFile, openLastOnStart, recentFiles, rememberFile, setOpenLastOnStart } from "$lib/recent";
-  import { newPersonData } from "$lib/edit";
+  import { applyPeopleDelta, newPersonData } from "$lib/edit";
   import { lifespan } from "$lib/labels";
   import { preferredLanguage, setLanguage, t } from "$lib/i18n";
   import { compareIdent } from "$lib/features/other-settings/prefs.svelte";
@@ -137,15 +137,17 @@
 
   function applyEdited(edited: Edited<unknown>, goTo?: number) {
     if (!tree) return;
-    tree.people = edited.people;
+    // po běžné úpravě posílá jádro jen změněné osoby a jen změněné nabídky
+    if (edited.people) tree.people = edited.people;
+    else if (edited.people_delta) tree.people = applyPeopleDelta(tree.people, edited.people_delta);
     tree.stats = edited.stats;
     tree.history = edited.history;
-    tree.places = edited.places;
-    tree.suggestions = edited.suggestions;
+    if (edited.places) tree.places = edited.places;
+    if (edited.suggestions) tree.suggestions = edited.suggestions;
     if (edited.custom_labels) tree.custom_labels = edited.custom_labels;
     treeVersion++;
     dirty = true;
-    const target = goTo ?? (selected !== null && edited.people.some((p) => p.id === selected) ? selected : edited.people[0]?.id ?? null);
+    const target = goTo ?? (selected !== null && tree.people.some((p) => p.id === selected) ? selected : tree.people[0]?.id ?? null);
     if (target === null) {
       card = null;
       selected = null;
