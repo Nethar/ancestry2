@@ -36,6 +36,8 @@ jobs:
           npm ci
           npm run check
           npm run build
+      - name: Stejné číslo verze ve všech souborech
+        run: node .github/scripts/version.mjs
       - name: Formátování
         run: cargo fmt --all --check
       - name: Clippy

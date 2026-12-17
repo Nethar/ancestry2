@@ -1,0 +1,184 @@
+//! Seznam osob po generacích vzhledem ke zvolené osobě (jako „Seznam osob“
+//! v Ancestry 1), případně abecedně nebo chronologicky.
+
+use std::collections::{HashMap, VecDeque};
+
+use serde::{Deserialize, Serialize};
+
+use crate::model::{PersonId, Sex};
+use crate::store::{Store, StoreError};
+
+use super::data::{PersonInfo, TreeData};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ListOrder {
+    Generations,
+    Alphabetical,
+    Chronological,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ListPerson {
+    pub id: PersonId,
+    pub name: String,
+    pub sex: Sex,
+    pub ident: String,
+    pub birth: String,
+    pub birth_place: String,
+    pub death: String,
+    pub death_place: String,
+    pub residence: String,
+    pub education: String,
+    pub occupation: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ListGroup {
+    /// „Generace rodičů“ apod.; u abecedního a chronologického seznamu prázdné.
+    pub label: String,
+    /// Generace vzhledem k hlavní osobě (+1 rodiče, −1 děti), `None` = mimo linii.
+    pub generation: Option<i32>,
+    pub persons: Vec<ListPerson>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PersonList {
+    pub root: Option<String>,
+    pub groups: Vec<ListGroup>,
+}
+
+/// Název generace vzhledem k hlavní osobě.
+pub fn generation_label(g: i32) -> String {
+    match g {
+        0 => "Generace hlavní osoby".into(),
+        1 => "Generace rodičů".into(),
+        2 => "Generace prarodičů".into(),
+        3 => "Generace praprarodičů".into(),
+        -1 => "Generace dětí".into(),
+        -2 => "Generace vnoučat".into(),
+        -3 => "Generace pravnoučat".into(),
+        -4 => "Generace prapravnoučat".into(),
+        g if g > 0 => format!("{g}. generace předků"),
+        g => format!("{}. generace potomků", -g),
+    }
+}
+
+fn list_person(p: &PersonInfo) -> ListPerson {
+    ListPerson {
+        id: p.id,
+        name: p.name_with_titles(),
+        sex: p.sex,
+        ident: p.ident.clone(),
+        birth: p.birth.text.clone(),
+        birth_place: p.birth.place.clone(),
+        death: if p.death.text.is_empty() && p.deceased() {
+            "?".into()
+        } else {
+            p.death.text.clone()
+        },
+        death_place: p.death.place.clone(),
+        residence: p.residence.clone(),
+        education: p.education.clone(),
+        occupation: p.occupation.clone(),
+    }
+}
+
+/// Generace všech osob spojených s `root` přes rodiče, děti a partnery.
+pub(crate) fn generations_from(data: &TreeData, root: PersonId) -> HashMap<PersonId, i32> {
+    let unions = data.unions_of();
+    let parents = data.parent_families();
+    let mut level = HashMap::from([(root, 0)]);
+    let mut queue = VecDeque::from([root]);
+    while let Some(id) = queue.pop_front() {
+        let g = level[&id];
+        let mut next: Vec<(PersonId, i32)> = Vec::new();
+        for &fi in parents.get(&id).into_iter().flatten() {
+            next.extend(data.families[fi].partners().map(|p| (p, g + 1)));
+        }
+        for &fi in unions.get(&id).into_iter().flatten() {
+            let f = &data.families[fi];
+            next.extend(f.partners().filter(|p| *p != id).map(|p| (p, g)));
+            next.extend(f.children.iter().map(|(c, _)| (*c, g - 1)));
+        }
+        for (p, pg) in next {
+            if let std::collections::hash_map::Entry::Vacant(e) = level.entry(p) {
+                e.insert(pg);
+                queue.push_back(p);
+            }
+        }
+    }
+    level
+}
+
+impl Store {
+    pub fn person_list(
+        &self,
+        root: Option<PersonId>,
+        order: ListOrder,
+    ) -> Result<PersonList, StoreError> {
+        let data = self.calendar_data()?;
+        let by_name = |a: &&PersonInfo, b: &&PersonInfo| a.sort_name().cmp(&b.sort_name());
+        let mut all: Vec<&PersonInfo> = data.persons.iter().collect();
+        all.sort_by(by_name);
+        let root_name = root.and_then(|r| data.person(r)).map(|p| p.name());
+        let groups = match (order, root.filter(|r| data.person(*r).is_some())) {
+            (ListOrder::Generations, Some(root)) => {
+                let gens = generations_from(&data, root);
+                let mut by_gen: HashMap<Option<i32>, Vec<&PersonInfo>> = HashMap::new();
+                for p in &all {
+                    by_gen.entry(gens.get(&p.id).copied()).or_default().push(p);
+                }
+                let mut keys: Vec<Option<i32>> = by_gen.keys().copied().collect();
+                // předkové první, osoby mimo linii na konci
+                keys.sort_by_key(|k| match k {
+                    Some(g) => (0, -g),
+                    None => (1, 0),
+                });
+                keys.into_iter()
+                    .map(|k| ListGroup {
+                        label: match k {
+                            Some(g) => generation_label(g),
+                            None => "Osoby mimo linii".into(),
+                        },
+                        generation: k,
+                        persons: by_gen[&k].iter().map(|p| list_person(p)).collect(),
+                    })
+                    .collect()
+            }
+            (ListOrder::Chronological, _) => {
+                let key = |p: &PersonInfo| p.birth.date.as_ref().and_then(|d| d.sort_key());
+                let mut dated: Vec<&PersonInfo> =
+                    all.iter().copied().filter(|p| key(p).is_some()).collect();
+                dated.sort_by_key(|p| key(p));
+                let undated: Vec<&PersonInfo> =
+                    all.iter().copied().filter(|p| key(p).is_none()).collect();
+                let mut groups = vec![ListGroup {
+                    label: String::new(),
+                    generation: None,
+                    persons: dated.into_iter().map(list_person).collect(),
+                }];
+                if !undated.is_empty() {
+                    groups.push(ListGroup {
+                        label: "Bez data narození".into(),
+                        generation: None,
+                        persons: undated.into_iter().map(list_person).collect(),
+                    });
+                }
+                groups
+            }
+            _ => vec![ListGroup {
+                label: String::new(),
+                generation: None,
+                persons: all.into_iter().map(list_person).collect(),
+            }],
+        };
+        Ok(PersonList {
+            root: root_name,
+            groups: groups
+                .into_iter()
+                .filter(|g| !g.persons.is_empty())
+                .collect(),
+        })
+    }
+}
