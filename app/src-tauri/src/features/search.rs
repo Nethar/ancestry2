@@ -3,7 +3,8 @@
 use ancestry_core::check::TreeIssue;
 use ancestry_core::search::groups::FillReport;
 use ancestry_core::search::{
-    DateQuery, Expand, FillField, GroupFill, GroupId, GroupInfo, SearchResult, TextQuery,
+    DateQuery, DuplicatePair, Expand, FillField, GroupFill, GroupId, GroupInfo, PersonMergePreview,
+    SearchResult, TextQuery,
 };
 use tauri::State;
 
@@ -160,4 +161,41 @@ pub(crate) fn extract_tree(ids: Vec<i64>, state: State<AppState>) -> Result<Tree
 #[tauri::command]
 pub(crate) fn check_tree(state: State<AppState>) -> Result<Vec<TreeIssue>, UiError> {
     read_tree(&state, |s| s.check_tree())
+}
+
+/// Možné duplicity v celém rodokmenu.
+#[tauri::command]
+pub(crate) fn find_duplicates(state: State<AppState>) -> Result<Vec<DuplicatePair>, UiError> {
+    read_tree(&state, |s| s.find_duplicates())
+}
+
+/// Náhled sloučení osoby `remove` do osoby `keep`.
+#[tauri::command]
+pub(crate) fn person_merge_preview(
+    keep: i64,
+    remove: i64,
+    state: State<AppState>,
+) -> Result<PersonMergePreview, UiError> {
+    read_tree(&state, |s| s.person_merge_preview(keep, remove))
+}
+
+/// Sloučí osobu `remove` do osoby `keep`; `choices`: klíč rozdílu → převzít údaj slučované osoby.
+#[tauri::command]
+pub(crate) fn merge_persons(
+    keep: i64,
+    remove: i64,
+    choices: std::collections::HashMap<String, bool>,
+    state: State<AppState>,
+) -> Result<Edited<()>, UiError> {
+    mutate(&state, |s| s.merge_persons(keep, remove, &choices))
+}
+
+/// Označí dvojici jako „nejsou totožné“.
+#[tauri::command]
+pub(crate) fn mark_not_duplicate(
+    a: i64,
+    b: i64,
+    state: State<AppState>,
+) -> Result<Edited<()>, UiError> {
+    mutate(&state, |s| s.mark_not_duplicate(a, b))
 }
