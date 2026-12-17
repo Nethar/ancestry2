@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "$lib/i18n";
   // Interaktivní strom: posun tažením nebo dvěma prsty, zoom kolečkem s Ctrl/⌘
   // nebo gestem, klik na osobu ji vybere, dvojklik otevře její kartu.
   import { invoke } from "@tauri-apps/api/core";
@@ -53,12 +54,12 @@
   /** Druhy stromů z Ancestry 1. */
   type Mode = "relatives" | "family" | "ancestors" | "agnatic" | "cognatic" | "descendants";
   const MODES: { id: Mode; label: string; title: string }[] = [
-    { id: "family", label: "Rodina", title: "Rodina: partneři, rodiče obou partnerů a jejich děti" },
-    { id: "relatives", label: "Příbuzenstvo", title: "Strom příbuzenstva: předci, sourozenci a potomci" },
-    { id: "ancestors", label: "Vývod", title: "Rodový vývod: všichni předci" },
-    { id: "agnatic", label: "Agnátní", title: "Agnátní vývod: jen otcové, mužská linie" },
-    { id: "cognatic", label: "Kognátní", title: "Kognátní vývod: jen matky, ženská linie" },
-    { id: "descendants", label: "Rozrod", title: "Rozrod: všichni potomci" },
+    { id: "family", get label() { return t().tree.modeFamily; }, get title() { return t().tree.modeFamilyTitle; } },
+    { id: "relatives", get label() { return t().tree.modeRelatives; }, get title() { return t().tree.modeRelativesTitle; } },
+    { id: "ancestors", get label() { return t().tree.modeAncestors; }, get title() { return t().tree.modeAncestorsTitle; } },
+    { id: "agnatic", get label() { return t().tree.modeAgnatic; }, get title() { return t().tree.modeAgnaticTitle; } },
+    { id: "cognatic", get label() { return t().tree.modeCognatic; }, get title() { return t().tree.modeCognaticTitle; } },
+    { id: "descendants", get label() { return t().tree.modeDescendants; }, get title() { return t().tree.modeDescendantsTitle; } },
   ];
   // vzhled stromu si okno pamatuje
   const look = JSON.parse(localStorage.getItem("treeLook") ?? "{}");
@@ -207,21 +208,21 @@
 
   /** Popis svazku do výběru u stromu Rodina. */
   function unionLabel(u: UnionChoice, i: number): string {
-    return `${i + 1}. ${u.partner ? `s ${u.partner.name || "(bez jména)"}` : "bez partnera"}`;
+    return u.partner ? t().tree.unionWith(i + 1, u.partner.name || t().common.noName) : t().tree.unionWithout(i + 1);
   }
 
   let printing = $state(false);
-  const TITLES: Record<Mode, string> = {
-    relatives: "Strom příbuzenstva",
-    family: "Rodina",
-    ancestors: "Rodový vývod",
-    agnatic: "Agnátní vývod",
-    cognatic: "Kognátní vývod",
-    descendants: "Rozrod",
-  };
+  const TITLES = (): Record<Mode, string> => ({
+    relatives: t().tree.titleRelatives,
+    family: t().tree.titleFamily,
+    ancestors: t().tree.titleAncestors,
+    agnatic: t().tree.titleAgnatic,
+    cognatic: t().tree.titleCognatic,
+    descendants: t().tree.titleDescendants,
+  });
   const printTitle = $derived.by(() => {
     const name = graph?.people.find((p) => p.id === graph!.root)?.name ?? "";
-    return name ? `${TITLES[mode]}: ${name}` : TITLES[mode];
+    return name ? t().tree.titleWithName(TITLES()[mode], name) : TITLES()[mode];
   });
 
   // ---- posun a zoom ----
@@ -314,15 +315,15 @@
       x: e.clientX,
       y: e.clientY,
       items: [
-        { label: "Otevřít kartu osoby", action: () => onopen(id) },
-        { label: "Strom od této osoby", action: () => onselect(id), disabled: n.root },
+        { label: t().tree.openCard, action: () => onopen(id) },
+        { label: t().tree.treeFrom, action: () => onselect(id), disabled: n.root },
         ...(n.hasParents && showUp && (n.root || n.ancestor)
-          ? [{ label: n.parentsShown ? "Sbalit předky" : "Zobrazit předky", action: () => toggleUp(n) }]
+          ? [{ label: n.parentsShown ? t().tree.collapseAncestors : t().tree.showAncestors, action: () => toggleUp(n) }]
           : []),
         ...(n.hasChildren && showDown && !n.ancestor && !n.partner
-          ? [{ label: n.childrenShown ? "Sbalit potomky" : "Zobrazit potomky", action: () => toggleDown(n) }]
+          ? [{ label: n.childrenShown ? t().tree.collapseDescendants : t().tree.showDescendants, action: () => toggleDown(n) }]
           : []),
-        { label: "Celý strom do okna", action: fitAll },
+        { label: t().tree.fitWindow, action: fitAll },
       ],
     };
   }
@@ -391,41 +392,41 @@
       {/each}
     </div>
     {#if showUp}
-      <label>Generace předků <input type="number" min="1" max="30" bind:value={up} /></label>
+      <label>{t().tree.generationsUp} <input type="number" min="1" max="30" bind:value={up} /></label>
     {/if}
     {#if showDown}
-      <label>Generace potomků <input type="number" min="1" max="30" bind:value={down} /></label>
+      <label>{t().tree.generationsDown} <input type="number" min="1" max="30" bind:value={down} /></label>
     {/if}
     {#if mode === "relatives"}
-      <label class="check"><input type="checkbox" bind:checked={siblings} /> Sourozenci</label>
+      <label class="check"><input type="checkbox" bind:checked={siblings} /> {t().tree.siblings}</label>
     {/if}
     {#if isFamily && unions.length > 1}
-      <label>Svazek
+      <label>{t().tree.union}
         <select value={familyShown} onchange={(e) => (family = Number((e.currentTarget as HTMLSelectElement).value))}>
           {#each unions as u, i (u.id)}<option value={u.id}>{unionLabel(u, i)}</option>{/each}
         </select>
       </label>
     {/if}
-    <div class="seg" role="group" aria-label="Orientace stromu">
-      <button class:on={orientation === "vertical"} onclick={() => (orientation = "vertical")} title="Generace pod sebou">Na výšku</button>
-      <button class:on={orientation === "horizontal"} onclick={() => (orientation = "horizontal")} title="Generace vedle sebe zleva doprava">Na šířku</button>
+    <div class="seg" role="group" aria-label={t().tree.orientation}>
+      <button class:on={orientation === "vertical"} onclick={() => (orientation = "vertical")} title={t().tree.verticalTitle}>{t().tree.vertical}</button>
+      <button class:on={orientation === "horizontal"} onclick={() => (orientation = "horizontal")} title={t().tree.horizontalTitle}>{t().tree.horizontal}</button>
     </div>
-    <label>Spojnice
+    <label>{t().tree.connectors}
       <select bind:value={connectors}>
-        <option value="square">kolmé</option>
-        <option value="slanted">šikmé</option>
+        <option value="square">{t().tree.square}</option>
+        <option value="slanted">{t().tree.slanted}</option>
       </select>
     </label>
     <span class="spacer"></span>
-    <button onclick={() => { const r = svg!.getBoundingClientRect(); zoomAt(1 / 1.25, r.width / 2, r.height / 2); }} title="Zmenšit">−</button>
-    <button onclick={() => { const r = svg!.getBoundingClientRect(); zoomAt(1.25, r.width / 2, r.height / 2); }} title="Zvětšit">+</button>
-    <button onclick={centerOnRoot}>Na osobu</button>
-    <button onclick={fitAll}>Celý strom</button>
+    <button onclick={() => { const r = svg!.getBoundingClientRect(); zoomAt(1 / 1.25, r.width / 2, r.height / 2); }} title={t().tree.zoomOut}>−</button>
+    <button onclick={() => { const r = svg!.getBoundingClientRect(); zoomAt(1.25, r.width / 2, r.height / 2); }} title={t().tree.zoomIn}>+</button>
+    <button onclick={centerOnRoot}>{t().tree.centerPerson}</button>
+    <button onclick={fitAll}>{t().tree.fitAll}</button>
     {#if onsaveview}
-      <button onclick={() => layout && onsaveview(viewFromLayout(layout), printTitle)} disabled={!layout} title="Uloží strom jako zobrazení, ve kterém můžete boxy přesouvat, přidávat komentáře a barvy">Uložit jako zobrazení</button>
+      <button onclick={() => layout && onsaveview(viewFromLayout(layout), printTitle)} disabled={!layout} title={t().tree.saveViewTitle}>{t().tree.saveView}</button>
     {/if}
-    <button onclick={() => (editingStyle = true)} title="Které údaje boxy ukazují, portréty a popisky svateb">Vzhled boxů…</button>
-    <button onclick={() => (printing = true)} disabled={!layout}>Tisk a export…</button>
+    <button onclick={() => (editingStyle = true)} title={t().tree.boxStyleTitle}>{t().tree.boxStyle}</button>
+    <button onclick={() => (printing = true)} disabled={!layout}>{t().tree.printExport}</button>
   </div>
   {#if menu}<ContextMenu {...menu} onclose={() => (menu = null)} />{/if}
   {#if editingStyle}
@@ -481,14 +482,14 @@
             <!-- svelte-ignore a11y_click_events_have_key_events -->
             <g class="toggle" transform="translate({h.up[0]} {h.up[1]})" role="button" tabindex="-1" onclick={(e) => { e.stopPropagation(); toggleUp(n); }}>
               <circle r="8" /><text y="4">{n.parentsShown ? "−" : "+"}</text>
-              <title>{n.parentsShown ? "Sbalit předky" : "Zobrazit předky"}</title>
+              <title>{n.parentsShown ? t().tree.collapseAncestors : t().tree.showAncestors}</title>
             </g>
           {/if}
           {#if n.hasChildren && showDown && !n.ancestor && !n.partner}
             <!-- svelte-ignore a11y_click_events_have_key_events -->
             <g class="toggle" transform="translate({h.down[0]} {h.down[1]})" role="button" tabindex="-1" onclick={(e) => { e.stopPropagation(); toggleDown(n); }}>
               <circle r="8" /><text y="4">{n.childrenShown ? "−" : "+"}</text>
-              <title>{n.childrenShown ? "Sbalit potomky" : "Zobrazit potomky"}</title>
+              <title>{n.childrenShown ? t().tree.collapseDescendants : t().tree.showDescendants}</title>
             </g>
           {/if}
         {/each}
