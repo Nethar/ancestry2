@@ -13,7 +13,7 @@ test("Okno exportu webu a ochrana soukromí", async () => {
   // přísnější profil skryje u žijících datum narození
   // poslední profil v nabídce je „Pro veřejnost (velká ochrana)“
   await (await inModal(By.xpath(".//label[contains(., 'Profil')]/select"))).sendKeys(Key.END);
-  await el(By.css('input[aria-label="Narození a křest: living"]:checked'));
+  await el(By.css('input[aria-label="Narození a křest: u žijících"]:checked'));
 
   // žijící osoby vůbec nezveřejnit
   await (await inModal(By.xpath(".//label[contains(., 'vůbec nedávat')]/input"))).click();
