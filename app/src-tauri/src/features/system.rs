@@ -164,3 +164,62 @@ mod tests {
         std::fs::remove_dir_all(dir).unwrap();
     }
 }
+
+// ── Heslo k rodokmenu ──
+
+/// Stav ochrany heslem otevřeného rodokmenu.
+#[derive(serde::Serialize)]
+pub struct PasswordState {
+    /// Rodokmen je chráněný heslem (neuložený: bude po uložení).
+    protected: bool,
+    /// Rodokmen je uložený v souboru (jinak se heslo použije až při uložení).
+    saved: bool,
+}
+
+#[tauri::command]
+pub fn password_state(state: State<crate::AppState>) -> Result<PasswordState, crate::UiError> {
+    let guard = state.tree.lock().expect("zámek stavu");
+    let tree = guard.as_ref().ok_or_else(crate::no_tree)?;
+    Ok(PasswordState {
+        protected: tree.store.has_password(),
+        saved: tree.path.is_some(),
+    })
+}
+
+/// Nastaví, změní nebo zruší (`password` = `None`) heslo otevřeného rodokmenu.
+/// Má-li rodokmen heslo, musí se nejdřív zadat současné. Po změně se na nové
+/// heslo převedou i zálohy rodokmenu.
+#[tauri::command]
+pub fn set_tree_password(
+    current: Option<String>,
+    password: Option<String>,
+    app: AppHandle,
+    state: State<crate::AppState>,
+) -> Result<PasswordState, crate::UiError> {
+    let mut guard = state.tree.lock().expect("zámek stavu");
+    let tree = guard.as_mut().ok_or_else(crate::no_tree)?;
+    if !tree.store.password_matches(current.as_deref()) {
+        return Err(crate::UiError {
+            code: "wrong_password",
+            message: "Současné heslo není správné.".into(),
+        });
+    }
+    let old = tree.store.password().map(str::to_string);
+    let new = password.as_deref().filter(|p| !p.is_empty());
+    if password.is_some() && new.is_none() {
+        return Err(crate::ui_error("Heslo nesmí být prázdné."));
+    }
+    tree.store.set_password(tree.path.as_deref(), new)?;
+    if let (Some(path), Some(root)) = (tree.path.as_ref(), crate::backups_root(&app)) {
+        let backups = ancestry_core::safety::Backups::new(&root, path);
+        if let Err(e) = backups.change_password(old.as_deref(), new) {
+            eprintln!("Zálohy se nepodařilo převést na nové heslo: {e}");
+        }
+        // čerstvá záloha už s novým heslem
+        crate::maybe_backup(&app, tree, true);
+    }
+    Ok(PasswordState {
+        protected: tree.store.has_password(),
+        saved: tree.path.is_some(),
+    })
+}
