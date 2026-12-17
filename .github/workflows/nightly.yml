@@ -60,12 +60,26 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: app/package-lock.json
+      - name: Číslo testovací verze (např. 2.0.0-alpha.1.57)
+        shell: bash
+        run: |
+          node -e '
+            const fs = require("fs");
+            const p = "app/src-tauri/tauri.conf.json";
+            const c = JSON.parse(fs.readFileSync(p, "utf8"));
+            c.version = `${c.version}.${process.env.GITHUB_RUN_NUMBER}`;
+            fs.writeFileSync(p, JSON.stringify(c, null, 2));
+            console.log(c.version);
+          '
       - name: Závislosti frontendu
         working-directory: app
         run: npm ci
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # podpis aktualizací (klíč z `tauri signer generate`)
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           projectPath: app
           tagName: nightly

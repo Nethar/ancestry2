@@ -37,6 +37,23 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "createUpdaterArtifacts": true,
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEVDNTFCN0Y3OUMzQjEzNzIKUldSeUV6dWM5N2RSN0lTSGMvTU9qYWNXYUgzYllHYy93TnRPU1Vlcyt1aE5kM2VUeEZQVW5qeHcK",
+      "endpoints": [
+        "https://github.com/nethar/ancestry2/releases/download/nightly/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }
