@@ -25,6 +25,8 @@ pub fn is_encrypted(path: &Path) -> bool {
 
 /// Nastaví heslo spojení se zašifrovaným souborem (musí být první příkaz).
 pub(crate) fn apply_key(conn: &Connection, password: &str) -> Result<(), StoreError> {
+    // špatné heslo je běžná situace, SQLCipher ho nemá vypisovat jako chybu
+    let _ = conn.execute_batch("PRAGMA cipher_log_level = NONE;");
     conn.pragma_update(None, "key", password)?;
     Ok(())
 }

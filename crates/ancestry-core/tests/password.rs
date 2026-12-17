@@ -206,3 +206,24 @@ fn save_as_keeps_password() {
     ));
     Store::open_with_password(&copy, Some("pw")).unwrap();
 }
+
+#[test]
+fn merging_a_protected_tree_needs_password() {
+    use ancestry_core::ImportError;
+    use ancestry_core::media::merge::load_other;
+    let dir = TempDir::new("merge");
+    let path = dir.path("druhy.ancestry");
+    let mut store = tree(&path, &["Jitka"]);
+    store.set_password(Some(&path), Some("heslo")).unwrap();
+    drop(store);
+    assert!(matches!(
+        load_other(&path, None),
+        Err(ImportError::Store(StoreError::PasswordRequired))
+    ));
+    assert!(matches!(
+        load_other(&path, Some("jiné")),
+        Err(ImportError::Store(StoreError::WrongPassword))
+    ));
+    let other = load_other(&path, Some("heslo")).unwrap();
+    assert_eq!(names(&other.store), ["Jitka Tajná"]);
+}

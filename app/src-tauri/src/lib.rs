@@ -90,6 +90,8 @@ impl From<ImportError> for UiError {
         let code = match &e {
             ImportError::Legacy(LegacyError::PasswordRequired) => "password_required",
             ImportError::Legacy(LegacyError::WrongPassword) => "wrong_password",
+            ImportError::Store(ancestry_core::StoreError::PasswordRequired) => "password_required",
+            ImportError::Store(ancestry_core::StoreError::WrongPassword) => "wrong_password",
             _ => "error",
         };
         UiError {
