@@ -178,6 +178,8 @@
   async function newTree() {
     if (!(await confirmDiscard())) return;
     tree = await invoke<TreeOverview>("new_tree");
+    // nový rodokmen ruší rozpracované otevírání souboru s heslem
+    passwordFor = null;
     currentView = null;
     dirty = false;
     history = [];
