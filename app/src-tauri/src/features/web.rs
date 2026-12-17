@@ -78,3 +78,131 @@ pub fn table_export_save(
     write_file(&path, &data)?;
     Ok(table.rows.len())
 }
+
+// ── webové stránky ──
+
+use ancestry_core::web::site::{Field, Privacy, Profile, Theme};
+use ancestry_core::web::{SiteOptions, SiteSummary};
+use tauri_plugin_opener::OpenerExt;
+
+#[derive(Serialize)]
+pub struct Choice<T> {
+    id: T,
+    label: &'static str,
+}
+
+#[derive(Serialize)]
+pub struct ProfileChoice {
+    id: Profile,
+    label: &'static str,
+    privacy: Privacy,
+}
+
+/// Nabídky okna exportu webu: profily soukromí, druhy údajů a vzhledy.
+#[derive(Serialize)]
+pub struct WebExportChoices {
+    profiles: Vec<ProfileChoice>,
+    fields: Vec<Choice<Field>>,
+    themes: Vec<Choice<Theme>>,
+}
+
+#[tauri::command]
+pub fn web_export_choices() -> WebExportChoices {
+    WebExportChoices {
+        profiles: Profile::ALL
+            .iter()
+            .map(|&p| ProfileChoice {
+                id: p,
+                label: p.label(),
+                privacy: p.privacy(),
+            })
+            .collect(),
+        fields: Field::ALL
+            .iter()
+            .map(|&f| Choice {
+                id: f,
+                label: f.label(),
+            })
+            .collect(),
+        themes: Theme::ALL
+            .iter()
+            .map(|&t| Choice {
+                id: t,
+                label: t.label(),
+            })
+            .collect(),
+    }
+}
+
+/// Kolik osob, souborů a stránek web bude mít.
+#[tauri::command]
+pub async fn web_export_summary(
+    options: SiteOptions,
+    state: State<'_, AppState>,
+) -> Result<SiteSummary, UiError> {
+    read_tree(&state, |s| web::summary(s, &options))
+}
+
+#[derive(Serialize)]
+pub struct WebExportResult {
+    people: usize,
+    media: usize,
+    /// Hlavní stránka (u exportu do složky), aby ji šlo otevřít.
+    index: Option<String>,
+}
+
+/// Uloží web do složky, nebo jako archiv ZIP (`zip` = true, `path` je soubor).
+#[tauri::command]
+pub async fn web_export_save(
+    options: SiteOptions,
+    path: String,
+    zip: bool,
+    state: State<'_, AppState>,
+) -> Result<WebExportResult, UiError> {
+    let site = read_tree(&state, |s| web::generate(s, &options))?;
+    let target = Path::new(&path);
+    let io = |e: std::io::Error| ui_error(format!("Web se nepodařilo uložit: {e}"));
+    let index = if zip {
+        let folder = target
+            .file_stem()
+            .map(|s| s.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "web".into());
+        write_file(&path, &site.to_zip(&folder).map_err(io)?)?;
+        None
+    } else {
+        site.write_dir(target).map_err(io)?;
+        Some(target.join("index.html").to_string_lossy().into_owned())
+    };
+    Ok(WebExportResult {
+        people: site.people,
+        media: site.media,
+        index,
+    })
+}
+
+/// Náhled: web se vytvoří v dočasné složce a otevře v prohlížeči.
+#[tauri::command]
+pub async fn web_export_preview(
+    options: SiteOptions,
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<(), UiError> {
+    let site = read_tree(&state, |s| web::generate(s, &options))?;
+    let dir = std::env::temp_dir().join("ancestry2-nahled-webu");
+    let _ = std::fs::remove_dir_all(&dir);
+    site.write_dir(&dir)
+        .map_err(|e| ui_error(format!("Náhled se nepodařilo připravit: {e}")))?;
+    open_page(&app, &dir.join("index.html").to_string_lossy())
+}
+
+/// Otevře hlavní stránku uloženého webu v prohlížeči.
+#[tauri::command]
+pub fn web_export_open(path: String, app: tauri::AppHandle) -> Result<(), UiError> {
+    open_page(&app, &path)
+}
+
+fn open_page(app: &tauri::AppHandle, path: &str) -> Result<(), UiError> {
+    app.opener()
+        .open_path(path, None::<&str>)
+        .map_err(|e| ui_error(format!("Stránku se nepodařilo otevřít: {e}")))
+}

@@ -850,6 +850,11 @@ pub fn run() {
             features::web::table_export_columns,
             features::web::table_export_preview,
             features::web::table_export_save,
+            features::web::web_export_choices,
+            features::web::web_export_summary,
+            features::web::web_export_save,
+            features::web::web_export_preview,
+            features::web::web_export_open,
             // ── Výročí, kalendář, statistika (features/calendar.rs) ──
             features::calendar::calendar_anniversaries,
             features::calendar::calendar_upcoming,
@@ -881,6 +886,8 @@ pub fn run() {
             features::media::media_open,
             features::media::file_preview,
             // ── Stromy a zobrazení (features/trees.rs) ──
+
+            // ── Soubor a systém: heslo, otevírání souborů, nápověda (features/system.rs) ──
 
             // ── konec funkcí ──
         ])
