@@ -40,7 +40,7 @@ Na programu pracuje souběžně víc větví. Aby se nepotkávaly, platí:
   (`git merge origin/main`, ne rebase sdílených větví) a nechat projít CI. Spojuje se
   squash merge. Konflikt ve sdíleném souboru se řeší ve prospěch obou změn, nikdy
   zahozením cizí.
-- **Číslo verze:** každý PR zvyšuje verzi o jedna (`2.0.0-alpha.N` → `alpha.N+1`) příkazem
+- **Číslo verze:** každý PR zvyšuje verzi o jedna (`2.0.0-beta.N` → `beta.N+1`) příkazem
   `node .github/scripts/version.mjs bump`, který ji změní ve všech souborech najednou
   (`Cargo.toml`, `Cargo.lock`, `app/package.json`, `app/package-lock.json`, `tauri.conf.json`).
   Ručně čísla verzí neupravovat. CI ověří, že všude souhlasí a že je vyšší než v `main`.
