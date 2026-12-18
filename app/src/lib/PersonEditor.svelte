@@ -88,9 +88,14 @@
   let addingName = $state("");
   let addingAttribute = $state("");
 
-  // Zemřelá osoba nežije: s vyplněným úmrtím se zaškrtnutí zruší samo.
+  // Zemřelá osoba nežije: s vyplněným úmrtím nebo pohřbem se zaškrtnutí zruší samo
+  // a znovu zaškrtnout nejde (jádro to při uložení hlídá také).
   const hasDeath = $derived(
-    data.events.some((e) => (e.kind === "death" || e.kind === "burial") && (e.date.trim() || e.place.trim())),
+    data.events.some(
+      (e) =>
+        (e.kind === "death" || e.kind === "burial") &&
+        (e.date.trim() || e.place.trim() || e.description.trim() || e.details.some((d) => d.value.trim())),
+    ),
   );
   // Narození před víc lety, než je nejvyšší věk v mezích kontrol, znamená, že osoba už nežije.
   const maxAge = loadLimits().max_age;
@@ -126,7 +131,7 @@
     <label title={sexLocked ? sexLock : undefined}><input type="radio" bind:group={data.sex} value={null} disabled={frozen || sexLocked} /> {t().editor.unknownSex}</label>
     {#if sexLocked}<span class="lock-note" title={sexLock}>🔒</span>{/if}
     <span class="spacer"></span>
-    <label><input type="checkbox" bind:checked={data.living} disabled={frozen} /> {t().editor.living}</label>
+    <label title={hasDeath || longAgo ? t().editor.livingDead : undefined}><input type="checkbox" bind:checked={data.living} disabled={frozen || hasDeath || longAgo} /> {t().editor.living}</label>
     {#if !compact}<label><input type="checkbox" bind:checked={data.locked} /> {t().editor.locked}</label>{/if}
   </fieldset>
 

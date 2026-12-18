@@ -231,6 +231,7 @@ const messages: Translation = {
     female: "female",
     unknownSex: "unknown",
     living: "living",
+    livingDead: "A person with a death or burial entered, or born longer ago than the maximum age, is not living.",
     locked: "locked",
     lockedNote: "This person is locked and their details cannot be changed. Untick Locked to edit.",
     namePrimary: "Name",

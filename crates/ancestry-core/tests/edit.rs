@@ -686,3 +686,32 @@ fn locked_person_is_protected() {
     // smazat uzamčenou osobu jádro dovolí (rozhraní se zeptá)
     s.delete_person(jan).unwrap();
 }
+
+#[test]
+fn person_with_death_is_not_living() {
+    let mut s = Store::in_memory().unwrap();
+    let id = s
+        .create_person(&person("Jan", "Novák", Sex::Male, "1990"))
+        .unwrap();
+    assert!(s.person_card(id).unwrap().unwrap().person.living);
+
+    // zaškrtnuté „žijící“ spolu s pohřbem: jádro osobu uloží jako zemřelou
+    let mut data = person("Jan", "Novák", Sex::Male, "1990");
+    data.living = true;
+    data.events.push(EventData {
+        kind: "burial".into(),
+        place: "Brno".into(),
+        ..Default::default()
+    });
+    s.update_person(id, &data).unwrap();
+    assert!(!s.person_card(id).unwrap().unwrap().person.living);
+
+    // prázdná událost úmrtí se neukládá a osoba dál žije
+    let mut data = person("Jan", "Novák", Sex::Male, "1990");
+    data.events.push(EventData {
+        kind: "death".into(),
+        ..Default::default()
+    });
+    s.update_person(id, &data).unwrap();
+    assert!(s.person_card(id).unwrap().unwrap().person.living);
+}

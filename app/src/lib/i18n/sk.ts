@@ -230,6 +230,7 @@ const messages: Translation = {
     female: "žena",
     unknownSex: "neznáme",
     living: "žijúci",
+    livingDead: "Osoba s vyplnenou smrťou alebo pohrebom, prípadne narodená pred viac rokmi, než je najvyšší vek, nežije.",
     locked: "uzamknuté",
     lockedNote: "Osoba je uzamknutá, jej údaje nemožno meniť. Na úpravy zrušte začiarknutie Uzamknuté.",
     namePrimary: "Meno",

@@ -238,6 +238,7 @@ const messages: Translation = {
     female: "kobieta",
     unknownSex: "nieznana",
     living: "żyjący",
+    livingDead: "Osoba z wpisanym zgonem lub pochówkiem albo urodzona dawniej niż maksymalny wiek nie żyje.",
     locked: "zablokowane",
     lockedNote: "Osoba jest zablokowana, jej danych nie można zmieniać. Aby edytować, odznacz Zablokowane.",
     namePrimary: "Imię i nazwisko",
