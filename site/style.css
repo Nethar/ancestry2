@@ -169,9 +169,35 @@ h2 { font-size: clamp(1.6rem, 3vw, 2.1rem); line-height: 1.2; letter-spacing: -0
 .help aside { position: sticky; top: 4.75rem; align-self: start; font-size: 0.95rem; max-height: calc(100vh - 5.5rem); overflow: auto; }
 .help aside a { display: block; padding: 0.2rem 0; color: var(--muted); text-decoration: none; }
 .help aside a:hover { color: var(--text); }
-.help article { max-width: 48rem; }
-.help article h2 { margin-top: 2.5rem; padding-top: 0.5rem; border-top: 1px solid var(--border); scroll-margin-top: 4.5rem; }
-.help article h2:first-child { margin-top: 0; border-top: none; }
+.help article { max-width: 50rem; min-width: 0; font-size: 1.12rem; line-height: 1.7; }
+.help article h1 { margin: 0 0 0.6rem; font-size: 2.2rem; letter-spacing: -0.01em; }
+.help article .lead { font-size: 1.18rem; color: var(--muted); }
+.help article h2 { margin-top: 3rem; padding-top: 0.8rem; border-top: 1px solid var(--border); scroll-margin-top: 4.5rem; font-size: 1.65rem; }
+.help article h3 { margin-top: 2rem; scroll-margin-top: 4.5rem; font-size: 1.25rem; }
+.help article li { margin: 0.3rem 0; }
+.help aside .toc-title { margin: 0 0 0.4rem; font-weight: 700; color: var(--text); }
+.help aside .toc-group { display: block; margin: 0.9rem 0 0.15rem; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.help aside a { border-left: 3px solid transparent; padding-left: 0.6rem; margin-left: -0.6rem; }
+.help aside a.on { color: var(--accent); border-left-color: var(--accent); font-weight: 600; }
+/* Obrázky v nápovědě */
+.fig { margin: 1.2rem 0 1.4rem; }
+.fig a { display: inline-block; max-width: 100%; border-radius: 0.8rem; border: 1px solid var(--border); box-shadow: 0 10px 30px -14px rgba(28, 52, 110, 0.35); overflow: hidden; background: #e6eaf0; cursor: zoom-in; line-height: 0; }
+.fig img { display: block; max-width: 100%; height: auto; }
+.fig a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+/* Číslovaný popis k obrázku; čísla odpovídají oranžovým kolečkům na obrázku */
+ol.legend { list-style: none; counter-reset: legend; padding: 0; margin: 0.6rem 0 1.4rem; }
+ol.legend > li { counter-increment: legend; position: relative; padding-left: 2.6rem; margin: 0.65rem 0; }
+ol.legend > li::before {
+  content: counter(legend); position: absolute; left: 0; top: 0.1rem; width: 1.75rem; height: 1.75rem; border-radius: 50%;
+  background: #e8590c; color: #fff; font-weight: 700; font-size: 0.95rem; line-height: 1.75rem; text-align: center;
+}
+.help .warn { padding: 0.8rem 1rem; border-radius: 0.6rem; background: var(--pink-soft); border-left: 4px solid var(--pink); }
+.help .muted { color: var(--muted); }
+.help .small { font-size: 0.9rem; }
+/* Zvětšený obrázek */
+.zoom { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 1.5rem; background: rgba(15, 20, 30, 0.82); cursor: zoom-out; }
+.zoom img { max-width: 100%; max-height: 100%; width: auto; height: auto; border-radius: 0.6rem; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); background: #fff; }
+.zoom button { position: absolute; top: 1rem; right: 1rem; width: 3rem; height: 3rem; border-radius: 50%; border: none; background: #fff; color: #1b1f27; font-size: 1.6rem; line-height: 1; cursor: pointer; }
 kbd { font: 0.85em ui-monospace, monospace; padding: 0.05rem 0.35rem; border: 1px solid var(--border); border-radius: 0.3rem; background: var(--panel); }
 
 footer { border-top: 1px solid var(--border); padding: 2rem 0; color: var(--muted); font-size: 0.92rem; margin-top: 2rem; }
