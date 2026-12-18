@@ -25,6 +25,8 @@
   import type { BendHandle } from "./treeLayout";
   import {
     COLORS,
+    INKS,
+    MANUAL_BEND,
     bendValue,
     GAP_X,
     GAP_Y,
@@ -36,6 +38,7 @@
     snap,
     viewLayout,
     emptyView,
+    type ManualShape,
     type ViewData,
   } from "./viewLayout";
   import type { PersonDropDetail } from "./personDrag";
@@ -301,6 +304,14 @@
 
   /** Dvojklik na úchyt vrátí zlom doprostřed. */
   function resetBend(key: string) {
+    if (key.startsWith(MANUAL_BEND)) {
+      const line = data?.lines?.find((l) => MANUAL_BEND + l.key === key);
+      if (line && line.at !== undefined) {
+        delete line.at;
+        commit();
+      }
+      return;
+    }
     if (!data?.bends || !(key in data.bends)) return;
     const { [key]: _, ...rest } = data.bends;
     commit({ ...data, bends: rest });
@@ -327,7 +338,11 @@
     if (drag.kind === "bend") {
       if (!data) return;
       const [vx, vy] = toView(e.clientX, e.clientY);
-      data.bends = { ...data.bends, [drag.handle.key]: bendValue(drag.handle, vx, vy) };
+      const h = drag.handle;
+      if (h.key.startsWith(MANUAL_BEND)) {
+        const line = data.lines?.find((l) => MANUAL_BEND + l.key === h.key);
+        if (line) line.at = Math.round(h.axis === "y" ? vy : vx);
+      } else data.bends = { ...data.bends, [h.key]: bendValue(h, vx, vy) };
     } else if (drag.kind === "pan") {
       tx = drag.tx + dx;
       ty = drag.ty + dy;
@@ -378,26 +393,77 @@
   // ---- úpravy ----
   const selectedBoxes = $derived(data?.boxes.filter((b) => selection.has(b.key)) ?? []);
   const selectedComments = $derived(data?.comments.filter((c) => selection.has(c.key)) ?? []);
-  const hasSelection = $derived(selectedBoxes.length + selectedComments.length > 0);
+  const selectedLines = $derived(data?.lines?.filter((l) => selection.has(l.key)) ?? []);
+  const hasSelection = $derived(selectedBoxes.length + selectedComments.length + selectedLines.length > 0);
 
   function removeSelected() {
     if (!data || !hasSelection) return;
-    commit({
-      ...data,
-      boxes: data.boxes.filter((b) => !selection.has(b.key)),
-      comments: data.comments.filter((c) => !selection.has(c.key)),
-    });
+    const boxes = data.boxes.filter((b) => !selection.has(b.key));
+    const comments = data.comments.filter((c) => !selection.has(c.key));
+    const left = new Set([...boxes.map((b) => b.key), ...comments.map((c) => c.key)]);
+    // čára zmizí s vybranými boxy, které spojovala
+    const lines = (data.lines ?? []).filter((l) => !selection.has(l.key) && left.has(l.from) && left.has(l.to));
+    const { lines: _, ...rest } = data;
+    commit({ ...rest, boxes, comments, ...(lines.length ? { lines } : {}) });
     selection = new Set();
   }
 
-  function setColor(color: string) {
+  /** Barva pozadí, rámečku, písma nebo čáry vybraných položek. */
+  function setColor(part: "background" | "border" | "ink" | "line", color: string) {
     if (!data) return;
-    for (const b of data.boxes) if (selection.has(b.key)) b.color = color || undefined;
-    for (const c of data.comments) if (selection.has(c.key)) c.color = color || undefined;
+    const v = color || undefined;
+    for (const b of data.boxes) {
+      if (!selection.has(b.key)) continue;
+      if (part === "background") b.color = v;
+      else if (part === "border") b.border = v;
+      else if (part === "ink") b.ink = v;
+    }
+    if (part === "background") for (const c of data.comments) if (selection.has(c.key)) c.color = v;
+    if (part === "line") for (const l of data.lines ?? []) if (selection.has(l.key)) l.color = v;
     colorMenu = false;
     commit();
   }
+  /** Tučné písmo nebo kurzíva vybraných boxů (zapne, pokud ho nemají všechny). */
+  function toggleFont(part: "bold" | "italic") {
+    if (!data || !selectedBoxes.length) return;
+    const on = !selectedBoxes.every((b) => b[part]);
+    for (const b of data.boxes) if (selection.has(b.key)) b[part] = on || undefined;
+    commit();
+  }
   let colorMenu = $state(false);
+
+  /** Vybrané boxy a komentáře, které může spojit nová čára (v pořadí výběru). */
+  const linkable = $derived(data ? [...selection].filter((k) => data!.boxes.some((b) => b.key === k) || data!.comments.some((c) => c.key === k)) : []);
+  let lineMenu = $state(false);
+  function addLine(shape: ManualShape) {
+    lineMenu = false;
+    if (!data) return;
+    if (linkable.length !== 2) {
+      say(t().views.lineNeedsTwo);
+      return;
+    }
+    const [from, to] = linkable;
+    const key = newKey("l");
+    commit({ ...data, lines: [...(data.lines ?? []), { key, from, to, shape }] });
+    selection = new Set([key]);
+  }
+  const SHAPES: { id: ManualShape; label: () => string }[] = [
+    { id: "straight", label: () => t().views.lineStraight },
+    { id: "elbow", label: () => t().views.lineElbow },
+    { id: "vh", label: () => t().views.lineVH },
+    { id: "hv", label: () => t().views.lineHV },
+  ];
+
+  function onLineDown(e: PointerEvent, key: string) {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    if (e.shiftKey) {
+      const next = new Set(selection);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      selection = next;
+    } else selection = new Set([key]);
+  }
 
   function selectAll() {
     selection = new Set(items().map((i) => i.key));
@@ -568,6 +634,11 @@
 
   // komentáře
   let editingComment = $state<{ key: string | null; text: string } | null>(null);
+  let commentStart: string | null = null;
+  $effect(() => {
+    if (!editingComment) commentStart = null;
+    else if (commentStart === null) commentStart = editingComment.text;
+  });
   function saveComment() {
     if (!data || !editingComment) return;
     const { key, text } = editingComment;
@@ -620,6 +691,7 @@
       const c = data?.comments.find((c) => c.key === key);
       if (c) items.push({ label: t().views.editComment, action: () => (editingComment = { key, text: c.text }) });
     }
+    if (linkable.length === 2) for (const sh of SHAPES) items.push({ label: `${t().views.colorLine}: ${sh.label()}`, action: () => addLine(sh.id) });
     items.push({ label: t().views.removeFromView, action: removeSelected });
     menu = { x: e.clientX, y: e.clientY, items };
   }
@@ -658,6 +730,7 @@
     else if (e.key.startsWith("Arrow") && hasSelection) {
       // posun vybraných boxů šipkami (s Shiftem o větší krok)
       e.preventDefault();
+      if (!selectedBoxes.length && !selectedComments.length) return;
       const d = e.shiftKey ? 40 : 8;
       const [dx, dy] = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key] ?? [0, 0];
       for (const it of items()) if (selection.has(it.key)) {
@@ -714,9 +787,41 @@
       <div class="menu-wrap">
         <button onclick={() => (colorMenu = !colorMenu)} disabled={!hasSelection} aria-expanded={colorMenu}>{t().views.color}</button>
         {#if colorMenu && hasSelection}
-          <div class="menu">
-            {#each COLORS as c (c.value)}
-              <button class="swatch" style:background={c.value || "var(--panel)"} title={c.label} aria-label={c.label} onclick={() => setColor(c.value)}></button>
+          <div class="menu colors">
+            {#if selectedBoxes.length || selectedComments.length}
+              <span class="part">{t().views.colorBackground}</span>
+              {#each COLORS as c (c.value)}
+                <button class="swatch" style:background={c.value || "var(--panel)"} title={c.label} aria-label={c.label} onclick={() => setColor("background", c.value)}></button>
+              {/each}
+            {/if}
+            {#if selectedBoxes.length}
+              <span class="part">{t().views.colorBorder}</span>
+              {#each INKS as c (c.value)}
+                <button class="swatch ring" style:border-color={c.value || "var(--border-strong)"} title={c.label} aria-label="{t().views.colorBorder}: {c.label}" onclick={() => setColor("border", c.value)}></button>
+              {/each}
+              <span class="part">{t().views.colorText}</span>
+              {#each INKS as c (c.value)}
+                <button class="swatch ink" style:color={c.value || "var(--text)"} title={c.label} aria-label="{t().views.colorText}: {c.label}" onclick={() => setColor("ink", c.value)}>A</button>
+              {/each}
+              <span class="part"></span>
+              <button class="swatch" class:on={selectedBoxes.every((b) => b.bold)} title={t().views.bold} aria-label={t().views.bold} onclick={() => toggleFont("bold")}><b>B</b></button>
+              <button class="swatch" class:on={selectedBoxes.every((b) => b.italic)} title={t().views.italic} aria-label={t().views.italic} onclick={() => toggleFont("italic")}><i>I</i></button>
+            {/if}
+            {#if selectedLines.length}
+              <span class="part">{t().views.colorLine}</span>
+              {#each INKS as c (c.value)}
+                <button class="swatch line" style:--ink={c.value || "var(--muted)"} title={c.label} aria-label="{t().views.colorLine}: {c.label}" onclick={() => setColor("line", c.value)}></button>
+              {/each}
+            {/if}
+          </div>
+        {/if}
+      </div>
+      <div class="menu-wrap">
+        <button onclick={() => (lineMenu = !lineMenu)} disabled={linkable.length !== 2} aria-expanded={lineMenu} title={t().views.lineTitle}>{t().views.line}</button>
+        {#if lineMenu && linkable.length === 2}
+          <div class="menu list" role="menu">
+            {#each SHAPES as sh (sh.id)}
+              <button role="menuitem" onclick={() => addLine(sh.id)}>{sh.label()}</button>
             {/each}
           </div>
         {/if}
@@ -757,7 +862,14 @@
       {#if layout}
         <g transform="translate({tx} {ty}) scale({scale})">
           {#each layout.edges as e (e.key)}
-            <path d={e.d} class="edge" class:union={e.union} />
+            <path d={e.d} class="edge" class:union={e.union} class:manual={!!e.line} class:selected={!!e.line && selection.has(e.line)} style:stroke={e.color} />
+          {/each}
+          {#each layout.edges as e (e.key)}
+            {#if e.line}
+              {@const key = e.line}
+              <!-- svelte-ignore a11y_no_static_element_interactions -->
+              <path d={e.d} class="hit" onpointerdown={(ev) => onLineDown(ev, key)} oncontextmenu={(ev) => itemMenu(ev, key, null)} />
+            {/if}
           {/each}
           {#each layout.edges as e (e.key)}
             {#if e.label?.length && e.mid}
@@ -783,7 +895,7 @@
                 onpointerdown={(ev) => onBendDown(ev, h)}
                 ondblclick={() => resetBend(h.key)}
               >
-                <title>Táhnutím posunete zlom čáry, dvojklikem ho vrátíte doprostřed</title>
+                <title>{h.key.startsWith(MANUAL_BEND) ? t().views.lineBendTitle : "Táhnutím posunete zlom čáry, dvojklikem ho vrátíte doprostřed"}</title>
               </circle>
             {/if}
           {/each}
@@ -891,7 +1003,7 @@
 {/if}
 
 {#if editingComment}
-  <Modal title={editingComment.key ? t().views.editComment : t().views.newComment} onclose={() => (editingComment = null)}>
+  <Modal title={editingComment.key ? t().views.editComment : t().views.newComment} onclose={() => (editingComment = null)} dirty={() => !!editingComment && commentStart !== null && editingComment.text !== commentStart}>
     <!-- svelte-ignore a11y_autofocus -->
     <textarea class="wide" rows="6" bind:value={editingComment.text} placeholder={t().views.commentPlaceholder} autofocus></textarea>
     {#snippet footer()}
@@ -925,6 +1037,16 @@
   svg:hover .bend, .bend.moved { opacity: 1; }
   .edge { fill: none; stroke: var(--muted); stroke-width: 1.5; opacity: 0.8; }
   .edge.union { stroke-dasharray: 4 3; }
+  .edge.manual { opacity: 1; stroke: var(--text); }
+  .edge.selected { stroke-dasharray: 2 3; stroke-width: 2.5; }
+  .hit { fill: none; stroke: transparent; stroke-width: 10; cursor: pointer; pointer-events: stroke; }
+  .menu.colors { grid-template-columns: repeat(8, 1.8rem); }
+  .menu .part { grid-column: 1 / -1; font-size: 0.75rem; color: var(--muted); }
+  .menu .part:empty { display: none; }
+  .swatch.ring { background: var(--panel); border: 3px solid; }
+  .swatch.ink { background: var(--panel); font-weight: 700; }
+  .swatch.line { background: linear-gradient(135deg, transparent 45%, var(--ink) 45%, var(--ink) 55%, transparent 55%), var(--panel); }
+  .swatch.on { outline: 2px solid var(--accent); }
   .node, .comment { cursor: move; }
   text { fill: currentColor; font-size: 13px; }
   .comment.selected rect { stroke: var(--accent); stroke-width: 2.5; }

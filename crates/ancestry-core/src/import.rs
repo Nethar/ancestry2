@@ -480,6 +480,12 @@ impl Store {
             let Some(&child) = ids.get(&p.number) else {
                 continue;
             };
+            if p.father == Some(UNKNOWN_PERSON) {
+                w.tx.execute(
+                    "UPDATE person SET father_unknown = 1 WHERE id = ?1",
+                    [child],
+                )?;
+            }
             for parent in [p.father, p.mother].into_iter().flatten() {
                 missing(p.number, parent, &mut report.warnings);
             }
@@ -550,12 +556,21 @@ impl Store {
         report.groups = tree.groups.len();
 
         // Uložená zobrazení stromů
+        let mut related = std::collections::HashSet::new();
+        for p in &tree.people {
+            for parent in [p.father, p.mother].into_iter().flatten() {
+                related.insert((parent, p.number));
+            }
+        }
+        for u in &tree.partnerships {
+            related.insert((u.partner1, u.partner2));
+        }
         for (i, v) in tree.views.iter().enumerate() {
             let name = match v.name.trim() {
                 "" => tr!("import.view_name", n = i + 1),
                 n => n.to_string(),
             };
-            let data = crate::views::legacy_view_data(v, &ids);
+            let data = crate::views::legacy_view_data(v, &ids, &related);
             w.tx.execute(
                 "INSERT INTO tree_view (name, data, created_at, changed_at) VALUES (?1, ?2, NULL, NULL)",
                 params![name, data.to_string()],

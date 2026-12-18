@@ -114,6 +114,7 @@ pub(crate) struct PersonRow {
     pub(crate) sex: String,
     pub(crate) living: bool,
     pub(crate) locked: bool,
+    pub(crate) father_unknown: bool,
     pub(crate) ident: String,
     pub(crate) portrait: Option<MediaId>,
     pub(crate) created: Option<String>,
@@ -294,7 +295,7 @@ pub(crate) fn read_tree(conn: &Connection) -> Result<TreeData, StoreError> {
     let mut data = TreeData::default();
     let mut stmt = conn.prepare(
         "SELECT id, sex, living, locked, coalesce(nullif(trim(legacy_id), ''), CAST(id AS TEXT)),
-                portrait_media_id, created_at FROM person ORDER BY id",
+                portrait_media_id, created_at, father_unknown FROM person ORDER BY id",
     )?;
     let rows: Vec<PersonRow> = stmt
         .query_map([], |r| {
@@ -306,6 +307,7 @@ pub(crate) fn read_tree(conn: &Connection) -> Result<TreeData, StoreError> {
                 ident: r.get(4)?,
                 portrait: r.get(5)?,
                 created: r.get(6)?,
+                father_unknown: r.get(7)?,
                 ..Default::default()
             })
         })?
@@ -898,6 +900,7 @@ pub(crate) fn merge_person(
     }
     p.living = this.living && other.living;
     p.locked = this.locked || other.locked;
+    p.father_unknown = this.father_unknown || other.father_unknown;
     p.created = match (&this.created, &other.created) {
         (Some(a), Some(b)) => Some(a.min(b).clone()),
         (a, b) => a.clone().or(b.clone()),
@@ -1129,8 +1132,8 @@ pub(crate) fn write_person_data(
     p: &PersonRow,
 ) -> Result<Vec<(i64, i64)>, StoreError> {
     conn.execute(
-        "UPDATE person SET sex = ?2, living = ?3, locked = ?4, created_at = ?5, changed_at = ?6 WHERE id = ?1",
-        params![p.id, p.sex, p.living, p.locked, p.created, crate::edit::now_iso()],
+        "UPDATE person SET sex = ?2, living = ?3, locked = ?4, created_at = ?5, changed_at = ?6, father_unknown = ?7 WHERE id = ?1",
+        params![p.id, p.sex, p.living, p.locked, p.created, crate::edit::now_iso(), p.father_unknown],
     )?;
     conn.execute("DELETE FROM person_name WHERE person_id = ?1", [p.id])?;
     for (pos, n) in p.names.iter().enumerate() {
@@ -1552,8 +1555,8 @@ fn apply(
         .filter(|p| !pairs.contains_key(&p.id))
     {
         conn.execute(
-            "INSERT INTO person (sex, living, locked, created_at, changed_at) VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![p.sex, p.living, p.locked, p.created, crate::edit::now_iso()],
+            "INSERT INTO person (sex, living, locked, created_at, changed_at, father_unknown) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![p.sex, p.living, p.locked, p.created, crate::edit::now_iso(), p.father_unknown],
         )?;
         let id = conn.last_insert_rowid();
         let ident = free_ident(conn, &p.ident, id)?;

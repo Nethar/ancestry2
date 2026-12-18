@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { weekdayOf } from "./weekday";
   import { locale, t } from "$lib/i18n";
   // Karta osoby: nahoře rodiče a sourozenci, uprostřed osoba a její údaje,
   // dole partneři a děti. Každý příbuzný je odkaz na svou kartu.
@@ -18,6 +19,7 @@
   import CardRoles from "./features/sources/CardRoles.svelte";
   import { tx as sourcesTx } from "./features/sources/texts";
   import RelativeDialog from "./RelativeDialog.svelte";
+  import AssignChildrenDialog from "./AssignChildrenDialog.svelte";
   import { surnamePrefill } from "./features/surname-rules/rules";
   import { cardToData, newPersonData } from "./edit";
   import {
@@ -72,7 +74,23 @@
 
   // Otevřené dialogy
   let editing = $state<PersonData | null>(null);
-  let adding = $state<{ relative: Relative; title: string; initial: PersonData } | null>(null);
+  // Stav formuláře po otevření; zavření s jinými údaji se nejdřív zeptá (Esc, klik mimo okno).
+  let editingStart = "";
+  function openEditor() {
+    editing = cardToData(card);
+    editingStart = "";
+    // až po prvním vykreslení, kdy formulář doplní odvozené údaje (žijící …)
+    setTimeout(() => (editingStart = JSON.stringify($state.snapshot(editing))));
+  }
+  const editingDirty = () => !!editing && !!editingStart && JSON.stringify($state.snapshot(editing)) !== editingStart;
+  let adding = $state<{
+    relative: Relative;
+    title: string;
+    initial: PersonData;
+    /** Doplnění nebo výměna partnera ve svazku místo nového svazku. */
+    union?: { family: number; old: number | null };
+  } | null>(null);
+  let assigning = $state<Union | null>(null);
   let editingUnion = $state<Union | null>(null);
   let summary = $state<{ title: string; family: number | null; file: string } | null>(null);
 
@@ -141,6 +159,13 @@
     adding = { relative, title, initial: newPersonData(sex, surnamePrefill(surname, sex, who)) };
   }
 
+  /** Doplnit partnera do svazku s neznámým partnerem, nebo ho vyměnit (Ancestry 1 „Změň partnera“). */
+  function startSetPartner(u: Union) {
+    const sex: Sex | null = p.sex === "Male" ? "Female" : p.sex === "Female" ? "Male" : null;
+    startAdd("partner", u.partner ? t().card.changePartner : t().card.fillPartner, sex, primary?.surname ?? "");
+    adding!.union = { family: u.family_id, old: u.partner?.id ?? null };
+  }
+
   /** Příjmení, se kterým se osoba narodila (rodné, jinak hlavní). */
   function ownBirthSurname(): string {
     return card.names.find((n) => n.kind === "Birth" && n.surname)?.surname ?? primary?.surname ?? "";
@@ -161,11 +186,13 @@
 
   async function saveRelative(source: RelativeSource) {
     if (!adding) return;
-    const ok = await run<number>(
-      "add_relative",
-      { anchor: p.id, relative: adding.relative, source },
-      () => undefined,
-    );
+    const ok = adding.union
+      ? await run<number>("set_partner", { family: adding.union.family, old: adding.union.old, source }, () => undefined)
+      : await run<number>(
+          "add_relative",
+          { anchor: p.id, relative: adding.relative, source },
+          () => undefined,
+        );
     if (ok) adding = null;
   }
 
@@ -190,7 +217,8 @@
   const registry = $derived(card.notes.filter((n) => n.kind === "registry"));
 
   function eventLine(e: CardEvent): string {
-    return [e.date, e.place, e.description].filter(Boolean).join(", ");
+    const day = weekdayOf(e.date);
+    return [day ? `${e.date} (${day})` : e.date, e.place, e.description].filter(Boolean).join(", ");
   }
 
   function nameKind(kind: string): string {
@@ -223,11 +251,33 @@
   </dl>
 {/snippet}
 
+{#snippet fatherSlot()}
+  <!-- Bez otce: přidat otce, nebo zapsat, že je neznámý (Ancestry 1 „otec neznámý“). -->
+  {#if card.father_unknown}
+    <div class="placeholder father-unknown">
+      <span>{t().card.fatherUnknown}</span>
+      {#if !locked}
+        <span class="links">
+          <button class="link" onclick={() => startAdd("parent", t().card.addFather, "Male", familySurname())}>{t().card.addFatherShort}</button>
+          <button class="link" onclick={() => run("set_father_unknown", { person: p.id, unknown: false })}>{t().card.fatherUnknownCancel}</button>
+        </span>
+      {/if}
+    </div>
+  {:else}
+    <div class="father-slot">
+      <button class="placeholder add" disabled={locked} title={lockTitle} onclick={() => startAdd("parent", t().card.addFather, "Male", familySurname())}>+ {t().card.addFather}</button>
+      {#if !locked}
+        <button class="link small" title={t().card.fatherUnknownTitle} onclick={() => run("set_father_unknown", { person: p.id, unknown: true })}>{t().card.markFatherUnknown}</button>
+      {/if}
+    </div>
+  {/if}
+{/snippet}
+
 <div class="card">
   <section class="parents">
     {#if card.parents.length === 0}
       <div class="pair">
-        <button class="placeholder add" disabled={locked} title={lockTitle} onclick={() => startAdd("parent", t().card.addFather, "Male", familySurname())}>+ {t().card.addFather}</button>
+        {@render fatherSlot()}
         <button class="placeholder add" disabled={locked} title={lockTitle} onclick={() => startAdd("parent", t().card.addMother, "Female", familySurname())}>+ {t().card.addMother}</button>
       </div>
     {/if}
@@ -247,7 +297,7 @@
               removeTitle={t().card.unlinkFather}
             />
           {:else}
-            <button class="placeholder add" disabled={locked} title={lockTitle} onclick={() => startAdd("parent", t().card.addFather, "Male", familySurname())}>+ {t().card.addFather}</button>
+            {@render fatherSlot()}
           {/if}
           {#if fam.mother}
             <PersonChip
@@ -317,7 +367,7 @@
       </div>
     </div>
     <div class="edit">
-      <button onclick={() => (editing = cardToData(card))}>{t().card.edit}</button>
+      <button onclick={openEditor}>{t().card.edit}</button>
       <button onclick={() => (summary = { title: t().card.personSummary, family: null, file: p.name })} title={t().card.summaryTitle}>{t().card.summary}</button>
       <button onclick={() => (kinTab = "kin")} title={t().card.kinTitle}>{t().card.kin}</button>
       {#each featuresIn("person", true) as f (f.id)}
@@ -342,6 +392,10 @@
           {card.unions.length > 1 ? `${i + 1}. ` : ""}{unionLabel(u.kind)}
           <button class="link" disabled={locked} title={lockTitle} onclick={() => (editingUnion = u)}>{t().card.editUnion}</button>
           <button class="link" onclick={() => (summary = { title: t().card.unionSummaryDialog, family: u.family_id, file: t().card.unionFile(p.name, u.partner?.name ?? null) })}>{t().card.unionSummary}</button>
+          {#if u.partner && !card.locked}
+            <button class="link" onclick={() => startSetPartner(u)} title={t().card.changePartnerTitle}>{t().card.changePartnerShort}</button>
+            <button class="link" onclick={() => (assigning = u)} title={t().card.assignChildrenTitle}>{t().card.assignChildren}</button>
+          {/if}
           {#if card.unions.length > 1}
             <button class="link order" disabled={locked || i === 0} title={lockTitle ?? t().card.moveUp} onclick={() => run("move_union", { person: p.id, family: u.family_id, delta: -1 })}>▲</button>
             <button class="link order" disabled={locked || i === card.unions.length - 1} title={lockTitle ?? t().card.moveDown} onclick={() => run("move_union", { person: p.id, family: u.family_id, delta: 1 })}>▼</button>
@@ -356,7 +410,10 @@
             removeTitle={t().card.unlinkPartner}
           />
         {:else}
-          <div class="placeholder">{t().card.unknownPartner}</div>
+          <div class="placeholder">
+            {t().card.unknownPartner}
+            {#if !card.locked}<button class="link" onclick={() => startSetPartner(u)}>{t().card.fillPartner}</button>{/if}
+          </div>
         {/if}
         {#if u.events.length}{@render events(u.events)}{/if}
         <div class="label">{t().card.children(u.children.length)}</div>
@@ -432,7 +489,7 @@
 </div>
 
 {#if editing}
-  <Modal title={t().card.editPerson} onclose={() => (editing = null)} wide>
+  <Modal title={t().card.editPerson} onclose={() => (editing = null)} dirty={editingDirty} wide>
     <PersonEditor bind:data={editing} {customLabels} onedited={(e) => onchanged(e)} check={checkFor(p.id, null)} sexLock={card.unions.length ? t().card.sexLocked : null} />
     {#snippet footer()}
       <button class="danger" onclick={deletePerson}>{t().card.deletePerson}</button>
@@ -451,8 +508,20 @@
     {exclude}
     {customLabels}
     check={checkFor(null, adding.relative)}
+    checkLink={(other) => invoke<string[]>("check_link", { anchor: p.id, relative: adding!.relative, other })}
     onsave={saveRelative}
     onclose={() => (adding = null)}
+  />
+{/if}
+
+{#if assigning}
+  <AssignChildrenDialog
+    union={assigning}
+    person={p}
+    onassign={async (children) => {
+      if (await run("assign_children", { family: assigning!.family_id, children })) assigning = null;
+    }}
+    onclose={() => (assigning = null)}
   />
 {/if}
 
@@ -481,6 +550,10 @@
 {/if}
 
 <style>
+  .father-slot { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+  .father-slot > .link { align-self: flex-start; }
+  .father-unknown { display: flex; flex-direction: column; gap: 0.25rem; font-style: italic; }
+  .father-unknown .links { display: flex; gap: 0.75rem; font-style: normal; }
   .card { max-width: 52rem; display: flex; flex-direction: column; gap: 1rem; }
   /* oddíly karty jako panely */
   .card > :global(section) {

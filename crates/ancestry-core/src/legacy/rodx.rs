@@ -5,8 +5,9 @@ use quick_xml::{Reader, XmlVersion};
 
 use super::text::clean;
 use super::{
-    LegacyError, LegacyGeneral, LegacyGroup, LegacyMedia, LegacyMediaKind, LegacyPartnership,
-    LegacyPeriod, LegacyPerson, LegacyTree, LegacyView, LegacyViewBox, LegacyViewComment,
+    LegacyError, LegacyGeneral, LegacyGroup, LegacyLineShape, LegacyMedia, LegacyMediaKind,
+    LegacyPartnership, LegacyPeriod, LegacyPerson, LegacyTree, LegacyView, LegacyViewBox,
+    LegacyViewComment, LegacyViewLine,
 };
 
 /// Jednoduchý prvek XML (bez jmenných prostorů, stačí pro tento formát).
@@ -356,11 +357,17 @@ pub(super) fn parse(xml: &str) -> Result<(LegacyTree, Vec<i64>), LegacyError> {
                 else {
                     continue;
                 };
+                let font = e.child("Font");
                 view.boxes.push(LegacyViewBox {
+                    id: e.i("ID"),
                     person,
                     x,
                     y,
                     background: e.i("Background"),
+                    border: e.i("Border"),
+                    font_color: font.and_then(|f| f.i("Color")),
+                    bold: font.is_some_and(|f| f.b("Bold")),
+                    italic: font.is_some_and(|f| f.b("Italic")),
                 });
             }
             for e in entities.children("EntityComment") {
@@ -368,11 +375,36 @@ pub(super) fn parse(xml: &str) -> Result<(LegacyTree, Vec<i64>), LegacyError> {
                     continue;
                 };
                 view.comments.push(LegacyViewComment {
+                    id: e.i("ID"),
                     lines: e.lines("Lines"),
                     x,
                     y,
                     background: e.i("Background"),
                 });
+            }
+            for (tag, shape) in [
+                ("EntityLine", LegacyLineShape::Straight),
+                ("EntityBrokenLine", LegacyLineShape::Elbow),
+                ("EntityDoubleBrokenLine", LegacyLineShape::DoubleVertical),
+            ] {
+                for e in entities.children(tag) {
+                    let (Some(entity1), Some(entity2)) = (e.i("Entity1"), e.i("Entity2")) else {
+                        continue;
+                    };
+                    let shape = match (shape, e.i("Type")) {
+                        (LegacyLineShape::DoubleVertical, Some(1)) => {
+                            LegacyLineShape::DoubleHorizontal
+                        }
+                        (s, _) => s,
+                    };
+                    view.lines.push(LegacyViewLine {
+                        shape,
+                        entity1,
+                        entity2,
+                        color: e.i("Color"),
+                        at: e.i("Break").filter(|&b| b >= 0),
+                    });
+                }
             }
             tree.views.push(view);
         }

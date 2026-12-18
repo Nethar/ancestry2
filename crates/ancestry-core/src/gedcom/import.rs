@@ -787,6 +787,11 @@ impl Store {
                 _ => "U",
             };
             let locked = rec.value_of("RESN").to_lowercase().contains("locked");
+            // rozšíření Ancestry: otec neznámý (ne jen nevyplněný)
+            let father_unknown = rec
+                .value_of("_FATHER_UNKNOWN")
+                .trim()
+                .eq_ignore_ascii_case("Y");
             let dead = ["DEAT", "BURI", "CREM"]
                 .iter()
                 .any(|t| rec.child(t).is_some());
@@ -798,12 +803,13 @@ impl Store {
                 .and_then(|d| d.sort_key())
                 .map(|k| (k / 10_000) as i32);
             // Ancestry zapisuje u zemřelých vždy DEAT; jiné programy ne, proto odhad podle věku
+            let max_age = crate::check::check_limits().max_age as i32;
             let living =
-                !dead && (from_ancestry || !birth_year.is_some_and(|y| year_now - y > 110));
+                !dead && (from_ancestry || !birth_year.is_some_and(|y| year_now - y > max_age));
             let ident = opts.keep_ids.then(|| person_ident(rec));
             w.tx.execute(
-                "INSERT INTO person (sex, living, locked, legacy_id, created_at, changed_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-                params![sex, living, locked, ident, timestamp(rec.child("CREA").or_else(|| rec.child("_CREA"))), timestamp(rec.child("CHAN"))],
+                "INSERT INTO person (sex, living, locked, legacy_id, created_at, changed_at, father_unknown) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                params![sex, living, locked, ident, timestamp(rec.child("CREA").or_else(|| rec.child("_CREA"))), timestamp(rec.child("CHAN")), father_unknown],
             )?;
             let id = w.tx.last_insert_rowid();
             ctx.people.insert(xref.to_string(), id);
@@ -820,7 +826,7 @@ impl Store {
                 let tag = c.tag.as_str();
                 match tag {
                     "NAME" | "SEX" | "RESN" | "FAMC" | "FAMS" | "REFN" | "CHAN" | "CREA"
-                    | "_CREA" | "_MARNM" | "_MARN" => {}
+                    | "_CREA" | "_MARNM" | "_MARN" | "_FATHER_UNKNOWN" => {}
                     "NOTE" | "SNOTE" => {
                         let t = ctx.note_text(c);
                         match t.strip_prefix(REGISTRY_PREFIX) {

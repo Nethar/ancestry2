@@ -22,6 +22,10 @@
     union.events.length ? union.events.map(eventData) : [emptyEvent("marriage")],
   );
 
+  // svelte-ignore state_referenced_locally
+  const start = JSON.stringify({ kind, events: $state.snapshot(events) });
+  const dirty = () => JSON.stringify({ kind, events: $state.snapshot(events) }) !== start;
+
   let warnings = $state<Warning[]>([]);
   $effect(() => {
     const snapshot = $state.snapshot(events);
@@ -32,7 +36,7 @@
   });
 </script>
 
-<Modal title={t().editor.union} {onclose} wide>
+<Modal title={t().editor.union} {onclose} {dirty} wide>
   <label class="kind">
     {t().editor.unionKind}
     <select bind:value={kind}>

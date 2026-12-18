@@ -407,7 +407,20 @@ pub(crate) fn prune_places(conn: &Connection) -> Result<(), StoreError> {
 }
 
 /// Odstraní rodiny, které už nic nespojují (nejvýš jeden partner a žádné děti).
+/// Kdo dostal otce, už nemá „otec neznámý“.
+fn clear_known_fathers(conn: &Connection) -> Result<(), StoreError> {
+    conn.execute(
+        "UPDATE person SET father_unknown = 0 WHERE father_unknown = 1 AND EXISTS (
+           SELECT 1 FROM family_child fc JOIN family f ON f.id = fc.family_id
+             JOIN person p ON p.id IN (f.partner1, f.partner2)
+           WHERE fc.person_id = person.id AND p.sex = 'M')",
+        [],
+    )?;
+    Ok(())
+}
+
 pub(crate) fn prune_families(conn: &Connection) -> Result<(), StoreError> {
+    clear_known_fathers(conn)?;
     // Svazek s neznámým partnerem, který má události (sňatek z Ancestry 1 nebo
     // GEDCOM), zůstane: nesmí zmizet při úpravě jiné osoby.
     conn.execute(
@@ -544,6 +557,116 @@ fn reorder_children(conn: &Connection, family: FamilyId) -> Result<(), StoreErro
             "UPDATE family_child SET position = ?3 WHERE family_id = ?1 AND person_id = ?2 AND position <> ?3",
             params![family, id, pos as i64],
         )?;
+    }
+    Ok(())
+}
+
+/// Rodina, ve které je osoba jediným rodičem; když žádná není, vznikne.
+fn single_parent_family(conn: &Connection, person: PersonId) -> Result<FamilyId, StoreError> {
+    let found: Option<FamilyId> = conn
+        .query_row(
+            "SELECT id FROM family WHERE (partner1 = ?1 AND partner2 IS NULL)
+                OR (partner2 = ?1 AND partner1 IS NULL) ORDER BY id LIMIT 1",
+            [person],
+            |r| r.get(0),
+        )
+        .optional()?;
+    match found {
+        Some(f) => Ok(f),
+        None => create_family(conn, Some(person), None, UnionKind::Partners),
+    }
+}
+
+/// Rodič z rodiny `family`, který zůstane, když se dítě přeřadí k osobě `parent`:
+/// ten opačného pohlaví (u neznámého pohlaví žádný).
+fn other_parent(
+    conn: &Connection,
+    family: FamilyId,
+    parent: PersonId,
+) -> Result<Option<PersonId>, StoreError> {
+    let sex = sex_of(conn, parent)?;
+    if sex == Sex::Unknown {
+        return Ok(None);
+    }
+    let (p1, p2) = partners(conn, family)?;
+    for p in [p1, p2].into_iter().flatten() {
+        if p != parent && sex_of(conn, p)? != sex {
+            return Ok(Some(p));
+        }
+    }
+    Ok(None)
+}
+
+/// Přesune dítě z rodiny `from` do rodiny `to` (se stejným vztahem k rodině).
+fn move_child(
+    conn: &Connection,
+    from: FamilyId,
+    to: FamilyId,
+    child: PersonId,
+) -> Result<(), StoreError> {
+    let relation: String = conn.query_row(
+        "SELECT relation FROM family_child WHERE family_id = ?1 AND person_id = ?2",
+        [from, child],
+        |r| r.get(0),
+    )?;
+    let (p1, p2) = partners(conn, to)?;
+    if p1 == Some(child) || p2 == Some(child) {
+        return Err(err(tr!("edit.own_child")));
+    }
+    conn.execute(
+        "DELETE FROM family_child WHERE family_id = ?1 AND person_id = ?2",
+        [from, child],
+    )?;
+    conn.execute(
+        "INSERT OR IGNORE INTO family_child (family_id, person_id, relation, position) VALUES (?1, ?2, ?3, 9999)",
+        params![to, child, relation],
+    )?;
+    reorder_children(conn, to)?;
+    prune_families(conn)
+}
+
+/// Rodiče osoby (partneři rodin, ve kterých je dítětem).
+fn parents_of(conn: &Connection, id: PersonId) -> Result<Vec<PersonId>, StoreError> {
+    let mut stmt = conn.prepare_cached(
+        "SELECT f.partner1, f.partner2 FROM family f JOIN family_child fc ON fc.family_id = f.id
+         WHERE fc.person_id = ?1",
+    )?;
+    let rows = stmt.query_map([id], |r| {
+        Ok([r.get::<_, Option<i64>>(0)?, r.get::<_, Option<i64>>(1)?])
+    })?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.extend(row?.into_iter().flatten());
+    }
+    Ok(out)
+}
+
+/// Je `ancestor` předkem osoby `of` (rodič, prarodič …)?
+pub(crate) fn is_ancestor(
+    conn: &Connection,
+    ancestor: PersonId,
+    of: PersonId,
+) -> Result<bool, StoreError> {
+    let mut seen = std::collections::HashSet::new();
+    let mut queue = parents_of(conn, of)?;
+    while let Some(p) = queue.pop() {
+        if p == ancestor {
+            return Ok(true);
+        }
+        if seen.insert(p) {
+            queue.extend(parents_of(conn, p)?);
+        }
+    }
+    Ok(false)
+}
+
+/// Odmítne úpravu, po které by některá z osob byla sama sobě předkem
+/// (v Ancestry 1 „Zacyklení rodokmenu!“).
+pub(crate) fn ensure_no_cycle(conn: &Connection, ids: &[PersonId]) -> Result<(), StoreError> {
+    for &id in ids {
+        if is_ancestor(conn, id, id)? {
+            return Err(err(tr!("edit.cycle")));
+        }
     }
     Ok(())
 }
@@ -911,6 +1034,12 @@ impl Store {
                     create_family(c, Some(anchor), Some(other), UnionKind::Married)?;
                 }
                 Relative::Child { family } => {
+                    // Osoba z rodokmenu, která už rodiče má, se k této osobě přeřadí
+                    // (v Ancestry 1 „Přeřadit dítě?“); druhý rodič jí zůstane.
+                    let existing_birth = match source {
+                        RelativeSource::Existing(_) => birth_family(c, other)?,
+                        RelativeSource::New(_) => None,
+                    };
                     let family = match family {
                         Some(f) => {
                             let (p1, p2) = partners(c, f)?;
@@ -919,25 +1048,30 @@ impl Store {
                             }
                             f
                         }
-                        None => match c
-                            .query_row(
-                                "SELECT id FROM family WHERE (partner1 = ?1 AND partner2 IS NULL)
-                                    OR (partner2 = ?1 AND partner1 IS NULL) ORDER BY id LIMIT 1",
-                                [anchor],
-                                |r| r.get(0),
-                            )
-                            .optional()?
-                        {
-                            Some(f) => f,
-                            None => create_family(c, Some(anchor), None, UnionKind::Partners)?,
-                        },
+                        None => {
+                            let keep = match existing_birth {
+                                Some(b) => other_parent(c, b, anchor)?,
+                                None => None,
+                            };
+                            match keep {
+                                Some(k) => match find_union(c, anchor, k)? {
+                                    Some(u) => u,
+                                    None => create_family(
+                                        c,
+                                        Some(anchor),
+                                        Some(k),
+                                        UnionKind::Partners,
+                                    )?,
+                                },
+                                None => single_parent_family(c, anchor)?,
+                            }
+                        }
                     };
-                    if birth_family(c, other)?.is_some()
-                        && matches!(source, RelativeSource::Existing(_))
-                    {
-                        return Err(err(tr!("edit.has_parents_link_instead")));
+                    match existing_birth {
+                        Some(b) if b == family => return Err(err(tr!("edit.already_child"))),
+                        Some(b) => move_child(c, b, family, other)?,
+                        None => add_child(c, family, other, ChildRelation::Birth)?,
                     }
-                    add_child(c, family, other, ChildRelation::Birth)?;
                 }
                 Relative::Sibling => {
                     let family = match birth_family(c, anchor)? {
@@ -985,6 +1119,8 @@ impl Store {
                     add_child(c, family, other, ChildRelation::Birth)?;
                 }
             }
+            ensure_no_cycle(c, &[anchor, other])?;
+            clear_known_fathers(c)?;
             Ok(other)
         })
     }
@@ -1000,6 +1136,158 @@ impl Store {
                 [family, child],
             )?;
             prune_families(c)
+        })
+    }
+
+    /// Doplní partnera do svazku s neznámým partnerem, nebo partnera vymění
+    /// (`old`); sňatek, rozvod i děti svazku zůstanou (v Ancestry 1 „Změň partnera“).
+    /// Vrací id nového partnera.
+    pub fn set_partner(
+        &mut self,
+        family: FamilyId,
+        old: Option<PersonId>,
+        source: &RelativeSource,
+    ) -> Result<PersonId, StoreError> {
+        let mut ids = self.union_partner_ids(family)?;
+        if let RelativeSource::Existing(id) = source {
+            ids.push(*id);
+        }
+        self.ensure_unlocked(&ids)?;
+        let name = match source {
+            RelativeSource::Existing(id) => self.stored_name(*id),
+            RelativeSource::New(data) => data_name(data),
+        };
+        let step = if old.is_some() {
+            tr!("history.change_partner")
+        } else {
+            tr!("history.add_partner")
+        };
+        self.edit(&with_name(&step, &name), |c| {
+            let (p1, p2) = partners(c, family)?;
+            if let Some(o) = old
+                && p1 != Some(o)
+                && p2 != Some(o)
+            {
+                return Err(err(tr!("edit.union_not_person")));
+            }
+            let new = match source {
+                RelativeSource::Existing(id) => {
+                    sex_of(c, *id)?;
+                    *id
+                }
+                RelativeSource::New(data) => insert_person(c, data)?,
+            };
+            if p1 == Some(new) || p2 == Some(new) {
+                return Err(err(tr!("edit.link_self")));
+            }
+            let staying = [p1, p2].into_iter().flatten().find(|&p| Some(p) != old);
+            if let Some(st) = staying
+                && find_union(c, st, new)?.is_some()
+            {
+                return Err(err(tr!("edit.union_exists")));
+            }
+            // nový partner zaujme místo starého, jinak volné místo
+            let slot = if old.is_some() {
+                if p1 == old { 1 } else { 2 }
+            } else if p1.is_none() {
+                1
+            } else if p2.is_none() {
+                2
+            } else {
+                return Err(err(tr!("edit.union_full")));
+            };
+            let pos = next_union_position(c, new)?;
+            let sql = if slot == 1 {
+                "UPDATE family SET partner1 = ?2, position1 = ?3 WHERE id = ?1"
+            } else {
+                "UPDATE family SET partner2 = ?2, position2 = ?3 WHERE id = ?1"
+            };
+            c.execute(sql, params![family, new, pos])?;
+            let children: Vec<PersonId> = c
+                .prepare("SELECT person_id FROM family_child WHERE family_id = ?1")?
+                .query_map([family], |r| r.get(0))?
+                .collect::<Result<_, _>>()?;
+            let mut check = children;
+            check.push(new);
+            ensure_no_cycle(c, &check)?;
+            prune_families(c)?;
+            Ok(new)
+        })
+    }
+
+    /// Přeřadí do svazku děti, které má některý z partnerů z jiného svazku nebo sám
+    /// (v Ancestry 1 „Přiřadit děti podle partnera“).
+    pub fn assign_children(
+        &mut self,
+        family: FamilyId,
+        children: &[PersonId],
+    ) -> Result<(), StoreError> {
+        let mut ids = self.union_partner_ids(family)?;
+        ids.extend_from_slice(children);
+        self.ensure_unlocked(&ids)?;
+        let partners_ids = self.union_partner_ids(family)?;
+        let label = match partners_ids.first() {
+            Some(&p) => tr!(
+                "history.to_person",
+                step = tr!("history.assign_children"),
+                name = self.stored_name(p)
+            ),
+            None => tr!("history.assign_children"),
+        };
+        self.edit(&label, |c| {
+            for &child in children {
+                let from: Option<FamilyId> = c
+                    .query_row(
+                        "SELECT fc.family_id FROM family_child fc JOIN family f ON f.id = fc.family_id
+                         WHERE fc.person_id = ?1 AND fc.family_id <> ?2
+                           AND (f.partner1 IN (?3, ?4) OR f.partner2 IN (?3, ?4))
+                         ORDER BY fc.relation <> 'birth' LIMIT 1",
+                        params![
+                            child,
+                            family,
+                            partners_ids.first().copied().unwrap_or(-1),
+                            partners_ids.get(1).copied().unwrap_or(-1)
+                        ],
+                        |r| r.get(0),
+                    )
+                    .optional()?;
+                let Some(from) = from else {
+                    return Err(err(tr!("edit.not_partners_child")));
+                };
+                move_child(c, from, family, child)?;
+            }
+            let mut check = children.to_vec();
+            check.extend(&partners_ids);
+            ensure_no_cycle(c, &check)
+        })
+    }
+
+    /// Zapíše, že otec osoby je neznámý (v Ancestry 1 volba „otec neznámý“), nebo to zruší.
+    /// Osobě, která otce zapsaného má, nejde nastavit.
+    pub fn set_father_unknown(
+        &mut self,
+        person: PersonId,
+        unknown: bool,
+    ) -> Result<(), StoreError> {
+        self.ensure_unlocked(&[person])?;
+        let label = with_name(&tr!("history.father_unknown"), &self.stored_name(person));
+        self.edit(&label, |c| {
+            sex_of(c, person)?;
+            if unknown {
+                let has_father = parents_of(c, person)?
+                    .into_iter()
+                    .map(|p| sex_of(c, p))
+                    .collect::<Result<Vec<_>, _>>()?
+                    .contains(&Sex::Male);
+                if has_father {
+                    return Err(err(tr!("edit.has_father")));
+                }
+            }
+            c.execute(
+                "UPDATE person SET father_unknown = ?2 WHERE id = ?1",
+                params![person, unknown],
+            )?;
+            Ok(())
         })
     }
 

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { t } from "$lib/i18n";
-  // Jednoduché modální okno. Escape nebo klik mimo okno ho zavře.
+  // Jednoduché modální okno. Escape, křížek nebo klik mimo okno ho zavře.
+  // Má-li okno rozepsané změny (`dirty`), nejdřív se zeptá, zda je zahodit.
   import type { Snippet } from "svelte";
 
   let {
@@ -9,17 +10,49 @@
     children,
     footer,
     wide = false,
-  }: { title: string; onclose: () => void; children: Snippet; footer?: Snippet; wide?: boolean } =
-    $props();
+    dirty,
+  }: {
+    title: string;
+    onclose: () => void;
+    children: Snippet;
+    footer?: Snippet;
+    wide?: boolean;
+    /** Vrací true, když jsou v okně neuložené změny. */
+    dirty?: () => boolean;
+  } = $props();
+
+  let dialog = $state<HTMLDivElement | null>(null);
+  let asking = $state(false);
+
+  function requestClose() {
+    if (dirty?.()) asking = true;
+    else onclose();
+  }
+
+  function onkeydown(e: KeyboardEvent) {
+    if (e.key !== "Escape" || e.defaultPrevented) return;
+    // Escape zavře jen nejvrchnější okno, ne i okna pod ním.
+    const open = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+    if (open[open.length - 1] !== dialog) return;
+    e.preventDefault();
+    if (asking) asking = false;
+    else requestClose();
+  }
 </script>
 
-<svelte:window onkeydown={(e) => e.key === "Escape" && onclose()} />
+<svelte:window {onkeydown} />
 
-<div class="backdrop" role="presentation" onmousedown={(e) => e.target === e.currentTarget && onclose()}>
-  <div class="modal" class:wide role="dialog" aria-modal="true" aria-label={title}>
-    <header><h2>{title}</h2><button class="close" onclick={onclose} aria-label={t().common.close}>✕</button></header>
+<div class="backdrop" role="presentation" onmousedown={(e) => e.target === e.currentTarget && requestClose()}>
+  <div class="modal" class:wide role="dialog" aria-modal="true" aria-label={title} bind:this={dialog}>
+    <header><h2>{title}</h2><button class="close" onclick={requestClose} aria-label={t().common.close}>✕</button></header>
     <div class="body">{@render children()}</div>
-    {#if footer}<footer>{@render footer()}</footer>{/if}
+    {#if asking}
+      <div class="discard" role="alertdialog" aria-label={t().common.discardQuestion}>
+        <span>{t().common.discardQuestion}</span>
+        <button onclick={() => (asking = false)}>{t().common.keepEditing}</button>
+        <button class="danger" onclick={onclose}>{t().common.discard}</button>
+      </div>
+    {:else if footer}<footer>{@render footer()}</footer>{/if}
   </div>
 </div>
 
@@ -38,6 +71,12 @@
   h2 { margin: 0; font-size: 1.1rem; flex: 1; font-family: var(--font-name); }
   .close { border: none; background: transparent; font-size: 1rem; color: var(--muted); }
   .body { padding: 1rem; overflow-y: auto; }
+  .discard {
+    display: flex; gap: 0.5rem; align-items: center; padding: 0.75rem 1.1rem;
+    border-top: 1px solid var(--border); background: color-mix(in srgb, var(--danger, #c0392b) 10%, var(--panel-2));
+    border-radius: 0 0 calc(var(--radius-lg) + 1px) calc(var(--radius-lg) + 1px);
+  }
+  .discard span { flex: 1; }
   footer {
     display: flex; gap: 0.5rem; justify-content: flex-end; padding: 0.75rem 1.1rem;
     border-top: 1px solid var(--border); background: var(--panel-2);

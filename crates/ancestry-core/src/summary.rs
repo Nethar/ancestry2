@@ -278,6 +278,12 @@ fn person_text(card: &PersonCard) -> String {
         out.push(String::new());
     }
 
+    if card.parents.first().is_none_or(|f| f.father.is_none()) && card.father_unknown {
+        out.push(tr!("summary.father_unknown"));
+        if card.parents.is_empty() {
+            out.push(String::new());
+        }
+    }
     if let Some(fam) = card.parents.first() {
         let mut lines = Vec::new();
         if let Some(f) = &fam.father {

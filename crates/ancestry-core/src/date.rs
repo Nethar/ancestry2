@@ -238,6 +238,30 @@ impl GenDate {
             }
         }
 
+        // „odvozeno 12.3.1890 (z textu matriky)“: datum odvozené z textu (GEDCOM `INT`)
+        // se počítá jako přesné, vysvětlení v závorce se pro řazení vynechá
+        if matches!(
+            words.first(),
+            Some(
+                &("odvozeno"
+                    | "odvodene"
+                    | "int"
+                    | "interpreted"
+                    | "abgeleitet"
+                    | "wywodzone"
+                    | "retirado"
+                    | "interprete"
+                    | "interpretado")
+            )
+        ) {
+            let rest = words[1..].join(" ");
+            let date = rest.split('(').next().unwrap_or_default();
+            return Some(match parse_simple(date) {
+                Some(date) => GenDate::exact(date),
+                None => GenDate::Text(raw.to_string()),
+            });
+        }
+
         // Upřesnění data v jazycích programu (cs, sk, en/GEDCOM, de, pl, fr, pt).
         let qualifier = match words.first() {
             Some(&("pred" | "bef" | "before" | "vor" | "przed" | "avant" | "antes")) => {
@@ -291,6 +315,26 @@ impl GenDate {
 #[cfg(test)]
 mod legacy_tests {
     use super::*;
+
+    #[test]
+    fn interpreted_dates_are_exact() {
+        for text in [
+            "odvozeno 12.3.1890 (z matriky)",
+            "odvodené 12.3.1890",
+            "INT 12.3.1890 (text)",
+            "abgeleitet 12.3.1890",
+        ] {
+            assert_eq!(
+                single(text),
+                (PartialDate::ymd(1890, 3, 12), DateQualifier::Exact),
+                "{text}"
+            );
+        }
+        assert!(matches!(
+            GenDate::parse_legacy("odvozeno z matriky"),
+            Some(GenDate::Text(_))
+        ));
+    }
 
     fn single(text: &str) -> (PartialDate, DateQualifier) {
         match GenDate::parse_legacy(text) {

@@ -106,6 +106,8 @@ pub struct PersonCard {
     pub person: PersonRef,
     pub names: Vec<Name>,
     pub locked: bool,
+    /// Otec je neznámý (třeba u nemanželského dítěte), ne jen nevyplněný; v Ancestry 1 „otec neznámý“.
+    pub father_unknown: bool,
     pub events: Vec<CardEvent>,
     pub attributes: Vec<Attribute>,
     pub notes: Vec<CardNote>,
@@ -119,6 +121,11 @@ pub struct PersonCard {
     pub citations: Vec<crate::sources::Citation>,
     /// Kde je osoba zapsaná u cizích událostí (kmotr, svědek …).
     pub roles: Vec<crate::sources::EventRole>,
+    /// Prarodiče a vnoučata (jen čísla osob, pro zvýraznění příbuzných v seznamu).
+    #[serde(default)]
+    pub grandparents: Vec<PersonId>,
+    #[serde(default)]
+    pub grandchildren: Vec<PersonId>,
     pub created_at: Option<String>,
     pub changed_at: Option<String>,
 }
@@ -231,12 +238,16 @@ impl Store {
         let Some(person) = self.person_ref(id)? else {
             return Ok(None);
         };
-        let (locked, created_at, changed_at): (bool, Option<String>, Option<String>) =
-            self.conn.query_row(
-                "SELECT locked, created_at, changed_at FROM person WHERE id = ?1",
-                [id],
-                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
-            )?;
+        let (locked, father_unknown, created_at, changed_at): (
+            bool,
+            bool,
+            Option<String>,
+            Option<String>,
+        ) = self.conn.query_row(
+            "SELECT locked, father_unknown, created_at, changed_at FROM person WHERE id = ?1",
+            [id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+        )?;
 
         let mut stmt = self.conn.prepare(
             "SELECT kind, given, surname, prefix_title, suffix_title
@@ -409,6 +420,7 @@ impl Store {
             person,
             names,
             locked,
+            father_unknown,
             attributes,
             notes,
             parents,
@@ -418,9 +430,43 @@ impl Store {
             group_ids: self.person_groups(id)?,
             citations: crate::sources::read_citations(&self.conn, "person_id", id)?,
             roles: self.event_roles(id)?,
+            grandparents: self.generation(id, true)?,
+            grandchildren: self.generation(id, false)?,
             created_at,
             changed_at,
         }))
+    }
+
+    /// Prarodiče (`up`), nebo vnoučata osoby: o dvě generace výš či níž.
+    fn generation(&self, id: PersonId, up: bool) -> Result<Vec<PersonId>, StoreError> {
+        let sql = if up {
+            "SELECT f.partner1, f.partner2 FROM family f JOIN family_child fc ON fc.family_id = f.id
+             WHERE fc.person_id = ?1"
+        } else {
+            "SELECT fc.person_id, NULL FROM family f JOIN family_child fc ON fc.family_id = f.id
+             WHERE f.partner1 = ?1 OR f.partner2 = ?1"
+        };
+        let mut stmt = self.conn.prepare_cached(sql)?;
+        let mut step = |ids: &[PersonId]| -> Result<Vec<PersonId>, StoreError> {
+            let mut out = Vec::new();
+            for &p in ids {
+                let rows = stmt.query_map([p], |r| {
+                    Ok([r.get::<_, Option<i64>>(0)?, r.get::<_, Option<i64>>(1)?])
+                })?;
+                for row in rows {
+                    for q in row?.into_iter().flatten() {
+                        if !out.contains(&q) {
+                            out.push(q);
+                        }
+                    }
+                }
+            }
+            Ok(out)
+        };
+        let first = step(&[id])?;
+        let mut second = step(&first)?;
+        second.retain(|&p| p != id);
+        Ok(second)
     }
 
     /// Obsah média uloženého v rodokmenu. U odkazovaných souborů vrací `None`.

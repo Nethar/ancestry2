@@ -11,6 +11,12 @@ export interface ViewBox {
   x: number;
   y: number;
   color?: string;
+  /** Barva rámečku (jako „okraj“ boxu v Ancestry 1). */
+  border?: string;
+  /** Barva písma. */
+  ink?: string;
+  bold?: boolean;
+  italic?: boolean;
 }
 
 export interface ViewComment {
@@ -22,6 +28,24 @@ export interface ViewComment {
 }
 
 export type LineStyle = "square" | "straight";
+
+/**
+ * Tvar ručně přidané čáry (jako v Ancestry 1): rovná, lomená (vodorovně a pak svisle),
+ * dvakrát lomená se zlomem ve výšce `at` (svisle – vodorovně – svisle)
+ * nebo ve vodorovné poloze `at` (vodorovně – svisle – vodorovně).
+ */
+export type ManualShape = "straight" | "elbow" | "vh" | "hv";
+
+/** Ručně přidaná čára mezi dvěma boxy nebo komentáři (klíče `from`, `to`). */
+export interface ViewLine {
+  key: string;
+  from: string;
+  to: string;
+  shape: ManualShape;
+  /** Poloha zlomu dvakrát lomené čáry; chybí = uprostřed. */
+  at?: number;
+  color?: string;
+}
 
 export interface ViewOptions {
   /** Pravoúhlé, nebo přímé spojnice. */
@@ -42,6 +66,8 @@ export interface ViewData {
    * Chybějící klíč = zlom uprostřed.
    */
   bends?: Record<string, number>;
+  /** Ručně přidané čáry (jen ty, které nevyplývají z vazeb v rodokmenu). */
+  lines?: ViewLine[];
 }
 
 /** Barvy pozadí boxů a komentářů (světlé, aby text zůstal čitelný i v tisku). */
@@ -55,6 +81,22 @@ export const COLORS: { value: string; label: string }[] = [
   { value: "#d4f2e4", get label() { return t().views.colors.green; } },
   { value: "#e4e6ea", get label() { return t().views.colors.gray; } },
 ];
+
+/** Barvy čar, rámečků a písma (tmavší, aby byly vidět na bílém podkladu). */
+export const INKS: { value: string; label: string }[] = [
+  { value: "", get label() { return t().views.colors.none; } },
+  { value: "#1d2025", get label() { return t().views.colors.black; } },
+  { value: "#c62828", get label() { return t().views.colors.red; } },
+  { value: "#d9730d", get label() { return t().views.colors.orange; } },
+  { value: "#2e7d32", get label() { return t().views.colors.green; } },
+  { value: "#1f5fbf", get label() { return t().views.colors.blue; } },
+  { value: "#7b3fa0", get label() { return t().views.colors.purple; } },
+  { value: "#7a7f87", get label() { return t().views.colors.gray; } },
+];
+
+const SHAPES: ManualShape[] = ["straight", "elbow", "vh", "hv"];
+const HEX = /^#[0-9a-f]{6}$/i;
+const color = (v: unknown): string | undefined => (typeof v === "string" && HEX.test(v) ? v : undefined);
 
 export const GAP_X = 18;
 export const GAP_Y = 64;
@@ -78,6 +120,17 @@ export function normalizeView(raw: unknown): ViewData {
     x: Number(c.x) || 0,
     y: Number(c.y) || 0,
   }));
+  const keys = new Set([...boxes.map((b) => b.key), ...comments.map((c) => c.key)]);
+  const lines: ViewLine[] = (Array.isArray(d.lines) ? d.lines : [])
+    .filter((l) => l && keys.has(l.from) && keys.has(l.to) && l.from !== l.to)
+    .map((l, i) => ({
+      key: l.key || `l${i}`,
+      from: l.from,
+      to: l.to,
+      shape: SHAPES.includes(l.shape) ? l.shape : "straight",
+      ...(typeof l.at === "number" && Number.isFinite(l.at) ? { at: l.at } : {}),
+      ...(color(l.color) ? { color: l.color } : {}),
+    }));
   const bends: Record<string, number> = {};
   for (const [k, v] of Object.entries(d.bends && typeof d.bends === "object" ? d.bends : {})) {
     if (/^[cu]\d+$/.test(k) && typeof v === "number" && Number.isFinite(v)) bends[k] = v;
@@ -87,6 +140,7 @@ export function normalizeView(raw: unknown): ViewData {
     boxes,
     comments,
     ...(Object.keys(bends).length ? { bends } : {}),
+    ...(lines.length ? { lines } : {}),
     options: {
       lines: d.options?.lines === "straight" ? "straight" : "square",
       ...(d.options?.box ? { box: normalizeStyle(d.options.box) } : {}),
@@ -167,6 +221,10 @@ export function viewLayout(data: ViewData, graph: TreeGraph | null, style?: BoxS
       parentsShown: false,
       childrenShown: false,
       color: b.color || undefined,
+      ...(b.border ? { border: b.border } : {}),
+      ...(b.ink ? { ink: b.ink } : {}),
+      ...(b.bold ? { bold: true } : {}),
+      ...(b.italic ? { italic: true } : {}),
     };
     nodes.push(n);
     at.set(b.person, n);
@@ -234,6 +292,7 @@ export function viewLayout(data: ViewData, graph: TreeGraph | null, style?: BoxS
     edges.push({ key: `c${f.id}`, d: d.trim(), ...(barBend ? { bend: barBend } : {}) });
   }
   const comments = data.comments.map(layoutComment);
+  edges.push(...manualEdges(data, nodes, comments, BOX_W, BOX_H));
 
   let minX = Infinity;
   let minY = Infinity;
@@ -251,6 +310,36 @@ export function viewLayout(data: ViewData, graph: TreeGraph | null, style?: BoxS
     maxY = BOX_H;
   }
   return { nodes, edges, comments, minX, minY, width: maxX - minX, height: maxY - minY, boxW: BOX_W, boxH: BOX_H };
+}
+
+/** Úchyt zlomu ručně přidané čáry: klíč `m:<čára>`, hodnota je přímo souřadnice zlomu. */
+export const MANUAL_BEND = "m:";
+
+/** Ručně přidané čáry: vedou mezi středy boxů a komentářů jako v Ancestry 1 (boxy je zakryjí). */
+function manualEdges(data: ViewData, nodes: NodeBox[], comments: LayoutComment[], w: number, h: number): Edge[] {
+  const centers = new Map<string, [number, number]>();
+  for (const n of nodes) centers.set(n.key, [n.x + w / 2, n.y + h / 2]);
+  for (const c of comments) centers.set(c.key, [c.x + c.w / 2, c.y + c.h / 2]);
+  const out: Edge[] = [];
+  for (const l of data.lines ?? []) {
+    const a = centers.get(l.from);
+    const b = centers.get(l.to);
+    if (!a || !b) continue;
+    let d: string;
+    let bend: BendHandle | undefined;
+    if (l.shape === "elbow") d = `M${a[0]},${a[1]} H${b[0]} V${b[1]}`;
+    else if (l.shape === "vh") {
+      const y = l.at ?? (a[1] + b[1]) / 2;
+      d = `M${a[0]},${a[1]} V${y} H${b[0]} V${b[1]}`;
+      bend = { key: MANUAL_BEND + l.key, x: (a[0] + b[0]) / 2, y, axis: "y", a: 0, b: 0 };
+    } else if (l.shape === "hv") {
+      const x = l.at ?? (a[0] + b[0]) / 2;
+      d = `M${a[0]},${a[1]} H${x} V${b[1]} H${b[0]}`;
+      bend = { key: MANUAL_BEND + l.key, x, y: (a[1] + b[1]) / 2, axis: "x", a: 0, b: 0 };
+    } else d = `M${a[0]},${a[1]} L${b[0]},${b[1]}`;
+    out.push({ key: `l-${l.key}`, d, line: l.key, color: l.color, ...(bend ? { bend } : {}) });
+  }
+  return out;
 }
 
 /** Zobrazení z hotového stromu: každá osoba jednou, na svém místě. */

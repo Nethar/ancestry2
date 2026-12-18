@@ -614,6 +614,37 @@ fn remove_partner(family: i64, person: i64, state: State<AppState>) -> Result<Ed
     mutate(&state, |s| s.remove_partner(family, person))
 }
 
+/// Doplní nebo vymění partnera ve svazku (sňatek a děti zůstanou).
+#[tauri::command]
+fn set_partner(
+    family: i64,
+    old: Option<i64>,
+    source: RelativeSource,
+    state: State<AppState>,
+) -> Result<Edited<i64>, UiError> {
+    mutate(&state, |s| s.set_partner(family, old, &source))
+}
+
+/// Zapíše nebo zruší „otec neznámý“.
+#[tauri::command]
+fn set_father_unknown(
+    person: i64,
+    unknown: bool,
+    state: State<AppState>,
+) -> Result<Edited<()>, UiError> {
+    mutate(&state, |s| s.set_father_unknown(person, unknown))
+}
+
+/// Přeřadí do svazku děti partnera z jiného svazku.
+#[tauri::command]
+fn assign_children(
+    family: i64,
+    children: Vec<i64>,
+    state: State<AppState>,
+) -> Result<Edited<()>, UiError> {
+    mutate(&state, |s| s.assign_children(family, &children))
+}
+
 #[tauri::command]
 fn set_identifier(
     person: i64,
@@ -875,6 +906,19 @@ fn check_person(
     Ok(tree.store.check_person(id, &data, anchor.zip(relative))?)
 }
 
+/// Upozornění při připojení osoby z rodokmenu jako příbuzného (časové rozpory, zacyklení).
+#[tauri::command]
+fn check_link(
+    anchor: i64,
+    relative: Relative,
+    other: i64,
+    state: State<AppState>,
+) -> Result<Vec<String>, UiError> {
+    let guard = state.tree.lock().expect("zámek stavu");
+    let tree = guard.as_ref().ok_or_else(no_tree)?;
+    Ok(tree.store.check_link(anchor, relative, other)?)
+}
+
 #[tauri::command]
 fn check_family(
     family: i64,
@@ -952,6 +996,17 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        // okno se zobrazí, až je obsah připravený (show_window_when_ready), proto se
+        // viditelnost neukládá, jen velikost, poloha a maximalizace
+        .plugin(
+            tauri_plugin_window_state::Builder::new()
+                .with_state_flags(
+                    tauri_plugin_window_state::StateFlags::SIZE
+                        | tauri_plugin_window_state::StateFlags::POSITION
+                        | tauri_plugin_window_state::StateFlags::MAXIMIZED,
+                )
+                .build(),
+        )
         .register_uri_scheme_protocol("media", |ctx, request| {
             media_response(ctx.app_handle(), request.uri().path())
         })
@@ -970,6 +1025,9 @@ pub fn run() {
             add_relative,
             remove_child,
             remove_partner,
+            set_partner,
+            assign_children,
+            set_father_unknown,
             update_family,
             move_union,
             list_backups,
@@ -980,6 +1038,7 @@ pub fn run() {
             save_text,
             set_tree_name,
             check_person,
+            check_link,
             check_family,
             tree_graph,
             kin,

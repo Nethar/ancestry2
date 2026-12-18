@@ -7,6 +7,39 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("edit.own_parent", "Osoba nie może być własnym rodzicem."),
     ("edit.both_parents", "Osoba ma już oboje rodziców."),
     ("edit.link_self", "Nie można połączyć osoby z nią samą."),
+    ("history.father_unknown", "zmiana „ojciec nieznany”"),
+    ("edit.has_father", "Osoba ma już wpisanego ojca."),
+    (
+        "edit.cycle",
+        "Powstałaby pętla w drzewie: osoba stałaby się własnym przodkiem.",
+    ),
+    (
+        "edit.already_child",
+        "Osoba jest już dzieckiem w tym związku.",
+    ),
+    ("edit.union_full", "Związek ma już obu partnerów."),
+    (
+        "edit.not_partners_child",
+        "Dziecko nie należy do żadnego z partnerów związku.",
+    ),
+    ("history.change_partner", "zmiana partnera"),
+    ("history.assign_children", "przypisanie dzieci partnera"),
+    (
+        "check.reassign_child",
+        "Dziecko ma jako rodzica wpisaną osobę {name}; po połączeniu zostanie przypisane do tej osoby.",
+    ),
+    (
+        "check.partner_died_before@m",
+        "{name} zmarł, zanim urodził się drugi partner.",
+    ),
+    (
+        "check.partner_died_before@f",
+        "{name} zmarła, zanim urodził się drugi partner.",
+    ),
+    (
+        "check.partner_died_before",
+        "{name} zmarł(a), zanim urodził się drugi partner.",
+    ),
     (
         "edit.union_exists",
         "Ci partnerzy mają już wspólny związek.",
@@ -251,6 +284,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("summary.age", "wiek: {time}"),
     ("summary.lifespan", "długość życia: {time}"),
     ("summary.father", "ojciec: {name}"),
+    ("summary.father_unknown", "ojciec nieznany"),
     ("summary.mother", "matka: {name}"),
     ("summary.siblings", "rodzeństwo"),
     ("summary.half_siblings", "rodzeństwo przyrodnie"),

@@ -35,9 +35,8 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
   }
   out.push(`<g transform="translate(${dx} ${dy})">`);
   for (const e of layout.edges) {
-    out.push(
-      `<path d="${e.d}" fill="none" stroke="#8a8f98" stroke-width="1.5"${e.union ? ' stroke-dasharray="4 3"' : ""}/>`,
-    );
+    const stroke = e.line ? esc(e.color || "#33363b") : "#8a8f98";
+    out.push(`<path d="${e.d}" fill="none" stroke="${stroke}" stroke-width="1.5"${e.union ? ' stroke-dasharray="4 3"' : ""}/>`);
   }
   for (const c of layout.comments ?? []) {
     out.push(
@@ -78,7 +77,7 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
     const bar = p.sex === "Male" ? "#4a86e8" : p.sex === "Female" ? "#e06c9f" : "#9aa1ab";
     out.push(`<g transform="translate(${n.x} ${n.y})">`);
     out.push(
-      `<rect width="${BOX_W}" height="${BOX_H}" rx="8" fill="${n.color ?? (n.root ? "#fffbe6" : "#ffffff")}" stroke="${n.root ? "#c9a227" : "#b9bec6"}" stroke-width="${n.root ? 2 : 1}"/>`,
+      `<rect width="${BOX_W}" height="${BOX_H}" rx="8" fill="${esc(n.color ?? (n.root ? "#fffbe6" : "#ffffff"))}" stroke="${esc(n.border ?? (n.root ? "#c9a227" : "#b9bec6"))}" stroke-width="${n.root || n.border ? 2 : 1}"/>`,
     );
     out.push(`<rect x="0" y="8" width="4" height="${BOX_H - 16}" fill="${bar}"/>`);
     if (portrait) {
@@ -89,13 +88,15 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
         `<image href="${esc(href)}" xlink:href="${esc(href)}" x="10" y="${BOX_H / 2 - 20}" width="40" height="40" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice"${photo === "gray" ? ' filter="url(#gray)"' : ""}/>`,
       );
     }
+    const ink = n.ink ? ` fill="${esc(n.ink)}"` : "";
+    const style = `${n.bold ? ' font-weight="bold"' : ""}${n.italic ? ' font-style="italic"' : ""}`;
     lines.forEach((l, i) => {
       if (!l.text) return;
       const y = top + i * 16;
       out.push(
         l.bold
-          ? `<text x="${tx}" y="${y}" font-size="14" font-weight="bold" fill="#1d2025">${esc(l.text)}</text>`
-          : `<text x="${tx}" y="${y}" font-size="12" fill="#5f6670">${esc(l.text)}</text>`,
+          ? `<text x="${tx}" y="${y}" font-size="14" font-weight="bold"${n.italic ? ' font-style="italic"' : ""}${ink || ' fill="#1d2025"'}>${esc(l.text)}</text>`
+          : `<text x="${tx}" y="${y}" font-size="12"${style}${ink || ' fill="#5f6670"'}>${esc(l.text)}</text>`,
       );
     });
     out.push(`</g>`);

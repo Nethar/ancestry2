@@ -3,15 +3,17 @@
 import type { PersonCard } from "$lib/types";
 import { tx } from "./texts";
 
-export type KinKind = "parent" | "partner" | "sibling" | "child";
+export type KinKind = "grandparent" | "parent" | "partner" | "sibling" | "child" | "grandchild";
 
-export const KIN_KINDS: KinKind[] = ["parent", "partner", "sibling", "child"];
+export const KIN_KINDS: KinKind[] = ["grandparent", "parent", "partner", "sibling", "child", "grandchild"];
 
 const DEFAULTS: Record<KinKind, string> = {
   parent: "#e8a33d",
   partner: "#d0508a",
   sibling: "#3b9c6a",
   child: "#4a7fd8",
+  grandparent: "#b07a3a",
+  grandchild: "#7a63c9",
 };
 
 const saved = (() => {
@@ -40,6 +42,9 @@ export function resetKinColors() {
 export function kinOf(card: PersonCard | null): Map<number, KinKind> {
   const map = new Map<number, KinKind>();
   if (!card) return map;
+  // bližší příbuzenství přepíše vzdálenější (dítě partnera, které je zároveň vnouče …)
+  for (const id of card.grandparents ?? []) map.set(id, "grandparent");
+  for (const id of card.grandchildren ?? []) map.set(id, "grandchild");
   for (const u of card.unions) {
     for (const c of u.children) map.set(c.id, "child");
     if (u.partner) map.set(u.partner.id, "partner");

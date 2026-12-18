@@ -14,6 +14,48 @@ pub const TEXTS: &[(&str, &str)] = &[
         "edit.link_self",
         "Eine Person kann nicht mit sich selbst verbunden werden.",
     ),
+    ("history.father_unknown", "Änderung „Vater unbekannt“"),
+    (
+        "edit.has_father",
+        "Für die Person ist bereits ein Vater eingetragen.",
+    ),
+    (
+        "edit.cycle",
+        "Das ergäbe einen Zirkelbezug: Die Person würde zu ihrem eigenen Vorfahren.",
+    ),
+    (
+        "edit.already_child",
+        "Die Person ist bereits Kind in dieser Verbindung.",
+    ),
+    (
+        "edit.union_full",
+        "Die Verbindung hat bereits beide Partner.",
+    ),
+    (
+        "edit.not_partners_child",
+        "Das Kind gehört zu keinem der beiden Partner.",
+    ),
+    ("history.change_partner", "Partnerwechsel"),
+    (
+        "history.assign_children",
+        "Zuordnung der Kinder des Partners",
+    ),
+    (
+        "check.reassign_child",
+        "Beim Kind ist {name} als Elternteil eingetragen; durch die Verknüpfung wird es dieser Person zugeordnet.",
+    ),
+    (
+        "check.partner_died_before@m",
+        "{name} starb, bevor der andere Partner geboren wurde.",
+    ),
+    (
+        "check.partner_died_before@f",
+        "{name} starb, bevor der andere Partner geboren wurde.",
+    ),
+    (
+        "check.partner_died_before",
+        "{name} starb, bevor der andere Partner geboren wurde.",
+    ),
     (
         "edit.union_exists",
         "Diese Partner haben bereits eine gemeinsame Verbindung.",
@@ -242,6 +284,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("summary.age", "Alter: {time}"),
     ("summary.lifespan", "Lebensdauer: {time}"),
     ("summary.father", "Vater: {name}"),
+    ("summary.father_unknown", "Vater unbekannt"),
     ("summary.mother", "Mutter: {name}"),
     ("summary.siblings", "Geschwister"),
     ("summary.half_siblings", "Halbgeschwister"),

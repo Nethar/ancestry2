@@ -471,6 +471,12 @@ impl Store {
         let mut used_media: Vec<i64> = Vec::new();
         let mut export = GedcomExport::default();
 
+        // Osoby s neznámým otcem (rozšíření _FATHER_UNKNOWN)
+        let father_unknown: std::collections::HashSet<i64> = conn
+            .prepare("SELECT id FROM person WHERE father_unknown = 1")?
+            .query_map([], |r| r.get(0))?
+            .collect::<Result<_, _>>()?;
+
         // Osoby
         let people: Vec<PersonRow> = {
             let mut stmt = conn.prepare(
@@ -803,6 +809,9 @@ impl Store {
             }
             if let Some(ident) = legacy_id.as_deref().filter(|s| !s.trim().is_empty()) {
                 out.line(1, "REFN", ident);
+            }
+            if father_unknown.contains(id) {
+                out.raw(1, "_FATHER_UNKNOWN", "Y");
             }
             if let Some((d, t)) = created.as_deref().and_then(gedcom_time) {
                 // GEDCOM 5.5.1 datum vložení nezná, ukládá se jako rozšíření _CREA

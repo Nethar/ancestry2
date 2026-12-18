@@ -14,6 +14,45 @@ pub const TEXTS: &[(&str, &str)] = &[
         "edit.link_self",
         "Une personne ne peut pas être reliée à elle-même.",
     ),
+    ("history.father_unknown", "modification « père inconnu »"),
+    (
+        "edit.has_father",
+        "Un père est déjà indiqué pour cette personne.",
+    ),
+    (
+        "edit.cycle",
+        "Cela créerait une boucle dans l’arbre : la personne deviendrait son propre ancêtre.",
+    ),
+    (
+        "edit.already_child",
+        "La personne est déjà enfant dans cette union.",
+    ),
+    ("edit.union_full", "L’union a déjà ses deux partenaires."),
+    (
+        "edit.not_partners_child",
+        "L’enfant n’appartient à aucun des partenaires de l’union.",
+    ),
+    ("history.change_partner", "changement de partenaire"),
+    (
+        "history.assign_children",
+        "rattachement des enfants du partenaire",
+    ),
+    (
+        "check.reassign_child",
+        "L’enfant a {name} comme parent ; le lien le rattachera à cette personne.",
+    ),
+    (
+        "check.partner_died_before@m",
+        "{name} est décédé avant la naissance de l’autre partenaire.",
+    ),
+    (
+        "check.partner_died_before@f",
+        "{name} est décédée avant la naissance de l’autre partenaire.",
+    ),
+    (
+        "check.partner_died_before",
+        "{name} est décédé(e) avant la naissance de l’autre partenaire.",
+    ),
     (
         "edit.union_exists",
         "Ces conjoints ont déjà une union ensemble.",
@@ -276,6 +315,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("summary.age", "âge : {time}"),
     ("summary.lifespan", "durée de vie : {time}"),
     ("summary.father", "père : {name}"),
+    ("summary.father_unknown", "père inconnu"),
     ("summary.mother", "mère : {name}"),
     ("summary.siblings", "frères et sœurs"),
     ("summary.half_siblings", "demi-frères et demi-sœurs"),

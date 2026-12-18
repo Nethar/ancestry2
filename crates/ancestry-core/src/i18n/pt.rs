@@ -16,6 +16,39 @@ pub const TEXTS: &[(&str, &str)] = &[
         "edit.link_self",
         "Não é possível ligar a pessoa a si própria.",
     ),
+    ("history.father_unknown", "alteração de pai desconhecido"),
+    ("edit.has_father", "A pessoa já tem um pai registado."),
+    (
+        "edit.cycle",
+        "Isto criaria um ciclo na árvore: a pessoa tornar-se-ia sua própria antepassada.",
+    ),
+    ("edit.already_child", "A pessoa já é filho nesta união."),
+    ("edit.union_full", "A união já tem os dois parceiros."),
+    (
+        "edit.not_partners_child",
+        "A criança não pertence a nenhum dos parceiros da união.",
+    ),
+    ("history.change_partner", "mudança de parceiro"),
+    (
+        "history.assign_children",
+        "atribuição dos filhos do parceiro",
+    ),
+    (
+        "check.reassign_child",
+        "A criança tem {name} registado como progenitor; a ligação passa-a para esta pessoa.",
+    ),
+    (
+        "check.partner_died_before@m",
+        "{name} morreu antes de o outro parceiro nascer.",
+    ),
+    (
+        "check.partner_died_before@f",
+        "{name} morreu antes de o outro parceiro nascer.",
+    ),
+    (
+        "check.partner_died_before",
+        "{name} morreu antes de o outro parceiro nascer.",
+    ),
     (
         "edit.union_exists",
         "Estes cônjuges já têm uma união entre si.",
@@ -253,6 +286,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("summary.age", "idade: {time}"),
     ("summary.lifespan", "duração de vida: {time}"),
     ("summary.father", "pai: {name}"),
+    ("summary.father_unknown", "pai desconhecido"),
     ("summary.mother", "mãe: {name}"),
     ("summary.siblings", "irmãos"),
     ("summary.half_siblings", "meios-irmãos"),

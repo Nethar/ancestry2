@@ -27,7 +27,7 @@
 </script>
 
 <g>
-<rect width={w} height={h} rx="8" class="box" style:fill={node.color} />
+<rect width={w} height={h} rx="8" class="box" style:fill={node.color} style:stroke={node.border} />
 <rect width="4" height={h - 16} x="0" y="8" class="bar" />
 {#if portrait}
   <clipPath id={clipId}><circle cx="30" cy={h / 2} r="20" /></clipPath>
@@ -43,7 +43,7 @@
   />
 {/if}
 {#each lines as l, i}
-  <text x={tx} y={top + i * 16} class:bold={l.bold}>{l.text}</text>
+  <text x={tx} y={top + i * 16} class:bold={l.bold} style:fill={node.ink} style:font-weight={node.bold ? 700 : undefined} style:font-style={node.italic ? "italic" : undefined}>{l.text}</text>
 {/each}
 <title>{node.person.name}{node.person.birth ? `\n* ${node.person.birth}` : ""}{node.person.death ? `\n† ${node.person.death}` : ""}</title>
 </g>
