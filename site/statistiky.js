@@ -137,11 +137,13 @@
       hit.addEventListener("mouseleave", () => tip.hide());
     });
   }
-  const days = dayRange([downloadsByDay, stats.checks]);
+  const hourly = stats.hourly ?? {}; // starší stats.json hodinové kontroly nemá
+  const days = dayRange([downloadsByDay, stats.checks, hourly]);
   barChart("daily", days, (d) => downloadsByDay[d] ?? 0, (d) =>
     newest.filter((v) => v.daily[d]).slice(0, 8).map((v) => [`verze ${v.version}: ${num(v.daily[d])}`]),
   );
   barChart("checks", days, (d) => stats.checks[d] ?? 0, () => []);
+  barChart("hourly", days, (d) => hourly[d] ?? 0, () => []);
 
   // --- křivky přechodu na novou verzi ---
   {
