@@ -72,7 +72,7 @@ test("zaškrtnutí Uzamčeno na kartě hned zamkne údaje, bez chybové hlášky
 });
 
 test("+ příčina u úmrtí přidá políčko, karta neposkočí a příčina se uloží", async () => {
-  await newTreeWithPerson();
+  // pokračuje na osobě z předchozích testů (odemčená, bez úmrtí)
   await driver.manage().window().setRect({ width: 1000, height: 500 });
   const death = `${editor}//div[contains(concat(' ',@class,' '),' event ')][.//span[normalize-space(.)='Úmrtí']]`;
   const add = await el(By.xpath(`${death}//button[normalize-space(.)='+ příčina']`));
