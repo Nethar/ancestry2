@@ -108,6 +108,9 @@ pub struct PlaceUse {
     pub name: String,
     pub kind: String,
     pub date: String,
+    /// Podřazené místo, kde se událost stala (prázdné u místa samotného),
+    /// např. dům „Lhota čp. 12“ u obce Lhota.
+    pub place: String,
 }
 
 /// Údaje slučované varianty: název, druh, šířka, délka, nadřazené místo, poznámka.
@@ -198,24 +201,31 @@ impl Store {
         Ok(places)
     }
 
-    /// Kde je místo použité: osoby a jejich události (u svazku oba partneři).
+    /// Kde je místo použité: osoby a jejich události (u svazku oba partneři),
+    /// včetně podřazených míst (domy a ulice obce, obce okresu …).
     pub fn place_uses(&self, place: i64) -> Result<Vec<PlaceUse>, StoreError> {
         let mut stmt = self.conn.prepare(
-            "WITH u AS (
-                 SELECT e.person_id AS person, e.kind, coalesce(e.date_text,'') AS date, e.sort_key
-                 FROM event e WHERE e.place_id = ?1 AND e.person_id IS NOT NULL
+            "WITH RECURSIVE sub(id, depth) AS (
+                 SELECT ?1, 0
+                 UNION
+                 SELECT p.id, sub.depth + 1 FROM place p JOIN sub ON p.parent = sub.id
+                 WHERE sub.depth < 20),
+             u AS (
+                 SELECT e.person_id AS person, e.kind, coalesce(e.date_text,'') AS date, e.sort_key, e.place_id
+                 FROM event e WHERE e.place_id IN (SELECT id FROM sub) AND e.person_id IS NOT NULL
                  UNION ALL
-                 SELECT f.partner1, e.kind, coalesce(e.date_text,''), e.sort_key
+                 SELECT f.partner1, e.kind, coalesce(e.date_text,''), e.sort_key, e.place_id
                  FROM event e JOIN family f ON f.id = e.family_id
-                 WHERE e.place_id = ?1 AND f.partner1 IS NOT NULL
+                 WHERE e.place_id IN (SELECT id FROM sub) AND f.partner1 IS NOT NULL
                  UNION ALL
-                 SELECT f.partner2, e.kind, coalesce(e.date_text,''), e.sort_key
+                 SELECT f.partner2, e.kind, coalesce(e.date_text,''), e.sort_key, e.place_id
                  FROM event e JOIN family f ON f.id = e.family_id
-                 WHERE e.place_id = ?1 AND f.partner2 IS NOT NULL)
+                 WHERE e.place_id IN (SELECT id FROM sub) AND f.partner2 IS NOT NULL)
              SELECT u.person, trim(coalesce(n.given,'') || ' ' || coalesce(n.surname,'')),
-                    u.kind, u.date
+                    u.kind, u.date, CASE WHEN u.place_id = ?1 THEN '' ELSE coalesce(pl.name,'') END
              FROM u LEFT JOIN person_name n ON n.person_id = u.person AND n.kind = 'primary'
-             GROUP BY u.person, u.kind, u.date
+                    LEFT JOIN place pl ON pl.id = u.place_id
+             GROUP BY u.person, u.kind, u.date, u.place_id
              ORDER BY u.sort_key IS NULL, u.sort_key, 2",
         )?;
         let uses = stmt
@@ -225,6 +235,7 @@ impl Store {
                     name: r.get(1)?,
                     kind: r.get(2)?,
                     date: r.get(3)?,
+                    place: r.get(4)?,
                 })
             })?
             .collect::<Result<Vec<_>, _>>()?;
