@@ -9,7 +9,7 @@ import { By, byText, click, containing, driver, el, gone, inModal, modal, useApp
 useApp();
 
 const inside = (locator) => By.xpath("." + locator.value);
-const dir = mkdtempSync(path.join(os.tmpdir(), "ancestry-e2e-merge-"));
+const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-merge-"));
 const other = path.join(dir, "druhy.rodx");
 
 const person = (n, given, surname, sex, birth, parents = "") =>

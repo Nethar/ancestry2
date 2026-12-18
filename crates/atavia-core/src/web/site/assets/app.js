@@ -1,0 +1,576 @@
+// Skripty webu z programu Atavia 2: hledání, filtrování seznamů, řazení tabulky
+// a interaktivní strom. Fungují i při otevření stránek přímo ze složky (bez serveru).
+(function () {
+  "use strict";
+  var D = window.ATAVIA || { people: [], families: [], main: null };
+  var T = D.texts || { noName: "(bez jména)", nothing: "Nic nenalezeno", emptyTree: "Strom je prázdný.", treeOf: "Strom osoby" };
+  var byId = {};
+  D.people.forEach(function (p) {
+    byId[p[0]] = { id: p[0], name: p[1] || T.noName, years: p[2], sex: p[3], img: p[4], keys: p[5] };
+  });
+
+  function norm(s) {
+    return (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  }
+  function el(tag, attrs, text) {
+    var e = document.createElement(tag);
+    for (var k in attrs || {}) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function personUrl(id) { return "osoba-" + id + ".html"; }
+
+  /** Osoby odpovídající dotazu (všechna slova v jménu, jiných jménech nebo letech). */
+  function search(q, limit) {
+    var words = norm(q).split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    var out = [];
+    for (var i = 0; i < D.people.length && out.length < limit; i++) {
+      var p = byId[D.people[i][0]];
+      var hay = norm(p.name + " " + p.keys + " " + p.years);
+      if (words.every(function (w) { return hay.indexOf(w) >= 0; })) out.push(p);
+    }
+    return out;
+  }
+  function resultLink(p) {
+    var a = el("a", { href: personUrl(p.id) });
+    a.appendChild(el("span", { "class": "person " + p.sex }, p.name));
+    if (p.years) a.appendChild(el("span", { "class": "years" }, p.years));
+    return a;
+  }
+
+  // nabídka na mobilu
+  var toggle = document.querySelector(".menu-toggle");
+  var menu = document.querySelector(".menu");
+  if (toggle && menu) toggle.addEventListener("click", function () {
+    var open = menu.classList.toggle("open");
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+
+  // hledání v hlavičce s našeptáváním
+  document.querySelectorAll("form.search").forEach(function (form) {
+    var input = form.querySelector("input");
+    var box = form.querySelector(".results");
+    var active = -1;
+    function render() {
+      var found = search(input.value, 12);
+      box.innerHTML = "";
+      active = -1;
+      if (!input.value.trim()) { box.hidden = true; return; }
+      found.forEach(function (p) { box.appendChild(resultLink(p)); });
+      if (!found.length) box.appendChild(el("div", { "class": "empty" }, T.nothing));
+      box.hidden = false;
+    }
+    input.addEventListener("input", render);
+    input.addEventListener("keydown", function (e) {
+      var links = box.querySelectorAll("a");
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (!links.length) return;
+        active = (active + (e.key === "ArrowDown" ? 1 : -1) + links.length) % links.length;
+        links.forEach(function (l, i) { l.classList.toggle("active", i === active); });
+      } else if (e.key === "Enter" && active >= 0 && links[active]) {
+        e.preventDefault();
+        location.href = links[active].getAttribute("href");
+      } else if (e.key === "Escape") {
+        box.hidden = true;
+      }
+    });
+    document.addEventListener("click", function (e) { if (!form.contains(e.target)) box.hidden = true; });
+  });
+
+  // stránka hledání
+  var list = document.getElementById("vysledky");
+  if (list) {
+    var q = new URLSearchParams(location.search).get("q") || "";
+    document.querySelectorAll('input[name="q"]').forEach(function (i) { i.value = q; });
+    var found = search(q, 500);
+    if (q && !found.length) list.appendChild(el("li", {}, T.nothing + "."));
+    found.forEach(function (p) { var li = el("li"); li.appendChild(resultLink(p)); list.appendChild(li); });
+  }
+
+  // filtrování seznamů a tabulky
+  document.querySelectorAll("input.filter").forEach(function (input) {
+    var items = document.querySelectorAll(input.getAttribute("data-filter"));
+    input.addEventListener("input", function () {
+      var words = norm(input.value).split(/\s+/).filter(Boolean);
+      items.forEach(function (it) {
+        var t = norm(it.textContent);
+        it.hidden = !words.every(function (w) { return t.indexOf(w) >= 0; });
+      });
+      // prázdné skupiny (příjmení, písmena) skrýt
+      document.querySelectorAll(".surname").forEach(function (s) {
+        s.hidden = !s.querySelector("li:not([hidden])");
+      });
+      document.querySelectorAll(".letter").forEach(function (h) {
+        var n = h.nextElementSibling, any = false;
+        while (n && !n.classList.contains("letter")) { if (!n.hidden) any = true; n = n.nextElementSibling; }
+        h.hidden = !any;
+      });
+    });
+  });
+
+  // řazení tabulky
+  var collator = new Intl.Collator("cs", { numeric: true, sensitivity: "base" });
+  document.querySelectorAll("table.sortable").forEach(function (table) {
+    var heads = table.querySelectorAll("th");
+    heads.forEach(function (th, col) {
+      th.addEventListener("click", function () {
+        var asc = th.getAttribute("aria-sort") !== "ascending";
+        heads.forEach(function (h) { h.removeAttribute("aria-sort"); });
+        th.setAttribute("aria-sort", asc ? "ascending" : "descending");
+        var num = th.getAttribute("data-type") === "num";
+        var body = table.tBodies[0];
+        var rows = Array.prototype.slice.call(body.rows);
+        function key(r) { var c = r.cells[col]; return c.getAttribute("data-sort") || c.textContent.trim(); }
+        rows.sort(function (a, b) {
+          var x = key(a), y = key(b);
+          if (!x && y) return 1;
+          if (x && !y) return -1;
+          var r = num || /^\d+$/.test(x + y) ? (Number(x) - Number(y)) : collator.compare(x, y);
+          return asc ? r : -r;
+        });
+        rows.forEach(function (r) { body.appendChild(r); });
+      });
+    });
+  });
+
+  // rozbalení a sbalení větví rodů; před tiskem se rozbalí vše
+  document.querySelectorAll("[data-details]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var open = b.getAttribute("data-details") === "open";
+      document.querySelectorAll("details").forEach(function (d) { d.open = open; });
+    });
+  });
+  window.addEventListener("beforeprint", function () {
+    document.querySelectorAll("details").forEach(function (d) { d.open = true; });
+  });
+
+  // ── interaktivní strom ──
+  var host = document.getElementById("strom");
+  if (!host) return;
+  var parentsOf = {}, unionsOf = {}, famById = {};
+  D.families.forEach(function (f) {
+    var fam = { id: f[0], partners: f[1], children: f[2] };
+    famById[fam.id] = fam;
+    fam.partners.forEach(function (p) { (unionsOf[p] = unionsOf[p] || []).push(fam); });
+    fam.children.forEach(function (c) { if (!parentsOf[c]) parentsOf[c] = fam; });
+  });
+
+  var W = 176, H = 52, GX = 18, GY = 46, SVG = "http://www.w3.org/2000/svg";
+  var upSel = document.getElementById("strom-nahoru");
+  var downSel = document.getElementById("strom-dolu");
+  var view = { x: 0, y: 0, k: 1 };
+  var svg, layer, bounds;
+
+  function svgEl(tag, attrs) {
+    var e = document.createElementNS(SVG, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+  function fit(text, max) { return text.length > max ? text.slice(0, max - 1) + "…" : text; }
+
+  // potomci: osoba, vedle ní partneři, pod každým svazkem děti
+  function down(id, depth, seen) {
+    seen[id] = true;
+    var node = { id: id, unions: [], row: 1 };
+    (unionsOf[id] || []).forEach(function (f) {
+      var partner = f.partners.filter(function (p) { return p !== id; })[0];
+      var u = { partner: partner, kids: [] };
+      if (partner != null && byId[partner]) node.row++;
+      if (depth > 0) f.children.forEach(function (c) {
+        if (byId[c] && !seen[c]) u.kids.push(down(c, depth - 1, seen));
+      });
+      node.unions.push(u);
+    });
+    var rowW = node.row * W + (node.row - 1) * GX;
+    var kidsW = 0;
+    node.unions.forEach(function (u) {
+      u.width = u.kids.reduce(function (s, k) { return s + k.width; }, 0) + Math.max(0, u.kids.length - 1) * GX;
+      kidsW += u.width;
+    });
+    kidsW += Math.max(0, node.unions.filter(function (u) { return u.kids.length; }).length - 1) * GX * 2;
+    node.width = Math.max(rowW, kidsW);
+    return node;
+  }
+  function placeDown(node, x, y, out) {
+    var rowW = node.row * W + (node.row - 1) * GX;
+    var left = x + (node.width - rowW) / 2;
+    var me = { id: node.id, x: left, y: y };
+    out.boxes.push(me);
+    var px = left + W + GX;
+    var kidsW = node.unions.reduce(function (s, u) { return s + u.width; }, 0) +
+      Math.max(0, node.unions.filter(function (u) { return u.kids.length; }).length - 1) * GX * 2;
+    var kx = x + (node.width - kidsW) / 2;
+    node.unions.forEach(function (u) {
+      var anchorX = me.x + W / 2;
+      if (u.partner != null && byId[u.partner]) {
+        out.boxes.push({ id: u.partner, x: px, y: y, partner: true });
+        out.lines.push("M" + (me.x + W) + "," + (y + H / 2) + "H" + px);
+        anchorX = px - GX / 2;
+        px += W + GX;
+      }
+      if (!u.kids.length) return;
+      var cx = kx;
+      var mid = y + H + GY / 2;
+      u.kids.forEach(function (k) {
+        var r = placeDown(k, cx, y + H + GY, out);
+        out.lines.push("M" + anchorX + "," + (u.partner != null && byId[u.partner] ? y + H / 2 : y + H) +
+          "V" + mid + "H" + (r.x + W / 2) + "V" + (y + H + GY));
+        cx += k.width + GX;
+      });
+      kx += u.width + GX * 2;
+    });
+    return me;
+  }
+  // předci: nad osobou otec vlevo a matka vpravo
+  function up(id, depth) {
+    var node = { id: id, parents: [] };
+    var f = parentsOf[id];
+    if (depth > 0 && f) {
+      f.partners.forEach(function (p) { if (byId[p]) node.parents.push(up(p, depth - 1)); });
+    }
+    var pw = node.parents.reduce(function (s, p) { return s + p.width; }, 0) + Math.max(0, node.parents.length - 1) * GX;
+    node.width = Math.max(W, pw);
+    return node;
+  }
+  function placeUp(node, cx, y, out, skipSelf) {
+    if (!skipSelf) out.boxes.push({ id: node.id, x: cx - W / 2, y: y });
+    if (!node.parents.length) return;
+    var total = node.parents.reduce(function (s, p) { return s + p.width; }, 0) + (node.parents.length - 1) * GX;
+    var x = cx - total / 2;
+    var py = y - H - GY;
+    var mid = y - GY / 2;
+    node.parents.forEach(function (p) {
+      var pcx = x + p.width / 2;
+      out.lines.push("M" + cx + "," + y + "V" + mid + "H" + pcx + "V" + (py + H));
+      placeUp(p, pcx, py, out, false);
+      x += p.width + GX;
+    });
+  }
+
+  function current() {
+    var id = parseInt(location.hash.slice(1), 10);
+    if (byId[id]) return id;
+    return byId[D.main] ? D.main : (D.people[0] && D.people[0][0]);
+  }
+
+  function draw(keepView) {
+    var root = current();
+    host.innerHTML = "";
+    if (root == null) { host.appendChild(el("p", { "class": "note" }, T.emptyTree)); return; }
+    var person = byId[root];
+    document.getElementById("strom-nadpis").textContent = "Strom: " + person.name;
+    document.getElementById("strom-karta").setAttribute("href", personUrl(root));
+    document.title = person.name + " – strom";
+    var out = { boxes: [], lines: [] };
+    var d = down(root, parseInt(downSel.value, 10), {});
+    var rootBox = placeDown(d, 0, 0, out);
+    rootBox.root = true;
+    placeUp(up(root, parseInt(upSel.value, 10)), rootBox.x + W / 2, 0, out, true);
+
+    svg = svgEl("svg", { role: "img", "aria-label": T.treeOf + " " + person.name });
+    layer = svgEl("g", {});
+    svg.appendChild(layer);
+    out.lines.forEach(function (l) { layer.appendChild(svgEl("path", { d: l, "class": "line" })); });
+    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    out.boxes.forEach(function (b) {
+      var p = byId[b.id];
+      minX = Math.min(minX, b.x); minY = Math.min(minY, b.y);
+      maxX = Math.max(maxX, b.x + W); maxY = Math.max(maxY, b.y + H);
+      var g = svgEl("g", { "class": "box " + p.sex + (b.root ? " root" : ""), transform: "translate(" + b.x + "," + b.y + ")", tabindex: "0", role: "link" });
+      g.appendChild(svgEl("rect", { width: W, height: H, rx: 8 }));
+      var tx = 10;
+      if (p.img) {
+        var clip = "c" + b.id + "_" + Math.round(b.x) + "_" + Math.round(b.y);
+        var cp = svgEl("clipPath", { id: clip });
+        cp.appendChild(svgEl("circle", { cx: 26, cy: H / 2, r: 18 }));
+        g.appendChild(cp);
+        var im = svgEl("image", { href: p.img, x: 8, y: H / 2 - 18, width: 36, height: 36, "clip-path": "url(#" + clip + ")", preserveAspectRatio: "xMidYMid slice" });
+        g.appendChild(im);
+        tx = 50;
+      }
+      var t = svgEl("text", { x: tx, y: 22 });
+      t.textContent = fit(p.name, p.img ? 19 : 24);
+      g.appendChild(t);
+      var y = svgEl("text", { x: tx, y: 40, "class": "y" });
+      y.textContent = p.years;
+      g.appendChild(y);
+      var title = svgEl("title", {});
+      title.textContent = p.name + (p.years ? " (" + p.years + ")" : "");
+      g.appendChild(title);
+      g.addEventListener("click", function () { if (!moved) location.hash = b.id; });
+      g.addEventListener("dblclick", function () { location.href = personUrl(b.id); });
+      g.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") location.hash = b.id;
+      });
+      layer.appendChild(g);
+    });
+    bounds = { x: minX - 30, y: minY - 30, w: maxX - minX + 60, h: maxY - minY + 60 };
+    host.appendChild(svg);
+    if (!keepView) fitView(rootBox);
+    apply();
+  }
+
+  function fitView(rootBox) {
+    var r = host.getBoundingClientRect();
+    view.k = Math.min(1.2, r.width / bounds.w, r.height / bounds.h);
+    if (view.k < 0.45 && rootBox) {
+      // velký strom: přiblížit na hlavní osobu
+      view.k = 0.75;
+      view.x = r.width / 2 - (rootBox.x + W / 2) * view.k;
+      view.y = r.height / 2 - (rootBox.y + H / 2) * view.k;
+    } else {
+      view.x = (r.width - bounds.w * view.k) / 2 - bounds.x * view.k;
+      view.y = (r.height - bounds.h * view.k) / 2 - bounds.y * view.k;
+    }
+  }
+  function apply() {
+    if (layer) layer.setAttribute("transform", "translate(" + view.x + "," + view.y + ") scale(" + view.k + ")");
+  }
+  function zoom(f, cx, cy) {
+    var r = host.getBoundingClientRect();
+    if (cx == null) { cx = r.width / 2; cy = r.height / 2; }
+    var k = Math.max(0.15, Math.min(3, view.k * f));
+    view.x = cx - (cx - view.x) * (k / view.k);
+    view.y = cy - (cy - view.y) * (k / view.k);
+    view.k = k;
+    apply();
+  }
+
+  // posun tažením, přiblížení kolečkem a dvěma prsty
+  var pointers = {}, last = null, moved = false, pinch = null;
+  host.addEventListener("pointerdown", function (e) {
+    pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    last = { x: e.clientX, y: e.clientY };
+    moved = false;
+    host.classList.add("dragging");
+  });
+  host.addEventListener("pointermove", function (e) {
+    if (!pointers[e.pointerId]) return;
+    pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var ids = Object.keys(pointers);
+    if (ids.length === 2) {
+      var a = pointers[ids[0]], b = pointers[ids[1]];
+      var dist = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinch) {
+        var r = host.getBoundingClientRect();
+        zoom(dist / pinch, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
+      }
+      pinch = dist;
+      moved = true;
+      return;
+    }
+    var dx = e.clientX - last.x, dy = e.clientY - last.y;
+    if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
+    if (moved && !host.hasPointerCapture(e.pointerId)) host.setPointerCapture(e.pointerId);
+    view.x += dx; view.y += dy;
+    last = { x: e.clientX, y: e.clientY };
+    apply();
+  });
+  function release(e) {
+    delete pointers[e.pointerId];
+    pinch = null;
+    if (!Object.keys(pointers).length) host.classList.remove("dragging");
+  }
+  host.addEventListener("pointerup", release);
+  host.addEventListener("pointercancel", release);
+  host.addEventListener("wheel", function (e) {
+    e.preventDefault();
+    var r = host.getBoundingClientRect();
+    zoom(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+  host.addEventListener("keydown", function (e) {
+    var step = 60;
+    if (e.key === "+" || e.key === "=") zoom(1.2);
+    else if (e.key === "-") zoom(1 / 1.2);
+    else if (e.key === "ArrowLeft") view.x += step;
+    else if (e.key === "ArrowRight") view.x -= step;
+    else if (e.key === "ArrowUp") view.y += step;
+    else if (e.key === "ArrowDown") view.y -= step;
+    else return;
+    e.preventDefault();
+    apply();
+  });
+  document.getElementById("strom-vetsi").addEventListener("click", function () { zoom(1.25); });
+  document.getElementById("strom-mensi").addEventListener("click", function () { zoom(0.8); });
+  document.getElementById("strom-cely").addEventListener("click", function () {
+    var r = host.getBoundingClientRect();
+    view.k = Math.min(1.2, r.width / bounds.w, r.height / bounds.h);
+    view.x = (r.width - bounds.w * view.k) / 2 - bounds.x * view.k;
+    view.y = (r.height - bounds.h * view.k) / 2 - bounds.y * view.k;
+    apply();
+  });
+  upSel.addEventListener("change", function () { draw(false); });
+  downSel.addEventListener("change", function () { draw(false); });
+  window.addEventListener("hashchange", function () { draw(false); });
+  window.addEventListener("resize", function () { apply(); });
+  draw(false);
+})();
+
+// Mapa míst (stránka míst): podklad OpenStreetMap, body míst, klepnutí přejde na místo v seznamu.
+(function () {
+  "use strict";
+  var host = document.getElementById("mapa");
+  var P = window.ATAVIA_MAP;
+  if (!host || !P || !P.length) return;
+  var TILE = 256, MIN = 2, MAX = 17;
+  var view = { z: 7, cx: 0, cy: 0 };
+  var maxCount = Math.max.apply(null, P.map(function (p) { return p[3]; }).concat([1]));
+
+  function project(lat, lon, z) {
+    var size = TILE * Math.pow(2, z);
+    var s = Math.sin(Math.max(-85, Math.min(85, lat)) * Math.PI / 180);
+    return [(lon + 180) / 360 * size, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * size];
+  }
+  function unproject(x, y, z) {
+    var size = TILE * Math.pow(2, z);
+    var n = Math.PI - 2 * Math.PI * y / size;
+    return [180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))), x / size * 360 - 180];
+  }
+
+  var tiles = document.createElement("div");
+  tiles.className = "map-tiles";
+  var svgNs = "http://www.w3.org/2000/svg";
+  var svg = document.createElementNS(svgNs, "svg");
+  host.appendChild(tiles);
+  host.appendChild(svg);
+  var tools = document.createElement("div");
+  tools.className = "map-tools";
+  [["+", host.dataset.zoomIn, function () { setZoom(view.z + 1); }],
+   ["−", host.dataset.zoomOut, function () { setZoom(view.z - 1); }],
+   ["⤢", host.dataset.fit, fit]].forEach(function (b) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = b[0];
+    btn.title = b[1] || "";
+    btn.setAttribute("aria-label", b[1] || b[0]);
+    btn.addEventListener("click", b[2]);
+    btn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+    tools.appendChild(btn);
+  });
+  host.appendChild(tools);
+  var attr = document.createElement("div");
+  attr.className = "map-attribution";
+  var link = document.createElement("a");
+  link.href = "https://www.openstreetmap.org/copyright";
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.textContent = host.dataset.attribution || "© OpenStreetMap";
+  attr.appendChild(link);
+  host.appendChild(attr);
+
+  function size() { return [host.clientWidth || 600, host.clientHeight || 400]; }
+
+  function fit() {
+    var wh = size();
+    var z = MAX - 4;
+    for (; z > MIN; z--) {
+      var xs = [], ys = [];
+      P.forEach(function (p) { var q = project(p[1], p[2], z); xs.push(q[0]); ys.push(q[1]); });
+      if (Math.max.apply(null, xs) - Math.min.apply(null, xs) <= wh[0] - 60 &&
+          Math.max.apply(null, ys) - Math.min.apply(null, ys) <= wh[1] - 60) break;
+    }
+    if (P.length === 1) z = 11;
+    var lats = P.map(function (p) { return p[1]; }), lons = P.map(function (p) { return p[2]; });
+    var c = project((Math.min.apply(null, lats) + Math.max.apply(null, lats)) / 2,
+      (Math.min.apply(null, lons) + Math.max.apply(null, lons)) / 2, z);
+    view = { z: z, cx: c[0], cy: c[1] };
+    draw();
+  }
+
+  function setZoom(z, ax, ay) {
+    var wh = size();
+    z = Math.max(MIN, Math.min(MAX, z));
+    if (z === view.z) return;
+    if (ax == null) { ax = wh[0] / 2; ay = wh[1] / 2; }
+    var ll = unproject(view.cx - wh[0] / 2 + ax, view.cy - wh[1] / 2 + ay, view.z);
+    var q = project(ll[0], ll[1], z);
+    view = { z: z, cx: q[0] - ax + wh[0] / 2, cy: q[1] - ay + wh[1] / 2 };
+    draw();
+  }
+
+  function draw() {
+    var wh = size(), w = wh[0], h = wh[1], n = Math.pow(2, view.z);
+    tiles.textContent = "";
+    var x0 = Math.floor((view.cx - w / 2) / TILE), x1 = Math.floor((view.cx + w / 2) / TILE);
+    var y0 = Math.max(0, Math.floor((view.cy - h / 2) / TILE)), y1 = Math.min(n - 1, Math.floor((view.cy + h / 2) / TILE));
+    for (var x = x0; x <= x1; x++) {
+      for (var y = y0; y <= y1; y++) {
+        var img = document.createElement("img");
+        img.alt = "";
+        img.draggable = false;
+        // bez internetu se dlaždice neukáže (zůstane jen podklad a body míst)
+        img.onerror = function () { this.style.visibility = "hidden"; };
+        img.src = "https://tile.openstreetmap.org/" + view.z + "/" + (((x % n) + n) % n) + "/" + y + ".png";
+        img.style.left = (x * TILE - view.cx + w / 2) + "px";
+        img.style.top = (y * TILE - view.cy + h / 2) + "px";
+        tiles.appendChild(img);
+      }
+    }
+    svg.setAttribute("width", w);
+    svg.setAttribute("height", h);
+    svg.textContent = "";
+    P.forEach(function (p) {
+      var q = project(p[1], p[2], view.z);
+      var x = q[0] - view.cx + w / 2, y = q[1] - view.cy + h / 2;
+      if (x < -20 || y < -20 || x > w + 20 || y > h + 20) return;
+      var r = 4 + 8 * Math.sqrt(p[3] / maxCount);
+      var a = document.createElementNS(svgNs, "a");
+      a.setAttribute("href", "#" + p[4]);
+      var c = document.createElementNS(svgNs, "circle");
+      c.setAttribute("cx", x);
+      c.setAttribute("cy", y);
+      c.setAttribute("r", r);
+      var t = document.createElementNS(svgNs, "title");
+      t.textContent = p[0];
+      c.appendChild(t);
+      a.appendChild(c);
+      if (view.z >= 9) {
+        var l = document.createElementNS(svgNs, "text");
+        l.setAttribute("x", x + r + 3);
+        l.setAttribute("y", y + 4);
+        l.textContent = p[0];
+        a.appendChild(l);
+      }
+      svg.appendChild(a);
+    });
+  }
+
+  var drag = null;
+  host.addEventListener("pointerdown", function (e) {
+    if (e.button !== 0 || e.target.closest("a")) return;
+    drag = { x: e.clientX, y: e.clientY };
+    host.setPointerCapture(e.pointerId);
+  });
+  host.addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    view.cx -= e.clientX - drag.x;
+    view.cy -= e.clientY - drag.y;
+    drag = { x: e.clientX, y: e.clientY };
+    draw();
+  });
+  host.addEventListener("pointerup", function () { drag = null; });
+  var acc = 0;
+  host.addEventListener("wheel", function (e) {
+    e.preventDefault();
+    acc += e.deltaY;
+    if (Math.abs(acc) < 40) return;
+    var r = host.getBoundingClientRect();
+    setZoom(view.z + (acc < 0 ? 1 : -1), e.clientX - r.left, e.clientY - r.top);
+    acc = 0;
+  }, { passive: false });
+  host.addEventListener("keydown", function (e) {
+    var k = e.key;
+    if (k === "+" || k === "=") setZoom(view.z + 1);
+    else if (k === "-") setZoom(view.z - 1);
+    else if (k === "ArrowLeft") { view.cx -= 80; draw(); }
+    else if (k === "ArrowRight") { view.cx += 80; draw(); }
+    else if (k === "ArrowUp") { view.cy -= 80; draw(); }
+    else if (k === "ArrowDown") { view.cy += 80; draw(); }
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener("resize", draw);
+  fit();
+})();

@@ -1,0 +1,577 @@
+//! Soubor rodokmenu `.atavia`: jedna databáze SQLite.
+
+use std::path::Path;
+
+use rusqlite::{Connection, OptionalExtension, params};
+use thiserror::Error;
+
+use crate::date::{DateQualifier, GenDate};
+use crate::model::{Name, NameKind, Person, PersonId, PersonSummary, Sex, TreeStats};
+
+/// Verze schématu databáze. Zvyšuje se při každé změně tabulek.
+pub const SCHEMA_VERSION: i64 = 6;
+
+/// Identifikace souboru programu v hlavičce SQLite (`PRAGMA application_id`, „ANC2“).
+pub const APPLICATION_ID: i32 = 0x414E_4332;
+
+#[derive(Debug, Error)]
+pub enum StoreError {
+    #[error("{}", tr!("error.database", detail = .0))]
+    Sqlite(#[from] rusqlite::Error),
+    #[error("{}", tr!("error.too_new", version = .0, supported = SCHEMA_VERSION))]
+    TooNew(i64),
+    #[error("{}", tr!("error.not_atavia"))]
+    NotAtavia,
+    /// Úprava, kterou nelze provést (text je určen uživateli).
+    #[error("{0}")]
+    Invalid(String),
+    #[error("{}", tr!("error.file", detail = .0))]
+    Io(#[from] std::io::Error),
+    /// Soubor je poškozený (kontrola integrity selhala).
+    #[error("{}", tr!("error.damaged", detail = .0))]
+    Damaged(String),
+    /// Rodokmen je chráněný heslem a heslo nebylo zadáno.
+    #[error("{}", tr!("error.password_required"))]
+    PasswordRequired,
+    /// Zadané heslo k rodokmenu nesouhlasí.
+    #[error("{}", tr!("error.wrong_password"))]
+    WrongPassword,
+}
+
+pub struct Store {
+    pub(crate) conn: Connection,
+    /// Historie úprav pro Zpět a Znovu (sady změn SQLite session).
+    pub(crate) history: crate::edit::History,
+    /// Heslo, kterým je rodokmen zašifrovaný (SQLCipher); `None` = bez hesla.
+    /// U neuloženého rodokmenu se použije až při uložení.
+    pub(crate) password: Option<String>,
+    /// Sledování změn pro okno (viz `changes.rs`).
+    pub(crate) tracking: Option<crate::changes::Tracking>,
+    /// Počet úprav od otevření (viz `change_count`).
+    pub(crate) change_count: u64,
+}
+
+const SCHEMA: &str = r#"
+CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+
+CREATE TABLE person (
+    id                INTEGER PRIMARY KEY,
+    sex               TEXT NOT NULL DEFAULT 'U',
+    living            INTEGER NOT NULL DEFAULT 1,
+    locked            INTEGER NOT NULL DEFAULT 0,
+    father_unknown    INTEGER NOT NULL DEFAULT 0,
+    legacy_number     INTEGER,
+    legacy_id         TEXT,
+    portrait_media_id INTEGER REFERENCES media(id) ON DELETE SET NULL,
+    created_at        TEXT,
+    changed_at        TEXT
+);
+
+CREATE TABLE person_name (
+    id           INTEGER PRIMARY KEY,
+    person_id    INTEGER NOT NULL REFERENCES person(id) ON DELETE CASCADE,
+    position     INTEGER NOT NULL,
+    kind         TEXT NOT NULL,
+    given        TEXT NOT NULL DEFAULT '',
+    surname      TEXT NOT NULL DEFAULT '',
+    prefix_title TEXT NOT NULL DEFAULT '',
+    suffix_title TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX person_name_person ON person_name(person_id);
+
+-- Jednoduché údaje osoby: vyznání, národnost, kontakty, uživatelská pole (custom1–custom5) …
+CREATE TABLE person_attribute (
+    id        INTEGER PRIMARY KEY,
+    person_id INTEGER NOT NULL REFERENCES person(id) ON DELETE CASCADE,
+    kind      TEXT NOT NULL,
+    position  INTEGER NOT NULL DEFAULT 0,
+    value     TEXT NOT NULL
+);
+CREATE INDEX person_attribute_person ON person_attribute(person_id);
+
+-- Poznámky: kind = 'note' (doplňující texty) nebo 'registry' (informace o matrikách).
+CREATE TABLE note (
+    id        INTEGER PRIMARY KEY,
+    person_id INTEGER REFERENCES person(id) ON DELETE CASCADE,
+    kind      TEXT NOT NULL DEFAULT 'note',
+    text      TEXT NOT NULL
+);
+CREATE INDEX note_person ON note(person_id);
+
+CREATE TABLE place (
+    id     INTEGER PRIMARY KEY,
+    name   TEXT NOT NULL UNIQUE,
+    parent INTEGER REFERENCES place(id)
+);
+
+CREATE TABLE family (
+    id        INTEGER PRIMARY KEY,
+    kind      TEXT NOT NULL DEFAULT 'partners',
+    partner1  INTEGER REFERENCES person(id) ON DELETE SET NULL,
+    partner2  INTEGER REFERENCES person(id) ON DELETE SET NULL,
+    -- pořadí svazku u každého z partnerů
+    position1 INTEGER NOT NULL DEFAULT 0,
+    position2 INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX family_partner1 ON family(partner1);
+CREATE INDEX family_partner2 ON family(partner2);
+
+CREATE TABLE family_child (
+    family_id INTEGER NOT NULL REFERENCES family(id) ON DELETE CASCADE,
+    person_id INTEGER NOT NULL REFERENCES person(id) ON DELETE CASCADE,
+    relation  TEXT NOT NULL DEFAULT 'birth',
+    position  INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (family_id, person_id)
+);
+CREATE INDEX family_child_person ON family_child(person_id);
+
+-- Událost patří osobě (narození, povolání …) nebo rodině (sňatek, rozvod).
+CREATE TABLE event (
+    id          INTEGER PRIMARY KEY,
+    kind        TEXT NOT NULL,
+    person_id   INTEGER REFERENCES person(id) ON DELETE CASCADE,
+    family_id   INTEGER REFERENCES family(id) ON DELETE CASCADE,
+    date_text   TEXT NOT NULL DEFAULT '',
+    date_json   TEXT,
+    sort_key    INTEGER,
+    place_id    INTEGER REFERENCES place(id),
+    description TEXT NOT NULL DEFAULT '',
+    is_primary  INTEGER NOT NULL DEFAULT 0,
+    -- ruční pořadí v seznamu (bydliště, vzdělání …); NULL = podle data
+    position    INTEGER
+);
+CREATE INDEX event_person ON event(person_id);
+CREATE INDEX event_family ON event(family_id);
+
+-- Doplňující údaje k události: cause, officiant, witness, godparent …
+-- U osob v roli (kmotr, svědek …) je value jméno, jak je zapsané, a person_id
+-- odkaz na osobu v rodokmenu, pokud ji uživatel propojil.
+CREATE TABLE event_detail (
+    id        INTEGER PRIMARY KEY,
+    event_id  INTEGER NOT NULL REFERENCES event(id) ON DELETE CASCADE,
+    kind      TEXT NOT NULL,
+    value     TEXT NOT NULL,
+    person_id INTEGER REFERENCES person(id) ON DELETE SET NULL
+);
+CREATE INDEX event_detail_event ON event_detail(event_id);
+CREATE INDEX event_detail_person ON event_detail(person_id);
+
+-- Fotky, dokumenty, soubory a portréty. Obsah je buď přímo v souboru (data), nebo odkazem.
+CREATE TABLE media (
+    id          INTEGER PRIMARY KEY,
+    kind        TEXT NOT NULL,
+    title       TEXT NOT NULL DEFAULT '',
+    year        TEXT NOT NULL DEFAULT '',
+    comment     TEXT NOT NULL DEFAULT '',
+    file_type   TEXT NOT NULL DEFAULT '',
+    linked_path TEXT,
+    data        BLOB
+);
+
+CREATE TABLE media_link (
+    media_id  INTEGER NOT NULL REFERENCES media(id) ON DELETE CASCADE,
+    person_id INTEGER NOT NULL REFERENCES person(id) ON DELETE CASCADE,
+    position  INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (media_id, person_id)
+);
+CREATE INDEX media_link_person ON media_link(person_id);
+
+CREATE TABLE person_group (
+    id   INTEGER PRIMARY KEY,
+    name TEXT NOT NULL
+);
+
+CREATE TABLE group_member (
+    group_id  INTEGER NOT NULL REFERENCES person_group(id) ON DELETE CASCADE,
+    person_id INTEGER NOT NULL REFERENCES person(id) ON DELETE CASCADE,
+    PRIMARY KEY (group_id, person_id)
+);
+"#;
+
+pub(crate) fn name_kind_code(k: NameKind) -> &'static str {
+    match k {
+        NameKind::Primary => "primary",
+        NameKind::Birth => "birth",
+        NameKind::Married => "married",
+        NameKind::Nickname => "nickname",
+    }
+}
+
+pub(crate) fn name_kind_from(code: &str) -> NameKind {
+    match code {
+        "birth" => NameKind::Birth,
+        "married" => NameKind::Married,
+        "nickname" => NameKind::Nickname,
+        _ => NameKind::Primary,
+    }
+}
+
+/// Převede starší soubor Atavia 2 na aktuální schéma: postupně po verzích,
+/// vše v jedné transakci (při chybě zůstane soubor beze změny).
+fn migrate(conn: &Connection, from: i64) -> Result<(), StoreError> {
+    conn.execute_batch("BEGIN")?;
+    let result = (|| -> Result<(), StoreError> {
+        if from < 2 {
+            // verze 2: uložená zobrazení stromů
+            conn.execute_batch(crate::views::VIEWS_SCHEMA)?;
+        }
+        if from < 3 && !has_column(conn, "event", "position")? {
+            // verze 3: ruční pořadí událostí (bydliště, vzdělání, zaměstnání)
+            conn.execute_batch("ALTER TABLE event ADD COLUMN position INTEGER")?;
+        }
+        if from < 4 {
+            // verze 4: prameny a citace, osoby v roli u události (kmotr, svědek …)
+            if !has_column(conn, "event_detail", "person_id")? {
+                conn.execute_batch(
+                    "ALTER TABLE event_detail ADD COLUMN person_id INTEGER REFERENCES person(id) ON DELETE SET NULL;
+                     CREATE INDEX IF NOT EXISTS event_detail_person ON event_detail(person_id);",
+                )?;
+            }
+            conn.execute_batch(crate::sources::SOURCES_SCHEMA)?;
+        }
+        if from < 5 {
+            // verze 5: místa s druhem, souřadnicemi a dalšími názvy
+            crate::places::ensure_schema(conn)?;
+        }
+        if from < 6 && !has_column(conn, "person", "father_unknown")? {
+            // verze 6: „otec neznámý“ jako v Ancestry 1
+            conn.execute_batch(
+                "ALTER TABLE person ADD COLUMN father_unknown INTEGER NOT NULL DEFAULT 0",
+            )?;
+        }
+        conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+        Ok(())
+    })();
+    match result {
+        Ok(()) => {
+            conn.execute_batch("COMMIT")?;
+            Ok(())
+        }
+        Err(e) => {
+            conn.execute_batch("ROLLBACK").ok();
+            Err(e)
+        }
+    }
+}
+
+fn has_column(conn: &Connection, table: &str, column: &str) -> Result<bool, StoreError> {
+    let mut stmt = conn.prepare(&format!("PRAGMA table_info({table})"))?;
+    let names = stmt
+        .query_map([], |r| r.get::<_, String>(1))?
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(names.iter().any(|n| n == column))
+}
+
+impl Store {
+    /// Nový prázdný rodokmen v paměti (pro testy a neuložený rodokmen).
+    pub fn in_memory() -> Result<Self, StoreError> {
+        Self::init(Connection::open_in_memory()?)
+    }
+
+    /// Otevře existující soubor, nebo založí nový.
+    ///
+    /// Zápis je co nejbezpečnější: klasický žurnál (spolehlivý i v synchronizovaných
+    /// složkách jako iCloud Drive) a plná synchronizace s diskem po každé úpravě.
+    /// Nedokončená úprava po pádu se při dalším otevření sama vrátí.
+    pub fn open(path: impl AsRef<Path>) -> Result<Self, StoreError> {
+        Self::open_with_password(path, None)
+    }
+
+    /// Otevře rodokmen, případně chráněný heslem. U souboru bez hesla se heslo nepoužije.
+    pub fn open_with_password(
+        path: impl AsRef<Path>,
+        password: Option<&str>,
+    ) -> Result<Self, StoreError> {
+        let path = path.as_ref();
+        let encrypted = crate::safety::is_encrypted(path);
+        let damaged = |e: rusqlite::Error| match e.sqlite_error_code() {
+            // u šifrovaného souboru se špatné heslo projeví jako „není databáze“
+            Some(rusqlite::ErrorCode::NotADatabase) if encrypted => StoreError::WrongPassword,
+            Some(rusqlite::ErrorCode::DatabaseCorrupt | rusqlite::ErrorCode::NotADatabase) => {
+                StoreError::Damaged(e.to_string())
+            }
+            _ => StoreError::Sqlite(e),
+        };
+        let conn = Connection::open(path)?;
+        if encrypted {
+            let password = password.ok_or(StoreError::PasswordRequired)?;
+            crate::safety::apply_key(&conn, password)?;
+        }
+        conn.pragma_update(None, "journal_mode", "DELETE")
+            .map_err(damaged)?;
+        conn.pragma_update(None, "synchronous", "FULL")
+            .map_err(damaged)?;
+        let existing: i64 = conn
+            .query_row("SELECT count(*) FROM sqlite_master", [], |r| r.get(0))
+            .map_err(damaged)?;
+        if existing > 0 {
+            crate::safety::check_integrity(&conn)?;
+        }
+        let mut store = Self::init(conn)?;
+        if encrypted {
+            store.password = password.map(str::to_string);
+        }
+        Ok(store)
+    }
+
+    /// Je rodokmen chráněný heslem (u neuloženého: bude po uložení)?
+    pub fn has_password(&self) -> bool {
+        self.password.is_some()
+    }
+
+    /// Heslo rodokmenu (pro znovuotevření po „Uložit jako“).
+    pub fn password(&self) -> Option<&str> {
+        self.password.as_deref()
+    }
+
+    /// Souhlasí heslo s heslem rodokmenu? Bez hesla souhlasí jen žádné.
+    pub fn password_matches(&self, password: Option<&str>) -> bool {
+        self.password.as_deref() == password.filter(|p| !p.is_empty())
+    }
+
+    fn init(conn: Connection) -> Result<Self, StoreError> {
+        conn.pragma_update(None, "foreign_keys", true)?;
+        let version: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
+        let app_id: i32 = conn.pragma_query_value(None, "application_id", |r| r.get(0))?;
+        if version > SCHEMA_VERSION {
+            return Err(StoreError::TooNew(version));
+        }
+        if version == 0 {
+            let tables: i64 =
+                conn.query_row("SELECT count(*) FROM sqlite_master", [], |r| r.get(0))?;
+            if tables > 0 {
+                return Err(StoreError::NotAtavia);
+            }
+            conn.execute_batch(SCHEMA)?;
+            conn.execute_batch(crate::views::VIEWS_SCHEMA)?;
+            conn.execute_batch(crate::sources::SOURCES_SCHEMA)?;
+            crate::places::ensure_schema(&conn)?;
+            conn.pragma_update(None, "application_id", APPLICATION_ID)?;
+            conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+        } else if app_id != APPLICATION_ID {
+            return Err(StoreError::NotAtavia);
+        } else if version < SCHEMA_VERSION {
+            migrate(&conn, version)?;
+        }
+        Ok(Self {
+            conn,
+            history: Default::default(),
+            password: None,
+            tracking: None,
+            change_count: 0,
+        })
+    }
+
+    pub fn meta(&self, key: &str) -> Result<Option<String>, StoreError> {
+        Ok(self
+            .conn
+            .query_row("SELECT value FROM meta WHERE key = ?1", [key], |r| r.get(0))
+            .optional()?)
+    }
+
+    pub fn set_meta(&self, key: &str, value: &str) -> Result<(), StoreError> {
+        self.conn.execute(
+            "INSERT INTO meta (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            [key, value],
+        )?;
+        Ok(())
+    }
+
+    pub fn add_person(
+        &mut self,
+        sex: Sex,
+        names: &[Name],
+        living: bool,
+    ) -> Result<PersonId, StoreError> {
+        let tx = self.conn.transaction()?;
+        tx.execute(
+            "INSERT INTO person (sex, living) VALUES (?1, ?2)",
+            params![sex.code(), living],
+        )?;
+        let id = tx.last_insert_rowid();
+        insert_names(&tx, id, names)?;
+        tx.commit()?;
+        Ok(id)
+    }
+
+    pub fn person(&self, id: PersonId) -> Result<Option<Person>, StoreError> {
+        let row = self
+            .conn
+            .query_row("SELECT sex, living FROM person WHERE id = ?1", [id], |r| {
+                Ok((r.get::<_, String>(0)?, r.get::<_, bool>(1)?))
+            })
+            .optional()?;
+        let Some((sex, living)) = row else {
+            return Ok(None);
+        };
+        let mut stmt = self.conn.prepare(
+            "SELECT kind, given, surname, prefix_title, suffix_title
+             FROM person_name WHERE person_id = ?1 ORDER BY position",
+        )?;
+        let names = stmt
+            .query_map([id], |r| {
+                Ok(Name {
+                    kind: name_kind_from(&r.get::<_, String>(0)?),
+                    given: r.get(1)?,
+                    surname: r.get(2)?,
+                    prefix_title: r.get(3)?,
+                    suffix_title: r.get(4)?,
+                })
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        let note: String = self
+            .conn
+            .query_row(
+                "SELECT coalesce(group_concat(text, char(10)), '') FROM note WHERE person_id = ?1 AND kind = 'note'",
+                [id],
+                |r| r.get(0),
+            )?;
+        Ok(Some(Person {
+            id,
+            sex: Sex::from_code(&sex),
+            names,
+            living,
+            note,
+        }))
+    }
+
+    pub fn person_ids(&self) -> Result<Vec<PersonId>, StoreError> {
+        let mut stmt = self.conn.prepare("SELECT id FROM person ORDER BY id")?;
+        let ids = stmt
+            .query_map([], |r| r.get(0))?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(ids)
+    }
+
+    /// Seznam všech osob seřazený podle příjmení a jména.
+    pub fn person_summaries(&self) -> Result<Vec<PersonSummary>, StoreError> {
+        self.summaries_filtered(None)
+    }
+
+    /// Řádky seznamu osob jen pro vybrané osoby (po úpravě, viz `changes.rs`).
+    pub(crate) fn person_summaries_where(
+        &self,
+        ids: &std::collections::BTreeSet<PersonId>,
+    ) -> Result<Vec<PersonSummary>, StoreError> {
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let list = serde_json::to_string(ids).map_err(|e| StoreError::Damaged(e.to_string()))?;
+        self.summaries_filtered(Some(&list))
+    }
+
+    /// `only` = seznam id jako JSON pole; `None` = všechny osoby.
+    fn summaries_filtered(&self, only: Option<&str>) -> Result<Vec<PersonSummary>, StoreError> {
+        let mut stmt = self.conn.prepare_cached(
+            "WITH ids AS (SELECT value AS id FROM json_each(coalesce(?1, '[]'))),
+             birth AS (
+                 SELECT person_id, date_text, date_json, sort_key, place_id,
+                        row_number() OVER (PARTITION BY person_id ORDER BY is_primary DESC, id) AS rn
+                 FROM event WHERE kind = 'birth' AND person_id IS NOT NULL
+                   AND (?1 IS NULL OR person_id IN (SELECT id FROM ids))
+             ), parents AS (
+                 SELECT fc.person_id, count(f.partner1) + count(f.partner2) AS n
+                 FROM family_child fc JOIN family f ON f.id = fc.family_id
+                 WHERE ?1 IS NULL OR fc.person_id IN (SELECT id FROM ids)
+                 GROUP BY fc.person_id
+             )
+             SELECT p.id, p.sex, p.living,
+                    coalesce(n.given, ''), coalesce(n.surname, ''), coalesce(b.surname, ''),
+                    bi.date_text,
+                    (SELECT date_text FROM event WHERE person_id = p.id AND kind = 'death' ORDER BY is_primary DESC, id LIMIT 1),
+                    bi.sort_key, bi.date_json, bi.place_id IS NOT NULL,
+                    coalesce(pa.n, 0),
+                    EXISTS (SELECT 1 FROM event WHERE person_id = p.id AND kind = 'residence'),
+                    EXISTS (SELECT 1 FROM event WHERE person_id = p.id AND kind = 'education'),
+                    EXISTS (SELECT 1 FROM event WHERE person_id = p.id AND kind = 'occupation'),
+                    coalesce(nullif(trim(p.legacy_id), ''), CAST(p.id AS TEXT))
+             FROM person p
+             LEFT JOIN person_name n ON n.person_id = p.id AND n.kind = 'primary'
+             LEFT JOIN person_name b ON b.person_id = p.id AND b.kind = 'birth'
+             LEFT JOIN birth bi ON bi.person_id = p.id AND bi.rn = 1
+             LEFT JOIN parents pa ON pa.person_id = p.id
+             WHERE ?1 IS NULL OR p.id IN (SELECT id FROM ids)
+             GROUP BY p.id
+             ORDER BY coalesce(nullif(n.surname, ''), b.surname) COLLATE NOCASE, n.given COLLATE NOCASE, p.id",
+        )?;
+        let rows = stmt
+            .query_map([only], |r| {
+                let given: String = r.get(3)?;
+                let surname: String = r.get(4)?;
+                let birth_surname: String = r.get(5)?;
+                let birth: Option<String> = r.get(6)?;
+                let death: Option<String> = r.get(7)?;
+                let date: Option<GenDate> = r
+                    .get::<_, Option<String>>(9)?
+                    .and_then(|j| serde_json::from_str(&j).ok());
+                let parents: i64 = r.get(11)?;
+                // Stejná pravidla jako v Ancestry 1: 11 důležitých údajů.
+                let (day, month, year) = match date {
+                    Some(GenDate::Single {
+                        date,
+                        qualifier: DateQualifier::Exact,
+                    }) => (date.day.is_some(), date.month.is_some(), true),
+                    _ => (false, false, false),
+                };
+                let flags = [
+                    !given.is_empty(),
+                    !surname.is_empty() || !birth_surname.is_empty(),
+                    day,
+                    month,
+                    year,
+                    r.get(10)?,
+                    parents >= 1,
+                    parents >= 2,
+                    r.get(12)?,
+                    r.get(13)?,
+                    r.get(14)?,
+                ];
+                let filled = flags.iter().filter(|&&f| f).count() * 100 / flags.len();
+                Ok(PersonSummary {
+                    id: r.get(0)?,
+                    sex: Sex::from_code(&r.get::<_, String>(1)?),
+                    living: r.get(2)?,
+                    given,
+                    surname,
+                    birth_surname,
+                    birth: birth.filter(|s| !s.is_empty()),
+                    death: death.filter(|s| !s.is_empty()),
+                    ident: r.get(15)?,
+                    birth_sort: r.get(8)?,
+                    filled: filled as u8,
+                })
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows)
+    }
+
+    pub fn stats(&self) -> Result<TreeStats, StoreError> {
+        let count = |table: &str| -> Result<i64, StoreError> {
+            Ok(self
+                .conn
+                .query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r.get(0))?)
+        };
+        Ok(TreeStats {
+            people: count("person")?,
+            families: count("family")?,
+            events: count("event")?,
+            media: count("media")?,
+            groups: count("person_group")?,
+        })
+    }
+}
+
+pub(crate) fn insert_names(
+    conn: &Connection,
+    person: PersonId,
+    names: &[Name],
+) -> Result<(), StoreError> {
+    for (pos, n) in names.iter().enumerate() {
+        conn.execute(
+            "INSERT INTO person_name (person_id, position, kind, given, surname, prefix_title, suffix_title)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            params![person, pos as i64, name_kind_code(n.kind), n.given, n.surname, n.prefix_title, n.suffix_title],
+        )?;
+    }
+    Ok(())
+}

@@ -65,7 +65,7 @@ jobs:
       - name: Atomické ukládání (Windows)
         if: runner.os == 'Windows'
         # testy jádra jinak běží jen na Linuxu; zápis souborů se na Windows chová jinak
-        run: cargo test -p ancestry-core --lib safety
+        run: cargo test -p atavia-core --lib safety
       - name: Sestavení aplikace
         working-directory: app
         run: |

@@ -1,6 +1,6 @@
 //! Prameny a citace: správa pramenů rodokmenu.
 
-use ancestry_core::sources::{SourceData, SourceId, SourceInfo, SourceUse};
+use atavia_core::sources::{SourceData, SourceId, SourceInfo, SourceUse};
 use tauri::State;
 
 use crate::{AppState, Edited, UiError, mutate, read_tree};

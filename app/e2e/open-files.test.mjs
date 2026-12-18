@@ -8,7 +8,7 @@ import path from "node:path";
 import { byText, containing, el, exe, useApp } from "./helpers.mjs";
 
 // malý vymyšlený rodokmen ve formátu Ancestry 1 (.rodx = XML)
-const dir = mkdtempSync(path.join(os.tmpdir(), "ancestry-e2e-"));
+const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-"));
 const file = path.join(dir, "Předaný rodokmen.rodx");
 writeFileSync(
   file,
