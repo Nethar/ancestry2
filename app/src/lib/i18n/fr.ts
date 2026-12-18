@@ -251,6 +251,7 @@ const messages: Translation = {
     female: "femme",
     unknownSex: "inconnu",
     living: "vivant",
+    livingDead: "Une personne avec un décès ou une inhumation saisis, ou née depuis plus longtemps que l’âge maximal, n’est pas vivante.",
     locked: "verrouillé",
     lockedNote: "Cette fiche est verrouillée, ses données ne peuvent pas être modifiées. Décochez « Verrouillé » pour la modifier.",
     namePrimary: "Nom",
