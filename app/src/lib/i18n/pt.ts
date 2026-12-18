@@ -7,6 +7,7 @@ const pessoas = (n: number) => (Math.abs(n) === 1 ? "pessoa" : "pessoas");
 const messages: Translation = {
   common: {
     close: "Fechar",
+    done: "Concluído",
     cancel: "Cancelar",
     save: "Guardar",
     add: "Adicionar",

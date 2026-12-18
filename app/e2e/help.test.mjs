@@ -54,8 +54,9 @@ test("F1 najde kapitolu nápovědy i v jiném jazyce", async () => {
   await el(byText("Settings", "h2"));
   await pressF1();
   assert.deepEqual(await opened(), [`${HELP}#nastaveni`]);
-  // náhled jazyka se Zrušit vrátí, další soubory testů začínají česky
-  await (await inModal(byText("Cancel", "button"))).click();
+  // čeština zpět, další soubory testů začínají česky (jazyk se uloží zavřením okna)
+  await click(By.css("#settings-language option[value='cs']"));
+  await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
   await el(byText("Soubor", "button"));
 });

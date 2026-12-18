@@ -1,5 +1,5 @@
-// Volba jazyka v Nastavení: okno se přepne hned jako náhled, Zrušit vrátí původní jazyk.
-// Test jiný jazyk neukládá (Uložit), aby další soubory testů začínaly česky.
+// Volba jazyka v Nastavení: okno se přepne hned a jazyk zůstane i po zavření okna.
+// Test nakonec vrátí češtinu, aby další soubory testů začínaly česky.
 import { test } from "node:test";
 import { byText, click, el, inModal, gone, By, useApp } from "./helpers.mjs";
 
@@ -12,21 +12,19 @@ const cancel = async (label) => {
   await gone(By.css("[aria-modal]"));
 };
 
-test("náhled jazyka a návrat zpět", async () => {
+test("jazyk se přepne hned a zavřením okna se zapamatuje", async () => {
   await click(settingsButton("Nastavení"));
   await pick("sk");
   await el(byText("Súbor", "button"));
-  await cancel("Zrušiť");
-  await el(byText("Otevřít rodokmen…", "button"));
-
-  await click(settingsButton("Nastavení"));
   await pick("en");
   await el(byText("File", "button"));
   await el(byText("Reports", "button"));
+  await cancel("Close");
+  await el(byText("File", "button"));
+
+  await click(settingsButton("Settings"));
   await pick("cs");
   await el(byText("Otevřít rodokmen…", "button"));
-  await pick("en");
-  await cancel("Cancel");
-  await el(byText("Otevřít rodokmen…", "button"));
+  await cancel("Zavřít");
   await el(byText("Soubor", "button"));
 });

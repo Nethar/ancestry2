@@ -6,6 +6,7 @@ const persons = (n: number) => (n === 1 ? "person" : "people");
 const messages: Translation = {
   common: {
     close: "Close",
+    done: "Done",
     cancel: "Cancel",
     save: "Save",
     add: "Add",

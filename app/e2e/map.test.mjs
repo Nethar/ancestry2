@@ -14,7 +14,7 @@ async function addResidence(place, from) {
   const row = rows[rows.length - 1];
   await (await row.findElement(By.css("input.main"))).sendKeys(place);
   await (await row.findElement(By.css('input[aria-label="Od"]'))).sendKeys(from);
-  const save = await inModal(byText("Uložit", "button"));
+  const save = await inModal(byText("Zavřít", "button"));
   await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' }); arguments[0].click()", save);
   await gone(By.css("[aria-modal]"));
 }

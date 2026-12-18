@@ -71,7 +71,7 @@ test("uložené zobrazení", async () => {
   // komentář
   await click(byText("+ Komentář…", "button"));
   await (await inModal(By.css("textarea"))).sendKeys("Testovací poznámka");
-  await (await inModal(byText("Uložit", "button"))).click();
+  await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
   await driver.wait(async () => (await driver.findElements(By.css("svg g.comment"))).length === 1, 10000);
 
@@ -118,7 +118,7 @@ test("uložené zobrazení", async () => {
 test("nastavení a klávesa F9", async () => {
   await click(By.css('button[title="Nastavení"]'));
   await type(By.id("snippet-F9"), "farnost Testov");
-  await (await inModal(byText("Uložit", "button"))).click();
+  await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
   const search = await el(By.css("input.search"));
   await search.click();

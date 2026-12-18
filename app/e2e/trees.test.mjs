@@ -55,7 +55,7 @@ test("vzhled boxů: šablona řádků a popisek svatby", async () => {
   await first.sendKeys("ID ");
   await (await inModal(byText("ID", "button"))).click();
   await (await inModal(By.xpath(".//label[contains(., 'Popisek svatby')]/input"))).click();
-  await (await inModal(byText("Použít", "button"))).click();
+  await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
   // boxy mají čtyři řádky a první ukazuje identifikátor
   await driver.wait(async () => {
@@ -69,7 +69,7 @@ test("vzhled boxů: šablona řádků a popisek svatby", async () => {
   // vrátí výchozí vzhled
   await click(byText("Vzhled boxů…", "button"));
   await (await inModal(byText("Výchozí", "button"))).click();
-  await (await inModal(byText("Použít", "button"))).click();
+  await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
   await driver.wait(async () => {
     for (const t of await driver.findElements(By.css("svg g.node.root text"))) if ((await t.getText()).startsWith("ID ")) return false;

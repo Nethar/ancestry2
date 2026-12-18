@@ -77,7 +77,7 @@ test("Zavřít vrátí úvodní obrazovku a volba je i v Nastavení", async () =
   await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' })", option);
   assert.ok(await option.isSelected());
   await option.click();
-  await (await inModal(byText("Uložit", "button"))).click();
+  await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
   assert.equal(await driver.executeScript("return localStorage.getItem('openLastOnStart')"), "false");
   assert.ok(!(await auto.isSelected()));
@@ -86,7 +86,7 @@ test("Zavřít vrátí úvodní obrazovku a volba je i v Nastavení", async () =
   await auto.click();
   await click(By.css("header button[title='Nastavení']"));
   assert.ok(await (await inModal(By.id("other-open-last"))).isSelected());
-  await (await inModal(byText("Zrušit", "button"))).click();
+  await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
 });
 

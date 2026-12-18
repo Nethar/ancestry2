@@ -15,7 +15,7 @@ test("nový pramen ve správě pramenů", async () => {
   await (await inModal(button("+ Nový pramen"))).click();
   await (await inModal(By.css('input[placeholder^="např. Matrika"]'))).sendKeys("Matrika N 1900 Třebíč");
   await (await inModal(By.css('input[placeholder^="např. SOA"]'))).sendKeys("MZA Brno");
-  await (await inModal(button("Uložit"))).click();
+  await (await inModal(button("Přidat"))).click();
   await el(containing("necitováno"));
   await closeModal();
 });
@@ -37,7 +37,7 @@ test("pramen u narození a kmotr propojený s osobou", async () => {
   await (await inModal(By.xpath(".//li/button[contains(., 'Josef')]"))).click();
   await (await inModal(button("Propojit"))).click();
   await gone(containing("Kdo to je v rodokmenu?"));
-  await (await inModal(button("Uložit"))).click();
+  await (await inModal(button("Zavřít"))).click();
   await gone(By.css("[aria-modal]"));
 
   await el(containing("Matrika N 1900 Třebíč (MZA Brno), fol. 5"));

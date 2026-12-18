@@ -38,6 +38,15 @@
 
   // svelte-ignore state_referenced_locally
   let draft = $state<BoxStyle>(localizeStyle(normalizeStyle(structuredClone($state.snapshot(style)))));
+  // Vzhled se použije při zavření okna (Zavřít, křížek, Esc, klik mimo okno), jako
+  // ostatní okna s úpravami; nezměněný vzhled se znovu neukládá.
+  const result = () => canonicalStyle(normalizeStyle($state.snapshot(draft)));
+  const start = JSON.stringify(result());
+  function close() {
+    const next = result();
+    if (JSON.stringify(next) === start) onclose();
+    else onapply(next);
+  }
   /** Pole, do kterého se vkládá údaj kliknutím (osoba: číslo řádku, svatba: "w0"/"w1"). */
   let focused = $state<number | string>(0);
   const inputs: Record<string, HTMLInputElement | null> = $state({});
@@ -128,7 +137,7 @@
   });
 </script>
 
-<Modal title={title ?? t().boxStyle.title} {onclose} wide>
+<Modal title={title ?? t().boxStyle.title} onclose={close} wide>
   <div class="cols">
     <div class="form">
       <div class="presets">
@@ -213,8 +222,7 @@
   {#snippet footer()}
     <button onclick={() => (draft = localizeStyle(normalizeStyle(structuredClone(DEFAULT_BOX))))}>{t().boxStyle.default}</button>
     <span class="spacer"></span>
-    <button onclick={onclose}>{t().common.cancel}</button>
-    <button class="primary" onclick={() => onapply(canonicalStyle(normalizeStyle($state.snapshot(draft))))}>{t().boxStyle.apply}</button>
+    <button class="primary" onclick={close}>{t().common.close}</button>
   {/snippet}
 </Modal>
 

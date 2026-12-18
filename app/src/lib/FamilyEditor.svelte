@@ -1,6 +1,8 @@
 <script lang="ts">
   import { t } from "$lib/i18n";
   // Úprava svazku: druh (manželství, partneři, rozvod) a jeho události.
+  // Jako ostatní okna s úpravami se ukládá samo při zavření (Zavřít, křížek, Esc,
+  // klik mimo okno); změnu jde vrátit tlačítkem Zpět.
   import EventsEditor from "./EventsEditor.svelte";
   import Modal from "./Modal.svelte";
   import { emptyEvent, eventData } from "./edit";
@@ -12,8 +14,12 @@
     union,
     onsave,
     onclose,
-  }: { union: Union; onsave: (kind: string, events: EventData[]) => void; onclose: () => void } =
-    $props();
+  }: {
+    union: Union;
+    /** Uloží změny a okno zavře; při chybě (vrací false) zůstane otevřené. */
+    onsave: (kind: string, events: EventData[]) => Promise<boolean> | boolean;
+    onclose: () => void;
+  } = $props();
 
   // svelte-ignore state_referenced_locally
   let kind = $state(union.kind);
@@ -26,6 +32,18 @@
   const start = JSON.stringify({ kind, events: $state.snapshot(events) });
   const dirty = () => JSON.stringify({ kind, events: $state.snapshot(events) }) !== start;
 
+  let closing = false;
+  async function close() {
+    if (closing) return;
+    if (!dirty()) return onclose();
+    closing = true;
+    try {
+      await onsave(kind, $state.snapshot(events) as EventData[]);
+    } finally {
+      closing = false;
+    }
+  }
+
   let warnings = $state<Warning[]>([]);
   $effect(() => {
     const snapshot = $state.snapshot(events);
@@ -36,7 +54,7 @@
   });
 </script>
 
-<Modal title={t().editor.union} {onclose} {dirty} wide>
+<Modal title={t().editor.union} onclose={close} wide>
   <label class="kind">
     {t().editor.unionKind}
     <select bind:value={kind}>
@@ -45,8 +63,7 @@
   </label>
   <EventsEditor bind:events kinds={FAMILY_EVENT_KINDS} {warnings} />
   {#snippet footer()}
-    <button onclick={onclose}>{t().common.cancel}</button>
-    <button class="primary" onclick={() => onsave(kind, $state.snapshot(events) as EventData[])}>{t().common.save}</button>
+    <button class="primary" onclick={close}>{t().common.close}</button>
   {/snippet}
 </Modal>
 
