@@ -77,7 +77,8 @@ jobs:
             arch: aarch64
             assets: '_aarch64\.(dmg|app\.tar\.gz(\.sig)?)$'
           - name: macOS (Intel)
-            platform: macos-latest
+            # Intel stroje mají vlastní frontu; macOS arm64 runnery bývají přetížené
+            platform: macos-15-intel
             args: --target x86_64-apple-darwin
             arch: x64
             assets: '_x64\.(dmg|app\.tar\.gz(\.sig)?)$'
