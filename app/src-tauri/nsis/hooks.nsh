@@ -1,5 +1,56 @@
 ; Háčky instalátoru NSIS (tauri.conf.json → bundle.windows.nsis.installerHooks).
 
+;
+; Instalátor běží bez práv správce (installMode „currentUser“). Když uživatel zvolí
+; složku, do které nemá právo zapisovat (typicky C:\Program Files), instalace by
+; v půlce skončila chybou. Proto se nejdřív zkusí do složky zapsat; když to nejde,
+; instalátor se sám spustí znovu s žádostí o práva správce (UAC) se stejnými
+; parametry a stejnou složkou. Totéž platí pro tichou aktualizaci instalace, která
+; už v takové složce je. Parametr /ELEVATED brání nekonečnému opakování.
+!macro ATAVIA_ENSURE_WRITABLE
+  ClearErrors
+  CreateDirectory "$INSTDIR"
+  FileOpen $R0 "$INSTDIR\atavia-zapis.tmp" w
+  ${If} ${Errors}
+    ${GetOptions} $InstallerArgs "/ELEVATED" $R1
+    ${IfNot} ${Errors}
+      ; už běžíme jako správce a zapsat stejně nejde
+      ${If} $LANGUAGE == 1029
+        StrCpy $R2 "Do složky $INSTDIR nelze zapisovat ani s právy správce. Zvolte prosím jinou složku."
+      ${ElseIf} $LANGUAGE == 1051
+        StrCpy $R2 "Do priečinka $INSTDIR nie je možné zapisovať ani s právami správcu. Zvoľte prosím iný priečinok."
+      ${Else}
+        StrCpy $R2 "Cannot write to $INSTDIR even with administrator rights. Please choose another folder."
+      ${EndIf}
+      MessageBox MB_ICONSTOP|MB_OK "$R2" /SD IDOK
+      Quit
+    ${EndIf}
+    ${If} $PassiveMode <> 1
+    ${AndIfNot} ${Silent}
+      ${If} $LANGUAGE == 1029
+        StrCpy $R2 "Do složky $INSTDIR může instalovat jen správce počítače.$\r$\n$\r$\nPokračovat s právy správce? (Ne = ukončit instalaci; pak ji můžete spustit znovu a zvolit jinou složku.)"
+      ${ElseIf} $LANGUAGE == 1051
+        StrCpy $R2 "Do priečinka $INSTDIR môže inštalovať len správca počítača.$\r$\n$\r$\nPokračovať s právami správcu? (Nie = ukončiť inštaláciu; potom ju môžete spustiť znova a zvoliť iný priečinok.)"
+      ${Else}
+        StrCpy $R2 "Only an administrator can install into $INSTDIR.$\r$\n$\r$\nContinue with administrator rights? (No = quit; you can then run the installer again and choose another folder.)"
+      ${EndIf}
+      MessageBox MB_ICONQUESTION|MB_YESNO "$R2" IDYES atavia_elevate
+      ; Ne: instalace skončí, nic se nezapsalo
+      Quit
+    ${EndIf}
+    atavia_elevate:
+    ; /P: znovu spuštěný instalátor už se na nic neptá a rovnou instaluje
+    ${GetOptions} $InstallerArgs "/P" $R1
+    ${If} ${Errors}
+      StrCpy $InstallerArgs "$InstallerArgs /P"
+    ${EndIf}
+    ExecShell "runas" "$EXEPATH" "$InstallerArgs /ELEVATED /D=$INSTDIR"
+    Quit
+  ${EndIf}
+  FileClose $R0
+  Delete "$INSTDIR\atavia-zapis.tmp"
+!macroend
+
 ; Program se dřív jmenoval „Ancestry 2“ a instaloval se do složky podle tohoto názvu.
 ; Instalace nebo aktualizace na Atavia 2 starou instalaci nejdřív tiše odinstaluje
 ; (soubory, zástupce, záznam v Programech a funkcích), aby v počítači nezůstaly dvě kopie.
@@ -8,6 +59,7 @@
 ; bez /DELETEAPPDATA data programu nechá.
 ; Běží před zápisem přípon souborů, takže přípony pak zaregistruje už nová instalace.
 !macro NSIS_HOOK_PREINSTALL
+  !insertmacro ATAVIA_ENSURE_WRITABLE
   ReadRegStr $R1 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Ancestry 2" "InstallLocation"
   ${If} $R1 != ""
     ; cesta je uložená v uvozovkách
