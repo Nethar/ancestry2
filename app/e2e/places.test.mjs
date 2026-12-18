@@ -56,11 +56,12 @@ test("údaje místa a další názvy", async () => {
   await (await inModal(byText("+ Přidat název", "button"))).click();
   await (await inModal(By.css('table.names input[aria-label="Název"]'))).sendKeys("Brandeis an der Elbe");
   await (await inModal(By.css('table.names input[aria-label="Jazyk"]'))).sendKeys("de");
-  await (await inModal(byText("Uložit", "button"))).click();
-  await el(containing("Středočeský kraj", "div"));
+  // přepnutím na jiné místo se rozepsané údaje samy uloží
+  await selectPlace("Brandýs n. Labem");
   // nadřazený kraj se založil jako nové místo
   await el(containing("3 místa"));
   await selectPlace("Brandýs nad Labem");
+  await el(containing("Středočeský kraj", "div"));
   assert.equal(await (await inModal(By.id("place-coords"))).getAttribute("value"), "50.18333, 14.66667");
   assert.equal(
     await (await inModal(By.css('table.names input[aria-label="Název"]'))).getAttribute("value"),
@@ -98,13 +99,19 @@ test("smazání nepoužitého místa", async () => {
   await el(containing("1 místo"));
   await selectPlace("Brandýs nad Labem");
   assert.equal(await (await inModal(byText("Smazat místo", "button"))).isEnabled(), false);
+  // zavřením okna se rozepsaná poznámka uloží
+  await (await inModal(By.id("place-note"))).sendKeys("Poznámka k místu");
+  await closeModal();
+  await openTool("Správa míst…");
+  await selectPlace("Brandýs nad Labem");
+  assert.equal(await (await inModal(By.id("place-note"))).getAttribute("value"), "Poznámka k místu");
   await closeModal();
 });
 
 test("souřadnice ze seznamu obcí", async () => {
   await addResidence("Tábor");
   await openTool("Správa míst…");
-  await (await inModal(By.xpath('.//button[starts-with(normalize-space(.), "Potvrdit návrhy obcí")]'))).click();
+  await (await inModal(By.xpath('.//button[starts-with(normalize-space(.), "Doplnit souřadnice")]'))).click();
   // návrhy se načítají až po otevření (Windows bývá pomalejší)
   const box = await el(By.css('table.proposals input[aria-label="Tábor"]'));
   assert.equal(await box.isSelected(), true);

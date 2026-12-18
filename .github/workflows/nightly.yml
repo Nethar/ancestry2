@@ -7,8 +7,8 @@ name: Vydání
 on:
   push:
     branches: [main]
-    # Změny jen webu nebo dokumentace aplikaci nemění.
-    paths-ignore: ["site/**", "**.md"]
+    # Změny jen webu, dokumentace nebo seznamu změn aplikaci nemění (řádky changes/ vyjdou s další verzí).
+    paths-ignore: ["site/**", "**.md", "changes/**"]
   workflow_dispatch:
 
 # Rozběhnuté sestavení se dokončí a vydá; další spojení mezitím počká (čekající běh

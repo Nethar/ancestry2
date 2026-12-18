@@ -4,6 +4,7 @@
   import { t } from "$lib/i18n";
   // Seznam událostí ve formuláři: druh, datum, místo, popis a doplňující údaje.
   import { emptyEvent } from "./edit";
+  import DateField from "./features/date-input/DateField.svelte";
   import CitationsEditor from "./features/sources/CitationsEditor.svelte";
   import PersonLink from "./features/sources/PersonLink.svelte";
   import { EVENT_DETAILS, detailLabel, eventLabel } from "./labels";
@@ -48,7 +49,7 @@
         {:else}
           <input class="kind" bind:value={e.kind} placeholder={t().editor.eventKind} />
         {/if}
-        <input class="date" class:bad={warnings.some((w) => w.event === i)} bind:value={e.date} placeholder={t().editor.datePlaceholder} />
+        <DateField bind:value={e.date} bad={warnings.some((w) => w.event === i)} placeholder={t().editor.datePlaceholder} />
         <span class="weekday">{weekdayOf(e.date) ?? ""}</span>
         <button class="icon" title={t().editor.removeEvent} onclick={() => events.splice(i, 1)}>✕</button>
       </div>
@@ -101,7 +102,6 @@
   .link { border: none; background: transparent; color: var(--accent); padding: 0; font-size: 0.85rem; }
   select { align-self: flex-start; }
   .warning { color: #9a6700; font-size: 0.85rem; }
-  .bad { border-color: #d4a72c !important; }
   .weekday { width: 4.5rem; flex: none; color: var(--muted); font-size: 0.8rem; }
   .weekday:empty { display: none; }
 </style>

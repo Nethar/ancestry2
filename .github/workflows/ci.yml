@@ -12,6 +12,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changelog:
+    # PR nesmí měnit oddíly už vydaných verzí v site/zmeny.html (novinky patří do changes/).
+    # Opravu vydaného seznamu změn smí jen PR s názvem „Seznam změn: …“.
+    name: Seznam změn
+    if: github.event_name == 'pull_request' && !startsWith(github.event.pull_request.title, 'Seznam změn')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # stav po spojení s main a main před ním (HEAD^1)
+          fetch-depth: 2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Vydané verze beze změny
+        run: |
+          git show HEAD^1:site/zmeny.html > "$RUNNER_TEMP/pred.html"
+          node .github/scripts/changelog.mjs guard "$RUNNER_TEMP/pred.html" site/zmeny.html
+
   test:
     name: Testy (Linux)
     runs-on: ubuntu-24.04

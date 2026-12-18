@@ -63,6 +63,8 @@ export interface VideoData {
   life: LifeItem[];
   photos: LifePhoto[];
   journey: JourneyStop[];
+  /** Kolik míst událostí předků nemá souřadnice. */
+  journey_missing: number;
   facts: TreeFacts;
 }
 

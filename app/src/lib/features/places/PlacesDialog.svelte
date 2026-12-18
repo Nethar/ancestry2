@@ -5,6 +5,7 @@
   // sloučení variant téhož místa a mazání nepoužitých míst. Každá změna je krok
   // historie, jde tedy vrátit tlačítkem Zpět.
   import { invoke } from "@tauri-apps/api/core";
+  import { tick, untrack } from "svelte";
   import Modal from "$lib/Modal.svelte";
   import { eventLabel } from "$lib/labels";
   import type { Edited, UiError } from "$lib/types";
@@ -24,7 +25,17 @@
     type PlaceUse,
   } from "./types";
 
-  let { app, onclose }: FeatureProps = $props();
+  let {
+    app,
+    onclose,
+    focusName = null,
+    onlyMissing = false,
+  }: FeatureProps & {
+    /** Otevře rovnou místo tohoto jména (z mapy: místo bez souřadnic). */
+    focusName?: string | null;
+    /** Seznam hned zúžený na místa bez souřadnic. */
+    onlyMissing?: boolean;
+  } = $props();
 
   /** Nejvýš tolik míst se vykreslí v seznamu (zbytek najde hledání). */
   const LIST_LIMIT = 400;
@@ -34,7 +45,7 @@
   let current = $state<number | null>(null);
   let query = $state("");
   let onlyVariants = $state(false);
-  let noCoords = $state(false);
+  let noCoords = $state(untrack(() => onlyMissing));
   /** Návrhy obcí pro všechna místa bez souřadnic (tečky v seznamu, karta „Kde to je?“). */
   let suggestions = $state<CoordinateProposal[]>([]);
   /** Místa, u kterých uživatel kartu odmítl („nechat bez polohy“). */
@@ -137,7 +148,13 @@
       ]);
       await loadSuggestions();
       if (current !== null && !byId.has(current)) current = null;
-      select(current ?? places[0]?.id ?? null);
+      const focus = untrack(() => focusName);
+      const first = current === null && focus ? places.find((p) => p.data.name === focus) : undefined;
+      await select(current ?? first?.id ?? places[0]?.id ?? null);
+      if (first) {
+        await tick();
+        document.querySelector(".list button.active")?.scrollIntoView({ block: "nearest" });
+      }
     } catch (e) {
       error = errorText(e);
     }
@@ -159,6 +176,7 @@
     const p = id === null ? null : byId.get(id);
     form = p ? structuredClone($state.snapshot(p.data)) : empty();
     parentName = p?.data.parent != null ? (byId.get(p.data.parent)?.data.name ?? "") : "";
+    parentOrig = parentName;
     coordsText = p ? formatCoords(p.data.lat, p.data.lon) : "";
     uses = id === null ? [] : await invoke<PlaceUse[]>("place_uses", { place: id }).catch(() => []);
   }
@@ -180,11 +198,45 @@
     }
   }
 
-  async function save() {
-    if (current === null) return;
+  /** Název nadřazeného místa, jak byl při výběru místa (pro poznání změny). */
+  let parentOrig = "";
+
+  /** Liší se formulář od uloženého místa? */
+  function dirty(): boolean {
+    if (!place) return false;
+    const d = place.data;
+    const names = (n: PlaceData["names"]) => JSON.stringify(n.filter((x) => x.name.trim()));
+    return (
+      form.name.trim() !== d.name ||
+      form.kind !== d.kind ||
+      form.note.trim() !== d.note ||
+      parentName.trim() !== parentOrig ||
+      coordsText.trim() !== formatCoords(d.lat, d.lon) ||
+      names($state.snapshot(form.names)) !== names(d.names)
+    );
+  }
+
+  /** Uloží rozepsaný detail místa (při zavření okna, přepnutí místa a před jinou akcí). */
+  async function flush(): Promise<boolean> {
+    return !dirty() || (await save(false));
+  }
+
+  async function close() {
+    if (await flush()) onclose();
+  }
+
+  async function choose(id: number) {
+    if (id === current) return;
+    if (!(await flush())) return;
+    lastDone = "";
+    await select(id);
+  }
+
+  async function save(reselect = true): Promise<boolean> {
+    if (current === null) return true;
     if (coordsBad) {
       error = tx().coordsBad;
-      return;
+      return false;
     }
     let parent: number | null = null;
     const pname = parentName.trim();
@@ -192,7 +244,7 @@
       const found = places.find((p) => p.data.name === pname);
       if (found) parent = found.id;
       else {
-        if (!(await run("place_add", { data: { ...empty(), name: pname } }, tx().saved))) return;
+        if (!(await run("place_add", { data: { ...empty(), name: pname } }, tx().saved))) return false;
         parent = places.find((p) => p.data.name === pname)?.id ?? null;
       }
     }
@@ -204,10 +256,13 @@
       names: form.names.filter((n) => n.name.trim()),
     };
     const id = current;
-    if (await run("place_update", { id, data }, tx().saved)) select(id);
+    if (!(await run("place_update", { id, data }, tx().saved))) return false;
+    if (reselect) await select(id);
+    return true;
   }
 
   async function addPlace() {
+    if (!(await flush())) return;
     const base = tx().newPlaceName;
     let name = base;
     for (let i = 2; places.some((p) => p.data.name === name); i++) name = `${base} ${i}`;
@@ -220,7 +275,7 @@
   }
 
   async function merge() {
-    if (current === null) return;
+    if (current === null || !(await flush())) return;
     const others = [...mergeChecked];
     if (mergeExtra) others.push(mergeExtra.id);
     const id = current;
@@ -276,7 +331,7 @@
 
   /** Potvrzení v kartě: uloží se hned (jde vrátit tlačítkem Zpět). */
   async function confirm(exact?: AddressHit) {
-    if (current === null || !place) return;
+    if (current === null || !place || !(await flush())) return;
     const hit = cardHits[choice];
     if (!hit && !exact) return;
     const id = current;
@@ -312,6 +367,7 @@
   }
 
   async function openProposals() {
+    if (!proposals && !(await flush())) return;
     error = "";
     try {
       proposals = await invoke<CoordinateProposal[]>("place_coord_proposals", { place: null });
@@ -372,13 +428,14 @@
     );
   }
 
-  function goTo(id: number) {
+  async function goTo(id: number) {
+    if (!(await flush())) return;
     onclose();
     app.go(id);
   }
 </script>
 
-<Modal title={tx().title} {onclose} wide>
+<Modal title={tx().title} onclose={close} wide>
   <div class="layout">
     <section class="list">
       <input type="search" placeholder={tx().filter} bind:value={query} aria-label={tx().filter} />
@@ -392,10 +449,7 @@
               class:variant={onlyVariants && variants.some((g) => g[0] === p.id)}
               role="option"
               aria-selected={p.id === current}
-              onclick={() => {
-                lastDone = "";
-                select(p.id);
-              }}
+              onclick={() => choose(p.id)}
             >
               <span
                 class="dot"
@@ -670,8 +724,7 @@
       <button class="danger" disabled={place.events > 0} title={tx().deleteTitle} onclick={remove}>{tx().deletePlace}</button>
       <span class="spacer"></span>
     {/if}
-    <button onclick={onclose}>{t().common.close}</button>
-    {#if place}<button class="primary" onclick={save}>{t().common.save}</button>{/if}
+    <button class="primary" onclick={close}>{t().common.close}</button>
   {/snippet}
 </Modal>
 

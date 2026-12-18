@@ -1,0 +1,1 @@
+Přidané prázdné políčko na kartě osoby (+ příčina, + svědek, další jméno nebo událost) už hned nezmizí a počká na vyplnění.

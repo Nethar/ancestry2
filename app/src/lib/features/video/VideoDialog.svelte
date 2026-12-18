@@ -7,6 +7,7 @@
   import { save } from "@tauri-apps/plugin-dialog";
   import Modal from "$lib/Modal.svelte";
   import { today } from "../anniversaries/calendar";
+  import PlacesDialog from "../places/PlacesDialog.svelte";
   import type { FeatureProps } from "../types";
   import { encoder, render } from "./encode";
   import { defaultTitle, emptyReason, prepare, type Scene } from "./scenes";
@@ -28,6 +29,9 @@
   let data = $state<VideoData | null>(null);
   let title = $state("");
   let titleEdited = $state(false);
+  // Správa míst otevřená z poznámky u cesty rodiny; po zavření se data načtou znovu
+  let placesOpen = $state(false);
+  let reload = $state(0);
   let scene = $state<Scene | null>(null);
   let error = $state("");
   let progress = $state<number | null>(null);
@@ -49,6 +53,7 @@
     const person = app.selected;
     const { generations, living } = options;
     void app.version;
+    void reload;
     if (person === null) {
       data = null;
       return;
@@ -177,6 +182,13 @@
           <input class="num" type="number" min="1" max="8" bind:value={options.generations} />
         </label>
       {/if}
+      {#if options.concept === "journey" && data}
+        <div class="coords">
+          <p>{tx().coordsNote}</p>
+          {#if data.journey_missing > 0}<p><b>{tx().coordsMissing(data.journey_missing)}</b></p>{/if}
+          <button class="link" onclick={() => (placesOpen = true)}>{tx().openPlaces}</button>
+        </div>
+      {/if}
       <label class="row">
         {tx().living}
         <select bind:value={options.living}>
@@ -203,6 +215,16 @@
   {/snippet}
 </Modal>
 
+{#if placesOpen}
+  <PlacesDialog
+    {app}
+    onclose={() => {
+      placesOpen = false;
+      reload++;
+    }}
+  />
+{/if}
+
 <style>
   .layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(16rem, 1fr); gap: 1rem; min-height: 30rem; }
   .stage {
@@ -223,6 +245,15 @@
   .row input[type="text"], .row select { flex: 1; max-width: 16rem; }
   .num { width: 4.5rem; }
   .note { color: var(--muted); font-size: 0.9rem; margin: 0; }
+  .coords {
+    font-size: 0.9rem; padding: 0.5rem 0.7rem; border-radius: var(--radius);
+    background: var(--panel-2); border: 1px solid var(--border);
+  }
+  .coords p { margin: 0 0 0.3rem; }
+  .link {
+    border: none; background: transparent; padding: 0; color: var(--accent);
+    text-decoration: underline; cursor: pointer; font-size: inherit;
+  }
   .error { color: var(--danger); margin: 0; }
   progress { width: 100%; }
   .saving { margin-right: auto; }
