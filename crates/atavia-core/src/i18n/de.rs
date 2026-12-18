@@ -128,6 +128,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "places.bad_coords",
         "Die Breite muss zwischen −90 und 90, die Länge zwischen −180 und 180 liegen.",
     ),
+    (
+        "places.address_failed",
+        "Das Adressregister ČÚZK ist nicht erreichbar. Besteht eine Internetverbindung?",
+    ),
     ("history.change_ident", "Neue Kennung für"),
     (
         "history.reorder_partners",

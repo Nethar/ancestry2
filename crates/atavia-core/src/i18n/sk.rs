@@ -99,6 +99,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "places.bad_coords",
         "Zemepisná šírka musí byť od −90 do 90 a dĺžka od −180 do 180.",
     ),
+    (
+        "places.address_failed",
+        "Register adries ČÚZK sa nepodarilo zavolať. Ste pripojení na internet?",
+    ),
     ("history.change_ident", "zmena identifikátora osoby"),
     ("history.reorder_partners", "zmena poradia partnerov"),
     ("history.edit_union", "úprava zväzku"),

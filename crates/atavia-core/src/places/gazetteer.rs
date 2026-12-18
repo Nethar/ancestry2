@@ -5,7 +5,8 @@ use std::collections::HashMap;
 use std::io::Read;
 use std::sync::OnceLock;
 
-use serde::Serialize;
+use rusqlite::OptionalExtension;
+use serde::{Deserialize, Serialize};
 
 use super::PlaceName;
 use crate::search::fold;
@@ -190,6 +191,66 @@ pub fn lookup(query: &str, limit: usize) -> Vec<GazetteerHit> {
         .collect()
 }
 
+/// Oddělí od názvu místa číslo domu: „Sloupnice 303“, „Sloupnice č.p. 303“,
+/// „Sloupnice čp. 303/2“, „Sloupnice, č. 12a“ → („Sloupnice“, „303“ …).
+/// Vrátí `None`, když název žádné číslo domu nekončí.
+pub fn split_house_number(name: &str) -> Option<(String, String)> {
+    let name = name.trim();
+    let (head, last) = name.rsplit_once(|c: char| c.is_whitespace() || c == ',')?;
+    let mut chars = last.chars().peekable();
+    // číslo: číslice, případně /číslice a jedno písmeno na konci („12a“, „303/2“)
+    if !chars.peek().is_some_and(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    let valid = last
+        .trim_end_matches(|c: char| c.is_alphabetic())
+        .chars()
+        .all(|c| c.is_ascii_digit() || c == '/')
+        && last.chars().filter(|c| c.is_alphabetic()).count() <= 1
+        && !last.ends_with('/');
+    if !valid {
+        return None;
+    }
+    // označení před číslem („č.p.“, „čp.“, „č. p.“, „č.“, „č.ev.“, „čo.“, „No.“)
+    let mut base = head.trim_end_matches([' ', ',']).to_string();
+    loop {
+        let folded = fold(&base);
+        let Some(cut) = [
+            "c.p.", "c. p.", "cp.", "cp", "c.", "c.ev.", "c. ev.", "ev.c.", "c.o.", "co.", "no.",
+            "nr.", "cislo", "c.d.", "cd.",
+        ]
+        .iter()
+        .filter(|m| {
+            folded.ends_with(*m)
+                && folded[..folded.len() - m.len()]
+                    .chars()
+                    .last()
+                    .is_none_or(|c| c == ' ' || c == ',')
+        })
+        .map(|m| m.chars().count())
+        .max() else {
+            break;
+        };
+        let keep = base.chars().count() - cut;
+        base = base.chars().take(keep).collect::<String>();
+        base = base.trim_end_matches([' ', ',']).to_string();
+    }
+    let base = base.trim().to_string();
+    // obec musí mít název z písmen („Praha 2“ zůstane, jen když ho seznam obcí zná)
+    if base.is_empty() || !base.chars().any(|c| c.is_alphabetic()) {
+        return None;
+    }
+    Some((base, last.to_string()))
+}
+
+/// Vzdálenost dvou bodů v kilometrech (přibližně, stačí na porovnání).
+fn distance(a: (f64, f64), b: (f64, f64)) -> f64 {
+    let k = (a.0.to_radians().cos() + b.0.to_radians().cos()) / 2.0;
+    let dx = (a.1 - b.1) * k;
+    let dy = a.0 - b.0;
+    (dx * dx + dy * dy).sqrt() * 111.0
+}
+
 /// Návrh souřadnic pro místo rodokmenu bez souřadnic.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct CoordinateProposal {
@@ -197,71 +258,193 @@ pub struct CoordinateProposal {
     pub place_name: String,
     /// Počet událostí s místem.
     pub events: usize,
+    /// Nejpravděpodobnější obec.
     pub hit: GazetteerHit,
     /// Seznam obcí zná víc míst tohoto názvu; navržené je to nejpravděpodobnější.
     pub ambiguous: bool,
+    /// U víc obcí téhož jména: všechny možnosti (navržená první).
+    pub options: Vec<GazetteerHit>,
+    /// Navržená obec je ze stejného jména nejblíž ostatním místům rodokmenu.
+    pub nearest: bool,
+    /// Číslo domu oddělené od názvu („Sloupnice 303“ → „303“).
+    pub house: Option<String>,
+    /// Název bez čísla domu („Sloupnice“).
+    pub base_name: String,
+}
+
+/// Kolik možností se nabídne u víc obcí téhož jména.
+const OPTIONS: usize = 30;
+
+/// Jedno doplnění souřadnic: místo, poloha a druh; volitelně obec, pod kterou
+/// se místo (dům) zařadí.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct CoordinateItem {
+    pub place: i64,
+    pub lat: f64,
+    pub lon: f64,
+    #[serde(default)]
+    pub kind: String,
+    #[serde(default)]
+    pub municipality: Option<MunicipalityRef>,
+}
+
+/// Obec, pod kterou se zařadí dům (najde se podle názvu, chybějící se založí).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct MunicipalityRef {
+    pub name: String,
+    pub lat: f64,
+    pub lon: f64,
+    #[serde(default)]
+    pub kind: String,
 }
 
 impl Store {
-    /// Navrhne souřadnice pro místa bez souřadnic podle seznamu obcí.
-    pub fn coordinate_proposals(&self) -> Result<Vec<CoordinateProposal>, StoreError> {
+    /// Navrhne souřadnice pro místa bez souřadnic podle seznamu obcí
+    /// (`only` = jen pro jedno místo).
+    pub fn coordinate_proposals(
+        &self,
+        only: Option<i64>,
+    ) -> Result<Vec<CoordinateProposal>, StoreError> {
+        let all = self.places_overview()?;
+        // těžiště míst se souřadnicemi: u víc obcí téhož jména vyhraje ta nejbližší
+        let known: Vec<(f64, f64)> = all
+            .iter()
+            .filter_map(|p| Some((p.data.lat?, p.data.lon?)))
+            .collect();
+        let center = (!known.is_empty()).then(|| {
+            let n = known.len() as f64;
+            (
+                known.iter().map(|k| k.0).sum::<f64>() / n,
+                known.iter().map(|k| k.1).sum::<f64>() / n,
+            )
+        });
         let mut out = Vec::new();
-        for p in self.places_overview()? {
-            if p.data.lat.is_some() {
+        for p in all {
+            if p.data.lat.is_some() || only.is_some_and(|o| o != p.id) {
                 continue;
             }
-            let mut query = p.data.name.clone();
-            // upřesnění z nadřazených míst („Lhota“ v okrese Kladno)
-            for parent in &p.parents {
-                query.push_str(", ");
-                query.push_str(parent);
+            if let Some(proposal) = propose(&p.data.name, &p.parents, center) {
+                out.push(CoordinateProposal {
+                    place: p.id,
+                    place_name: p.data.name,
+                    events: p.events,
+                    ..proposal
+                });
             }
-            let hits = lookup(&query, 2);
-            let Some(hit) = hits.first() else {
-                continue;
-            };
-            // víc stejně pojmenovaných míst: jednoznačné jen při upřesnění nadřazeným
-            // místem nebo když je první místo mnohem větší (Tábor proti osadě Tábor)
-            let ambiguous = match hits.get(1) {
-                None => false,
-                Some(_) if query.contains(',') => false,
-                Some(second) => second.population.saturating_mul(20) >= hit.population.max(1),
-            };
-            out.push(CoordinateProposal {
-                place: p.id,
-                place_name: p.data.name,
-                events: p.events,
-                ambiguous,
-                hit: hit.clone(),
-            });
         }
         Ok(out)
     }
 
-    /// Doplní souřadnice (a druh, pokud chybí) více místům najednou, jedním krokem historie.
-    pub fn set_place_coordinates(
-        &mut self,
-        items: &[(i64, f64, f64, String)],
-    ) -> Result<(), StoreError> {
+    /// Doplní souřadnice (a druh, pokud chybí) více místům najednou, jedním krokem
+    /// historie. Místo s obcí se zařadí pod ni (jen když ještě nemá nadřazené místo);
+    /// chybějící obec se založí se souřadnicemi ze seznamu obcí.
+    pub fn set_place_coordinates(&mut self, items: &[CoordinateItem]) -> Result<(), StoreError> {
         if items.is_empty() {
             return Ok(());
         }
-        for (_, lat, lon, _) in items {
-            if !(-90.0..=90.0).contains(lat) || !(-180.0..=180.0).contains(lon) {
+        let ok =
+            |lat: f64, lon: f64| (-90.0..=90.0).contains(&lat) && (-180.0..=180.0).contains(&lon);
+        for i in items {
+            if !ok(i.lat, i.lon) || i.municipality.as_ref().is_some_and(|m| !ok(m.lat, m.lon)) {
                 return Err(StoreError::Invalid(tr!("places.bad_coords")));
             }
         }
         self.edit(&trn!("history.place_coords", items.len() as i64), |conn| {
-            for (id, lat, lon, kind) in items {
+            for i in items {
                 conn.execute(
                     "UPDATE place SET lat = ?2, lon = ?3, kind = coalesce(kind, nullif(?4,''))
                          WHERE id = ?1",
-                    rusqlite::params![id, lat, lon, kind],
+                    rusqlite::params![i.place, i.lat, i.lon, i.kind],
                 )?;
+                let Some(m) = &i.municipality else { continue };
+                let name = m.name.trim();
+                if name.is_empty() {
+                    continue;
+                }
+                let found: Option<i64> = conn
+                    .query_row("SELECT id FROM place WHERE name = ?1", [name], |r| r.get(0))
+                    .optional()?;
+                let parent = match found {
+                    Some(id) => {
+                        conn.execute(
+                            "UPDATE place SET lat = coalesce(lat, ?2), lon = coalesce(lon, ?3),
+                                              kind = coalesce(kind, nullif(?4,''))
+                             WHERE id = ?1",
+                            rusqlite::params![id, m.lat, m.lon, m.kind],
+                        )?;
+                        id
+                    }
+                    None => {
+                        conn.execute(
+                            "INSERT INTO place (name, kind, lat, lon) VALUES (?1, nullif(?2,''), ?3, ?4)",
+                            rusqlite::params![name, m.kind, m.lat, m.lon],
+                        )?;
+                        conn.last_insert_rowid()
+                    }
+                };
+                if parent != i.place {
+                    conn.execute(
+                        "UPDATE place SET parent = ?2 WHERE id = ?1 AND parent IS NULL",
+                        rusqlite::params![i.place, parent],
+                    )?;
+                }
             }
             Ok(())
         })
     }
+}
+
+/// Návrh pro jeden název (bez id místa): nejdřív celý název, pak bez čísla domu.
+fn propose(
+    name: &str,
+    parents: &[String],
+    center: Option<(f64, f64)>,
+) -> Option<CoordinateProposal> {
+    let query = |n: &str| {
+        let mut q = n.to_string();
+        // upřesnění z nadřazených míst („Lhota“ v okrese Kladno)
+        for parent in parents {
+            q.push_str(", ");
+            q.push_str(parent);
+        }
+        q
+    };
+    let (mut hits, house, base_name) = match lookup(&query(name), OPTIONS) {
+        hits if !hits.is_empty() => (hits, None, name.trim().to_string()),
+        _ => {
+            let (base, number) = split_house_number(name)?;
+            let hits = lookup(&query(&base), OPTIONS);
+            (hits, Some(number), base)
+        }
+    };
+    if hits.is_empty() {
+        return None;
+    }
+    let hinted = !parents.is_empty();
+    // víc stejně pojmenovaných míst: jednoznačné jen při upřesnění nadřazeným
+    // místem nebo když je první místo mnohem větší (Tábor proti osadě Tábor)
+    let ambiguous = match hits.get(1) {
+        None => false,
+        Some(_) if hinted => false,
+        Some(second) => second.population.saturating_mul(20) >= hits[0].population.max(1),
+    };
+    let mut nearest = false;
+    if ambiguous && let Some(c) = center {
+        hits.sort_by(|a, b| distance(c, (a.lat, a.lon)).total_cmp(&distance(c, (b.lat, b.lon))));
+        nearest = true;
+    }
+    let options = if ambiguous { hits.clone() } else { Vec::new() };
+    Some(CoordinateProposal {
+        place: 0,
+        place_name: String::new(),
+        events: 0,
+        hit: hits.swap_remove(0),
+        ambiguous,
+        options,
+        nearest,
+        house,
+        base_name,
+    })
 }
 
 #[cfg(test)]
@@ -286,5 +469,43 @@ mod tests {
         assert!(index().entries.iter().all(|e| e.hit.region.is_empty()
             || e.hit.region.to_lowercase().contains("kraj")
             || e.hit.region.contains("Praha")));
+    }
+
+    #[test]
+    fn house_numbers() {
+        let s = |n: &str| split_house_number(n).map(|(a, b)| format!("{a}|{b}"));
+        assert_eq!(s("Sloupnice 303").as_deref(), Some("Sloupnice|303"));
+        assert_eq!(s("Sloupnice č.p. 303").as_deref(), Some("Sloupnice|303"));
+        assert_eq!(s("Sloupnice čp. 17").as_deref(), Some("Sloupnice|17"));
+        assert_eq!(s("Sloupnice čp 17").as_deref(), Some("Sloupnice|17"));
+        assert_eq!(s("Sloupnice č. p. 17").as_deref(), Some("Sloupnice|17"));
+        assert_eq!(
+            s("Horní Sloupnice, č. 12a").as_deref(),
+            Some("Horní Sloupnice|12a")
+        );
+        assert_eq!(s("Brno 303/2").as_deref(), Some("Brno|303/2"));
+        assert_eq!(s("Sloupnice"), None);
+        assert_eq!(s("Sloupnice 3a4"), None);
+        assert_eq!(s("123"), None);
+        assert_eq!(s("č.p. 5"), None);
+    }
+
+    #[test]
+    fn proposal_for_house_number() {
+        let p = propose("Tábor 303", &[], None).expect("návrh");
+        assert_eq!(p.hit.name, "Tábor");
+        assert_eq!(p.house.as_deref(), Some("303"));
+        assert_eq!(p.base_name, "Tábor");
+        let p = propose("Tábor", &[], None).expect("návrh");
+        assert_eq!(p.house, None);
+        // víc obcí téhož jména: nejbližší k ostatním místům rodokmenu
+        let near_kladno = propose("Lhota", &[], Some((50.15, 14.1))).expect("návrh");
+        assert!(near_kladno.ambiguous && near_kladno.nearest);
+        assert!(near_kladno.options.len() > 2);
+        assert!(
+            near_kladno.hit.district.contains("Kladno"),
+            "{:?}",
+            near_kladno.hit
+        );
     }
 }

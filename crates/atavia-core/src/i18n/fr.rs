@@ -122,6 +122,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "places.bad_coords",
         "La latitude doit être comprise entre −90 et 90 et la longitude entre −180 et 180.",
     ),
+    (
+        "places.address_failed",
+        "Impossible de joindre le registre des adresses ČÚZK. Êtes-vous connecté à Internet ?",
+    ),
     ("history.change_ident", "modification du numéro de"),
     (
         "history.reorder_partners",
