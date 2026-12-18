@@ -493,6 +493,8 @@ const messages: Translation = {
     addLine: "+ Zeile",
     tokensHint: "Ein Klick fügt die Angabe in die gewählte Zeile ein. Eine Zeile, in der keine Angabe ausgefüllt ist, bleibt leer.",
     wide: "Breite Kästchen",
+    auto: "Variable Breite",
+    autoTitle: "Jedes Kästchen ist so breit wie sein Text, lange Namen werden nicht gekürzt",
     portrait: "Porträt:",
     color: "farbig",
     gray: "schwarz-weiß",

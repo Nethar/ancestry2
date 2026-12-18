@@ -496,6 +496,8 @@ const messages: Translation = {
     addLine: "+ Wiersz",
     tokensHint: "Kliknięcie wstawia dane do wybranego wiersza. Wiersz, w którym żadne dane nie są wypełnione, pozostanie pusty.",
     wide: "Szerokie ramki",
+    auto: "Zmienna szerokość",
+    autoTitle: "Każda ramka jest tak szeroka jak jej tekst, długie imiona nie są skracane",
     portrait: "Portret:",
     color: "kolorowy",
     gray: "czarno-biały",

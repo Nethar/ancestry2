@@ -77,7 +77,7 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
     const bar = p.sex === "Male" ? "#4a86e8" : p.sex === "Female" ? "#e06c9f" : "#9aa1ab";
     out.push(`<g transform="translate(${n.x} ${n.y})">`);
     out.push(
-      `<rect width="${BOX_W}" height="${BOX_H}" rx="8" fill="${esc(n.color ?? (n.root ? "#fffbe6" : "#ffffff"))}" stroke="${esc(n.border ?? (n.root ? "#c9a227" : "#b9bec6"))}" stroke-width="${n.root || n.border ? 2 : 1}"/>`,
+      `<rect width="${n.w ?? BOX_W}" height="${BOX_H}" rx="8" fill="${esc(n.color ?? (n.root ? "#fffbe6" : "#ffffff"))}" stroke="${esc(n.border ?? (n.root ? "#c9a227" : "#b9bec6"))}" stroke-width="${n.root || n.border ? 2 : 1}"/>`,
     );
     out.push(`<rect x="0" y="8" width="4" height="${BOX_H - 16}" fill="${bar}"/>`);
     if (portrait) {

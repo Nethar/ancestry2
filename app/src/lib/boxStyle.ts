@@ -16,6 +16,8 @@ export type PhotoMode = "color" | "gray" | "none";
 export interface BoxStyle {
   lines: BoxLine[];
   wide: boolean;
+  /** Proměnná šířka boxů: každý box je široký podle svého textu (jen záložka Strom). */
+  auto?: boolean;
   photo: PhotoMode;
   /** Šablona popisku svatby (nejvýš dva řádky); prázdná = bez popisku. */
   wedding: string[];
@@ -94,6 +96,7 @@ export function normalizeStyle(raw: unknown): BoxStyle {
   return {
     lines: lines.length ? lines : DEFAULT_BOX.lines,
     wide: !!s.wide,
+    auto: !!s.auto,
     photo: s.photo === "gray" || s.photo === "none" ? s.photo : "color",
     wedding: Array.isArray(s.wedding) ? s.wedding.filter((l) => typeof l === "string").slice(0, 2) : [],
   };
@@ -116,10 +119,63 @@ export function boxSize(style: BoxStyle): { boxW: number; boxH: number } {
   return { boxW: style.wide ? 236 : BOX_W, boxH: Math.max(BOX_H, 18 + 16 * style.lines.length) };
 }
 
-/** Mezera mezi partnery, aby se vešel popisek svatby. */
-export function unionGap(style: BoxStyle, horizontal: boolean): number | undefined {
+/** Šířka znaku popisku svatby (odhad pro rozvržení, písmo 10,5 bodu). */
+const LABEL_CHAR = 5.6;
+
+/**
+ * Mezera mezi partnery, aby se vešel popisek svatby. Na výšku jen tak široká,
+ * jak je potřeba pro nejdelší popisek (`labels`), nejvýš pro 18 znaků.
+ */
+export function unionGap(style: BoxStyle, horizontal: boolean, labels?: string[][]): number | undefined {
   if (!style.wedding.some((l) => l.trim())) return undefined;
-  return horizontal ? 18 + 14 * style.wedding.filter((l) => l.trim()).length : 120;
+  if (horizontal) return 18 + 14 * style.wedding.filter((l) => l.trim()).length;
+  if (!labels) return 120;
+  const longest = Math.max(0, ...labels.flat().map((l) => l.length));
+  return longest ? Math.min(120, Math.ceil(longest * LABEL_CHAR) + 16) : undefined;
+}
+
+/** Nejmenší a největší šířka boxu při proměnné šířce. */
+const AUTO_MIN = 96;
+const AUTO_MAX = 420;
+
+let measureCtx: CanvasRenderingContext2D | null | undefined;
+let fontsAt = 0;
+let fonts = { name: "system-ui, sans-serif", text: "system-ui, sans-serif" };
+/** Šířka textu v bodech písmem boxu (TreeBox); bez plátna odhad podle počtu znaků. */
+function textWidth(text: string, bold: boolean): number {
+  if (measureCtx === undefined) measureCtx = typeof document === "undefined" ? null : document.createElement("canvas").getContext("2d");
+  if (!measureCtx) return text.length * (bold ? 7.8 : 6.4);
+  // písma podle motivu vzhledu (zjišťují se nejvýš jednou za sekundu)
+  if (Date.now() - fontsAt > 1000) {
+    const css = getComputedStyle(document.documentElement);
+    fonts = {
+      name: css.getPropertyValue("--font-name").trim() || fonts.name,
+      text: css.getPropertyValue("--font").trim() || fonts.text,
+    };
+    fontsAt = Date.now();
+  }
+  measureCtx.font = bold ? `600 14px ${fonts.name}` : `12px ${fonts.text}`;
+  return measureCtx.measureText(text).width * 1.04 + 2;
+}
+
+/**
+ * Proměnná šířka boxů (jako v Ancestry 1): šířka boxu každé osoby podle
+ * nejdelšího řádku jejích údajů. Bez proměnné šířky vrací undefined.
+ */
+export function autoWidths(people: PersonRef[], d: Details, style: BoxStyle): Map<number, number> | undefined {
+  if (!style.auto) return undefined;
+  const out = new Map<number, number>();
+  for (const p of people) {
+    const portrait = style.photo !== "none" && p.portrait !== null;
+    const f = d.people.get(p.id);
+    let w = 0;
+    for (const l of style.lines) {
+      const text = fillLine(l.text, (t) => personValue(p, f, t));
+      if (text) w = Math.max(w, textWidth(text, !!l.bold));
+    }
+    out.set(p.id, Math.round(Math.min(AUTO_MAX, Math.max(AUTO_MIN, w + (portrait ? 58 : 14) + 10))));
+  }
+  return out;
 }
 
 const TOKEN = /\{([^{}]+)\}/g;
@@ -193,6 +249,8 @@ function personValue(p: PersonRef, f: Fields | undefined, token: string): string
   const [given, surname] = splitName(p.name, false);
   if (key === "given") return given;
   if (key === "surname") return surname;
+  // muž bez rodného příjmení má rodné příjmení stejné jako příjmení (jako v Ancestry 1)
+  if (key === "birth_surname") return p.sex === "Female" ? "" : surname;
   if (key === "birth") return p.birth ?? "";
   if (key === "death") return p.death ?? "";
   return "";
@@ -202,11 +260,20 @@ function cut(s: string, max: number): string {
   return s.length > max ? s.slice(0, Math.max(1, max - 1)) + "…" : s;
 }
 
-/** Řádky boxu osoby podle šablony, zkrácené na šířku boxu. */
-export function personLines(p: PersonRef, f: Fields | undefined, style: BoxStyle): BoxLine[] {
-  const { boxW } = boxSize(style);
+/** Řádky boxu osoby podle šablony, zkrácené na šířku boxu (`width`, jinak podle vzhledu). */
+export function personLines(p: PersonRef, f: Fields | undefined, style: BoxStyle, width?: number): BoxLine[] {
   const portrait = style.photo !== "none" && p.portrait !== null;
-  const room = boxW - (portrait ? 58 : 14) - 8;
+  // box s proměnnou šířkou je na text změřený, zkracuje se jen nad největší šířkou
+  if (width !== undefined && style.auto) {
+    const room = width - (portrait ? 58 : 14) - 6;
+    return style.lines.map((l) => {
+      let text = fillLine(l.text, (t) => personValue(p, f, t));
+      while (text.length > 1 && textWidth(text, !!l.bold) > room) text = text.slice(0, -2) + "…";
+      return { text, bold: l.bold };
+    });
+  }
+  const { boxW } = boxSize(style);
+  const room = (width ?? boxW) - (portrait ? 58 : 14) - 8;
   return style.lines.map((l) => {
     const text = fillLine(l.text, (t) => personValue(p, f, t));
     return { text: cut(text, Math.floor(room / (l.bold ? 7.8 : 6.4))), bold: l.bold };
@@ -258,7 +325,7 @@ export function decorate(layout: Layout, style: BoxStyle, d: Details): Layout {
   return {
     ...layout,
     photo: style.photo,
-    nodes: layout.nodes.map((n) => ({ ...n, lines: personLines(n.person, d.people.get(n.person.id), style) })),
+    nodes: layout.nodes.map((n) => ({ ...n, lines: personLines(n.person, d.people.get(n.person.id), style, n.w ?? layout.boxW) })),
     edges: layout.edges.map((e) =>
       e.union && e.family !== undefined && e.mid ? { ...e, label: unionLines(d.unions.get(e.family), style, maxChars).filter((l) => l) } : e,
     ),

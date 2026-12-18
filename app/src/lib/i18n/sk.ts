@@ -488,6 +488,8 @@ const messages: Translation = {
     addLine: "+ Riadok",
     tokensHint: "Kliknutím vložíte údaj do vybraného riadku. Riadok, v ktorom nie je vyplnený žiadny údaj, zostane prázdny.",
     wide: "Široké boxy",
+    auto: "Premenlivá šírka",
+    autoTitle: "Každý box je široký podľa svojho textu, dlhé mená sa neskracujú",
     portrait: "Portrét:",
     color: "farebne",
     gray: "čiernobielo",

@@ -217,3 +217,36 @@ fn person_forms_cover_selection_and_render_to_pdf() {
     let pdf = ancestry_core::render::svgs_to_pdf(&pages, "Formuláře", &|_| None).unwrap();
     assert!(pdf.starts_with(b"%PDF"));
 }
+
+#[test]
+fn birth_surname_falls_back_to_surname() {
+    let mut s = Store::in_memory().unwrap();
+    // muž jen s rodným příjmením (jako po převodu z Ancestry 1)
+    let mut only_birth = person("Václav", Sex::Male);
+    only_birth.names[0].surname = String::new();
+    only_birth.names.push(Name {
+        given: "Václav".into(),
+        surname: "Nejedlo".into(),
+        kind: NameKind::Birth,
+        ..Default::default()
+    });
+    // muž jen s příjmením: rodné příjmení je totéž
+    let mut only_surname = person("Vojtěch", Sex::Male);
+    only_surname.names[0].surname = "Nejedlo".into();
+    let a = s.create_person(&only_birth).unwrap();
+    let b = s.create_person(&only_surname).unwrap();
+    // žena bez rodného příjmení ho nemá (příjmení může být po sňatku)
+    let mut woman = person("Marie", Sex::Female);
+    woman.names[0].surname = "Nejedlá".into();
+    let w = s.create_person(&woman).unwrap();
+    let wf = &s.box_details(&[w]).unwrap()[0].fields;
+    assert_eq!(wf.get("birth_surname"), None);
+    let d = s.box_details(&[a, b]).unwrap();
+    for f in &d {
+        assert_eq!(f.fields.get("surname").map(String::as_str), Some("Nejedlo"));
+        assert_eq!(
+            f.fields.get("birth_surname").map(String::as_str),
+            Some("Nejedlo")
+        );
+    }
+}
