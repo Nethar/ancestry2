@@ -9,6 +9,8 @@
   import { relaunch } from "@tauri-apps/plugin-process";
   import { onMount } from "svelte";
   import Modal from "$lib/Modal.svelte";
+  import Icon from "$lib/Icon.svelte";
+  import "$lib/theme.css";
   import PersonCardView from "$lib/PersonCardView.svelte";
   import PersonEditor from "$lib/PersonEditor.svelte";
   import SettingsDialog from "$lib/SettingsDialog.svelte";
@@ -461,16 +463,16 @@
     <button onclick={openTree} disabled={busy}>{t().toolbar.open}</button>
     <FeatureMenu menu="file" label={t().toolbar.importMenu} hasTree={!!tree} onopen={(f) => (openFeature = f)} />
     {#if tree}
-      <button onclick={() => historyStep("undo")} disabled={!tree.history.undo} title={tree.history.undo ? t().toolbar.undoStep(tree.history.undo) : t().toolbar.undo}>↶</button>
-      <button onclick={() => historyStep("redo")} disabled={!tree.history.redo} title={tree.history.redo ? t().toolbar.redoStep(tree.history.redo) : t().toolbar.redo}>↷</button>
+      <button onclick={() => historyStep("undo")} disabled={!tree.history.undo} title={tree.history.undo ? t().toolbar.undoStep(tree.history.undo) : t().toolbar.undo} aria-label={t().toolbar.undo} class="glyph"><Icon name="undo" /></button>
+      <button onclick={() => historyStep("redo")} disabled={!tree.history.redo} title={tree.history.redo ? t().toolbar.redoStep(tree.history.redo) : t().toolbar.redo} aria-label={t().toolbar.redo} class="glyph"><Icon name="redo" /></button>
       <button onclick={() => (historyOpen = true)} disabled={!tree.history.undo && !tree.history.redo} title={t().toolbar.historyTitle}>{t().toolbar.history}</button>
       <span class="sep"></span>
       <button onclick={() => (creating = newPersonData("Male"))} title={t().toolbar.addManTitle}>{t().toolbar.addMan}</button>
       <button onclick={() => (creating = newPersonData("Female"))} title={t().toolbar.addWomanTitle}>{t().toolbar.addWoman}</button>
       <button onclick={focusSearch} title={t().toolbar.searchTitle}>{t().toolbar.search}</button>
       <span class="sep"></span>
-      <button onclick={back} disabled={historyPos <= 0} title={t().toolbar.backTitle}>←</button>
-      <button onclick={forward} disabled={historyPos >= history.length - 1} title={t().toolbar.forwardTitle}>→</button>
+      <button onclick={back} disabled={historyPos <= 0} title={t().toolbar.backTitle} aria-label={t().toolbar.backTitle} class="glyph"><Icon name="back" /></button>
+      <button onclick={forward} disabled={historyPos >= history.length - 1} title={t().toolbar.forwardTitle} aria-label={t().toolbar.forwardTitle} class="glyph"><Icon name="forward" /></button>
       <span class="title">
         {tree.name}
       </span>
@@ -495,7 +497,7 @@
         {updating ?? t().toolbar.updateTo(update.version)}
       </button>
     {/if}
-    <button onclick={() => (settingsOpen = true)} title={t().toolbar.settings}>⚙</button>
+    <button onclick={() => (settingsOpen = true)} title={t().toolbar.settings} aria-label={t().toolbar.settings} class="glyph"><Icon name="settings" /></button>
     {#if info}<span class="muted small">{t().toolbar.version(info.app_version)}</span>{/if}
     </div>
   </header>
@@ -775,74 +777,50 @@
 {#if toast}<div class="toast">{toast}</div>{/if}
 
 <style>
-  :global(body) {
-    margin: 0;
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-    font-size: 14px;
-    color: #1f2328;
-    background: #f6f7f9;
-    --bg: #f6f7f9;
-    --border: #d8dce2;
-    --panel: #ffffff;
-    --accent: #2f6fde;
-    --muted: #6b7280;
-  }
-  @media (prefers-color-scheme: dark) {
-    :global(body) {
-      color: #e6e6e6;
-      background: #1b1d21;
-      --bg: #1b1d21;
-      --border: #3a3e45;
-      --panel: #24272c;
-      --accent: #6ea1ff;
-      --muted: #9aa1ab;
-    }
-  }
+  /* Barvy, písmo a základní vzhled tlačítek a polí jsou v $lib/theme.css (motivy). */
   .app { display: flex; flex-direction: column; height: 100vh; }
   header {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.5rem; padding: 0.5rem 0.75rem;
-    border-bottom: 1px solid var(--border); background: var(--panel);
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.2rem; padding: 0.45rem 0.75rem;
+    background: var(--header-bg); border-bottom: 1px solid var(--border); box-shadow: var(--shadow-sm);
+    position: relative; z-index: 2;
   }
-  .brand { margin-right: 0.5rem; display: inline-flex; align-items: center; gap: 0.4rem; }
+  .brand { margin-right: 0.6rem; display: inline-flex; align-items: center; gap: 0.4rem; font-family: var(--font-name); }
   .brand img { display: block; }
   /* Úzké okno nebo delší texty v jiném jazyce: lišta se zalomí do dalšího řádku,
      tlačítka se ale nelámou uvnitř. */
   header :global(button), header span { white-space: nowrap; }
+  /* tlačítka lišty bez rámečku, rámeček jen při najetí */
+  header :global(button) { border-color: transparent; background: transparent; padding: 0.3rem 0.55rem; }
+  header :global(button:hover:not(:disabled)) { background: var(--hover); }
+  header .glyph { padding: 0.35rem 0.45rem; }
   /* pravá skupina (Export, Nástroje …) se při zalomení přesune celá */
-  .header-end { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; }
-  .title { margin-left: 0.75rem; font-weight: 600; max-width: 18rem; overflow: hidden; text-overflow: ellipsis; }
+  .header-end { display: flex; align-items: center; gap: 0.2rem; margin-left: auto; }
+  .title { margin-left: 0.6rem; font-weight: 600; font-family: var(--font-name); max-width: 18rem; overflow: hidden; text-overflow: ellipsis; }
   .badge {
-    margin-left: 0.5rem; font-size: 0.75rem; font-weight: 500; padding: 0.1rem 0.4rem;
-    border-radius: 0.3rem; background: #fff3cd; color: #7a5a00;
+    margin-left: 0.5rem; font-size: 0.75rem; font-weight: 500; padding: 0.1rem 0.45rem;
+    border-radius: 1rem; background: var(--warn-bg); color: var(--warn-ink);
   }
   .spacer { flex: 1; }
-  .update { background: #1a7f37; color: #fff; border-color: #1a7f37; }
-  .saved { margin-left: 0.5rem; font-size: 0.85rem; color: #1a7f37; cursor: default; }
-  .save { margin-left: 0.25rem; background: var(--accent); color: #fff; border-color: var(--accent); }
+  header .update, header .update:hover:not(:disabled) { background: var(--ok); color: #fff; border-color: var(--ok); }
+  .saved { margin-left: 0.5rem; font-size: 0.8rem; padding: 0.1rem 0.55rem; border-radius: 1rem; color: var(--ok); background: var(--ok-bg); cursor: default; }
+  header .save, header .save:hover:not(:disabled) { margin-left: 0.25rem; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
   .copy { margin-top: 0.3rem; font-size: 0.85rem; }
-  :global(button) {
-    font: inherit; padding: 0.3rem 0.7rem; border: 1px solid var(--border); border-radius: 0.35rem;
-    background: var(--panel); color: inherit; cursor: pointer;
-  }
-  :global(button:disabled) { opacity: 0.5; cursor: default; }
-  :global(button.primary) { background: var(--accent); color: white; border-color: var(--accent); padding: 0.5rem 1rem; }
   .muted { color: var(--muted); }
   .small { font-size: 0.85rem; }
-  .error { padding: 0.5rem 0.75rem; background: #fde8e8; color: #8a1c1c; }
-  .error-text { color: #c0392b; }
+  .error { padding: 0.5rem 0.75rem; background: var(--danger-bg); color: var(--danger-ink); }
+  .error-text { color: var(--danger); }
   .password { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; background: var(--panel); border-bottom: 1px solid var(--border); }
-  :global(input:not([type="radio"]):not([type="checkbox"]), select, textarea) { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--border); border-radius: 0.35rem; background: var(--panel); color: inherit; }
   .main { flex: 1; display: flex; min-height: 0; }
   aside { width: 22rem; flex: none; display: flex; flex-direction: column; border-right: 1px solid var(--border); background: var(--panel); }
   .list-head { display: flex; gap: 0.4rem; margin: 0.5rem; }
   .search { flex: 1; min-width: 0; }
-  .sep { width: 0.5rem; }
+  .sep { width: 1px; height: 1.2rem; margin: 0 0.35rem; background: var(--border); }
   .empty-tree { text-align: center; margin-top: 4rem; }
   .link { border: none; background: transparent; text-decoration: underline; color: inherit; padding: 0 0.3rem; }
   .toast {
     position: fixed; bottom: 1.25rem; left: 50%; transform: translateX(-50%); z-index: 30;
-    padding: 0.5rem 1rem; border-radius: 0.5rem; background: #1f2328; color: #fff; font-size: 0.9rem;
-    pointer-events: none;
+    padding: 0.55rem 1.1rem; border-radius: var(--radius-lg); background: var(--ink); color: var(--panel); font-size: 0.9rem;
+    box-shadow: var(--shadow-lg); pointer-events: none;
   }
   .count { padding: 0 0.75rem 0.25rem; }
   .list-tools { display: flex; align-items: center; gap: 0.3rem; padding: 0 0.5rem 0.3rem 0.75rem; }
@@ -851,48 +829,54 @@
   .list-tools .icon { padding: 0.1rem 0.4rem; font-size: 0.85rem; }
   .list-menu { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.3rem 0.75rem 0.5rem; }
   .id { font-variant-numeric: tabular-nums; }
-  .filled { font-variant-numeric: tabular-nums; color: #2e8b57; }
-  .filled.low { color: #c0392b; }
-  aside ul { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
+  .filled { font-variant-numeric: tabular-nums; color: var(--ok); }
+  .filled.low { color: var(--danger); }
+  aside ul { list-style: none; margin: 0; padding: 0 0.4rem 0.4rem; overflow-y: auto; flex: 1; }
   aside li button {
-    width: 100%; text-align: left; border: none; border-radius: 0; padding: 0.35rem 0.75rem;
+    width: 100%; text-align: left; border: none; border-radius: var(--radius); padding: 0.35rem 0.6rem; margin: 1px 0;
     display: grid; grid-template-columns: 0.6rem 1fr; column-gap: 0.5rem; background: transparent;
   }
-  aside li button:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
-  aside li button.active { background: color-mix(in srgb, var(--accent) 18%, transparent); }
-  .sex { width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-top: 0.35rem; grid-row: span 2; background: #9aa1ab; }
-  .sex.Male { background: #4a86e8; }
-  .sex.Female { background: #e06c9f; }
+  aside li button:hover { background: var(--hover); }
+  aside li button.active { background: var(--selected); box-shadow: inset 3px 0 0 var(--accent); }
+  .name { font-family: var(--font-name); }
+  .sex { width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-top: 0.35rem; grid-row: span 2; background: var(--unknown); }
+  .sex.Male { background: var(--male); }
+  .sex.Female { background: var(--female); }
   .dates { grid-column: 2; }
   .right { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-  .tabs { display: flex; gap: 0.25rem; padding: 0.5rem 0.75rem 0; border-bottom: 1px solid var(--border); background: var(--panel); }
-  .tabs button { border-bottom: none; border-radius: 0.4rem 0.4rem 0 0; background: transparent; margin-bottom: -1px; }
-  .tabs button.on { background: var(--bg, #f6f7f9); border-color: var(--border); font-weight: 600; }
+  .tabs { display: flex; gap: 0.2rem; padding: 0 1rem; border-bottom: 1px solid var(--border); background: var(--panel); }
+  .tabs button {
+    border: none; border-radius: 0; background: transparent; padding: 0.6rem 0.8rem; color: var(--muted);
+    box-shadow: inset 0 -2px 0 transparent;
+  }
+  .tabs button:hover { color: var(--ink); background: transparent; box-shadow: inset 0 -2px 0 var(--border); }
+  .tabs button.on { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
   .detail { flex: 1; padding: 1.5rem 2rem; overflow-y: auto; }
   .info {
-    max-width: 52rem; margin-bottom: 1.5rem; padding: 0.25rem 1rem 1rem; border: 1px solid var(--border);
-    border-radius: 0.6rem; background: var(--panel);
+    max-width: 52rem; margin-bottom: 1.5rem; padding: 0.25rem 1.25rem 1rem; border: 1px solid var(--border);
+    border-radius: var(--radius-lg); background: var(--panel); box-shadow: var(--shadow-sm);
   }
   .info h2 { margin-top: 1rem; font-size: 1rem; }
   .count-badge {
     margin-left: 0.4rem; padding: 0 0.35rem; border-radius: 1rem; font-size: 0.75rem;
-    background: #fff3cd; color: #7a5a00;
+    background: var(--warn-bg); color: var(--warn-ink);
   }
-  header button.on { background: color-mix(in srgb, var(--accent) 18%, var(--panel)); }
+  header button.on { background: var(--selected); }
   table { border-collapse: collapse; }
   td { padding: 0.2rem 1.5rem 0.2rem 0; }
   td:last-child { font-variant-numeric: tabular-nums; }
   .warnings { max-height: 16rem; overflow-y: auto; }
   .empty { margin: auto; text-align: center; max-width: 30rem; }
+  .empty :global(h1) { font-family: var(--font-name); }
   .recent { margin-top: 2rem; text-align: left; }
   .recent h2 { font-size: 0.9rem; color: var(--muted); font-weight: 600; margin: 0 0 0.4rem; }
-  .recent ul { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 0.5rem; overflow: hidden; }
+  .recent ul { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; background: var(--panel); box-shadow: var(--shadow-sm); }
   .recent li { display: flex; align-items: stretch; border-top: 1px solid var(--border); }
   .recent li:first-child { border-top: none; }
   .recent .link { text-decoration: none; color: inherit; flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; border: none; border-radius: 0; background: transparent; padding: 0.5rem 0.75rem; text-align: left; }
-  .recent .link:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .recent .link:hover { background: var(--hover); }
   .recent .link span { font-size: 0.8rem; color: var(--muted); }
   .recent .forget { border: none; border-radius: 0; background: transparent; color: var(--muted); padding: 0 0.75rem; }
-  .recent .forget:hover { color: #c0392b; }
+  .recent .forget:hover { color: var(--danger); }
   .recent .auto { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.6rem; font-size: 0.85rem; color: var(--muted); }
 </style>

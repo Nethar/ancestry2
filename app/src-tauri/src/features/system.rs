@@ -104,7 +104,7 @@ pub fn show_window_when_ready<R: Runtime>(app: &AppHandle<R>) {
     if let Some(w) = app.get_webview_window("main") {
         // pozadí okna podle vzhledu systému i pro případ, že se ukáže dřív
         if w.theme().is_ok_and(|t| t == tauri::Theme::Dark) {
-            let _ = w.set_background_color(Some(tauri::window::Color(27, 29, 33, 255)));
+            let _ = w.set_background_color(Some(tauri::window::Color(21, 23, 28, 255)));
         }
     }
     let app = app.clone();

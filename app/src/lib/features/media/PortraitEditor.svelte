@@ -162,5 +162,5 @@
   .tile { padding: 0; aspect-ratio: 4 / 5; overflow: hidden; }
   .muted { color: var(--muted); }
   .small { font-size: 0.8rem; }
-  .error { color: #c0392b; }
+  .error { color: var(--danger); }
 </style>

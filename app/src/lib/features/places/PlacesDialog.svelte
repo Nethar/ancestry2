@@ -445,7 +445,7 @@
   .grid { display: grid; grid-template-columns: auto 1fr; gap: 0.4rem 0.75rem; align-items: start; }
   .grid > label { padding-top: 0.3rem; color: var(--muted); font-size: 0.9rem; }
   .grid input, .grid select, .grid textarea { width: 100%; box-sizing: border-box; }
-  input.bad { border-color: #b42318; }
+  input.bad { border-color: var(--danger); }
   h3 { font-size: 0.95rem; margin: 1rem 0 0.3rem; }
   .hint { margin: 0 0 0.4rem; color: var(--muted); font-size: 0.85rem; }
   table.names { border-collapse: collapse; margin-bottom: 0.4rem; }
@@ -460,7 +460,7 @@
   .uses li { display: flex; gap: 0.5rem; align-items: baseline; }
   .link { border: none; background: transparent; padding: 0; color: var(--accent, inherit); text-decoration: underline; }
   .spacer { flex: 1; }
-  .danger:not(:disabled) { color: #b42318; }
+  .danger:not(:disabled) { color: var(--danger); }
   .row { display: flex; gap: 0.4rem; }
   .row input { flex: 1; }
   .hits { margin: 0.3rem 0; }
@@ -469,5 +469,5 @@
   table.proposals td { padding: 0.15rem 0.4rem 0.15rem 0; vertical-align: baseline; font-size: 0.9rem; }
   tr.unsure td { color: var(--muted); }
   .warn { color: #b45309; }
-  .error { color: #b42318; }
+  .error { color: var(--danger); }
 </style>

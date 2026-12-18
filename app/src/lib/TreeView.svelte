@@ -504,24 +504,23 @@
 
 <style>
   .tree { display: flex; flex-direction: column; height: 100%; min-height: 0; }
-  .toolbar { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); background: var(--panel); flex-wrap: wrap; }
-  .seg { display: inline-flex; }
-  .seg button { border-radius: 0; margin-left: -1px; }
-  .seg button:first-child { border-radius: 0.35rem 0 0 0.35rem; }
-  .seg button:last-child { border-radius: 0 0.35rem 0.35rem 0; }
-  .seg button.on { background: color-mix(in srgb, var(--accent) 18%, var(--panel)); border-color: var(--accent); position: relative; }
+  .toolbar { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); background: var(--panel); flex-wrap: wrap; }
+  /* přepínač: tlačítka v jednom podkladu, zapnuté vystoupí */
+  .seg { display: inline-flex; flex-wrap: wrap; padding: 2px; gap: 2px; border-radius: calc(var(--radius) + 2px); background: var(--panel-2); border: 1px solid var(--border); }
+  .seg button { border-color: transparent; background: transparent; padding: 0.25rem 0.65rem; }
+  .seg button.on { background: var(--panel); border-color: var(--border-strong); color: var(--accent); font-weight: 600; box-shadow: var(--shadow-sm); }
   label { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: var(--muted); }
   label input { width: 3.5rem; }
   label.check input { width: auto; }
   .spacer { flex: 1; }
-  svg { flex: 1; width: 100%; min-height: 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; background: var(--bg, transparent); }
+  svg { flex: 1; width: 100%; min-height: 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; background: var(--canvas) radial-gradient(var(--canvas-dots) 1px, transparent 1px) 0 0 / 22px 22px; }
   svg.dragging { cursor: grabbing; }
-  .edge { fill: none; stroke: var(--muted); stroke-width: 1.5; opacity: 0.7; }
+  .edge { fill: none; stroke: var(--edge); stroke-width: 1.5; }
   .edge.union { stroke-dasharray: 4 3; }
   .node { cursor: pointer; }
   text { fill: currentColor; font-size: 13px; }
   .label { font-size: 10.5px; fill: var(--muted); text-anchor: middle; }
-  .label-bg { fill: var(--bg, var(--panel)); }
+  .label-bg { fill: var(--canvas); }
   .toggle { cursor: pointer; }
   .toggle circle { fill: var(--panel); stroke: var(--muted); }
   .toggle:hover circle { stroke: var(--accent); }

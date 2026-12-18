@@ -252,8 +252,8 @@
     font-size: 0.7rem; padding: 0.1rem 0.3rem; border-radius: 0.2rem; min-width: 2.2rem; text-align: center;
     background: color-mix(in srgb, var(--muted) 18%, transparent);
   }
-  .file.missing { border-color: #c0392b55; }
-  .warn { color: #c0392b; font-size: 0.8rem; }
+  .file.missing { border-color: color-mix(in srgb, var(--danger) 33%, transparent); }
+  .warn { color: var(--danger); font-size: 0.8rem; }
   .muted { color: var(--muted); }
   .small { font-size: 0.85rem; }
 </style>

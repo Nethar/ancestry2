@@ -49,15 +49,15 @@
 </g>
 
 <style>
-  .box { fill: var(--panel); stroke: var(--border); stroke-width: 1; }
+  .box { fill: var(--panel); stroke: var(--border-strong); stroke-width: var(--line); filter: drop-shadow(var(--tree-shadow)); }
   :global(.node:hover) .box { stroke: var(--accent); }
   :global(.node.root) .box,
   :global(.node.selected) .box { stroke: var(--accent); stroke-width: 2.5; }
-  .bar { fill: #9aa1ab; }
-  :global(.node.Male) .bar { fill: #4a86e8; }
-  :global(.node.Female) .bar { fill: #e06c9f; }
+  .bar { fill: var(--unknown); }
+  :global(.node.Male) .bar { fill: var(--male); }
+  :global(.node.Female) .bar { fill: var(--female); }
   text { fill: var(--muted); font-size: 12px; }
-  text.bold { fill: currentColor; font-weight: 600; font-size: 14px; }
+  text.bold { fill: currentColor; font-weight: 600; font-size: 14px; font-family: var(--font-name); }
   :global(.node.colored) text { fill: #4b5058; }
   :global(.node.colored) text.bold { fill: #1d2025; }
   .gray { filter: grayscale(1); }

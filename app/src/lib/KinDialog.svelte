@@ -192,14 +192,14 @@
 
 <style>
   .tabs { display: flex; gap: 0.25rem; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border); }
-  .tabs button { border-bottom: none; border-radius: 0.4rem 0.4rem 0 0; background: transparent; margin-bottom: -1px; }
-  .tabs button.on { background: var(--bg, #f6f7f9); border-color: var(--border); font-weight: 600; }
+  .tabs button { border: none; border-radius: 0; background: transparent; color: var(--muted); padding: 0.5rem 0.75rem; box-shadow: inset 0 -2px 0 transparent; }
+  .tabs button.on { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
   .kin, .relation { display: grid; grid-template-columns: 15rem 1fr; gap: 1rem; min-height: 22rem; }
   .kin select { width: 100%; height: 22rem; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
   .muted { color: var(--muted); }
   .small { font-size: 0.85rem; }
-  .error-text { color: #c0392b; }
+  .error-text { color: var(--danger); }
   .big { font-size: 1.1rem; margin-bottom: 0; }
   .path { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
   .path li { display: flex; align-items: center; gap: 0.5rem; }

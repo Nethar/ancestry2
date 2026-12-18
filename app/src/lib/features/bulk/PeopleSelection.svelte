@@ -102,9 +102,9 @@
   .tools label { display: inline-flex; padding: 0; gap: 0.3rem; }
   li .muted { justify-self: end; }
   .empty { padding: 0.5rem; }
-  .sex { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #9aa1ab; }
-  .sex.Male { background: #4a86e8; }
-  .sex.Female { background: #e06c9f; }
+  .sex { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--unknown); }
+  .sex.Male { background: var(--male); }
+  .sex.Female { background: var(--female); }
   .muted { color: var(--muted); }
   .small { font-size: 0.85rem; }
 </style>

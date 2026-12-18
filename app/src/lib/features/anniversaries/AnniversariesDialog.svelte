@@ -341,7 +341,7 @@
   }
   .muted { color: var(--muted); }
   .small { font-size: 0.85rem; }
-  .error { color: #c0392b; }
+  .error { color: var(--danger); }
   .settings { margin-top: 0.75rem; padding-top: 0.5rem; border-top: 1px solid var(--border); }
   .remind { font-size: 0.85rem; }
   .footer-left { flex: 1; display: flex; align-items: center; }

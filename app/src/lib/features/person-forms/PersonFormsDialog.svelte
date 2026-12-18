@@ -100,5 +100,5 @@
   legend { font-size: 0.85rem; color: var(--muted); padding: 0 0.3rem; }
   label { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
   .num { width: 4.5rem; }
-  .error { color: #c0392b; }
+  .error { color: var(--danger); }
 </style>

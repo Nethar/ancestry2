@@ -95,7 +95,7 @@
 <style>
   .muted { color: var(--muted); }
   .small { font-size: 0.85rem; }
-  .error-text { color: #c0392b; }
+  .error-text { color: var(--danger); }
   .list { list-style: none; margin: 0; padding: 0; max-height: 26rem; overflow-y: auto; border: 1px solid var(--border); border-radius: 0.4rem; }
   .list li + li { border-top: 1px solid var(--border); }
   .list button { width: 100%; display: flex; gap: 0.75rem; align-items: baseline; text-align: left; border: none; border-radius: 0; background: transparent; padding: 0.4rem 0.7rem; }

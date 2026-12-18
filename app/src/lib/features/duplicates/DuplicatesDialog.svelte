@@ -284,9 +284,9 @@
   .compare .who img { width: 3.5rem; height: 4.3rem; object-fit: cover; border-radius: 0.25rem; display: block; margin-bottom: 0.3rem; }
   .compare td.label { color: var(--muted); font-size: 0.85rem; width: 9rem; }
   .compare td.differs { color: var(--accent); }
-  .sex { display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #9aa1ab; margin-right: 0.4rem; }
-  .sex.Male { background: #4a86e8; }
-  .sex.Female { background: #e06c9f; }
+  .sex { display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--unknown); margin-right: 0.4rem; }
+  .sex.Male { background: var(--male); }
+  .sex.Female { background: var(--female); }
   .conflicts h3 { font-size: 0.9rem; margin: 0.9rem 0 0.3rem; }
   .conflict { display: grid; grid-template-columns: 9rem 1fr 1fr; gap: 0.5rem; align-items: stretch; margin-bottom: 0.35rem; }
   .conflict .label { color: var(--muted); font-size: 0.85rem; padding-top: 0.35rem; }
@@ -300,5 +300,5 @@
   .explain { margin-top: 0.25rem; }
   .muted { color: var(--muted); }
   .small { font-size: 0.85rem; }
-  .error { color: #c0392b; margin-top: 0.75rem; }
+  .error { color: var(--danger); margin-top: 0.75rem; }
 </style>

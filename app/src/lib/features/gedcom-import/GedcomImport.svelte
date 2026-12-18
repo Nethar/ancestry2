@@ -68,6 +68,6 @@
 </Modal>
 
 <style>
-  .error-text { color: #c0392b; }
+  .error-text { color: var(--danger); }
   label { display: block; margin: 0.35rem 0; }
 </style>

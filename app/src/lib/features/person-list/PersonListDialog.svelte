@@ -194,5 +194,5 @@
   .person:hover { text-decoration: underline; }
   .muted { color: var(--muted); }
   .small { font-size: 0.85rem; }
-  .error { color: #c0392b; }
+  .error { color: var(--danger); }
 </style>

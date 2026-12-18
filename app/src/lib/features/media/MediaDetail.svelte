@@ -292,13 +292,13 @@
   textarea { resize: vertical; }
   .info { display: flex; flex-direction: column; gap: 0.3rem; }
   .path { word-break: break-all; color: var(--muted); }
-  .path.missing { color: #c0392b; }
+  .path.missing { color: var(--danger); }
   .label { font-size: 0.85rem; color: var(--muted); margin: 0.3rem 0; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
   .assign { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.4rem; }
   .assign .row { justify-content: flex-end; }
   .link { border: none; background: transparent; color: var(--accent); padding: 0.3rem 0; text-align: left; }
-  .danger { color: #c0392b; }
+  .danger { color: var(--danger); }
   .muted { color: var(--muted); }
   .small { font-size: 0.85rem; }
   @media (max-width: 40rem) { .layout { grid-template-columns: 1fr; } }

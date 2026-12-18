@@ -26,20 +26,21 @@
 <style>
   .backdrop {
     position: fixed; inset: 0; z-index: 20; display: grid; place-items: center;
-    background: rgb(0 0 0 / 0.35);
+    background: var(--backdrop);
   }
   .modal {
     width: min(34rem, 94vw); max-height: 90vh; display: flex; flex-direction: column;
-    background: var(--panel); border: 1px solid var(--border); border-radius: 0.7rem;
-    box-shadow: 0 1rem 3rem rgb(0 0 0 / 0.25);
+    background: var(--panel); border: 1px solid var(--border); border-radius: calc(var(--radius-lg) + 2px);
+    box-shadow: var(--shadow-lg);
   }
   .modal.wide { width: min(52rem, 96vw); }
-  header { display: flex; align-items: center; padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); }
-  h2 { margin: 0; font-size: 1.05rem; flex: 1; }
-  .close { border: none; background: transparent; font-size: 1rem; }
+  header { display: flex; align-items: center; padding: 0.9rem 1.1rem 0.7rem; border-bottom: 1px solid var(--border); }
+  h2 { margin: 0; font-size: 1.1rem; flex: 1; font-family: var(--font-name); }
+  .close { border: none; background: transparent; font-size: 1rem; color: var(--muted); }
   .body { padding: 1rem; overflow-y: auto; }
   footer {
-    display: flex; gap: 0.5rem; justify-content: flex-end; padding: 0.75rem 1rem;
-    border-top: 1px solid var(--border);
+    display: flex; gap: 0.5rem; justify-content: flex-end; padding: 0.75rem 1.1rem;
+    border-top: 1px solid var(--border); background: var(--panel-2);
+    border-radius: 0 0 calc(var(--radius-lg) + 1px) calc(var(--radius-lg) + 1px);
   }
 </style>

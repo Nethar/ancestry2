@@ -266,7 +266,7 @@
   .person:hover { text-decoration: underline; }
   .muted { color: var(--muted); }
   .small { font-size: 0.85rem; }
-  .error { color: #c0392b; }
+  .error { color: var(--danger); }
   .trivia { margin: 0 0 0.75rem; padding-left: 1.2rem; }
   .charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 1rem 1.5rem; }
   .bar-row { display: grid; grid-template-columns: 5.5rem 1fr 2rem; gap: 0.4rem; align-items: center; font-size: 0.8rem; height: 1.15rem; }

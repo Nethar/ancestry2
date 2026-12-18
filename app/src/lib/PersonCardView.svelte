@@ -477,44 +477,56 @@
 {/if}
 
 <style>
-  .card { max-width: 52rem; display: flex; flex-direction: column; gap: 1.25rem; }
-  section h2 { margin: 0 0 0.5rem; font-size: 0.95rem; font-weight: 600; }
+  .card { max-width: 52rem; display: flex; flex-direction: column; gap: 1rem; }
+  /* oddíly karty jako panely */
+  .card > :global(section) {
+    padding: 1rem 1.25rem; border: 1px solid var(--border); border-radius: var(--radius-lg);
+    background: var(--panel); box-shadow: var(--shadow-sm);
+  }
+  section h2 { margin: 0 0 0.6rem; font-size: 1rem; font-weight: 600; font-family: var(--font-name); }
   .label { font-size: 0.8rem; color: var(--muted); margin: 0.4rem 0 0.25rem; }
   .placeholder {
-    padding: 0.5rem 0.7rem; border: 1px dashed var(--border); border-radius: 0.4rem;
+    padding: 0.5rem 0.7rem; border: 1px dashed var(--border-strong); border-radius: var(--radius-chip);
     color: var(--muted); font-size: 0.85rem;
   }
   .add { cursor: pointer; background: transparent; text-align: left; font: inherit; font-size: 0.85rem; }
   .add:hover { border-color: var(--accent); color: var(--accent); }
   .small-add { padding: 0.35rem 0.6rem; }
-  .actions { display: flex; gap: 1rem; }
-  .link { border: none; background: transparent; color: var(--accent); padding: 0; font: inherit; font-size: 0.85rem; cursor: pointer; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin-top: 0.4rem; }
+  .link {
+    border: none; background: transparent; color: var(--accent); padding: 0; font: inherit; font-size: 0.85rem;
+    cursor: pointer; text-decoration: var(--link-decoration);
+  }
+  .link:hover:not(:disabled) { background: transparent; text-decoration: underline; }
   .label .link { margin-left: 0.5rem; font-size: 0.8rem; }
-  .edit { align-self: flex-start; margin-left: auto; display: flex; gap: 0.4rem; }
-  .danger { color: #c0392b; }
+  .danger { color: var(--danger); }
   .parents { display: flex; flex-direction: column; gap: 0.75rem; }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-  .person {
-    display: flex; gap: 1rem; align-items: center; padding: 1rem;
-    border: 1px solid var(--border); border-left: 4px solid #9aa1ab; border-radius: 0.6rem;
-    background: var(--panel);
+  /* hlavička osoby: portrét vlevo, vpravo jméno a pod ním tlačítka */
+  .card > .person {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 1.25rem; row-gap: 0.75rem; align-items: start;
+    padding: 1.1rem 1.25rem; box-shadow: var(--shadow); position: relative; overflow: hidden;
   }
-  .person.Male { border-left-color: #4a86e8; }
-  .person.Female { border-left-color: #e06c9f; }
+  .person::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 5px; background: var(--unknown); }
+  .person.Male::before { background: var(--male); }
+  .person.Female::before { background: var(--female); }
   .portrait {
-    flex: none; width: 6rem; height: 7.5rem; border-radius: 0.4rem; overflow: hidden;
-    display: grid; place-items: center; background: color-mix(in srgb, var(--muted) 20%, transparent);
+    grid-row: span 2; width: 6rem; height: 7.5rem; border-radius: var(--radius-portrait); overflow: hidden;
+    display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 12%, var(--panel));
   }
   .portrait img { width: 100%; height: 100%; object-fit: cover; }
-  .initials { font-size: 2rem; color: var(--muted); }
-  h1 { margin: 0 0 0.25rem; font-size: 1.6rem; font-weight: 600; }
+  .initials { font-size: 2rem; font-weight: 600; color: var(--accent); font-family: var(--font-name); }
+  h1 { margin: 0.2rem 0 0.25rem; font-size: 1.75rem; font-weight: 600; font-family: var(--font-name); letter-spacing: -0.01em; }
   .flags { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.4rem; }
   .flag {
-    font-size: 0.75rem; padding: 0.1rem 0.45rem; border-radius: 1rem;
-    background: color-mix(in srgb, var(--muted) 18%, transparent);
+    font-size: 0.75rem; padding: 0.1rem 0.5rem; border-radius: 1rem;
+    background: color-mix(in srgb, var(--muted) 16%, transparent);
   }
-  .flag.group { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+  .flag.group { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+  .edit { display: flex; flex-wrap: wrap; gap: 0.4rem; align-self: end; }
+  .edit button { white-space: nowrap; font-size: 0.9rem; background: var(--panel-2); }
+  .edit button:first-child { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
   .events { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; margin: 0.25rem 0; }
   dt { color: var(--muted); }
   dd { margin: 0; }
