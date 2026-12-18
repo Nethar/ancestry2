@@ -1002,6 +1002,8 @@ pub fn run() {
             close_tree,
             // Samostatné funkce (src/features/*.rs). Každý blok má své vyhrazené místo,
             // aby se úpravy z paralelních větví nepotkaly. Přidávejte jen do svého bloku.
+            // ── Podpořte Ancestry (features/support.rs) ──
+            features::support::support_payment,
             // ── GEDCOM (features/gedcom.rs) ──
             features::gedcom::gedcom_import,
             features::gedcom::gedcom_export,
