@@ -182,5 +182,5 @@
   .missing li { font-size: 0.85rem; }
   .spacer { flex: 1; }
   .osm { font-size: 0.8rem; }
-  .error { color: #b42318; }
+  .error { color: var(--danger); }
 </style>

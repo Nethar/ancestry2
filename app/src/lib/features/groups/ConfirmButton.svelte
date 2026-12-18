@@ -23,5 +23,5 @@
 
 <style>
   .ask { display: inline-flex; gap: 0.3rem; align-items: center; font-size: 0.9rem; }
-  .danger { background: #c0392b; color: #fff; border-color: #c0392b; }
+  .danger { background: var(--danger); color: #fff; border-color: var(--danger); }
 </style>

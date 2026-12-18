@@ -97,5 +97,5 @@
   .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .muted { color: var(--muted); }
   .tiny { font-size: 0.75rem; }
-  .error { color: #c0392b; }
+  .error { color: var(--danger); }
 </style>

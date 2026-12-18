@@ -149,6 +149,6 @@
   .result { margin: 0.5rem 0 0; }
   .muted { color: var(--muted); font-size: 0.85rem; }
   .small { font-size: 0.8rem; padding: 0.1rem 0.4rem; }
-  .error { color: #c0392b; font-size: 0.85rem; }
+  .error { color: var(--danger); font-size: 0.85rem; }
   .link { border: none; background: transparent; text-decoration: underline; color: var(--accent); font-size: 0.85rem; }
 </style>

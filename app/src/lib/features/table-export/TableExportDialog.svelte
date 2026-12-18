@@ -209,6 +209,6 @@
   th, td { padding: 0.2rem 0.5rem; }
   tbody tr:nth-child(even) { background: color-mix(in srgb, var(--border) 25%, transparent); }
   .note { margin: 0 0 0.3rem; font-size: 0.85rem; color: var(--muted); }
-  .error { margin: 0; color: #c0392b; }
+  .error { margin: 0; color: var(--danger); }
   @media (max-width: 40rem) { .layout { grid-template-columns: 1fr; } }
 </style>

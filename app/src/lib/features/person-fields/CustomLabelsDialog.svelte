@@ -67,5 +67,5 @@
   .hint { margin: 0 0 0.75rem; color: var(--muted); font-size: 0.85rem; max-width: 28rem; }
   .grid { display: grid; grid-template-columns: auto 1fr; gap: 0.4rem 0.75rem; align-items: center; }
   label { color: var(--muted); font-size: 0.9rem; }
-  .error { color: #b42318; }
+  .error { color: var(--danger); }
 </style>

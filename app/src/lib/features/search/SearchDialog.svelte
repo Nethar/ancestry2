@@ -151,7 +151,7 @@
   .muted { color: var(--muted); }
   .small { font-size: 0.85rem; }
   .link { border: none; background: transparent; text-decoration: underline; color: inherit; padding: 0 0.3rem; }
-  .error { color: #c0392b; }
+  .error { color: var(--danger); }
   h3 { font-size: 0.95rem; margin: 1rem 0 0.4rem; }
   .hits { list-style: none; margin: 0; padding: 0; max-height: 22rem; overflow-y: auto; border: 1px solid var(--border); border-radius: 0.4rem; }
   .hits li.muted { padding: 0.5rem; }
@@ -162,7 +162,7 @@
   .hits button:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
   .matches { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: 0 1rem; color: var(--muted); }
   .matches em { font-style: normal; }
-  .sex { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #9aa1ab; align-self: center; }
-  .sex.Male { background: #4a86e8; }
-  .sex.Female { background: #e06c9f; }
+  .sex { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--unknown); align-self: center; }
+  .sex.Male { background: var(--male); }
+  .sex.Female { background: var(--female); }
 </style>

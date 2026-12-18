@@ -201,5 +201,5 @@
   .merge select { max-width: 100%; }
   .uses li { padding: 0.15rem 0; }
   .link { border: none; background: transparent; color: var(--accent); padding: 0; text-align: left; }
-  .error { color: #c0392b; }
+  .error { color: var(--danger); }
 </style>

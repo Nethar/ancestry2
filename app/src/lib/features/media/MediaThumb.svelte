@@ -34,5 +34,5 @@
   }
   .icon b { font-size: 1.6rem; font-weight: 400; }
   .icon small { font-size: 0.7rem; letter-spacing: 0.03em; }
-  .missing { background: color-mix(in srgb, #c0392b 12%, transparent); color: #c0392b; }
+  .missing { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
 </style>

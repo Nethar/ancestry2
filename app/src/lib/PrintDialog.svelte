@@ -190,5 +190,5 @@
   .num { display: inline-flex; align-items: center; gap: 0.3rem; color: inherit; }
   .num input { width: 4.5rem; }
   .note { margin: 0; font-size: 0.85rem; color: var(--muted); }
-  .error { margin: 0; color: #c0392b; }
+  .error { margin: 0; color: var(--danger); }
 </style>

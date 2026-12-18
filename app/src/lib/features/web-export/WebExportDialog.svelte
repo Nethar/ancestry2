@@ -267,6 +267,6 @@
   .swatch.night span { background: linear-gradient(135deg, #101318 50%, #e0b04a 50%); }
   .summary { margin: 0.8rem 0 0; font-size: 0.9rem; }
   .done p { margin: 0 0 0.6rem; }
-  .error { margin: 0.5rem 0 0; color: #c0392b; }
+  .error { margin: 0.5rem 0 0; color: var(--danger); }
   @media (max-width: 46rem) { .layout { grid-template-columns: 1fr; } }
 </style>

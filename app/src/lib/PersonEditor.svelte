@@ -204,7 +204,7 @@
 <style>
   .warnings {
     margin: 0; padding: 0.5rem 0.75rem; list-style: none; border-radius: 0.4rem; font-size: 0.85rem;
-    background: #fff8e1; color: #7a5a00; border: 1px solid #f0d58c;
+    background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-border);
   }
   .form { display: flex; flex-direction: column; gap: 1rem; }
   fieldset { border: none; padding: 0; margin: 0; }

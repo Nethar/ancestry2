@@ -46,5 +46,5 @@
 </Modal>
 
 <style>
-  .error { color: #c0392b; }
+  .error { color: var(--danger); }
 </style>

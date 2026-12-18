@@ -99,12 +99,12 @@
   .issues button:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
   .who { display: flex; align-items: center; gap: 0.4rem; font-weight: 600; }
   .msg { font-size: 0.9rem; }
-  .kind { display: inline-block; padding: 0 0.35rem; margin-right: 0.3rem; border-radius: 0.3rem; background: #fff3cd; color: #7a5a00; }
-  .sex { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #9aa1ab; }
-  .sex.Male { background: #4a86e8; }
-  .sex.Female { background: #e06c9f; }
+  .kind { display: inline-block; padding: 0 0.35rem; margin-right: 0.3rem; border-radius: 0.3rem; background: var(--warn-bg); color: var(--warn-ink); }
+  .sex { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--unknown); }
+  .sex.Male { background: var(--male); }
+  .sex.Female { background: var(--female); }
   .muted { color: var(--muted); font-weight: normal; }
   .small { font-size: 0.8rem; }
-  .ok { color: #1a7f37; }
-  .error { color: #c0392b; }
+  .ok { color: var(--ok); }
+  .error { color: var(--danger); }
 </style>

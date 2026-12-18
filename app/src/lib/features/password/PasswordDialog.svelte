@@ -110,8 +110,8 @@
 <style>
   .password-dialog { max-width: 30rem; }
   .warning {
-    border-left: 4px solid #c0392b;
-    background: color-mix(in srgb, #c0392b 10%, transparent);
+    border-left: 4px solid var(--danger);
+    background: color-mix(in srgb, var(--danger) 10%, transparent);
     padding: 0.5rem 0.75rem;
   }
   form { display: grid; gap: 0.5rem; }

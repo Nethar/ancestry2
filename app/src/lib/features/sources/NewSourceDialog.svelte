@@ -39,5 +39,5 @@
 </Modal>
 
 <style>
-  .error { color: #c0392b; margin: 0.5rem 0 0; }
+  .error { color: var(--danger); margin: 0.5rem 0 0; }
 </style>

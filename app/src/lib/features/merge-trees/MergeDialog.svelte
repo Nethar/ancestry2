@@ -384,9 +384,9 @@
   tr.matched td:nth-child(2) { color: var(--accent); }
   .actions { white-space: nowrap; text-align: right; }
   .actions button { font-size: 0.8rem; padding: 0.15rem 0.5rem; }
-  .sex { display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #9aa1ab; margin-right: 0.4rem; }
-  .sex.M { background: #4a86e8; }
-  .sex.F { background: #e06c9f; }
+  .sex { display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--unknown); margin-right: 0.4rem; }
+  .sex.M { background: var(--male); }
+  .sex.F { background: var(--female); }
   .conflicts h3 { font-size: 0.9rem; margin: 0.9rem 0 0.3rem; }
   .conflict { display: grid; grid-template-columns: 10rem 1fr 1fr; gap: 0.5rem; align-items: stretch; margin-bottom: 0.35rem; }
   .conflict .label { color: var(--muted); font-size: 0.85rem; padding-top: 0.35rem; }
@@ -400,5 +400,5 @@
   .link { border: none; background: transparent; color: var(--accent); padding: 0 0.3rem; font-size: 0.85rem; }
   .muted { color: var(--muted); }
   .small { font-size: 0.85rem; }
-  .error { color: #c0392b; margin-top: 0.75rem; }
+  .error { color: var(--danger); margin-top: 0.75rem; }
 </style>

@@ -49,16 +49,16 @@
     background: var(--panel); border: 1px solid var(--border); color: var(--muted); cursor: pointer;
   }
   .wrap:hover .remove { display: block; }
-  .remove:hover { color: #c0392b; border-color: #c0392b; }
+  .remove:hover { color: var(--danger); border-color: var(--danger); }
   .chip {
     display: inline-flex; align-items: center; gap: 0.5rem; text-align: left;
-    padding: 0.35rem 0.6rem; border: 1px solid var(--border); border-left: 3px solid #9aa1ab;
-    border-radius: 0.4rem; background: var(--panel); color: inherit; font: inherit; cursor: pointer;
+    padding: 0.35rem 0.6rem; border: 1px solid var(--border); border-left: 3px solid var(--unknown);
+    border-radius: var(--radius-chip); background: var(--panel); box-shadow: var(--shadow-sm); color: inherit; font: inherit; cursor: pointer;
     min-width: 0;
   }
-  .chip:hover { background: color-mix(in srgb, var(--accent) 8%, var(--panel)); }
-  .chip.Male { border-left-color: #4a86e8; }
-  .chip.Female { border-left-color: #e06c9f; }
+  .chip:hover { background: color-mix(in srgb, var(--accent) 8%, var(--panel)); border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+  .chip.Male { border-left-color: var(--male); }
+  .chip.Female { border-left-color: var(--female); }
   .chip.large { width: 100%; padding: 0.5rem 0.7rem; }
   .avatar {
     flex: none; width: 2.4rem; height: 2.4rem; border-radius: 50%; overflow: hidden;
@@ -66,6 +66,6 @@
   }
   .avatar img { width: 100%; height: 100%; object-fit: cover; }
   .text { display: flex; flex-direction: column; min-width: 0; }
-  .name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .name { font-weight: 500; font-family: var(--font-name); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .meta { font-size: 0.8rem; color: var(--muted); }
 </style>

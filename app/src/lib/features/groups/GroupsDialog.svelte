@@ -302,11 +302,11 @@
   .people { max-height: 16rem; }
   .people label { display: grid; grid-template-columns: auto 0.6rem auto 1fr; gap: 0.5rem; align-items: center; padding: 0.25rem 0.6rem; }
   .people .muted { justify-self: end; }
-  .sex { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #9aa1ab; }
-  .sex.Male { background: #4a86e8; }
-  .sex.Female { background: #e06c9f; }
+  .sex { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--unknown); }
+  .sex.Male { background: var(--male); }
+  .sex.Female { background: var(--female); }
   .muted { color: var(--muted); }
   .small { font-size: 0.85rem; }
-  .error { color: #c0392b; margin: 0; }
-  .info { color: #1a7f37; margin: 0; font-size: 0.9rem; }
+  .error { color: var(--danger); margin: 0; }
+  .info { color: var(--ok); margin: 0; font-size: 0.9rem; }
 </style>

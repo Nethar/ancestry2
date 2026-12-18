@@ -224,12 +224,12 @@
   table { width: 100%; border-collapse: collapse; }
   tr { cursor: pointer; border-bottom: 1px solid var(--border); }
   tr:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
-  tr.missing td:last-child { color: #c0392b; }
+  tr.missing td:last-child { color: var(--danger); }
   td { padding: 0.3rem 0.4rem; vertical-align: middle; }
   td.thumb { width: 3.5rem; height: 2.6rem; padding: 0.2rem; }
   td.thumb :global(img), td.thumb :global(.icon) { border-radius: 0.2rem; height: 2.6rem; }
   .path { max-width: 22rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .muted { color: var(--muted); }
   .small { font-size: 0.8rem; }
-  .danger { color: #c0392b; }
+  .danger { color: var(--danger); }
 </style>

@@ -146,5 +146,5 @@
   fieldset { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.45rem 0.75rem; display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; }
   label { display: flex; align-items: center; gap: 0.4rem; }
   .muted { color: var(--muted); }
-  .error { color: #c0392b; margin: 0; }
+  .error { color: var(--danger); margin: 0; }
 </style>

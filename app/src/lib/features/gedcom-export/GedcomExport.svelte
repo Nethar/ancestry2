@@ -75,7 +75,7 @@
 </Modal>
 
 <style>
-  .error-text { color: #c0392b; }
+  .error-text { color: var(--danger); }
   fieldset { border: 1px solid var(--border); border-radius: 0.45rem; margin: 0.6rem 0; padding: 0.4rem 0.7rem; }
   legend { font-size: 0.85rem; padding: 0 0.3rem; }
   label { display: block; margin: 0.3rem 0; }

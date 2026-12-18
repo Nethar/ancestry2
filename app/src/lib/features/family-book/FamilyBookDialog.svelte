@@ -107,5 +107,5 @@
   .num { width: 4.5rem; }
   fieldset { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.5rem 0.75rem; display: flex; flex-direction: column; gap: 0.4rem; }
   label { display: flex; align-items: center; gap: 0.45rem; }
-  .error { color: #c0392b; }
+  .error { color: var(--danger); }
 </style>

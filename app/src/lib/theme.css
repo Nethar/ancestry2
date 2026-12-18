@@ -1,0 +1,241 @@
+/*
+ * Vzhled programu: společné proměnné (barvy, zaoblení, stíny, písmo) a motivy.
+ *
+ * Výchozí motiv je „Uhlazení“. Další motivy se zapínají atributem
+ * data-theme na <html> (nastavuje funkce features/theme, ukládá se v Nastavení):
+ *   data-theme="kronika"  – Rodinná kronika: teplý papírový tón, jména patkovým písmem
+ *   data-theme="citelny"  – Čitelný: větší písmo, vysoký kontrast, silné okraje
+ * Každý motiv má světlou a tmavou podobu podle vzhledu systému.
+ *
+ * Komponenty berou barvy jen odsud (var(--…)), ne napevno; nový motiv je tak
+ * jen další sada hodnot níže.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* plochy a text */
+  --bg: #f2f4f8;
+  --panel: #ffffff;
+  --panel-2: #f7f9fc; /* patička dialogů, podklad přepínačů */
+  --border: #e1e6ee;
+  --border-strong: #c9d0db; /* okraje polí a tlačítek */
+  --ink: #1b2230;
+  --muted: #69717d;
+  --accent: #2f66d8;
+  --accent-ink: #ffffff; /* text na barvě zvýraznění */
+  --hover: color-mix(in srgb, var(--accent) 8%, transparent);
+  --selected: color-mix(in srgb, var(--accent) 15%, var(--panel));
+  --header-bg: var(--panel);
+  --canvas: var(--bg); /* plocha stromu */
+  --canvas-dots: #dbe1ea;
+
+  /* význam */
+  --male: #3b7cf0;
+  --female: #e0609c;
+  --unknown: #9aa1ab;
+  --danger: #c0392b;
+  --danger-bg: #fde8e8;
+  --danger-ink: #8a1c1c;
+  --ok: #1a7f37;
+  --ok-bg: #e8f5ec;
+  --warn-bg: #fff3cd;
+  --warn-ink: #7a5a00;
+  --warn-border: #f0d58c;
+  --edge: #a5adba; /* spojnice ve stromu */
+  --tree-shadow: 0 2px 4px rgb(20 30 60 / 0.08); /* stín boxů ve stromu */
+
+  /* tvar */
+  --radius: 8px;
+  --radius-lg: 14px;
+  --radius-chip: 10px;
+  --radius-portrait: 12px;
+  --line: 1px; /* tloušťka okrajů tlačítek a polí */
+  --shadow-sm: 0 1px 2px rgb(20 30 60 / 0.06);
+  --shadow: 0 1px 2px rgb(20 30 60 / 0.06), 0 6px 20px rgb(20 30 60 / 0.06);
+  --shadow-lg: 0 24px 60px rgb(20 30 60 / 0.25);
+  --backdrop: rgb(20 28 45 / 0.35);
+
+  /* písmo */
+  --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-name: var(--font); /* jména osob a nadpisy */
+  --font-size: 14px;
+  --link-decoration: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15171c;
+    --panel: #1f2228;
+    --panel-2: #191c21;
+    --border: #30343c;
+    --border-strong: #454a54;
+    --ink: #e6e8ec;
+    --muted: #9aa1ab;
+    --accent: #6ea1ff;
+    --accent-ink: #0c1424;
+    --canvas-dots: #2a2e36;
+    --male: #6ea1ff;
+    --female: #f08bbb;
+    --unknown: #8a919b;
+    --danger: #ff7b6b;
+    --danger-bg: #3a1d1b;
+    --danger-ink: #ffb4aa;
+    --ok: #5fd38a;
+    --ok-bg: #16301f;
+    --warn-bg: #3d3214;
+    --warn-ink: #f0cf7a;
+    --warn-border: #6b5520;
+    --edge: #5d6470;
+    --tree-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 20px rgb(0 0 0 / 0.25);
+    --shadow-lg: 0 24px 60px rgb(0 0 0 / 0.5);
+    --backdrop: rgb(0 0 0 / 0.5);
+  }
+}
+
+/* Rodinná kronika: teplý papír, hnědé linky, jména patkovým písmem */
+:root[data-theme="kronika"] {
+  --bg: #f6f1e7;
+  --panel: #fffdf8;
+  --panel-2: #fbf7ef;
+  --border: #e2d8c6;
+  --border-strong: #d3c6ae;
+  --ink: #2a241c;
+  --muted: #7a6f60;
+  --accent: #2b4f9c;
+  --accent-ink: #ffffff;
+  --hover: #f3ecdf;
+  --selected: #efe5d2;
+  --header-bg: #fbf7ef;
+  --canvas-dots: transparent;
+  --male: #5a7fb5;
+  --female: #b8607f;
+  --unknown: #a69a86;
+  --danger: #a3352a;
+  --edge: #a8946f;
+  --radius: 5px;
+  --radius-lg: 6px;
+  --radius-chip: 4px;
+  --radius-portrait: 50%;
+  --shadow-sm: 0 1px 2px rgb(80 60 30 / 0.07);
+  --shadow: 0 1px 0 #fff inset, 0 3px 10px rgb(80 60 30 / 0.08);
+  --shadow-lg: 0 18px 50px rgb(60 40 10 / 0.25);
+  --backdrop: rgb(50 35 15 / 0.3);
+  --font-name: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="kronika"] {
+    --bg: #1d1914;
+    --panel: #26211a;
+    --panel-2: #211c16;
+    --border: #3d3528;
+    --border-strong: #54493a;
+    --ink: #ece4d6;
+    --muted: #a89c88;
+    --accent: #8fb0ef;
+    --accent-ink: #141a26;
+    --hover: #302920;
+    --selected: #3a3126;
+    --header-bg: #211c16;
+    --male: #8aa8d6;
+    --female: #d68ba6;
+    --unknown: #8c816f;
+    --danger: #f08a7a;
+    --edge: #7d6c50;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 6px 18px rgb(0 0 0 / 0.25);
+    --shadow-lg: 0 18px 50px rgb(0 0 0 / 0.5);
+    --backdrop: rgb(0 0 0 / 0.5);
+  }
+}
+
+/* Čitelný: větší písmo, černá na bílé, silné okraje, podtržené odkazy */
+:root[data-theme="citelny"] {
+  --bg: #ffffff;
+  --panel: #ffffff;
+  --panel-2: #f4f5f7;
+  --border: #6b7280;
+  --border-strong: #3a404a;
+  --ink: #000000;
+  --muted: #33383f;
+  --accent: #0b47c9;
+  --accent-ink: #ffffff;
+  --hover: #e6edfc;
+  --selected: #d5e1fb;
+  --canvas-dots: transparent;
+  --male: #0b47c9;
+  --female: #c4126a;
+  --unknown: #5a6270;
+  --danger: #b0141c;
+  --ok: #0d6b2c;
+  --edge: #000000;
+  --radius: 6px;
+  --radius-lg: 8px;
+  --radius-chip: 6px;
+  --radius-portrait: 8px;
+  --line: 1.5px;
+  --shadow-sm: none;
+  --shadow: none;
+  --tree-shadow: 0 0 0 transparent;
+  --shadow-lg: 0 10px 40px rgb(0 0 0 / 0.35);
+  --backdrop: rgb(0 0 0 / 0.55);
+  --font-size: 16px;
+  --link-decoration: underline;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="citelny"] {
+    --bg: #000000;
+    --panel: #000000;
+    --panel-2: #14161a;
+    --border: #9aa1ab;
+    --border-strong: #d0d4da;
+    --ink: #ffffff;
+    --muted: #d8dbe0;
+    --accent: #8ab4ff;
+    --accent-ink: #000000;
+    --hover: #1a2436;
+    --selected: #223352;
+    --male: #8ab4ff;
+    --female: #ff8cc6;
+    --unknown: #c0c4ca;
+    --danger: #ff8a80;
+    --ok: #7ee2a0;
+    --edge: #ffffff;
+    --shadow-lg: 0 10px 40px rgb(0 0 0 / 0.8);
+    --backdrop: rgb(0 0 0 / 0.7);
+  }
+}
+:root[data-theme="citelny"] :focus-visible { outline: 3px solid #ffb000; outline-offset: 2px; }
+
+/* Základ pro celé okno */
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: var(--font-size);
+  color: var(--ink);
+  background: var(--bg);
+}
+button {
+  font: inherit;
+  padding: 0.3rem 0.7rem;
+  border: var(--line) solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: inherit;
+  cursor: pointer;
+}
+/* :where – nulová váha, aby barevná tlačítka komponent zůstala barevná */
+:where(button:hover:not(:disabled)) { background: var(--hover); }
+button:disabled { opacity: 0.5; cursor: default; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); padding: 0.5rem 1rem; }
+button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, var(--ink)); }
+input:not([type="radio"]):not([type="checkbox"]), select, textarea {
+  font: inherit;
+  padding: 0.3rem 0.5rem;
+  border: var(--line) solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: inherit;
+}
+input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); }

@@ -9,9 +9,22 @@
     <!-- Barva pozadí hned od prvního vykreslení, než se načtou styly programu
          (jinak tmavý vzhled při spuštění krátce blikne bíle). -->
     <style>
-      html, body { background: #f6f7f9; }
-      @media (prefers-color-scheme: dark) { html, body { background: #1b1d21; } }
+      html, body { background: #f2f4f8; }
+      html[data-theme="kronika"], html[data-theme="kronika"] body { background: #f6f1e7; }
+      html[data-theme="citelny"], html[data-theme="citelny"] body { background: #fff; }
+      @media (prefers-color-scheme: dark) {
+        html, body { background: #15171c; }
+        html[data-theme="kronika"], html[data-theme="kronika"] body { background: #1d1914; }
+        html[data-theme="citelny"], html[data-theme="citelny"] body { background: #000; }
+      }
     </style>
+    <!-- Zvolený motiv vzhledu (features/theme) hned, ať okno neblikne v jiných barvách. -->
+    <script>
+      try {
+        const theme = localStorage.getItem("ancestry.theme");
+        if (theme) document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
     %sveltekit.head%
   </head>
   <body data-sveltekit-preload-data="hover">

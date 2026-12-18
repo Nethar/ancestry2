@@ -66,7 +66,7 @@
   li button.active { background: color-mix(in srgb, var(--accent) 20%, transparent); }
   li.muted { padding: 0.5rem; }
   .muted { color: var(--muted); font-size: 0.85rem; margin-left: auto; }
-  .sex { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #9aa1ab; flex: none; }
-  .sex.Male { background: #4a86e8; }
-  .sex.Female { background: #e06c9f; }
+  .sex { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--unknown); flex: none; }
+  .sex.Male { background: var(--male); }
+  .sex.Female { background: var(--female); }
 </style>

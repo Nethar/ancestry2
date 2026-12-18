@@ -1,0 +1,64 @@
+// Motivy vzhledu v Nastavení: náhled, uložení, Zrušit vrátí původní a v žádném
+// motivu nic nepřetéká (lišta, karta osoby, strom), i s větším písmem motivu Čitelný.
+import { after, test } from "node:test";
+import { assert, byText, click, driver, el, gone, inModal, newTreeWithPerson, By, useApp } from "./helpers.mjs";
+
+// motiv zůstává v úložišti programu, nesmí ovlivnit další soubory testů
+after(async () => {
+  await driver?.executeScript("localStorage.removeItem('ancestry.theme')").catch(() => {});
+  await new Promise((r) => setTimeout(r, 2500));
+});
+
+useApp();
+
+const current = () => driver.executeScript("return document.documentElement.dataset.theme ?? 'default'");
+
+async function openSettings() {
+  await click(By.css("header button[title='Nastavení']"));
+  await el(By.css("[aria-modal]"));
+}
+
+async function pick(theme) {
+  const b = await inModal(By.css(`[data-theme-option='${theme}']`));
+  await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' })", b);
+  await b.click();
+}
+
+async function noOverflow(where) {
+  const [hs, hc, ds, w] = await driver.executeScript(
+    "const h = document.querySelector('header'); return [h.scrollWidth, h.clientWidth, document.documentElement.scrollWidth, innerWidth]",
+  );
+  assert.ok(hs <= hc && ds <= w, `${where}: okno přetéká (${hs}/${hc}, ${ds}/${w})`);
+}
+
+test("motiv se vybírá v Nastavení, Zrušit ho vrátí a Uložit zapamatuje", async () => {
+  // výchozí stav i po předchozím běhu
+  await driver.executeScript("localStorage.removeItem('ancestry.theme'); delete document.documentElement.dataset.theme");
+  await newTreeWithPerson();
+  assert.equal(await current(), "default");
+
+  // náhled a Zrušit
+  await openSettings();
+  await pick("kronika");
+  assert.equal(await current(), "kronika");
+  await (await inModal(byText("Zrušit", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  assert.equal(await current(), "default");
+
+  // každý motiv uložený: platí v okně i po obnovení stránky a nic nepřetéká
+  for (const theme of ["kronika", "citelny", "default"]) {
+    await openSettings();
+    await pick(theme);
+    await (await inModal(byText("Uložit", "button"))).click();
+    await gone(By.css("[aria-modal]"));
+    assert.equal(await current(), theme);
+    await noOverflow(`${theme}, karta osoby`);
+    await click(byText("Strom", "button"));
+    await el(By.css("svg g.node"));
+    await noOverflow(`${theme}, strom`);
+    await click(byText("Karta osoby", "button"));
+  }
+  await driver.navigate().refresh();
+  await el(byText("Nový", "button"));
+  assert.equal(await current(), "default");
+});
