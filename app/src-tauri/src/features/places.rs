@@ -207,7 +207,7 @@ async fn download_tile(z: u8, x: u32, y: u32) -> Option<Vec<u8>> {
                 .user_agent(concat!(
                     "Ancestry/",
                     env!("CARGO_PKG_VERSION"),
-                    " (genealogy desktop app; +https://github.com/nethar/ancestry2)"
+                    " (genealogy desktop app; +https://github.com/nethar/atavia)"
                 ))
                 .timeout(std::time::Duration::from_secs(15))
                 .build()

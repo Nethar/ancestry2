@@ -4,7 +4,7 @@ import { assert, byText, click, containing, driver, el, gone, inModal, newTreeWi
 
 useApp();
 
-const HELP = "https://ancestry.nethar.cz/napoveda.html";
+const HELP = "https://atavia.nethar.cz/napoveda.html";
 
 /** Adresy, které by program otevřel v prohlížeči (testy prohlížeč neotevírají). */
 async function opened() {

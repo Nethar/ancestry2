@@ -12,7 +12,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 export const BRANCH = "download-stats";
-const repo = process.env.GITHUB_REPOSITORY ?? "nethar/ancestry2";
+const repo = process.env.GITHUB_REPOSITORY ?? "nethar/atavia";
 const token = process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN;
 const headers = {
   ...(token ? { Authorization: `Bearer ${token}` } : {}),

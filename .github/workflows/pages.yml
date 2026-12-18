@@ -1,6 +1,6 @@
 name: Web
 
-# Zveřejní web ze složky site/ na GitHub Pages (ancestry.nethar.cz).
+# Zveřejní web ze složky site/ na GitHub Pages (atavia.nethar.cz).
 on:
   push:
     branches: [main]

@@ -1,7 +1,7 @@
 // Stránka statistik stažení: čte stats.json z větve „download-stats“
 // (zapisuje ho .github/workflows/download-stats.yml) a kreslí grafy.
 (async function () {
-  const SOURCE = "https://raw.githubusercontent.com/nethar/ancestry2/download-stats/stats.json";
+  const SOURCE = "https://raw.githubusercontent.com/nethar/atavia/download-stats/stats.json";
   // pro zkoušku lze podstrčit místní soubor: statistiky.html?data=stats.json
   const local = new URLSearchParams(location.search).get("data");
   const url = local && /^[\w./-]+$/.test(local) ? local : SOURCE;

@@ -310,7 +310,7 @@ pub(crate) fn page(
         state = tr!("web.state_as_of", date = h(&options.date_text)),
         made_with = tr!(
             "web.made_with",
-            program = r#"<a href="https://ancestry.nethar.cz/">Atavia 2</a>"#
+            program = r#"<a href="https://atavia.nethar.cz/">Atavia 2</a>"#
         ),
         print = h(&tr!("web.print")),
     )
