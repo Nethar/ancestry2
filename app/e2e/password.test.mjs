@@ -1,11 +1,11 @@
-// Heslo k rodokmenu: nastavení v nabídce Nástroje, uložení zašifrovaného
+// Heslo k rodokmenu: nastavení v nabídce Soubor, uložení zašifrovaného
 // rodokmenu a jeho otevření jen se správným heslem.
 import { test } from "node:test";
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { assert, byText, click, containing, driver, el, exe, gone, inModal, newTreeWithPerson, By, useApp } from "./helpers.mjs";
+import { assert, byText, click, containing, driver, el, exe, gone, inModal, newTreeWithPerson, By, useApp, menu } from "./helpers.mjs";
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "ancestry-e2e-heslo-"));
 const file = path.join(dir, "Tajný rodokmen.ancestry");
@@ -13,8 +13,7 @@ const file = path.join(dir, "Tajný rodokmen.ancestry");
 useApp();
 
 async function openDialog() {
-  await click(byText("Nástroje ▾", "button"));
-  await click(byText("Heslo k rodokmenu…", "button"));
+  await menu("Soubor", "Heslo k rodokmenu…");
   // upozornění, že zapomenuté heslo nejde obnovit
   await el(containing("Zapomenuté heslo nejde nijak obnovit"));
 }
@@ -66,7 +65,7 @@ test("Nastavení hesla a otevření jen s heslem", async () => {
   // otevření uloženého souboru (jako dvojklikem): program chce heslo; okno se
   // nejdřív načte znovu, aby nevědělo o neuložených změnách (uložilo se mimo něj)
   await driver.navigate().refresh();
-  await el(byText("Nový", "button"));
+  await el(byText("Nový rodokmen", "button"));
   const second = spawn(exe, [file], { stdio: "ignore" });
   await el(containing("Rodokmen je chráněný heslem.", "span"), 20000);
   const pw = await el(By.css('form.password input[type="password"]'));

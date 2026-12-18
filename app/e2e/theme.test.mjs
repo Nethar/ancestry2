@@ -59,6 +59,6 @@ test("motiv se vybírá v Nastavení, Zrušit ho vrátí a Uložit zapamatuje", 
     await click(byText("Karta osoby", "button"));
   }
   await driver.navigate().refresh();
-  await el(byText("Nový", "button"));
+  await el(byText("Nový rodokmen", "button"));
   assert.equal(await current(), "default");
 });

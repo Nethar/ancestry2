@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { By, byText, click, containing, driver, el, gone, inModal, modal, useApp } from "./helpers.mjs";
+import { By, byText, click, containing, driver, el, gone, inModal, modal, useApp, menu, newTree } from "./helpers.mjs";
 
 useApp();
 
@@ -32,7 +32,7 @@ ${person(3, "Anna", "Spojená", "F", "1920", "<Father>1</Father><Mother>2</Mothe
 );
 
 test("spojení s jiným rodokmenem", async () => {
-  await click(byText("Nový", "button"));
+  await newTree();
   await modal();
   await (await inModal(By.css('input[placeholder="Jméno"]'))).sendKeys("Jan");
   await (await inModal(By.css('input[placeholder="Příjmení"]'))).sendKeys("Spojený");
@@ -40,8 +40,7 @@ test("spojení s jiným rodokmenem", async () => {
   await gone(By.css("[aria-modal]"));
   await el(containing("1 z 1 osob"));
 
-  await click(byText("Import ▾", "button"));
-  await click(byText("Spojit s jiným rodokmenem…", "button"));
+  await menu("Soubor", "Importovat", "Spojit s jiným rodokmenem…");
   await driver.executeScript("window.__mergePick = arguments[0]", other);
   await (await inModal(inside(byText("Vybrat rodokmen…", "button")))).click();
   await el(containing("Samostatné (3)"));

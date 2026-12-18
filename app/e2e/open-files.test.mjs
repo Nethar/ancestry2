@@ -24,7 +24,7 @@ useApp();
 
 test("Druhé spuštění se souborem ho otevře v běžícím okně", async () => {
   // okno je připravené (může v něm být naposledy otevřený rodokmen z jiného testu)
-  await el(byText("Nový", "button"));
+  await el(byText("Nový rodokmen", "button"));
   const second = spawn(exe, [file], { stdio: "ignore" });
   const exited = new Promise((r) => second.on("exit", r));
   await el(containing("Bohumil Předaný", "h1"), 20000);

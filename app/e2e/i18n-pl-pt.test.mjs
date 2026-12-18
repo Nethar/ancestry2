@@ -18,12 +18,12 @@ test("polština a portugalština v hlavním okně", async () => {
   await el(byText("Otwórz…", "button"));
   await el(byText("Narzędzia ▾", "button"));
   await cancel("Anuluj");
-  await el(byText("Otevřít…", "button"));
+  await el(byText("Otevřít rodokmen…", "button"));
 
   await click(settingsButton);
   await pick("pt");
   await el(byText("Abrir…", "button"));
   await el(byText("Ferramentas ▾", "button"));
   await cancel("Cancelar");
-  await el(byText("Otevřít…", "button"));
+  await el(byText("Otevřít rodokmen…", "button"));
 });

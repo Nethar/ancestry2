@@ -16,6 +16,22 @@ const messages: Translation = {
     keepEditing: "Weiter bearbeiten",
     discard: "Verwerfen",
   },
+  menu: {
+    file: "Datei",
+    tree: "Stammbaum",
+    views: "Übersichten",
+    help: "Hilfe",
+    newTree: "Neuer Stammbaum",
+    open: "Öffnen…",
+    recent: "Zuletzt geöffnet",
+    close: "Schließen",
+    import: "Importieren",
+    export: "Exportieren",
+    treeInfo: "Angaben zum Stammbaum",
+    history: "Änderungsverlauf…",
+    settings: "Einstellungen…",
+  },
+
   toolbar: {
     newTree: "Neu",
     open: "Öffnen…",
@@ -121,6 +137,7 @@ const messages: Translation = {
     addFirst: "Erste Person hinzufügen",
   },
   start: {
+    newTree: "Neuer Stammbaum",
     intro: "Öffnen Sie einen Stammbaum. Das Programm öffnet auch Stammbäume aus früheren Versionen, als es noch Ancestry hieß (.ancestry, .rodz, .rodx, .rod).",
     openTree: "Stammbaum öffnen…",
     recent: "Zuletzt geöffnet",

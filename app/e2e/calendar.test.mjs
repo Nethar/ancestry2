@@ -1,9 +1,9 @@
-// Výročí, statistika, seznam osob po generacích a kalkulačka dat (nabídka Nástroje).
+// Výročí, statistika, seznam osob po generacích a kalkulačka dat (nabídka Přehledy).
 import { test } from "node:test";
 import os from "node:os";
 import path from "node:path";
 import { rmSync } from "node:fs";
-import { assert, By, byText, click, containing, driver, el, gone, inModal, modal, type, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, inModal, modal, type, useApp, menu, newTree } from "./helpers.mjs";
 
 useApp();
 
@@ -11,8 +11,7 @@ const now = new Date();
 const birth = `${now.getDate()}.${now.getMonth() + 1}.${now.getFullYear() - 40}`;
 
 async function tool(label) {
-  await click(byText("Nástroje ▾", "button"));
-  await click(byText(label, "button"));
+  await menu("Přehledy", label);
   await modal();
 }
 
@@ -36,7 +35,7 @@ test("kalkulačka dat bez rodokmenu", async () => {
 });
 
 test("rodokmen s osobou, která má dnes narozeniny", async () => {
-  await click(byText("Nový", "button"));
+  await newTree();
   await modal();
   await (await inModal(By.css('input[placeholder="Jméno"]'))).sendKeys("Alois");
   await (await inModal(By.css('input[placeholder="Příjmení"]'))).sendKeys("Kalendářní");

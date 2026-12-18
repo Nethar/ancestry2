@@ -25,6 +25,22 @@ const messages: Translation = {
     keepEditing: "Kontynuuj edycję",
     discard: "Odrzuć",
   },
+  menu: {
+    file: "Plik",
+    tree: "Drzewo",
+    views: "Zestawienia",
+    help: "Pomoc",
+    newTree: "Nowe drzewo",
+    open: "Otwórz…",
+    recent: "Ostatnio otwierane",
+    close: "Zamknij",
+    import: "Importuj",
+    export: "Eksportuj",
+    treeInfo: "Informacje o drzewie",
+    history: "Historia zmian…",
+    settings: "Ustawienia…",
+  },
+
   toolbar: {
     newTree: "Nowe",
     open: "Otwórz…",
@@ -127,6 +143,7 @@ const messages: Translation = {
     addFirst: "Dodaj pierwszą osobę",
   },
   start: {
+    newTree: "Nowe drzewo",
     intro: "Otwórz drzewo genealogiczne. Program otwiera także drzewa z wcześniejszych wersji, gdy nazywał się Ancestry (.ancestry, .rodz, .rodx, .rod).",
     openTree: "Otwórz drzewo…",
     recent: "Ostatnio otwierane",
