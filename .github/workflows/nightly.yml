@@ -210,9 +210,9 @@ jobs:
           # počty stažení předchozí verze a latest.json si nejdřív zapíše (download-stats.yml)
           GITHUB_TOKEN="$GH_TOKEN" node .github/scripts/download-stats.mjs snapshot "pred-vymenou" ||
             echo "::warning::Snímek počtů stažení se nezapsal"
-          # poznámky: co přibylo od předchozí testovací verze (podle popisů PR)
-          previous="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/nightly" --jq .object.sha 2>/dev/null || true)"
-          news="$(GITHUB_TOKEN="$GH_TOKEN" node .github/scripts/release-notes.mjs "$previous" "$BUILD_SHA")"
+          # poznámky: schválené věty pro uživatele z oddílu „Připravuje se“ v site/zmeny.html
+          # sestaveného stavu (tytéž řádky pak krok Seznam změn přesune pod tuto verzi)
+          news="$(node .github/scripts/changelog.mjs notes site/zmeny.html)"
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/nightly" -f sha="$BUILD_SHA" -F force=true
           gh release edit nightly --repo "$GITHUB_REPOSITORY" --notes "Testovací verze $version
 

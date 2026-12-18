@@ -4,6 +4,8 @@
 // v sestaveném stavu main, pod číslo této verze. Verze, jejíž sestavení se nedokončilo,
 // tak v seznamu není a její řádky dostane další vydaná verze.
 // Použití: node changelog.mjs release <verze> <zmeny.html ze sestaveného stavu> [site/zmeny.html]
+//          node changelog.mjs notes <zmeny.html ze sestaveného stavu>
+//            vypíše řádky „Připravuje se“ jako poznámky k vydání („- věta“), pro okno aktualizace
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -15,6 +17,16 @@ export function pendingItems(html) {
   const m = html.match(PENDING);
   if (!m) throw new Error("V zmeny.html chybí oddíl id=\"dalsi\"");
   return m[2].match(/<li>[\s\S]*?<\/li>/g) ?? [];
+}
+
+/** Poznámky k vydání z řádků <li>: text bez značek, každý řádek „- věta“. */
+export function notes(items) {
+  const decode = (t) =>
+    t.replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+  return items
+    .map((li) => decode(li.replace(/<[^>]*>/g, "")).replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .map((t) => `- ${t}`);
 }
 
 /** „18. prosince 2026“ podle času v Praze. */
@@ -56,6 +68,11 @@ export function release(html, version, items, date) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  if (process.argv[2] === "notes") {
+    const lines = notes(pendingItems(readFileSync(process.argv[3], "utf8")));
+    console.log(lines.length ? lines.join("\n") : "- drobné opravy a vylepšení");
+    process.exit(0);
+  }
   const [cmd, version, built, file = fileURLToPath(new URL("../../site/zmeny.html", import.meta.url))] = process.argv.slice(2);
   if (cmd !== "release" || !version || !built) {
     console.error("Použití: node changelog.mjs release <verze> <zmeny.html ze sestaveného stavu> [site/zmeny.html]");
