@@ -25,13 +25,13 @@ test("nová osoba se založí rovnou a jméno se píše do karty", async () => {
   await driver.switchTo().activeElement().sendKeys("Marie", Key.TAB);
   await (await el(By.xpath(`${editor}//input[@placeholder='Příjmení']`))).sendKeys("Zkušební", Key.TAB);
   await el(containing("Marie Zkušební", "h1"));
-  await el(listItem("Marie Zkušební"));
+  await el(listItem("Zkušební Marie"));
 });
 
 test("pravé tlačítko u osoby v seznamu: strom a přidání příbuzného", async () => {
-  await personMenu("Jan Testovací", "Ukázat ve stromu");
+  await personMenu("Testovací Jan", "Ukázat ve stromu");
   await el(By.xpath("//button[contains(@class,'on')][normalize-space(.)='Strom']"));
-  await personMenu("Marie Zkušební", "Přidat rodiče");
+  await personMenu("Zkušební Marie", "Přidat rodiče");
   await el(By.xpath("//*[@aria-modal]//h2[contains(., 'otce')]"));
   await click(By.xpath("//*[@aria-modal]//button[normalize-space(.)='Zrušit']"));
   await gone(By.css("[aria-modal]"));
@@ -47,10 +47,10 @@ test("Zpět je i v nabídce Rodokmen", async () => {
 });
 
 test("smazání osoby se neptá a jde vrátit z oznámení", async () => {
-  await personMenu("Marie Zkušební", "Smazat osobu");
-  await gone(listItem("Marie Zkušební"));
+  await personMenu("Zkušební Marie", "Smazat osobu");
+  await gone(listItem("Zkušební Marie"));
   assert.equal((await driver.findElements(By.css("[aria-modal]"))).length, 0, "bez dotazu");
   await el(By.xpath("//div[contains(@class,'toast')][contains(., 'Smazáno: Marie Zkušební')]"));
   await click(By.xpath("//div[contains(@class,'toast')]//button[normalize-space(.)='Zpět']"));
-  await el(listItem("Marie Zkušební"));
+  await el(listItem("Zkušební Marie"));
 });
