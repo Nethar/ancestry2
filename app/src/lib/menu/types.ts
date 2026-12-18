@@ -8,6 +8,8 @@ export type MenuEntry =
       label: string;
       /** Bublinová nápověda. */
       title?: string;
+      /** Doplňující text za názvem položky (šedě, např. složka rodokmenu). */
+      detail?: string;
       /** Klávesová zkratka zobrazená vpravo (jen popis, obsluhuje ji hlavní okno). */
       shortcut?: string;
       /** Zkratka pro systémovou lištu na Macu (zápis Tauri, např. „CmdOrCtrl+N“). */

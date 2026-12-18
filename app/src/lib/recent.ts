@@ -42,3 +42,24 @@ export function setOpenLastOnStart(on: boolean) {
 export function fileName(path: string): string {
   return path.split(/[\\/]/).pop() ?? path;
 }
+
+/** Složky nad souborem (bez názvu souboru). */
+function folders(path: string): string[] {
+  const parts = path.split(/[\\/]/).filter(Boolean);
+  parts.pop();
+  return parts;
+}
+
+/**
+ * Kus cesty ke složce, který odliší rodokmeny se stejným názvem: poslední složka,
+ * a když to nestačí, i složky nad ní (např. „Dokumenty/Rodokmeny“).
+ */
+export function folderHint(path: string, all: { path: string }[]): string {
+  const mine = folders(path);
+  const others = all.filter((f) => f.path !== path && fileName(f.path) === fileName(path)).map((f) => folders(f.path));
+  for (let n = 1; n <= mine.length; n++) {
+    const tail = mine.slice(-n).join("/");
+    if (!others.some((o) => o.slice(-n).join("/") === tail)) return (n < mine.length ? "…/" : "") + tail;
+  }
+  return mine.join("/");
+}

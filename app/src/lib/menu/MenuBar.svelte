@@ -110,7 +110,7 @@
       }}
       onclick={() => (item.submenu ? openSub(idx) : run(item))}
     >
-      <span class="label">{item.label}</span>
+      <span class="label">{item.label}{#if item.detail}<span class="detail">{item.detail}</span>{/if}</span>
       {#if item.badge}<span class="count-badge">{item.badge}</span>{/if}
       {#if item.submenu}<span class="key">›</span>{:else if item.shortcut}<span class="key">{item.shortcut}</span>{/if}
     </button>
@@ -180,6 +180,7 @@
   button:disabled { color: var(--muted); opacity: 0.6; }
   .label { flex: 1; }
   .key { color: var(--muted); font-size: 0.85em; }
+  .detail { color: var(--muted); font-size: 0.85em; margin-left: 0.5rem; }
   hr { border: 0; border-top: 1px solid var(--border); margin: 0.3rem 0.4rem; }
   .count-badge {
     margin-left: 0.35rem; font-size: 0.72rem; padding: 0 0.4rem; border-radius: 1rem;
