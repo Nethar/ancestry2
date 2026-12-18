@@ -644,6 +644,12 @@ impl Store {
         remove: PersonId,
         choices: &MergeChoices,
     ) -> Result<(), StoreError> {
+        for id in [keep, remove] {
+            if self.is_locked(id)? {
+                let name = self.person_ref(id)?.map(|p| p.name).unwrap_or_default();
+                return Err(StoreError::Invalid(crate::tr!("edit.locked", name = name)));
+            }
+        }
         let data = read_tree(&self.conn)?;
         let plan = plan(&data, keep, remove, choices)?;
         let name = |id: PersonId| {

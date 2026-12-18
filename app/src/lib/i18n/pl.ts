@@ -138,6 +138,7 @@ const messages: Translation = {
   },
   card: {
     deleteQuestion: (name) => `Czy na pewno usunąć osobę ${name}? Ten krok można cofnąć przyciskiem Cofnij.`,
+    deleteLockedQuestion: (name) => `Osoba ${name} jest zablokowana. Mimo to usunąć? Ten krok można cofnąć przyciskiem Cofnij.`,
     deleteTitle: "Usuń osobę",
     deleteOk: "Usuń",
     keep: "Zostaw",
@@ -167,6 +168,7 @@ const messages: Translation = {
     portrait: "Portret",
     living: "żyje",
     locked: "zablokowane",
+    lockedTitle: "Osoba jest zablokowana. Odblokujesz ją w edycji osoby.",
     edit: "Edytuj",
     summary: "Podsumowanie",
     summaryTitle: "Podsumowanie osoby jako tekst do zapisania lub wydruku",
@@ -216,6 +218,7 @@ const messages: Translation = {
     unknownSex: "nieznana",
     living: "żyjący",
     locked: "zablokowane",
+    lockedNote: "Osoba jest zablokowana, jej danych nie można zmieniać. Aby edytować, odznacz Zablokowane.",
     namePrimary: "Imię i nazwisko",
     nameBirth: "Nazwisko rodowe",
     nameMarried: "Nazwisko po ślubie",

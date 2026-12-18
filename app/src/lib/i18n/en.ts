@@ -131,6 +131,7 @@ const messages: Translation = {
   },
   card: {
     deleteQuestion: (name) => `Delete ${name}? You can undo this with Undo.`,
+    deleteLockedQuestion: (name) => `${name} is locked. Delete anyway? You can undo this with Undo.`,
     deleteTitle: "Delete person",
     deleteOk: "Delete",
     keep: "Keep",
@@ -160,6 +161,7 @@ const messages: Translation = {
     portrait: "Portrait",
     living: "living",
     locked: "locked",
+    lockedTitle: "This person is locked. Unlock them in Edit person.",
     edit: "Edit",
     summary: "Summary",
     summaryTitle: "Summary of the person as text to save or print",
@@ -209,6 +211,7 @@ const messages: Translation = {
     unknownSex: "unknown",
     living: "living",
     locked: "locked",
+    lockedNote: "This person is locked and their details cannot be changed. Untick Locked to edit.",
     namePrimary: "Name",
     nameBirth: "Birth name",
     nameMarried: "Married name",

@@ -38,6 +38,12 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Este identificador já pertence a outra pessoa.",
     ),
     ("edit.no_person", "A pessoa não existe."),
+    (
+        "edit.locked",
+        "A ficha de {name} está bloqueada. Desbloqueie-a para alterar os dados ou as ligações.",
+    ),
+    ("history.lock_person", "bloqueio de pessoa"),
+    ("history.unlock_person", "desbloqueio de pessoa"),
     ("edit.no_family", "A família não existe."),
     // ── passos do histórico ──
     ("history.add_person", "adição de pessoa"),
