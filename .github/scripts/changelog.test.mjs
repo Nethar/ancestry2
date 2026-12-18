@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { czechDate, pendingItems, release } from "./changelog.mjs";
+import { czechDate, notes, pendingItems, release } from "./changelog.mjs";
 
 const page = (items) => `<main>
     <section class="changes" id="dalsi" hidden>
@@ -42,4 +42,10 @@ test("bez novinek se nic nemění", () => {
 test("site/zmeny.html má oddíl pro další verzi", () => {
   const html = readFileSync(new URL("../../site/zmeny.html", import.meta.url), "utf8");
   assert.ok(Array.isArray(pendingItems(html)));
+});
+
+test("poznámky k vydání jen z řádků Připravuje se, bez značek", () => {
+  const items = pendingItems(page(["Mapa má <b>posuvník</b> roku.", "Žijící osoba &amp; úmrtí."]));
+  assert.deepEqual(notes(items), ["- Mapa má posuvník roku.", "- Žijící osoba & úmrtí."]);
+  assert.deepEqual(notes([]), []);
 });
