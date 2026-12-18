@@ -955,9 +955,18 @@ fn history_go(steps: i64, state: State<AppState>) -> Result<Edited<Option<String
     mutate(&state, |s| s.history_go(steps))
 }
 
+/// Zavře otevřený rodokmen. Úpravy jsou v souboru uložené průběžně; pokud se od
+/// poslední zálohy něco změnilo, pořídí se ještě záloha posledního stavu.
 #[tauri::command]
-fn close_tree(state: State<AppState>) {
-    *state.tree.lock().expect("zámek stavu") = None;
+fn close_tree(app: tauri::AppHandle, state: State<AppState>) {
+    let mut guard = state.tree.lock().expect("zámek stavu");
+    if let Some(tree) = guard
+        .as_mut()
+        .filter(|t| t.backed_up_changes != Some(t.store.change_count()))
+    {
+        maybe_backup(&app, tree, true);
+    }
+    *guard = None;
 }
 
 /// Konfigurace aplikace. Ve vývojovém sestavení na Windows předá WebView2 argumenty

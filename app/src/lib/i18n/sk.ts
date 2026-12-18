@@ -19,6 +19,8 @@ const messages: Translation = {
   toolbar: {
     newTree: "Nový",
     open: "Otvoriť…",
+    close: "Zavrieť",
+    closeTitle: "Zavrieť rodokmeň a vrátiť sa na úvodnú obrazovku (Ctrl+W)",
     importMenu: "Import",
     exportMenu: "Export",
     toolsMenu: "Nástroje",

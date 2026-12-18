@@ -1,21 +1,31 @@
 <script lang="ts">
-  // Oddíl okna Nastavení: jiná nastavení (řazení ID, způsob vkládání souborů).
+  // Oddíl okna Nastavení: jiná nastavení (poslední rodokmen po spuštění, řazení ID,
+  // způsob vkládání souborů).
   import { prefs, savePrefs } from "../media/api";
   import { untrack } from "svelte";
   import type { SettingsProps } from "../types";
   import { otherSettings, saveOtherSettings } from "./prefs.svelte";
   import { tx } from "./texts";
+  import { openLastOnStart, setOpenLastOnStart } from "$lib/recent";
+  import { t } from "$lib/i18n";
 
   let { onsave }: SettingsProps = $props();
   let idAlphabetical = $state(otherSettings().idAlphabetical);
   let link = $state(prefs().link ? "link" : "embed");
+  let openLast = $state(openLastOnStart());
 
   untrack(() => onsave)(() => {
     saveOtherSettings({ idAlphabetical });
     savePrefs({ link: link === "link" });
+    setOpenLastOnStart(openLast);
   });
 </script>
 
+<!-- stejná volba je na úvodní obrazovce pod seznamem naposledy otevřených -->
+<label class="check">
+  <input id="other-open-last" type="checkbox" bind:checked={openLast} />
+  {t().start.openLast}
+</label>
 <label class="check">
   <input id="other-id-alphabetical" type="checkbox" bind:checked={idAlphabetical} />
   {tx().idAlphabetical}

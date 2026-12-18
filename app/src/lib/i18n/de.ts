@@ -19,6 +19,8 @@ const messages: Translation = {
   toolbar: {
     newTree: "Neu",
     open: "Öffnen…",
+    close: "Schließen",
+    closeTitle: "Stammbaum schließen und zum Startbildschirm zurückkehren (Strg+W)",
     importMenu: "Import",
     exportMenu: "Export",
     toolsMenu: "Extras",

@@ -28,6 +28,8 @@ const messages: Translation = {
   toolbar: {
     newTree: "Nowe",
     open: "Otwórz…",
+    close: "Zamknij",
+    closeTitle: "Zamknij drzewo i wróć do ekranu startowego (Ctrl+W)",
     importMenu: "Import",
     exportMenu: "Eksport",
     toolsMenu: "Narzędzia",
