@@ -22,6 +22,8 @@ export const cs = {
     discardQuestion: "Zahodit rozepsané změny?",
     keepEditing: "Pokračovat v úpravách",
     discard: "Zahodit",
+    /** Oznámení dole v okně po smazání (s tlačítkem Zpět): „Smazáno: Jan Novák“. */
+    deleted: (what: string) => `Smazáno: ${what}`,
   },
 
   /** Hlavní lišta okna. */
@@ -43,6 +45,24 @@ export const cs = {
     treeInfo: "Údaje o rodokmenu",
     history: "Historie změn…",
     settings: "Nastavení…",
+    undo: "Zpět",
+    redo: "Znovu",
+    // uloží rodokmen do jiného souboru a dál se pracuje s ním
+    saveAs: "Uložit jako…",
+    // systémová lišta na Macu: nabídka s úpravami textu a kroky Zpět/Znovu
+    edit: "Úpravy",
+    window: "Okno",
+    cut: "Vyjmout",
+    copy: "Kopírovat",
+    paste: "Vložit",
+    selectAll: "Vybrat vše",
+    minimize: "Minimalizovat",
+    zoom: "Zvětšit",
+    services: "Služby",
+    hide: "Skrýt Atavia 2",
+    hideOthers: "Skrýt ostatní",
+    showAll: "Zobrazit vše",
+    quit: "Ukončit Atavia 2",
   },
 
   toolbar: {
@@ -118,6 +138,16 @@ export const cs = {
   },
 
   /** Seznam osob vlevo. */
+  /** Nabídka na pravém tlačítku u osoby (seznam osob, příbuzní na kartě, výsledky hledání). */
+  personMenu: {
+    openCard: "Otevřít kartu",
+    showTree: "Ukázat ve stromu",
+    addParent: "Přidat rodiče",
+    addPartner: "Přidat partnera",
+    addChild: "Přidat dítě",
+    delete: "Smazat osobu",
+    hasParents: "Osoba už má otce i matku.",
+  },
   list: {
     searchPlaceholder: "Hledat osobu…",
     addPerson: "+ Osoba",

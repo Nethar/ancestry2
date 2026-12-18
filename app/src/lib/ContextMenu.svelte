@@ -4,6 +4,8 @@
     label: string;
     action: () => void;
     disabled?: boolean;
+    /** Oddělovač před položkou. */
+    separator?: boolean;
   }
 
   let { x, y, items, onclose }: { x: number; y: number; items: MenuItem[]; onclose: () => void } = $props();
@@ -26,6 +28,7 @@
 <div class="backdrop" onpointerdown={onclose} oncontextmenu={(e) => { e.preventDefault(); onclose(); }}></div>
 <div class="menu" role="menu" bind:this={menu} style:left="{pos.left}px" style:top="{pos.top}px">
   {#each items as item (item.label)}
+    {#if item.separator}<hr />{/if}
     <button
       role="menuitem"
       disabled={item.disabled}
@@ -46,4 +49,5 @@
   }
   button { border: none; background: transparent; text-align: left; padding: 0.35rem 0.7rem; border-radius: 0.3rem; }
   button:not(:disabled):hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  hr { border: none; border-top: 1px solid var(--border); margin: 0.25rem 0.3rem; }
 </style>

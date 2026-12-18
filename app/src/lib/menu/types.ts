@@ -10,6 +10,10 @@ export type MenuEntry =
       title?: string;
       /** Klávesová zkratka zobrazená vpravo (jen popis, obsluhuje ji hlavní okno). */
       shortcut?: string;
+      /** Zkratka pro systémovou lištu na Macu (zápis Tauri, např. „CmdOrCtrl+N“). */
+      accel?: string;
+      /** Vestavěný příkaz (undo, redo, settings …), podle něj ho systémová lišta zařadí jinam. */
+      id?: string;
       disabled?: boolean;
       /** Číslo u položky (např. počet upozornění). */
       badge?: number;

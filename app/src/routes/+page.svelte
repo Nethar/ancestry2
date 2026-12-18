@@ -8,7 +8,7 @@
   import { check, type Update } from "@tauri-apps/plugin-updater";
   import { relaunch } from "@tauri-apps/plugin-process";
   import { startHourlyCheck } from "$lib/features/update-check/hourly";
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import Modal from "$lib/Modal.svelte";
   import Icon from "$lib/Icon.svelte";
   import "$lib/theme.css";
@@ -22,6 +22,10 @@
   import { insertSnippet } from "$lib/snippets";
   import MenuBar from "$lib/menu/MenuBar.svelte";
   import { buildMenus } from "$lib/menu/layout";
+  import { nativeMenus, nativeShortcut, setNativeMenus } from "$lib/menu/nativeMenu";
+  import ContextMenu from "$lib/ContextMenu.svelte";
+  import { openPersonMenu, personMenu, type CardAction } from "$lib/personMenu.svelte";
+  import { deletedNotice } from "$lib/deleted.svelte";
   import GroupFilter from "$lib/features/groups/GroupFilter.svelte";
   import { listFilter } from "$lib/features/groups/state.svelte";
   import KinSettings from "$lib/features/highlight/KinSettings.svelte";
@@ -35,6 +39,7 @@
   import type { ViewData } from "$lib/viewLayout";
   import { fileName, forgetFile, openLastOnStart, recentFiles, rememberFile, setOpenLastOnStart } from "$lib/recent";
   import { applyPeopleDelta, newPersonData } from "$lib/edit";
+  import { inlineCardEditing } from "$lib/features/card-edit/prefs.svelte";
   import { lifespan } from "$lib/labels";
   import { locale, preferredLanguage, setLanguage, t } from "$lib/i18n";
   import { compareIdent } from "$lib/features/other-settings/prefs.svelte";
@@ -43,6 +48,7 @@
     PersonCard,
     PersonData,
     PersonSummary,
+    Sex,
     TreeOverview,
     UiError,
   } from "$lib/types";
@@ -74,11 +80,17 @@
   let toast = $state("");
   let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
-  function notify(text: string) {
+  /** Krok, který vrátí tlačítko Zpět v oznámení o smazání. */
+  let toastUndo = $state<string | null>(null);
+  function notify(text: string, undoStep: string | null = null) {
     toast = text;
+    toastUndo = undoStep;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => (toast = ""), 2500);
+    toastTimer = setTimeout(() => (toast = ""), undoStep ? 8000 : 2500);
   }
+  $effect(() => {
+    if (deletedNotice.n) untrack(() => notify(deletedNotice.text, deletedNotice.step));
+  });
 
   // Automatické aktualizace
   let update = $state<Update | null>(null);
@@ -196,7 +208,7 @@
     selected = null;
     card = null;
     query = "";
-    creating = newPersonData();
+    addPerson();
   }
 
   /** Zavře rodokmen a vrátí se na úvodní obrazovku (Ancestry 1: Soubor → Zavřít, Alt+X). */
@@ -227,6 +239,27 @@
     query = "";
     creating = null;
     recent = recentFiles();
+  }
+
+  /**
+   * Přidá osobu. Při úpravách na kartě ji rovnou založí a ukáže na kartě k vyplnění
+   * (Zpět ji zase odebere); jinak otevře formulář s tlačítkem Přidat.
+   */
+  async function addPerson(sex: Sex | null = null) {
+    if (!tree) return;
+    if (!inlineCardEditing()) {
+      creating = newPersonData(sex);
+      return;
+    }
+    try {
+      const edited = await invoke<Edited<number>>("create_person", { data: newPersonData(sex) });
+      showInfo = false;
+      view = "card";
+      applyEdited(edited as Edited<unknown>, edited.value);
+      personMenu.request = { id: edited.value, action: "edit" };
+    } catch (e) {
+      error = (e as UiError).message ?? String(e);
+    }
   }
 
   async function saveNewPerson() {
@@ -347,6 +380,8 @@
 
   function onKey(e: KeyboardEvent) {
     if (insertSnippet(e)) return;
+    // na Macu tyto zkratky obsluhuje systémová lišta
+    if (nativeShortcut(e)) return;
     // Ctrl/⌘+N nový rodokmen, Ctrl/⌘+O otevřít, Ctrl/⌘+, nastavení (jako v nabídce Soubor)
     const cmd = (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey;
     if (cmd && !busy && !document.querySelector("[aria-modal]")) {
@@ -400,12 +435,17 @@
         hasTree: !!tree,
         busy,
         hasHistory: !!(tree?.history.undo || tree?.history.redo),
+        undo: tree?.history.undo ?? null,
+        redo: tree?.history.redo ?? null,
         recent,
         warnings: tree?.report?.warnings.length ?? 0,
       },
       {
         newTree,
         open: openTree,
+        saveAs,
+        undo: () => historyStep("undo"),
+        redo: () => historyStep("redo"),
         close: closeTree,
         openRecent,
         treeInfo: () => (showInfo = true),
@@ -415,6 +455,9 @@
       },
     ),
   );
+  $effect(() => {
+    if (nativeMenus) setNativeMenus(menus);
+  });
   let openLast = $state(openLastOnStart());
 
   async function load(path: string, pw: string | null, quiet = false) {
@@ -496,6 +539,28 @@
   }
   // Samostatné funkce (složky v $lib/features) a to, co jim okno nabízí.
   let openFeature = $state<Feature | null>(null);
+
+  /** Akce z nabídky na pravém tlačítku u osoby: ukáže osobu a případně předá úkol kartě. */
+  function personAction(id: number, where: "card" | "tree", action?: CardAction) {
+    openFeature = null;
+    showInfo = false;
+    go(id);
+    view = where;
+    if (action) personMenu.request = { id, action };
+  }
+  const personMenuItems = $derived.by(() => {
+    const id = personMenu.open?.id;
+    if (id === undefined) return [];
+    const m = t().personMenu;
+    return [
+      { label: m.openCard, action: () => personAction(id, "card") },
+      { label: m.showTree, action: () => personAction(id, "tree") },
+      { label: m.addParent, separator: true, action: () => personAction(id, "card", "parent") },
+      { label: m.addPartner, action: () => personAction(id, "card", "partner") },
+      { label: m.addChild, action: () => personAction(id, "card", "child") },
+      { label: m.delete, separator: true, action: () => personAction(id, "card", "delete") },
+    ];
+  });
   const app: AppApi = {
     get tree() {
       return tree;
@@ -545,15 +610,14 @@
 
 <div class="app">
   <header>
-    <strong class="brand"><img src="/logo.svg" alt="" width="22" height="22" />Atavia 2</strong>
-    <MenuBar menus={menus} />
+    {#if !nativeMenus}<MenuBar menus={menus} />{/if}
     {#if tree}
-      <span class="sep"></span>
+      {#if !nativeMenus}<span class="sep"></span>{/if}
       <button onclick={() => historyStep("undo")} disabled={!tree.history.undo} title={tree.history.undo ? t().toolbar.undoStep(tree.history.undo) : t().toolbar.undo} aria-label={t().toolbar.undo} class="glyph"><Icon name="undo" /></button>
       <button onclick={() => historyStep("redo")} disabled={!tree.history.redo} title={tree.history.redo ? t().toolbar.redoStep(tree.history.redo) : t().toolbar.redo} aria-label={t().toolbar.redo} class="glyph"><Icon name="redo" /></button>
       <span class="sep"></span>
-      <button onclick={() => (creating = newPersonData("Male"))} title={t().toolbar.addManTitle}>{t().toolbar.addMan}</button>
-      <button onclick={() => (creating = newPersonData("Female"))} title={t().toolbar.addWomanTitle}>{t().toolbar.addWoman}</button>
+      <button onclick={() => addPerson("Male")} title={t().toolbar.addManTitle}>{t().toolbar.addMan}</button>
+      <button onclick={() => addPerson("Female")} title={t().toolbar.addWomanTitle}>{t().toolbar.addWoman}</button>
       <button onclick={focusSearch} title={t().toolbar.searchTitle}>{t().toolbar.search}</button>
       <span class="sep"></span>
       <button onclick={back} disabled={historyPos <= 0} title={t().toolbar.backTitle} aria-label={t().toolbar.backTitle} class="glyph"><Icon name="back" /></button>
@@ -589,6 +653,9 @@
     />
   {/if}
   {#each backgrounds as Background, i (i)}<Background {app} />{/each}
+  {#if personMenu.open}
+    <ContextMenu x={personMenu.open.x} y={personMenu.open.y} items={personMenuItems} onclose={() => (personMenu.open = null)} />
+  {/if}
   {#if openFeature}
     {@const FeatureView = openFeature.component}
     <FeatureView {app} onclose={() => (openFeature = null)} />
@@ -652,7 +719,7 @@
               }
             }}
           />
-          <button onclick={() => (creating = newPersonData())} title={t().list.addPersonTitle}>{t().list.addPerson}</button>
+          <button onclick={() => addPerson()} title={t().list.addPersonTitle}>{t().list.addPerson}</button>
         </div>
         <GroupFilter version={treeVersion} />
         <div class="list-tools muted small">
@@ -679,7 +746,7 @@
         <ul class="people" bind:this={peopleList} use:listKeys={{ select: (id) => { showInfo = false; go(id); } }}>
           {#each filtered as p (p.id)}
             <li>
-              <button data-id={p.id} class:active={p.id === selected} style={kinStyle(kin, p.id)} title={kinTitle(kin, p.id)} onclick={() => { showInfo = false; go(p.id); }} use:personDrag={p.id}>
+              <button data-id={p.id} class:active={p.id === selected} style={kinStyle(kin, p.id)} title={kinTitle(kin, p.id)} onclick={() => { showInfo = false; go(p.id); }} oncontextmenu={(e) => openPersonMenu(e, p.id)} use:personDrag={p.id}>
                 <span class="sex {p.sex}"></span>
                 <span class="name">
                   {#if sortBy === "birthName" && p.birth_surname && p.surname && p.birth_surname !== p.surname}
@@ -793,7 +860,7 @@
         {:else if tree.people.length === 0 && !showInfo}
           <div class="empty-tree">
             <p class="muted">{t().info.noPeople}</p>
-            <button class="primary" onclick={() => (creating = newPersonData())}>{t().info.addFirst}</button>
+            <button class="primary" onclick={() => addPerson()}>{t().info.addFirst}</button>
           </div>
         {/if}
       </section>
@@ -867,7 +934,19 @@
   {/each}
 {/if}
 
-{#if toast}<div class="toast">{toast}</div>{/if}
+{#if toast}
+  <div class="toast" class:undo={!!toastUndo} role="status">
+    {toast}
+    {#if toastUndo && tree?.history.undo === toastUndo}
+      <button
+        onclick={() => {
+          toast = "";
+          historyStep("undo");
+        }}>{t().menu.undo}</button
+      >
+    {/if}
+  </div>
+{/if}
 
 <style>
   /* Barvy, písmo a základní vzhled tlačítek a polí jsou v $lib/theme.css (motivy). */
@@ -877,8 +956,6 @@
     background: var(--header-bg); border-bottom: 1px solid var(--border); box-shadow: var(--shadow-sm);
     position: relative; z-index: 2;
   }
-  .brand { margin-right: 0.6rem; display: inline-flex; align-items: center; gap: 0.4rem; font-family: var(--font-name); }
-  .brand img { display: block; }
   /* Úzké okno nebo delší texty v jiném jazyce: lišta se zalomí do dalšího řádku,
      tlačítka se ale nelámou uvnitř. */
   header :global(button), header span { white-space: nowrap; }
@@ -915,6 +992,8 @@
     padding: 0.55rem 1.1rem; border-radius: var(--radius-lg); background: var(--ink); color: var(--panel); font-size: 0.9rem;
     box-shadow: var(--shadow-lg); pointer-events: none;
   }
+  .toast.undo { pointer-events: auto; display: flex; align-items: center; gap: 0.8rem; }
+  .toast button { background: transparent; color: inherit; border: 1px solid currentColor; padding: 0.15rem 0.7rem; font-weight: 600; }
   .count { padding: 0 0.75rem 0.25rem; }
   .list-tools { display: flex; align-items: center; gap: 0.3rem; padding: 0 0.5rem 0.3rem 0.75rem; }
   .list-tools .spacer { flex: 1; }
