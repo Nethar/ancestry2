@@ -1,0 +1,81 @@
+// Uložení videa: snímky scény se kódují do H.264 přes WebCodecs (macOS, Windows,
+// novější Linux) a balí do MP4 knihovnou Mediabunny. Kde WebCodecs chybí, pošlou
+// se snímky jako JPEG do programu a video složí ffmpeg.
+import { invoke } from "@tauri-apps/api/core";
+import { BufferTarget, CanvasSource, Mp4OutputFormat, Output, QUALITY_HIGH, canEncodeVideo } from "mediabunny";
+import type { Scene } from "./scenes";
+import { FPS } from "./types";
+
+export type Encoder = "webcodecs" | "ffmpeg" | null;
+
+/** Jak tady jde video zakódovat. */
+export async function encoder(width: number, height: number): Promise<Encoder> {
+  try {
+    if (typeof VideoEncoder !== "undefined" && (await canEncodeVideo("avc", { width, height, quality: QUALITY_HIGH })))
+      return "webcodecs";
+  } catch {
+    // WebCodecs nejsou k dispozici
+  }
+  return (await invoke<boolean>("video_ffmpeg_available").catch(() => false)) ? "ffmpeg" : null;
+}
+
+/** Vykreslí a uloží celé video do `path`; `progress` dostává 0–1, `cancelled` přeruší práci. */
+export async function render(
+  scene: Scene,
+  path: string,
+  how: Exclude<Encoder, null>,
+  progress: (p: number) => void,
+  cancelled: () => boolean,
+): Promise<boolean> {
+  const canvas = document.createElement("canvas");
+  canvas.width = scene.width;
+  canvas.height = scene.height;
+  const g = canvas.getContext("2d", { alpha: false })!;
+  const frames = Math.ceil(scene.duration * FPS);
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+
+  if (how === "webcodecs") {
+    const output = new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target: new BufferTarget() });
+    const source = new CanvasSource(canvas, { codec: "avc", quality: QUALITY_HIGH, keyFrameInterval: 2 });
+    output.addVideoTrack(source, { frameRate: FPS });
+    await output.start();
+    for (let n = 0; n < frames; n++) {
+      if (cancelled()) {
+        await output.cancel();
+        return false;
+      }
+      scene.draw(g, n / FPS);
+      await source.add(n / FPS, 1 / FPS);
+      if (n % 10 === 0) {
+        progress(n / frames);
+        await tick();
+      }
+    }
+    await output.finalize();
+    const data = new Uint8Array((output.target as BufferTarget).buffer!);
+    await invoke("video_save", data, { headers: { path: encodeURIComponent(path) } });
+    progress(1);
+    return true;
+  }
+
+  await invoke("video_ffmpeg_start", { path, fps: FPS });
+  try {
+    for (let n = 0; n < frames; n++) {
+      if (cancelled()) {
+        await invoke("video_ffmpeg_finish", { cancel: true });
+        return false;
+      }
+      scene.draw(g, n / FPS);
+      const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.92));
+      if (!blob) throw new Error("JPEG");
+      await invoke("video_ffmpeg_frame", new Uint8Array(await blob.arrayBuffer()));
+      if (n % 10 === 0) progress(n / frames);
+    }
+  } catch (e) {
+    await invoke("video_ffmpeg_finish", { cancel: true }).catch(() => {});
+    throw e;
+  }
+  await invoke("video_ffmpeg_finish", { cancel: false });
+  progress(1);
+  return true;
+}

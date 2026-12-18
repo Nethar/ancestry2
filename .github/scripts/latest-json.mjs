@@ -1,7 +1,9 @@
 // Sestaví latest.json pro Tauri updater z podepsaných souborů jednoho vydání a nahraje ho k němu.
 // Běží až po všech sestaveních: souběžné nahrávání latest.json z jednotlivých jobů se navzájem přepisovalo.
-// Použití: node latest-json.mjs <tag>   (proměnné GITHUB_TOKEN a GITHUB_REPOSITORY; DRY_RUN=1 jen vypíše)
-const [tag] = process.argv.slice(2);
+// Použití: node latest-json.mjs <tag> [verze]   (proměnné GITHUB_TOKEN a GITHUB_REPOSITORY; DRY_RUN=1 jen vypíše)
+// S verzí bere jen soubory této verze: ve vydání můžou být ještě soubory předchozí verze,
+// které se smažou až po zápisu latest.json.
+const [tag, wanted] = process.argv.slice(2);
 const repo = process.env.GITHUB_REPOSITORY;
 const headers = {
   Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
@@ -26,9 +28,10 @@ const PLATFORMS = {
   "windows-x86_64": /-setup\.exe$/,
 };
 
+const ofVersion = (name) => !wanted || name.includes(`_${wanted}_`);
 const platforms = {};
 for (const [key, test] of Object.entries(PLATFORMS)) {
-  const asset = release.assets.find((a) => test.test(a.name));
+  const asset = release.assets.find((a) => test.test(a.name) && ofVersion(a.name));
   const sig = asset && release.assets.find((a) => a.name === `${asset.name}.sig`);
   if (!sig) {
     console.log(`${key}: chybí soubor nebo podpis, vynechávám`);
@@ -45,7 +48,7 @@ function notesFor(release) {
   return news.length ? news.join("\n") : release.name ?? "";
 }
 
-const versioned = release.assets.map((a) => a.name.match(/_(\d+\.\d+\.\d+[^_]*)_/)).find(Boolean);
+const versioned = wanted ? [null, wanted] : release.assets.map((a) => a.name.match(/_(\d+\.\d+\.\d+[^_]*)_/)).find(Boolean);
 if (!versioned) throw new Error("Číslo verze nenalezeno v názvech souborů");
 const json = JSON.stringify(
   { version: versioned[1], notes: notesFor(release), pub_date: new Date().toISOString(), platforms },

@@ -71,10 +71,12 @@ jobs:
           - name: macOS (Apple Silicon)
             platform: macos-latest
             args: --target aarch64-apple-darwin
+            arch: aarch64
             assets: '_aarch64\.(dmg|app\.tar\.gz(\.sig)?)$'
           - name: macOS (Intel)
             platform: macos-latest
             args: --target x86_64-apple-darwin
+            arch: x64
             assets: '_x64\.(dmg|app\.tar\.gz(\.sig)?)$'
           - name: Linux
             platform: ubuntu-22.04
@@ -111,8 +113,8 @@ jobs:
         run: node .github/scripts/version.mjs
       - name: Uvolnit názvy souborů ve vydání
         # GitHub odmítne nahrát soubor, jehož název už ve vydání je. Smaže proto soubory této
-        # platformy se stejnou verzí (opakované sestavení) a soubory pro updater macOS,
-        # které číslo verze v názvu nemají (Atavia.2_x64.app.tar.gz).
+        # platformy se stejnou verzí (opakované sestavení). Soubory předchozí verze zůstávají,
+        # dokud job finish nezapíše nový latest.json: aktualizace i web fungují celou dobu.
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -126,7 +128,7 @@ jobs:
           gh release view nightly --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null |
             { grep -E "$ASSETS" || true; } |
             while read -r name; do
-              if [[ $name == *[_-]${version}[_-]* || ! $name =~ [0-9]+\.[0-9]+\.[0-9]+ ]]; then
+              if [[ $name == *[_-]${version}[_-]* ]]; then
                 echo "Mažu $name"
                 gh release delete-asset nightly "$name" --repo "$GITHUB_REPOSITORY" --yes
               fi
@@ -135,6 +137,7 @@ jobs:
         working-directory: app
         run: npm ci
       - uses: tauri-apps/tauri-action@v0
+        id: tauri
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # podpis aktualizací (klíč z `tauri signer generate`)
@@ -142,7 +145,10 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           projectPath: app
-          tagName: nightly
+          # macOS jen sestaví a soubory nahraje další krok s číslem verze i v názvu souborů
+          # pro aktualizaci (tauri je pojmenuje bez verze, Atavia.2_x64.app.tar.gz, a nový
+          # by přepsal soubor, na který ještě ukazuje latest.json předchozí verze)
+          tagName: ${{ !startsWith(matrix.platform, 'macos') && 'nightly' || '' }}
           releaseCommitish: ${{ needs.version.outputs.sha }}
           releaseName: "Testovací verze (vývojová)"
           releaseBody: |
@@ -155,6 +161,31 @@ jobs:
           # latest.json sestaví až job „updater“ po všech sestaveních
           includeUpdaterJson: false
           retryAttempts: 3
+      - name: Nahrát soubory pro macOS
+        if: startsWith(matrix.platform, 'macos')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PATHS: ${{ steps.tauri.outputs.artifactPaths }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          version="$(node -p 'require("./app/src-tauri/tauri.conf.json").version')"
+          dir="$RUNNER_TEMP/upload"
+          mkdir -p "$dir"
+          node -e 'for (const p of JSON.parse(process.env.PATHS)) console.log(p)' |
+            while read -r path; do
+              [ -f "$path" ] || continue # složka .app se nenahrává
+              base="$(basename "$path")"
+              case "$base" in
+                # Atavia 2.app.tar.gz(.sig) → Atavia 2_2.0.110_x64.app.tar.gz(.sig)
+                *.app.tar.gz | *.app.tar.gz.sig) name="${base%%.app.tar.gz*}_${version}_${ARCH}.app.tar.gz${base#*.app.tar.gz}" ;;
+                *) name="$base" ;;
+              esac
+              # mezery v názvu GitHub stejně mění na tečky (Atavia.2_…)
+              cp "$path" "$dir/${name// /.}"
+            done
+          ls -l "$dir"
+          gh release upload nightly "$dir"/* --clobber --repo "$GITHUB_REPOSITORY"
 
   finish:
     name: Dokončit testovací verzi
@@ -170,7 +201,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - name: Smazat soubory předchozích verzí, posunout tag
+      - name: Poznámky k vydání, posunout tag
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -179,15 +210,9 @@ jobs:
           # počty stažení předchozí verze a latest.json si nejdřív zapíše (download-stats.yml)
           GITHUB_TOKEN="$GH_TOKEN" node .github/scripts/download-stats.mjs snapshot "pred-vymenou" ||
             echo "::warning::Snímek počtů stažení se nezapsal"
-          gh release view nightly --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' |
-            grep -E '[_-][0-9]+\.[0-9]+\.[0-9]+' | grep -vE "[_-]${version//./\\.}[_-]" |
-            while read -r name; do
-              echo "Mažu $name"
-              gh release delete-asset nightly "$name" --repo "$GITHUB_REPOSITORY" --yes
-            done
-          # poznámky: co přibylo od předchozí testovací verze (podle popisů PR)
-          previous="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/nightly" --jq .object.sha 2>/dev/null || true)"
-          news="$(GITHUB_TOKEN="$GH_TOKEN" node .github/scripts/release-notes.mjs "$previous" "$BUILD_SHA")"
+          # poznámky: schválené věty pro uživatele z oddílu „Připravuje se“ v site/zmeny.html
+          # sestaveného stavu (tytéž řádky pak krok Seznam změn přesune pod tuto verzi)
+          news="$(node .github/scripts/changelog.mjs notes site/zmeny.html)"
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/nightly" -f sha="$BUILD_SHA" -F force=true
           gh release edit nightly --repo "$GITHUB_REPOSITORY" --notes "Testovací verze $version
 
@@ -198,9 +223,23 @@ jobs:
           Windows může zobrazit upozornění SmartScreen („Další informace“ → „Přesto spustit“),
           macOS hlášku o neověřeném vývojáři (pravým tlačítkem → Otevřít)."
       - name: latest.json
+        # Nejdřív se aktualizace přepnou na novou verzi (její soubory už ve vydání jsou),
+        # teprve potom se smažou soubory předchozí verze: žádná chvíle bez platné verze.
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node .github/scripts/latest-json.mjs nightly
+        run: node .github/scripts/latest-json.mjs nightly "$(node -p 'require("./app/src-tauri/tauri.conf.json").version')"
+      - name: Smazat soubory předchozích verzí
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version="$(node -p 'require("./app/src-tauri/tauri.conf.json").version')"
+          # soubory jiné verze a staré soubory pro aktualizaci macOS bez čísla verze
+          gh release view nightly --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' |
+            grep -E '[_-][0-9]+\.[0-9]+\.[0-9]+|\.app\.tar\.gz(\.sig)?$' | grep -vE "[_-]${version//./\\.}[_-]" |
+            while read -r name; do
+              echo "Mažu $name"
+              gh release delete-asset nightly "$name" --repo "$GITHUB_REPOSITORY" --yes
+            done
       - name: Seznam změn na webu
         # Řádky z oddílu „Připravuje se“ v site/zmeny.html, které byly v sestaveném stavu,
         # přesune pod číslo právě vydané verze. Push s GITHUB_TOKEN workflow Web nespustí,

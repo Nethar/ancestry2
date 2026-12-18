@@ -614,6 +614,8 @@ export const cs = {
     addLine: "+ Řádek",
     tokensHint: "Kliknutím vložíte údaj do vybraného řádku. Řádek, ve kterém není žádný údaj vyplněný, zůstane prázdný.",
     wide: "Široké boxy",
+    auto: "Proměnná šířka",
+    autoTitle: "Každý box je široký podle svého textu, dlouhá jména se nezkracují",
     portrait: "Portrét:",
     color: "barevně",
     gray: "černobíle",
