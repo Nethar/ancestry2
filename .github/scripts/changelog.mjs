@@ -8,6 +8,8 @@
 // Použití: node changelog.mjs release <verze> <sestavený stav> [kořen repozitáře]
 //            sestavený stav = adresář se site/zmeny.html a changes/ ze sestaveného commitu
 //          node changelog.mjs notes <sestavený stav>
+//          node changelog.mjs guard <zmeny.html před> <zmeny.html po>
+//            selže, když PR mění oddíly už vydaných verzí (hlídá CI; opravy jen PR „Seznam změn: …“)
 //            vypíše čekající řádky jako poznámky k vydání („- věta“), pro okno aktualizace
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -91,6 +93,13 @@ export function release(html, version, items, date, extra = []) {
   return html.slice(0, start) + m[1] + rest + m[3] + section + html.slice(end);
 }
 
+/** Oddíly vydaných verzí: vše za oddílem „Připravuje se“ (bez rozdílů v bílých znacích). */
+export function released(html) {
+  const m = html.match(PENDING);
+  if (!m) throw new Error("V zmeny.html chybí oddíl id=\"dalsi\"");
+  return html.slice(m.index + m[0].length).replace(/\s+/g, " ").trim();
+}
+
 /** Čekající řádky sestaveného stavu: z oddílu „Připravuje se“ a ze souborů changes/. */
 function built(dir) {
   const files = changeFiles(join(dir, "changes"));
@@ -107,6 +116,18 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const b = built(args[0]);
     const lines = notes([...b.pending, ...b.extra]);
     console.log(lines.length ? lines.join("\n") : "- drobné opravy a vylepšení");
+    process.exit(0);
+  }
+  if (cmd === "guard" && args[1]) {
+    const [before, after] = args.map((f) => released(readFileSync(f, "utf8")));
+    if (before !== after) {
+      console.error(
+        "PR mění oddíly už vydaných verzí v site/zmeny.html. Novinky patří do changes/<číslo PR>.txt " +
+          "(viz changes/README.md). Opravu vydaného seznamu změn pojmenujte „Seznam změn: …“.",
+      );
+      process.exit(1);
+    }
+    console.log("Vydané verze v seznamu změn beze změny.");
     process.exit(0);
   }
   const [version, dir, root = fileURLToPath(new URL("../../", import.meta.url))] = args;

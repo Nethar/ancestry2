@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { changeFiles, czechDate, notes, pendingItems, release } from "./changelog.mjs";
+import { changeFiles, czechDate, notes, pendingItems, release, released } from "./changelog.mjs";
 
 const page = (items) => `<main>
     <section class="changes" id="dalsi" hidden>
@@ -97,4 +97,12 @@ test("vydání ze souborů changes/: zmeny.html, poznámky, smazání jen sestav
 test("bez novinek poznámky „drobné opravy“", () => {
   const dir = repo([], {});
   assert.equal(execFileSync("node", [script, "notes", dir], { encoding: "utf8" }), "- drobné opravy a vylepšení\n");
+});
+
+test("hlídání vydaných verzí: změna v Připravuje se projde, ve vydané verzi ne", () => {
+  const base = page(["A"]);
+  assert.equal(released(page(["A", "B"])), released(base));
+  assert.notEqual(released(base.replace("<h2>2.0.1</h2>", "<h2>2.0.1</h2><li>B</li>")), released(base));
+  // jen jiné odsazení nevadí
+  assert.equal(released(base.replace("\n    <section", "\n  <section")), released(base));
 });
