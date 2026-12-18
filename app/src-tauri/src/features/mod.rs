@@ -18,4 +18,5 @@ pub mod system;
 pub mod timeline;
 pub mod trees;
 pub mod updates;
+pub mod video;
 pub mod web;

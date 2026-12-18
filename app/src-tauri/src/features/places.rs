@@ -189,6 +189,8 @@ async fn tile_response(
     tauri::http::Response::builder()
         .header("Content-Type", "image/png")
         .header("Cache-Control", "max-age=86400")
+        // dlaždice kreslí i plátno videa z rodokmenu
+        .header("Access-Control-Allow-Origin", "*")
         .body(bytes)
         .ok()
 }

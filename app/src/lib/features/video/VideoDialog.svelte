@@ -1,0 +1,230 @@
+<script lang="ts">
+  // Video z rodokmenu: krátké animované video vybrané osoby pro sociální sítě.
+  // Vlevo se video rovnou přehrává, vpravo se volí koncept, formát a soukromí;
+  // „Uložit video…“ vykreslí stejné snímky v plném rozlišení do MP4.
+  import { t } from "$lib/i18n";
+  import { invoke } from "@tauri-apps/api/core";
+  import { save } from "@tauri-apps/plugin-dialog";
+  import Modal from "$lib/Modal.svelte";
+  import { today } from "../anniversaries/calendar";
+  import type { FeatureProps } from "../types";
+  import { encoder, render } from "./encode";
+  import { defaultTitle, emptyReason, prepare, type Scene } from "./scenes";
+  import { tx } from "./texts";
+  import {
+    CONCEPTS,
+    FORMATS,
+    LIVING_MODES,
+    SIZES,
+    loadOptions,
+    safeFileName,
+    storeOptions,
+    type VideoData,
+  } from "./types";
+
+  let { app, onclose }: FeatureProps = $props();
+
+  let options = $state(loadOptions());
+  let data = $state<VideoData | null>(null);
+  let title = $state("");
+  let titleEdited = $state(false);
+  let scene = $state<Scene | null>(null);
+  let error = $state("");
+  let progress = $state<number | null>(null);
+  let cancel = false;
+  let canvas = $state<HTMLCanvasElement | null>(null);
+  let started = performance.now();
+
+  const reason = $derived(data ? emptyReason(data, options.concept) : null);
+  const online = (() => {
+    try {
+      return localStorage.getItem("mapOnline") !== "0";
+    } catch {
+      return true;
+    }
+  })();
+
+  // data osoby
+  $effect(() => {
+    const person = app.selected;
+    const { generations, living } = options;
+    void app.version;
+    if (person === null) {
+      data = null;
+      return;
+    }
+    invoke<VideoData | null>("video_data", { person, options: { generations, living }, today: today() })
+      .then((d) => (data = d))
+      .catch((e) => (error = e?.message ?? String(e)));
+  });
+
+  $effect(() => storeOptions({ ...options }));
+
+  // výchozí nadpis podle konceptu, dokud ho uživatel nepřepíše
+  $effect(() => {
+    if (data && !titleEdited) title = defaultTitle(data, options.concept);
+  });
+
+  // scéna
+  $effect(() => {
+    const d = data;
+    const input = { concept: options.concept, format: options.format, title, signature: options.signature, online };
+    scene = null;
+    if (!d || emptyReason(d, input.concept)) return;
+    let stale = false;
+    document.fonts
+      .load(`700 40px "Source Serif 4 Variable"`)
+      .catch(() => {})
+      .then(() => prepare({ data: d, ...input }))
+      .then((s) => {
+        if (!stale) {
+          scene = s;
+          started = performance.now();
+        }
+      })
+      .catch((e) => (error = e?.message ?? String(e)));
+    return () => (stale = true);
+  });
+
+  // přehrávání náhledu
+  $effect(() => {
+    const s = scene;
+    const c = canvas;
+    if (!s || !c) return;
+    let frame = 0;
+    const box = c.parentElement!;
+    const draw = () => {
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      const scale = Math.min((box.clientWidth - 16) / s.width, (box.clientHeight - 16) / s.height);
+      const cw = Math.max(1, Math.floor(s.width * scale));
+      const ch = Math.max(1, Math.floor(s.height * scale));
+      if (c.width !== cw * dpr || c.height !== ch * dpr) {
+        c.width = cw * dpr;
+        c.height = ch * dpr;
+        c.style.width = `${cw}px`;
+        c.style.height = `${ch}px`;
+      }
+      const g = c.getContext("2d")!;
+      g.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+      s.draw(g, ((performance.now() - started) / 1000) % (s.duration + 1));
+      frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  });
+
+  async function saveVideo() {
+    if (!scene || !data) return;
+    error = "";
+    const [w, h] = SIZES[options.format];
+    const how = await encoder(w, h);
+    if (!how) {
+      error = tx().noEncoder;
+      return;
+    }
+    const path = await save({
+      defaultPath: `${safeFileName(tx().fileName(data.person.name, tx().concepts[options.concept]))}.mp4`,
+      filters: [{ name: tx().fileFilter, extensions: ["mp4"] }],
+    });
+    if (!path) return;
+    cancel = false;
+    progress = 0;
+    try {
+      const done = await render(scene, path, how, (p) => (progress = p), () => cancel);
+      if (done) app.notify(tx().saved(path.split(/[\\/]/).pop() ?? path));
+    } catch (e) {
+      error = (e as { message?: string })?.message ?? String(e);
+    } finally {
+      progress = null;
+    }
+  }
+</script>
+
+<Modal title={tx().title} {onclose} wide>
+  <div class="layout">
+    <div class="stage" class:landscape={SIZES[options.format][0] > SIZES[options.format][1]}>
+      {#if app.selected === null}
+        <p class="empty">{tx().noPerson}</p>
+      {:else if reason}
+        <p class="empty">{reason}</p>
+      {:else}
+        <canvas bind:this={canvas} aria-label={tx().concepts[options.concept]}></canvas>
+      {/if}
+    </div>
+    <div class="form">
+      <fieldset class="concepts">
+        <legend>{tx().concept}</legend>
+        {#each CONCEPTS as c (c)}
+          <label class="choice" class:on={options.concept === c}>
+            <input type="radio" name="video-concept" value={c} bind:group={options.concept} />
+            <span><b>{tx().concepts[c]}</b><small>{tx().conceptHints[c]}</small></span>
+          </label>
+        {/each}
+      </fieldset>
+      <label class="row">
+        {tx().format}
+        <select bind:value={options.format} title={tx().formatHint}>
+          {#each FORMATS as f (f)}<option value={f}>{tx().formats[f]}</option>{/each}
+        </select>
+      </label>
+      <label class="row">
+        {tx().heading}
+        <input type="text" bind:value={title} oninput={() => (titleEdited = true)} />
+      </label>
+      {#if options.concept === "tree" || options.concept === "journey"}
+        <label class="row">
+          {tx().generations}
+          <input class="num" type="number" min="1" max="8" bind:value={options.generations} />
+        </label>
+      {/if}
+      <label class="row">
+        {tx().living}
+        <select bind:value={options.living}>
+          {#each LIVING_MODES as m (m)}<option value={m}>{tx().livingModes[m]}</option>{/each}
+        </select>
+      </label>
+      <label><input type="checkbox" bind:checked={options.signature} /> {tx().signature}</label>
+      <p class="note">{tx().hint}</p>
+      {#if progress !== null}
+        <progress max="1" value={progress}></progress>
+      {/if}
+      {#if error}<p class="error">{error}</p>{/if}
+    </div>
+  </div>
+  {#snippet footer()}
+    {#if progress !== null}
+      <span class="saving">{tx().saving(Math.round(progress * 100))}</span>
+      <button onclick={() => (cancel = true)}>{tx().cancel}</button>
+    {:else}
+      <button onclick={onclose}>{t().common.close}</button>
+      <button onclick={() => (started = performance.now())} disabled={!scene}>{tx().play}</button>
+      <button class="primary" onclick={saveVideo} disabled={!scene}>{tx().save}</button>
+    {/if}
+  {/snippet}
+</Modal>
+
+<style>
+  .layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(16rem, 1fr); gap: 1rem; min-height: 30rem; }
+  .stage {
+    display: flex; align-items: center; justify-content: center;
+    background: #0b1418; border-radius: var(--radius, 0.5rem); height: min(68vh, 36rem);
+  }
+  .stage canvas { display: block; border-radius: 0.35rem; box-shadow: 0 6px 20px #0008; }
+  .empty { color: #c9d6d3; padding: 1.5rem; text-align: center; max-width: 24rem; }
+  .form { display: flex; flex-direction: column; gap: 0.7rem; }
+  fieldset { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.4rem 0.6rem; display: flex; flex-direction: column; gap: 0.3rem; margin: 0; }
+  legend { padding: 0 0.3rem; }
+  .choice { display: flex; gap: 0.5rem; align-items: flex-start; padding: 0.35rem 0.4rem; border-radius: 0.35rem; cursor: pointer; }
+  .choice.on { background: var(--selected, rgba(127, 127, 127, 0.15)); }
+  .choice span { display: flex; flex-direction: column; }
+  .choice small { color: var(--muted); }
+  label { display: flex; align-items: center; gap: 0.45rem; }
+  .row { justify-content: space-between; }
+  .row input[type="text"], .row select { flex: 1; max-width: 16rem; }
+  .num { width: 4.5rem; }
+  .note { color: var(--muted); font-size: 0.9rem; margin: 0; }
+  .error { color: var(--danger); margin: 0; }
+  progress { width: 100%; }
+  .saving { margin-right: auto; }
+  @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } }
+</style>

@@ -38,6 +38,7 @@ pub mod search;
 pub mod sources;
 pub mod support;
 pub mod timeline;
+pub mod video;
 pub mod web;
 
 pub use card::{MediaContent, PersonCard, PersonRef};
