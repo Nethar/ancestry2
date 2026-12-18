@@ -101,7 +101,7 @@ fn attach_media(tree: &mut LegacyTree, heads: &[i64], files: &MediaFiles, names:
             }
         }
     }
-    // portréty programu Ncestry (vlastní cesta v archivu, mají přednost)
+    // portréty z rozšířeného .rodz (vlastní cesta v archivu, mají přednost)
     for p in &mut tree.people {
         let Some(path) = &p.portrait_path else {
             continue;

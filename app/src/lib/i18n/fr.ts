@@ -512,6 +512,8 @@ const messages: Translation = {
     addLine: "+ Ligne",
     tokensHint: "Un clic insère l’information dans la ligne choisie. Une ligne dont aucune information n’est remplie reste vide.",
     wide: "Cases larges",
+    auto: "Largeur variable",
+    autoTitle: "Chaque case est aussi large que son texte, les noms longs ne sont pas abrégés",
     portrait: "Portrait :",
     color: "en couleur",
     gray: "en noir et blanc",

@@ -31,6 +31,8 @@
     savedTreeStyle,
     saveTreeStyle,
     unionGap,
+    unionLines,
+    autoWidths,
     type BoxStyle,
     type Details,
   } from "./boxStyle";
@@ -155,18 +157,26 @@
   // vzhled boxů (šablona řádků, šířka, portréty, popisky svateb)
   let boxStyle = $state<BoxStyle>(savedTreeStyle());
   let editingStyle = $state(false);
+  // údaje osob a svazků pro šablonu boxu (načtou se jen chybějící)
+  let details = $state<Details>(emptyDetails());
+  /** Popisky svateb podle načtených údajů (mezera mezi partnery jen tak velká, jak je třeba). */
+  const weddingLabels = $derived(
+    boxStyle.wedding.some((x) => x.trim()) ? [...details.unions.values()].map((f) => unionLines(f, boxStyle, 18)) : undefined,
+  );
+  const widths = $derived(graph ? autoWidths(graph.people, details, boxStyle) : undefined);
   const geometry = $derived({
     orientation,
     connectors,
     ...boxSize(boxStyle),
-    unionGap: unionGap(boxStyle, orientation === "horizontal"),
+    unionGap: unionGap(boxStyle, orientation === "horizontal", weddingLabels),
+    widths,
   });
 
   const rawLayout = $derived(
     graph
       ? isFamily
         ? graph.families.some((f) => f.id === familyShown) || familyShown === null
-          ? layoutFamily(graph, familyShown, geometry)
+          ? layoutFamily(graph, familyShown, { ...geometry, widths: undefined, boxW: widths?.size ? Math.max(...widths.values()) : geometry.boxW })
           : null
         : layoutTree(graph, {
             ancestors: showUp,
@@ -181,8 +191,6 @@
       : null,
   );
 
-  // údaje osob a svazků pro šablonu boxu (načtou se jen chybějící)
-  let details = $state<Details>(emptyDetails());
   let detailsVersion = -1;
   $effect(() => {
     const l = rawLayout;
@@ -242,7 +250,7 @@
     if (!r) return;
     const rect = svg.getBoundingClientRect();
     scale = 0.9;
-    tx = rect.width / 2 - (r.x + boxW / 2) * scale;
+    tx = rect.width / 2 - (r.x + (r.w ?? boxW) / 2) * scale;
     ty = rect.height / 2 - (r.y + boxH / 2) * scale;
   }
 
@@ -433,7 +441,7 @@
   </div>
   {#if menu}<ContextMenu {...menu} onclose={() => (menu = null)} />{/if}
   {#if editingStyle}
-    <BoxStyleDialog style={boxStyle} onapply={applyStyle} onclose={() => (editingStyle = false)} />
+    <BoxStyleDialog style={boxStyle} allowAuto onapply={applyStyle} onclose={() => (editingStyle = false)} />
   {/if}
   {#if printing && layout}
     <PrintDialog {layout} defaultTitle={printTitle} onclose={() => (printing = false)} />
@@ -478,7 +486,7 @@
             ondblclick={() => onopen(n.person.id)}
             oncontextmenu={(e) => nodeMenu(e, n)}
           >
-            <TreeBox node={n} w={boxW} h={boxH} photo={layout.photo} clipId="clip-{n.key}" />
+            <TreeBox node={n} w={n.w ?? boxW} h={boxH} photo={layout.photo} clipId="clip-{n.key}" />
           </g>
           {@const h = handles(n, layout)}
           {#if n.hasParents && showUp && (n.root || n.ancestor)}

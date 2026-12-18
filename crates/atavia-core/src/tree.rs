@@ -403,7 +403,7 @@ impl Store {
     /// Údaje osob pro šablonu řádků v boxech stromu.
     pub fn box_details(&self, ids: &[PersonId]) -> Result<Vec<BoxDetails>, StoreError> {
         let mut person = self.conn.prepare_cached(
-            "SELECT living, coalesce(nullif(trim(legacy_id), ''), CAST(id AS TEXT)) FROM person WHERE id = ?1",
+            "SELECT living, coalesce(nullif(trim(legacy_id), ''), CAST(id AS TEXT)), sex FROM person WHERE id = ?1",
         )?;
         let mut names = self.conn.prepare_cached(
             "SELECT kind, given, surname, prefix_title, suffix_title FROM person_name
@@ -417,8 +417,14 @@ impl Store {
         )?;
         let mut out = Vec::new();
         for &id in ids {
-            let Some((living, ident)) = person
-                .query_row([id], |r| Ok((r.get::<_, bool>(0)?, r.get::<_, String>(1)?)))
+            let Some((living, ident, sex)) = person
+                .query_row([id], |r| {
+                    Ok((
+                        r.get::<_, bool>(0)?,
+                        r.get::<_, String>(1)?,
+                        r.get::<_, String>(2)?,
+                    ))
+                })
                 .optional()?
             else {
                 continue;
@@ -455,6 +461,15 @@ impl Store {
                 && let Some(b) = f.get("birth_surname").cloned()
             {
                 f.insert("surname".into(), b);
+            }
+            // a naopak: muž bez rodného příjmení má rodné příjmení stejné jako příjmení
+            // (jako v Ancestry 1, šablona „{jméno} {rodné příjmení}“ tak ukáže příjmení
+            // i u mužů); u žen zůstane prázdné, aby „roz. …“ nevypsalo příjmení po sňatku
+            if sex != "F"
+                && !f.contains_key("birth_surname")
+                && let Some(s) = f.get("surname").cloned()
+            {
+                f.insert("birth_surname".into(), s);
             }
             let rows = events
                 .query_map([id], |r| {

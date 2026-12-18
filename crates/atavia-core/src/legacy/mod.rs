@@ -11,7 +11,7 @@
 //! pak [`crate::Store::import_legacy`] převede do nového modelu.
 
 mod archive;
-mod ncestry;
+mod extended;
 mod rod;
 mod rodx;
 mod text;
@@ -74,7 +74,7 @@ pub struct LegacyMedia {
     /// Obsah souboru, pokud byl uložen přímo v rodokmenu a podařilo se ho najít.
     pub data: Option<Vec<u8>>,
     /// Cesta k souboru v archivu, když neplatí pojmenování Ancestry 1
-    /// (soubory z programu Ncestry).
+    /// (rozšířené soubory .rodz).
     pub archive_path: Option<String>,
 }
 
@@ -154,7 +154,7 @@ pub struct LegacyPeriod {
     pub from: String,
     pub to: String,
     pub primary: bool,
-    /// Souřadnice místa (jen soubory z programu Ncestry).
+    /// Souřadnice místa (jen rozšířené soubory .rodz).
     pub coords: Option<Coords>,
 }
 
@@ -202,11 +202,11 @@ pub struct LegacyPerson {
     pub photos: Vec<i64>,
     pub documents: Vec<i64>,
     pub files: Vec<i64>,
-    /// Souřadnice míst narození, úmrtí a pohřbu (jen soubory z programu Ncestry).
+    /// Souřadnice míst narození, úmrtí a pohřbu (jen rozšířené soubory .rodz).
     pub birth_coords: Option<Coords>,
     pub death_coords: Option<Coords>,
     pub burial_coords: Option<Coords>,
-    /// Portrét uložený v archivu pod vlastní cestou (program Ncestry).
+    /// Portrét uložený v archivu pod vlastní cestou (rozšířený .rodz).
     pub portrait_path: Option<String>,
 }
 
@@ -224,7 +224,7 @@ pub struct LegacyPartnership {
     pub priest: String,
     pub witnesses: String,
     pub divorce_date: String,
-    /// Souřadnice místa sňatku (jen soubory z programu Ncestry).
+    /// Souřadnice místa sňatku (jen rozšířené soubory .rodz).
     pub wedding_coords: Option<Coords>,
 }
 
