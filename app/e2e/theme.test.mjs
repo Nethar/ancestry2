@@ -5,7 +5,7 @@ import { assert, byText, click, driver, el, gone, inModal, newTreeWithPerson, By
 
 // motiv zůstává v úložišti programu, nesmí ovlivnit další soubory testů
 after(async () => {
-  await driver?.executeScript("localStorage.removeItem('ancestry.theme')").catch(() => {});
+  await driver?.executeScript("localStorage.removeItem('atavia.theme')").catch(() => {});
   await new Promise((r) => setTimeout(r, 2500));
 });
 
@@ -33,7 +33,7 @@ async function noOverflow(where) {
 
 test("motiv se vybírá v Nastavení, Zrušit ho vrátí a Uložit zapamatuje", async () => {
   // výchozí stav i po předchozím běhu
-  await driver.executeScript("localStorage.removeItem('ancestry.theme'); delete document.documentElement.dataset.theme");
+  await driver.executeScript("localStorage.removeItem('atavia.theme'); delete document.documentElement.dataset.theme");
   await newTreeWithPerson();
   assert.equal(await current(), "default");
 

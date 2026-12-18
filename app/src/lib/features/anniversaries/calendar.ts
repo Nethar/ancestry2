@@ -1,5 +1,5 @@
 // Typy a pomůcky bloku výročí, statistiky, seznamu osob a kalkulačky dat
-// (odpovídají modulu ancestry_core::calendar).
+// (odpovídají modulu atavia_core::calendar).
 import { invoke } from "@tauri-apps/api/core";
 import { t } from "$lib/i18n";
 import { tx } from "./texts";
@@ -144,7 +144,7 @@ export function saveSettings(s: CalendarSettings) {
   localStorage.setItem(KEY, JSON.stringify(s));
 }
 
-// ── Dokumenty do PDF (ancestry_core::calendar::doc) ──
+// ── Dokumenty do PDF (atavia_core::calendar::doc) ──
 
 export interface Column {
   title: string;

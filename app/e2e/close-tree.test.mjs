@@ -6,9 +6,9 @@ import os from "node:os";
 import path from "node:path";
 import { assert, By, byText, click, containing, driver, el, gone, inModal, Key, useApp } from "./helpers.mjs";
 
-const dir = mkdtempSync(path.join(os.tmpdir(), "ancestry-e2e-close-"));
+const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-close-"));
 const legacy = path.join(dir, "zavirany.rodx");
-const saved = path.join(dir, "Zavíraný.ancestry");
+const saved = path.join(dir, "Zavíraný.atavia");
 
 writeFileSync(
   legacy,

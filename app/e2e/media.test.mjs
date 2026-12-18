@@ -32,7 +32,7 @@ const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64",
 );
-const dir = mkdtempSync(path.join(os.tmpdir(), "ancestry-e2e-media-"));
+const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-media-"));
 const photo = path.join(dir, "svatba 1920.png");
 writeFileSync(photo, PNG);
 

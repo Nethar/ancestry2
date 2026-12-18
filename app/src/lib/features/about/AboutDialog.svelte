@@ -26,6 +26,7 @@
       <h3>Atavia 2</h3>
       <p class="muted small">{tx().version(info?.app_version ?? "…")}</p>
       <p>{tx().about}</p>
+      <p class="muted small">{tx().formerly}</p>
       <p class="small">{tx().license}</p>
       <p>
         <button class="link" onclick={() => openUrl(WEB)}>atavia.nethar.cz</button>

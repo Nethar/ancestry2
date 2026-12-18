@@ -6,7 +6,7 @@ import "@fontsource-variable/source-serif-4";
 export const THEMES = ["default", "kronika", "citelny"] as const;
 export type Theme = (typeof THEMES)[number];
 
-const STORAGE_KEY = "ancestry.theme";
+const STORAGE_KEY = "atavia.theme";
 
 function isTheme(v: unknown): v is Theme {
   return typeof v === "string" && (THEMES as readonly string[]).includes(v);
