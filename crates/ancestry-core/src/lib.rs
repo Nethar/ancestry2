@@ -36,6 +36,7 @@ pub mod person_fields;
 pub mod places;
 pub mod search;
 pub mod sources;
+pub mod support;
 pub mod web;
 
 pub use card::{MediaContent, PersonCard, PersonRef};

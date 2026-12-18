@@ -10,6 +10,7 @@ import {
   gone,
   inModal,
   useApp,
+  assert,
 } from "./helpers.mjs";
 
 useApp();
@@ -18,9 +19,34 @@ test("Podpořte Ancestry", async () => {
   await click(byText("Nástroje ▾", "button"));
   await click(byText("Podpořte Ancestry", "button"));
   await el(containing("Líbí se vám program Ancestry?"));
+  await el(containing("bez nároku na protiplnění"));
+  // QR platba a číslo účtu napsané i přímo (pro platbu bez QR kódu a ze zahraničí)
+  await el(By.css("img[alt='QR kód pro platbu']"));
+  await el(containing("2100027066/2010"));
+  await el(containing("CZ45 2010"));
+  await click(byText("500 Kč", "button"));
+  await el(By.css("button[aria-pressed='true']"));
   await el(containing("nethar.cz", "button"));
   await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
+});
+
+test("po třech měsících se okno připomene samo, pak zase až za tři měsíce", async () => {
+  const day = 24 * 60 * 60 * 1000;
+  await driver.executeScript(
+    `localStorage.setItem("support.reminder", JSON.stringify({ first: Date.now() - ${100 * day} }))`,
+  );
+  await driver.navigate().refresh();
+  await el(containing("Líbí se vám program Ancestry?"), 20000);
+  const state = await driver.executeScript(`return JSON.parse(localStorage.getItem("support.reminder"))`);
+  assert.ok(Date.now() - state.last < day, "datum posledního připomenutí se uložilo");
+  await (await inModal(byText("Zavřít", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  // hned po připomenutí se okno znovu neukáže
+  await driver.navigate().refresh();
+  await el(byText("Nástroje ▾", "button"), 20000);
+  await new Promise((r) => setTimeout(r, 5000));
+  assert.equal((await driver.findElements(By.css("[aria-modal]"))).length, 0);
 });
 
 test("ruční kontrola aktualizací ukáže výsledek", async () => {

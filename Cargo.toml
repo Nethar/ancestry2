@@ -23,6 +23,8 @@ unicode-normalization = "0.1"
 krilla = "0.8"
 krilla-svg = "0.8"
 usvg = { version = "0.47", default-features = false, features = ["text"] }
+# QR platba v okně Podpořte Ancestry
+qrcode = { version = "0.15", default-features = false, features = ["std", "svg"] }
 resvg = { version = "0.47", default-features = false, features = ["text", "raster-images"] }
 
 [profile.release]

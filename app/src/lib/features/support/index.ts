@@ -1,4 +1,5 @@
 import type { Feature } from "../types";
+import Reminder from "./Reminder.svelte";
 import SupportDialog from "./SupportDialog.svelte";
 import { tx } from "./texts";
 
@@ -15,3 +16,6 @@ export const feature: Feature = {
   needsTree: false,
   component: SupportDialog,
 };
+
+/** Připomenutí po třech měsících používání. */
+export const background = Reminder;
