@@ -7,6 +7,7 @@
 import { features } from "$lib/features/registry";
 import type { Feature } from "$lib/features/types";
 import { t } from "$lib/i18n";
+import { fileName, folderHint } from "$lib/recent";
 import { tidy, type MenuEntry, type TopMenu } from "./types";
 
 /** Vestavěné příkazy hlavního okna (nejsou to funkce z registru). */
@@ -115,7 +116,7 @@ export function buildMenus(s: MenuState, a: MenuActions): TopMenu[] {
         return [
           sub(
             m.recent,
-            s.recent.map((r) => ({ label: r.name || r.path, title: r.path, disabled: s.busy, action: () => a.openRecent(r.path) })),
+            s.recent.map((r) => ({ label: r.name || fileName(r.path), detail: folderHint(r.path, s.recent), title: r.path, disabled: s.busy, action: () => a.openRecent(r.path) })),
           ),
         ];
       case "#close":

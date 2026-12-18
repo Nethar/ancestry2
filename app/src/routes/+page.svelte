@@ -37,7 +37,7 @@
   import ViewEditor from "$lib/ViewEditor.svelte";
   import { personDrag } from "$lib/personDrag";
   import type { ViewData } from "$lib/viewLayout";
-  import { fileName, forgetFile, openLastOnStart, recentFiles, rememberFile, setOpenLastOnStart } from "$lib/recent";
+  import { fileName, folderHint, forgetFile, openLastOnStart, recentFiles, rememberFile, setOpenLastOnStart } from "$lib/recent";
   import { applyPeopleDelta, newPersonData } from "$lib/edit";
   import { inlineCardEditing } from "$lib/features/card-edit/prefs.svelte";
   import { lifespan } from "$lib/labels";
@@ -896,7 +896,7 @@
               <li>
                 <button class="link" onclick={() => openRecent(f.path)} disabled={busy} title={f.path}>
                   <strong>{f.name || fileName(f.path)}</strong>
-                  <span>{fileName(f.path)}</span>
+                  <span>{folderHint(f.path, recent)}/{fileName(f.path)}</span>
                 </button>
                 <button class="forget" onclick={() => (recent = forgetFile(f.path))} title={t().start.forget} aria-label={t().start.forget}>✕</button>
               </li>
