@@ -1,0 +1,72 @@
+name: Vydání – opakovat sestavení pro Mac
+
+# GitHub zruší úlohu, pro kterou do 15 minut nenajde volný stroj („The job was not acquired
+# by Runner of type hosted“), což se u macOS stává. Vydání vychází pro všechny systémy naráz,
+# proto se zrušená sestavení spouštějí znovu (jen ta, hotová se nestaví), dokud stroj
+# nedostanou, nejdéle 8 hodin od začátku vydání. Novější běh Vydání ho nahrazuje: pak se
+# neopakuje. Jiné chyby se neopakují.
+on:
+  workflow_run:
+    workflows: ["Vydání"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Číslo běhu Vydání
+        required: true
+
+concurrency:
+  group: vydani-opakovat-${{ inputs.run_id || github.event.workflow_run.id }}
+  cancel-in-progress: true
+
+permissions:
+  actions: write
+  checks: read
+  contents: read
+
+jobs:
+  retry:
+    name: Opakovat zrušená sestavení
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RUN_ID: ${{ inputs.run_id || github.event.workflow_run.id }}
+    steps:
+      - name: Opakovat, dokud se nenajde stroj
+        run: |
+          api="repos/$GITHUB_REPOSITORY/actions"
+          created=$(gh api "$api/runs/$RUN_ID" --jq .created_at)
+          deadline=$(( $(date -d "$created" +%s) + 8 * 3600 ))
+          # job smí běžet nejvýš 6 hodin: pak se spustí znovu sám
+          job_end=$(( $(date +%s) + 330 * 60 ))
+          while true; do
+            status=$(gh api "$api/runs/$RUN_ID" --jq .status)
+            if [ "$status" != "completed" ]; then sleep 60; continue; fi
+            conclusion=$(gh api "$api/runs/$RUN_ID" --jq .conclusion)
+            if [ "$conclusion" != "failure" ]; then echo "Vydání skončilo: $conclusion"; exit 0; fi
+            newer=$(gh api "$api/workflows/nightly.yml/runs?per_page=10" --jq "[.workflow_runs[] | select(.id > $RUN_ID)] | length")
+            if [ "$newer" -gt 0 ]; then echo "Novější běh Vydání ho nahradí, neopakuje se."; exit 0; fi
+            # opakuje se, jen když všechny neúspěšné úlohy zrušil GitHub pro nedostatek strojů
+            jobs=$(gh api "$api/runs/$RUN_ID/jobs?per_page=50" --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | .id')
+            if [ -z "$jobs" ]; then echo "Žádná neúspěšná úloha."; exit 0; fi
+            for job in $jobs; do
+              if ! gh api "repos/$GITHUB_REPOSITORY/check-runs/$job/annotations" --jq '.[].message' | grep -q "not acquired"; then
+                echo "Úloha $job neselhala kvůli chybějícímu stroji, neopakuje se."
+                exit 0
+              fi
+            done
+            now=$(date +%s)
+            if [ "$now" -ge "$deadline" ]; then
+              echo "::error::Stroj pro sestavení se nenašel ani za 8 hodin."
+              exit 1
+            fi
+            if [ "$now" -ge "$job_end" ]; then
+              gh workflow run vydani-opakovat.yml --repo "$GITHUB_REPOSITORY" -f run_id="$RUN_ID"
+              exit 0
+            fi
+            echo "Zrušeno pro nedostatek strojů, spouštím znovu ($(date -u +%H:%M))."
+            gh api -X POST "$api/runs/$RUN_ID/rerun-failed-jobs" || true
+            sleep 120
+          done
