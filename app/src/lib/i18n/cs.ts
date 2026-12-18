@@ -127,7 +127,7 @@ export const cs = {
     /** Počet zobrazených osob z celkového počtu, např. „12 z 340 osob“. */
     count: (shown: number, total: number) => `${shown} z ${total} osob`,
     sortTitle: "Řazení seznamu",
-    sortName: "podle jména",
+    sortName: "podle příjmení",
     sortBirthName: "podle rodného příjmení",
     sortBirth: "podle narození",
     sortId: "podle ID",

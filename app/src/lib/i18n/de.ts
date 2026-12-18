@@ -95,7 +95,7 @@ const messages: Translation = {
     addPersonTitle: "Person ohne Verwandtschaft hinzufügen",
     count: (shown, total) => `${shown} von ${total} ${total === 1 ? "Person" : "Personen"}`,
     sortTitle: "Sortierung der Liste",
-    sortName: "nach Name",
+    sortName: "nach Nachname",
     sortBirthName: "nach Geburtsnamen",
     sortBirth: "nach Geburt",
     sortId: "nach ID",

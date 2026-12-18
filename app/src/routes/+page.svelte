@@ -284,16 +284,25 @@
     if (listFilter.ids) list = list.filter((p) => listFilter.ids!.has(p.id));
     if (sortBy === "id") {
       list.sort((a, b) => compareIdent(a.ident, b.ident));
+    } else if (sortBy === "name") {
+      // podle abecedy jazyka programu (v češtině č za c, ch za h …)
+      const coll = new Intl.Collator(locale(), { numeric: true });
+      list.sort(
+        (a, b) =>
+          coll.compare(a.surname || a.birth_surname, b.surname || b.birth_surname) ||
+          coll.compare(a.given, b.given) ||
+          a.id - b.id,
+      );
     } else if (sortBy === "birthName") {
       // podle rodného příjmení jako v Ancestry 1 („Zobrazovat rodné příjmení“)
-      const coll = new Intl.Collator(locale(), { sensitivity: "base", numeric: true });
+      const coll = new Intl.Collator(locale(), { numeric: true });
       list.sort(
         (a, b) =>
           coll.compare(a.birth_surname || a.surname, b.birth_surname || b.surname) ||
           coll.compare(a.given, b.given) ||
           (a.birth_sort ?? Number.MAX_SAFE_INTEGER) - (b.birth_sort ?? Number.MAX_SAFE_INTEGER),
       );
-    } else if (sortBy !== "name") {
+    } else {
       const key = (p: PersonSummary): number =>
         sortBy === "id" ? p.id : sortBy === "filled" ? p.filled : (p.birth_sort ?? Number.MAX_SAFE_INTEGER);
       list.sort((a, b) => key(a) - key(b));
@@ -688,8 +697,12 @@
                     {fullName(p)}{#if showBirthSurname && p.birth_surname && p.surname && p.birth_surname !== p.surname}{" "}<span class="muted small">{t().list.born} {p.birth_surname}</span>{/if}
                   {/if}
                 </span>
-                {#if showId}<span class="muted small id">{p.ident}</span>{/if}
-                {#if showFilled}<span class="filled small" class:low={p.filled < 50} title={t().list.filledTitle(p.filled)}>{p.filled} %</span>{/if}
+                {#if showId || showFilled}
+                  <span class="meta small">
+                    {#if showId}<span class="muted id">{p.ident}</span>{/if}
+                    {#if showFilled}<span class="filled" class:low={p.filled < 50} title={t().list.filledTitle(p.filled)}>{p.filled} %</span>{/if}
+                  </span>
+                {/if}
                 <span class="dates muted small">{lifespan(p)}</span>
               </button>
             </li>
@@ -927,15 +940,18 @@
   aside ul { list-style: none; margin: 0; padding: 0 0.4rem 0.4rem; overflow-y: auto; flex: 1; }
   aside li button {
     width: 100%; text-align: left; border: none; border-radius: var(--radius); padding: 0.35rem 0.6rem; margin: 1px 0;
-    display: grid; grid-template-columns: 0.6rem 1fr; column-gap: 0.5rem; background: transparent;
+    display: grid; grid-template-columns: 0.6rem 1fr auto; column-gap: 0.5rem; background: transparent;
   }
   aside li button:hover { background: var(--hover); }
   aside li button.active { background: var(--selected); box-shadow: inset 3px 0 0 var(--accent); }
   .name { font-family: var(--font-name); }
-  .sex { width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-top: 0.35rem; grid-row: span 2; background: var(--unknown); }
+  .sex { width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-top: 0.35rem; grid-column: 1; grid-row: 1 / span 2; background: var(--unknown); }
   .sex.Male { background: var(--male); }
   .sex.Female { background: var(--female); }
-  .dates { grid-column: 2; }
+  .name { grid-column: 2; grid-row: 1; }
+  /* ID a vyplnění vpravo na řádku se jménem */
+  .meta { grid-column: 3; grid-row: 1; display: flex; gap: 0.4rem; white-space: nowrap; align-self: baseline; }
+  .dates { grid-column: 2 / span 2; grid-row: 2; }
   .right { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   .tabs { display: flex; gap: 0.2rem; padding: 0 1rem; border-bottom: 1px solid var(--border); background: var(--panel); }
   .tabs button {

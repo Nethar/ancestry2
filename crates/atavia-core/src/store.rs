@@ -7,6 +7,7 @@ use thiserror::Error;
 
 use crate::date::{DateQualifier, GenDate};
 use crate::model::{Name, NameKind, Person, PersonId, PersonSummary, Sex, TreeStats};
+use crate::web::data::cmp_cs;
 
 /// Verze schématu databáze. Zvyšuje se při každé změně tabulek.
 pub const SCHEMA_VERSION: i64 = 6;
@@ -491,8 +492,7 @@ impl Store {
              LEFT JOIN birth bi ON bi.person_id = p.id AND bi.rn = 1
              LEFT JOIN parents pa ON pa.person_id = p.id
              WHERE ?1 IS NULL OR p.id IN (SELECT id FROM ids)
-             GROUP BY p.id
-             ORDER BY coalesce(nullif(n.surname, ''), b.surname) COLLATE NOCASE, n.given COLLATE NOCASE, p.id",
+             GROUP BY p.id",
         )?;
         let rows = stmt
             .query_map([only], |r| {
@@ -542,6 +542,20 @@ impl Store {
                 })
             })?
             .collect::<Result<Vec<_>, _>>()?;
+        // Podle české abecedy (č za c, ch za h …), což SQLite samo neumí.
+        let mut rows = rows;
+        rows.sort_by(|a, b| {
+            let surname = |p: &PersonSummary| {
+                if p.surname.is_empty() {
+                    p.birth_surname.clone()
+                } else {
+                    p.surname.clone()
+                }
+            };
+            cmp_cs(&surname(a), &surname(b))
+                .then_with(|| cmp_cs(&a.given, &b.given))
+                .then_with(|| a.id.cmp(&b.id))
+        });
         Ok(rows)
     }
 

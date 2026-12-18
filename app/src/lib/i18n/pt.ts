@@ -96,7 +96,7 @@ const messages: Translation = {
     addPersonTitle: "Adicionar uma pessoa sem ligações",
     count: (shown, total) => `${shown} de ${total} ${pessoas(total)}`,
     sortTitle: "Ordenação da lista",
-    sortName: "por nome",
+    sortName: "por apelido",
     sortBirthName: "por apelido de nascimento",
     sortBirth: "por nascimento",
     sortId: "por ID",

@@ -94,7 +94,7 @@ const messages: Translation = {
     addPersonTitle: "Pridať osobu bez väzieb",
     count: (shown, total) => `${shown} z ${total} ${pluralCs(total, "osoby", "osôb", "osôb")}`,
     sortTitle: "Zoradenie zoznamu",
-    sortName: "podľa mena",
+    sortName: "podľa priezviska",
     sortBirthName: "podľa rodného priezviska",
     sortBirth: "podľa narodenia",
     sortId: "podľa ID",

@@ -160,7 +160,7 @@ impl Store {
                     (SELECT count(DISTINCT x) FROM (
                         SELECT p1 AS x FROM uses WHERE place = p.id AND p1 IS NOT NULL
                         UNION SELECT p2 FROM uses WHERE place = p.id AND p2 IS NOT NULL))
-             FROM place p ORDER BY p.name COLLATE NOCASE, p.id",
+             FROM place p",
         )?;
         let rows = stmt.query_map([], |r| {
             Ok(PlaceInfo {
@@ -180,6 +180,9 @@ impl Store {
             })
         })?;
         let mut places = rows.collect::<Result<Vec<_>, _>>()?;
+        places.sort_by(|a, b| {
+            crate::web::data::cmp_cs(&a.data.name, &b.data.name).then_with(|| a.id.cmp(&b.id))
+        });
         let by_id: HashMap<i64, (String, Option<i64>)> = places
             .iter()
             .map(|p| (p.id, (p.data.name.clone(), p.data.parent)))

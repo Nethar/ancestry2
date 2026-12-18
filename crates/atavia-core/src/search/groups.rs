@@ -196,7 +196,9 @@ impl Store {
                 })
             })?
             .collect::<Result<Vec<_>, _>>()?;
-        groups.sort_by_cached_key(|g| (fold(&g.name), g.id));
+        groups.sort_by(|a, b| {
+            crate::web::data::cmp_cs(&a.name, &b.name).then_with(|| a.id.cmp(&b.id))
+        });
         Ok(groups)
     }
 
