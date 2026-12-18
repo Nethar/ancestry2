@@ -508,6 +508,8 @@ const messages: Translation = {
     addLine: "+ Linha",
     tokensHint: "Clique para inserir o dado na linha selecionada. Uma linha sem nenhum dado preenchido fica vazia.",
     wide: "Caixas largas",
+    auto: "Largura variável",
+    autoTitle: "Cada caixa tem a largura do seu texto, os nomes longos não são abreviados",
     portrait: "Retrato:",
     color: "a cores",
     gray: "a preto e branco",
