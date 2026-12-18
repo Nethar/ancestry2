@@ -1,4 +1,4 @@
-//! Soubory `.rodz` rozšířeného jinými programy (syntetická data).
+//! Soubory `.rodz` v rozšířeném formátu (syntetická data).
 //!
 //! Ncestry ukládá stejný soubor jako Ancestry 1, ale přidává souřadnice GPS,
 //! vlastní tvar fotek a dokumentů, portrét v `<PhotoFile>`, pohlaví slovy

@@ -1,4 +1,4 @@
-//! Rozšíření formátu `.rodz` rozšířeného jinými programy (souřadnice, vlastní fotky a portréty).
+//! Rozšířený formát `.rodz` (souřadnice, vlastní fotky a portréty).
 //!
 //! Ncestry ukládá rodokmen ve stejném souboru jako Ancestry 1, jen některé
 //! údaje píše po svém:
@@ -90,7 +90,7 @@ pub(super) fn portrait_path(node: &Node) -> Option<String> {
     (!p.trim().is_empty()).then(|| p.trim().to_string())
 }
 
-/// `<Married>` a `<Divorced>` mají přednost před `<Type>`: tyto programy nechávají
+/// `<Married>` a `<Divorced>` mají přednost před `<Type>`: rozšířené soubory nechávají
 /// `Type` 1 i u partnerů, kteří nebyli oddáni.
 pub(super) fn partnership_kind(node: &Node, p: &mut LegacyPartnership) {
     if node.child("Married").is_none() && node.child("Divorced").is_none() {
