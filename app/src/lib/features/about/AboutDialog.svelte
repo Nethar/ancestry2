@@ -16,6 +16,7 @@
   invoke<AppInfo>("app_info").then((i) => (info = i)).catch(() => null);
 
   const WEB = "https://ancestry.nethar.cz/";
+  const SOURCE = "https://github.com/nethar/ancestry2";
 </script>
 
 <Modal title={tx().title} {onclose}>
@@ -28,6 +29,8 @@
       <p class="small">{tx().license}</p>
       <p>
         <button class="link" onclick={() => openUrl(WEB)}>ancestry.nethar.cz</button>
+        ·
+        <button class="link" onclick={() => openUrl(SOURCE)}>{tx().source}</button>
       </p>
     </div>
   </div>

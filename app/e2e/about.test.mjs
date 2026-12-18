@@ -9,6 +9,7 @@ test("O programu z nabídky Nástroje", async () => {
   await click(byText("Nástroje ▾", "button"));
   await click(byText("O programu", "button"));
   await el(containing("Martin „Nethar“ Doležal"));
+  await el(byText("zdrojový kód", "button"));
   await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
 });
