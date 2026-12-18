@@ -22,6 +22,13 @@ async function save() {
   await gone(By.css("[aria-modal]"));
 }
 
+/** Vybere řazení seznamu (psaní do <select> není ve WebKitu spolehlivé). */
+const sortBy = (value) =>
+  driver.executeScript(
+    "const s = document.querySelector('select[title=\"Řazení seznamu\"]'); s.value = arguments[0]; s.dispatchEvent(new Event('change', { bubbles: true }))",
+    value,
+  );
+
 const listNames = () =>
   driver.executeScript("return [...document.querySelectorAll('ul.people .name')].map((n) => n.textContent.replace(/\\s+/g, ' ').trim())");
 
@@ -63,9 +70,9 @@ test("odkazy v poznámkách jsou klikací", async () => {
 
 test("řazení podle rodného příjmení", async () => {
   assert.deepEqual(await listNames(), ["Bílá Eva", "Nováková Marie roz. Adamová"]);
-  await (await el(By.css('select[title="Řazení seznamu"]'))).sendKeys("podle rodného příjmení");
+  await sortBy("birthName");
   await driver.wait(async () => (await listNames())[0].startsWith("Adamová"), 5000);
   assert.deepEqual(await listNames(), ["Adamová Marie (Nováková)", "Bílá Eva"]);
-  await (await el(By.css('select[title="Řazení seznamu"]'))).sendKeys("podle jména");
+  await sortBy("name");
   await driver.wait(async () => (await listNames())[0].startsWith("Bílá"), 5000);
 });
