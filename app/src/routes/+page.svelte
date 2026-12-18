@@ -195,6 +195,36 @@
     creating = newPersonData();
   }
 
+  /** Zavře rodokmen a vrátí se na úvodní obrazovku (Ancestry 1: Soubor → Zavřít, Alt+X). */
+  async function closeTree() {
+    if (!tree || busy || !(await confirmDiscard())) return;
+    busy = true;
+    try {
+      // úpravy jsou v souboru uložené průběžně; jádro ještě pořídí zálohu posledních změn
+      await invoke("close_tree");
+    } catch (e) {
+      error = (e as UiError).message ?? String(e);
+      return;
+    } finally {
+      busy = false;
+    }
+    tree = null;
+    openFeature = null;
+    historyOpen = false;
+    passwordFor = null;
+    currentView = null;
+    dirty = false;
+    history = [];
+    historyPos = -1;
+    selected = null;
+    card = null;
+    showInfo = false;
+    view = "card";
+    query = "";
+    creating = null;
+    recent = recentFiles();
+  }
+
   async function saveNewPerson() {
     if (!creating) return;
     try {
@@ -305,6 +335,14 @@
     if (!tree) return;
     const target = e.target as HTMLElement;
     const typing = target.closest("input, textarea, select, [contenteditable]");
+    // Zavřít rodokmen: Ctrl+W, nebo Alt+X jako v Ancestry 1 (na Macu ⌘W zavírá celé okno)
+    const ctrlW = e.ctrlKey && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "w";
+    const altX = e.altKey && !e.ctrlKey && !e.metaKey && e.code === "KeyX" && !typing;
+    if ((ctrlW || altX) && !document.querySelector("[aria-modal]")) {
+      e.preventDefault();
+      closeTree();
+      return;
+    }
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !typing && !document.querySelector("[aria-modal]")) {
       e.preventDefault();
       historyStep(e.shiftKey ? "redo" : "undo");
@@ -461,6 +499,7 @@
     <strong class="brand"><img src="/logo.svg" alt="" width="22" height="22" />Ancestry 2</strong>
     <button onclick={newTree} disabled={busy}>{t().toolbar.newTree}</button>
     <button onclick={openTree} disabled={busy}>{t().toolbar.open}</button>
+    {#if tree}<button onclick={closeTree} disabled={busy} title={t().toolbar.closeTitle}>{t().toolbar.close}</button>{/if}
     <FeatureMenu menu="file" label={t().toolbar.importMenu} hasTree={!!tree} onopen={(f) => (openFeature = f)} />
     {#if tree}
       <button onclick={() => historyStep("undo")} disabled={!tree.history.undo} title={tree.history.undo ? t().toolbar.undoStep(tree.history.undo) : t().toolbar.undo} aria-label={t().toolbar.undo} class="glyph"><Icon name="undo" /></button>
@@ -516,7 +555,15 @@
     {@const FeatureView = openFeature.component}
     <FeatureView {app} onclose={() => (openFeature = null)} />
   {/if}
-  {#if settingsOpen}<SettingsDialog onclose={() => (settingsOpen = false)} />{/if}
+  {#if settingsOpen}
+    <SettingsDialog
+      onclose={() => {
+        settingsOpen = false;
+        // volba „otevřít poslední rodokmen“ je i v Nastavení
+        openLast = openLastOnStart();
+      }}
+    />
+  {/if}
   {#if backupsFor}
     <BackupsDialog
       path={backupsFor.path}

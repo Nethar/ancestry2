@@ -19,6 +19,8 @@ const messages: Translation = {
   toolbar: {
     newTree: "Nouveau",
     open: "Ouvrir…",
+    close: "Fermer",
+    closeTitle: "Fermer l’arbre et revenir à l’écran d’accueil (Ctrl+W)",
     importMenu: "Importer",
     exportMenu: "Exporter",
     toolsMenu: "Outils",

@@ -64,7 +64,14 @@ export async function modal() {
   return el(By.css("[aria-modal]"));
 }
 export async function inModal(locator) {
-  return (await modal()).findElement(locator);
+  const m = await modal();
+  // XPath „//…“ hledá v celém dokumentu (i v horní liště, kde je třeba tlačítko Zavřít);
+  // nejdřív se proto hledá jen uvnitř okna, a když tam nic není, jako dřív
+  if (locator.using === "xpath" && String(locator.value).startsWith("//")) {
+    const found = await m.findElements(By.xpath("." + locator.value));
+    if (found.length) return found[0];
+  }
+  return m.findElement(locator);
 }
 /** Klik na prvek grafu (SVG); při překrytí vypíše, co je nad ním, a klikne myší na jeho místo. */
 export async function clickSvg(element) {

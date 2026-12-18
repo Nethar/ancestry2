@@ -20,6 +20,8 @@ const messages: Translation = {
   toolbar: {
     newTree: "New",
     open: "Open…",
+    close: "Close",
+    closeTitle: "Close the family tree and return to the start screen (Ctrl+W)",
     importMenu: "Import",
     exportMenu: "Export",
     toolsMenu: "Tools",
