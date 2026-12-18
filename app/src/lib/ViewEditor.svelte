@@ -70,6 +70,9 @@
   let message = $state("");
   // zobrazení čeká na první přizpůsobení oknu (testy podle toho poznají, že je plocha hotová)
   let fitPending = $state(false);
+  // zobrazení, které je načtené a přizpůsobené oknu (dřív by test klikal na plochu,
+  // kterou pak načtení posune)
+  let readyFor = $state<number | null>(null);
 
   function fail(e: unknown) {
     onerror((e as UiError)?.message ?? String(e));
@@ -91,6 +94,7 @@
   $effect(() => {
     const id = current;
     void version;
+    if (id !== loadedId) readyFor = null;
     if (id === null) {
       data = null;
       loadedId = null;
@@ -226,6 +230,7 @@
     if (layout && svg && graph && fitPending) {
       fitPending = false;
       fitAll();
+      readyFor = loadedId;
     }
   });
 
@@ -559,7 +564,14 @@
   /** Místo plochy, kde uživatel otevřel místní nabídku (levý horní roh nového boxu). */
   function boxAt(clientX: number, clientY: number): [number, number] {
     const [x, y] = toView(clientX, clientY);
-    return [x - BOX_W / 2, y - BOX_H / 2];
+    // u okraje plochy se box posune dovnitř, aby byl celý vidět (jinak by ho
+    // reveal přesunul doprostřed, daleko od místa kliknutí)
+    const rect = svg!.getBoundingClientRect();
+    const margin = 24;
+    const [minX, minY] = toView(rect.left + margin, rect.top + margin);
+    const [maxX, maxY] = toView(rect.right - margin, rect.bottom - margin);
+    const clamp = (v: number, lo: number, hi: number) => (hi < lo ? v : Math.min(Math.max(v, lo), hi));
+    return [clamp(x - BOX_W / 2, minX, maxX - BOX_W), clamp(y - BOX_H / 2, minY, maxY - BOX_H)];
   }
 
   // přidání osoby: na místo, kde byla otevřena místní nabídka, jinak doprostřed
@@ -862,7 +874,7 @@
       onpointercancel={onUp}
       oncontextmenu={backgroundMenu}
       class:dragging={drag?.moved}
-      data-ready={fitPending ? undefined : "1"}
+      data-ready={readyFor !== null && readyFor === current && !fitPending ? "1" : undefined}
     >
       {#if layout}
         <g transform="translate({tx} {ty}) scale({scale})">
