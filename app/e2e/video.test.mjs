@@ -30,6 +30,10 @@ test("video z karty osoby: koncepty, náhled a formát", async () => {
     await inModal(By.xpath(".//label[contains(., 'Cesta rodiny')]/input"))
   ).click();
   await el(containing("nemají souřadnice"));
+  // poznámka o souřadnicích otevře Správu míst nad oknem videa
+  await click(byText("Otevřít Správu míst", "button"));
+  await click(By.css('[aria-label="Správa míst"] button.close'));
+  await gone(By.css('[aria-label="Správa míst"]'));
   // rodina v číslech jde vždy: náhled se kreslí
   await (
     await inModal(By.xpath(".//label[contains(., 'Rodina v číslech')]/input"))

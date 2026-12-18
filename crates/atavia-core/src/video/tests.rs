@@ -245,6 +245,24 @@ fn journey_follows_family() {
     assert_eq!(d.journey[2].from, Some(1));
     // Věra se narodila v Brně, kde už rodiče byli: bez oblouku
     assert_eq!(d.journey[3].from, None);
+    assert_eq!(d.journey_missing, 0);
+}
+
+#[test]
+fn journey_counts_places_without_coords() {
+    let (s, _, anna) = family();
+    s.conn
+        .execute(
+            "UPDATE place SET lat = NULL, lon = NULL WHERE name = 'Telč'",
+            [],
+        )
+        .unwrap();
+    let d = s
+        .video_data(anna, &VideoOptions::default(), today())
+        .unwrap()
+        .unwrap();
+    assert_eq!(d.journey_missing, 1);
+    assert!(d.journey.iter().all(|j| j.place != "Telč"));
 }
 
 #[test]
