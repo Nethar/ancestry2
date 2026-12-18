@@ -668,6 +668,21 @@ export const cs = {
     lines: "Čáry",
     linesSquare: "pravoúhlé",
     linesStraight: "přímé",
+    line: "Čára ▾",
+    lineTitle: "Spojit dva vybrané boxy nebo komentáře vlastní čarou",
+    lineStraight: "Rovná",
+    lineElbow: "Lomená",
+    lineVH: "Dvakrát lomená (svisle)",
+    lineHV: "Dvakrát lomená (vodorovně)",
+    lineNeedsTwo: "Vyberte dva boxy nebo komentáře, které má čára spojit.",
+    colorBackground: "Pozadí",
+    colorBorder: "Rámeček",
+    colorText: "Písmo",
+    colorLine: "Čára",
+    bold: "Tučně",
+    italic: "Kurzíva",
+    removeLine: "Smazat čáru",
+    lineBendTitle: "Táhnutím posunete zlom čáry",
     emptyHint: "Zobrazení je prázdné. Přidejte osobu tlačítkem „+ Osoba…“.",
     help:
       "Osobu přidáte přetažením ze seznamu vlevo. Boxy přesunete tažením, Shift+klik nebo Shift+tažení vybere víc boxů, šipky posouvají vybrané. " +
@@ -688,6 +703,7 @@ export const cs = {
     /** Barvy boxů a komentářů. */
     colors: {
       none: "Bez barvy",
+      black: "Černá",
       yellow: "Žlutá",
       orange: "Oranžová",
       red: "Červená",

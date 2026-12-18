@@ -34,6 +34,11 @@ export interface NodeBox {
   partner?: boolean;
   /** Barva pozadí boxu (uložená zobrazení). */
   color?: string;
+  /** Barva rámečku a písma, tučné písmo a kurzíva celého boxu (uložená zobrazení). */
+  border?: string;
+  ink?: string;
+  bold?: boolean;
+  italic?: boolean;
   /** Řádky textu podle šablony boxu (bez nich jméno a roky). */
   lines?: { text: string; bold?: boolean }[];
 }
@@ -51,6 +56,9 @@ export interface Edge {
   label?: string[];
   /** Úchyt pro ruční posun zlomu čáry (jen uložená zobrazení, viz viewLayout.ts). */
   bend?: BendHandle;
+  /** Ručně přidaná čára zobrazení (její klíč); kreslí se plnou čarou ve vlastní barvě. */
+  line?: string;
+  color?: string;
 }
 
 /**

@@ -67,10 +67,12 @@ fn sample_xml() -> String {
          <Groups><Group><Name>Skupina</Name><Members><MemberNumber>1</MemberNumber><MemberNumber>2</MemberNumber></Members></Group></Groups>\
          <People>\n{people}</People><Partnerships>\n{partnerships}</Partnerships><Trees><Tree><Name>Rodiče</Name><FreeID>9</FreeID><Entities>\
          <EntityPerson X=\"0\" Y=\"0\"><ID>1</ID><Person>5</Person><Background>16777215</Background><Border>0</Border><Head>false</Head><Font/></EntityPerson>\
-         <EntityPerson X=\"140\" Y=\"0\"><ID>2</ID><Person>6</Person><Background>8454143</Background><Border>0</Border><Head>false</Head><Font/></EntityPerson>\
+         <EntityPerson X=\"140\" Y=\"0\"><ID>2</ID><Person>6</Person><Background>8454143</Background><Border>32768</Border><Head>false</Head><Font><Name>Arial</Name><Charset>1</Charset><Color>255</Color><Height>-11</Height><Size>8</Size><Italic>false</Italic><Bold>true</Bold><Underline>false</Underline><StrikeOut>false</StrikeOut></Font></EntityPerson>\
          <EntityPerson X=\"70\" Y=\"90\"><ID>3</ID><Person>10</Person><Background>-16777211</Background><Border>0</Border><Head>false</Head><Font/></EntityPerson>\
          <EntityComment X=\"300\" Y=\"10\"><ID>4</ID><Lines><TextLine>první řádek</TextLine><TextLine>druhý</TextLine></Lines><Background>12632256</Background><Border>0</Border><Font/></EntityComment>\
          <EntityLine><ID>5</ID><Color>0</Color><Entity1>1</Entity1><Entity2>3</Entity2></EntityLine>\
+         <EntityBrokenLine><ID>6</ID><Color>0</Color><Entity1>1</Entity1><Entity2>77</Entity2></EntityBrokenLine>\
+         <EntityDoubleBrokenLine><ID>7</ID><Color>255</Color><Entity1>2</Entity1><Entity2>4</Entity2><Type>1</Type><Break>220</Break></EntityDoubleBrokenLine>\
          </Entities></Tree></Trees></Ancestry>"
     )
 }
@@ -174,6 +176,24 @@ fn check_import(path: &std::path::Path, password: Option<&str>, media: usize) {
     );
     assert!(boxes[2]["y"].as_f64().unwrap() >= 106.0);
     assert_eq!(data["comments"][0]["text"], "první řádek\ndruhý");
+    // vzhled boxu: rámeček, barva a tučné písmo; černá = výchozí
+    assert_eq!(boxes[1]["border"], "#008000");
+    assert_eq!(boxes[1]["ink"], "#ff0000");
+    assert_eq!(boxes[1]["bold"], true);
+    assert!(boxes[0].get("border").is_none() && boxes[0].get("bold").is_none());
+    // ruční čáry: čára rodič – dítě a čára ke spojnici se nepřebírají (kreslí se samy)
+    let lines = data["lines"].as_array().unwrap();
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert_eq!(lines[0]["from"], boxes[1]["key"]);
+    assert_eq!(lines[0]["to"], data["comments"][0]["key"]);
+    assert_eq!(lines[0]["shape"], "hv");
+    assert_eq!(lines[0]["color"], "#ff0000");
+    let (x1, x2) = (
+        boxes[1]["x"].as_f64().unwrap(),
+        data["comments"][0]["x"].as_f64().unwrap(),
+    );
+    let at = lines[0]["at"].as_f64().unwrap();
+    assert!(at > x1 && at < x2 + 176.0, "zlom mezi konci: {x1} {at} {x2}");
     let graph = s
         .view_graph(
             &boxes

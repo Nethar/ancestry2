@@ -294,11 +294,30 @@ fn min_gap(mut v: Vec<i64>, min: i64) -> Option<i64> {
     v.windows(2).map(|w| w[1] - w[0]).filter(|&d| d > min).min()
 }
 
+/// Barva písma, rámečku nebo čáry (`TColor`) jako `#rrggbb`. Černá (výchozí v Ancestry 1),
+/// bílá a systémové barvy = výchozí vzhled; příliš světlé barvy by nebyly vidět.
+fn legacy_ink(c: Option<i64>) -> Option<String> {
+    let c = c?;
+    if !(1..0x0100_0000).contains(&c) {
+        return None;
+    }
+    let (r, g, b) = (c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF);
+    let lum = (0.299 * r as f64 + 0.587 * g as f64 + 0.114 * b as f64) / 255.0;
+    (lum < 0.85).then(|| format!("#{r:02x}{g:02x}{b:02x}"))
+}
+
 /// Data zobrazení ve formátu rozhraní ze zobrazení Ancestry 1.
+///
+/// `related` jsou dvojice čísel osob, které spojuje přímá vazba (rodič – dítě, partneři):
+/// čáry mezi nimi kreslí Ancestry 2 sama, takže se z Ancestry 1 přebírají jen ostatní
+/// (ručně přidané) čáry mezi boxy a komentáři. Čáry ke spojnicím a svatbám vytvářel
+/// Ancestry 1 sám při stavbě stromu a nahrazují je automatické spojnice.
 pub(crate) fn legacy_view_data(
     view: &crate::legacy::LegacyView,
     ids: &std::collections::HashMap<i64, PersonId>,
+    related: &std::collections::HashSet<(i64, i64)>,
 ) -> serde_json::Value {
+    use crate::legacy::LegacyLineShape;
     // měřítko podle nejbližších boxů v řádku a nejbližších řádků
     let mut rows: std::collections::BTreeMap<i64, Vec<i64>> = Default::default();
     for b in &view.boxes {
@@ -310,6 +329,15 @@ pub(crate) fn legacy_view_data(
     let sy = dy.map_or(1.0, |d| ((BOX_H + 40.0) / d as f64).clamp(1.0, 4.0));
     let pos = |x: i64, y: i64| ((x as f64 * sx).round(), (y as f64 * sy).round());
 
+    /// Konec čáry: klíč v novém zobrazení, poloha v Ancestry 1 a osoba (u boxu).
+    struct End {
+        key: String,
+        old: (i64, i64),
+        new: (f64, f64),
+        person: Option<i64>,
+    }
+    let mut ends: std::collections::HashMap<i64, End> = Default::default();
+
     let mut seen = BTreeSet::new();
     let mut boxes = Vec::new();
     for (i, b) in view.boxes.iter().enumerate() {
@@ -320,9 +348,33 @@ pub(crate) fn legacy_view_data(
             continue;
         }
         let (x, y) = pos(b.x, b.y);
-        let mut v = serde_json::json!({"key": format!("b{i}"), "person": person, "x": x, "y": y});
+        let key = format!("b{i}");
+        let mut v = serde_json::json!({"key": key, "person": person, "x": x, "y": y});
         if let Some(c) = legacy_color(b.background) {
             v["color"] = c.into();
+        }
+        if let Some(c) = legacy_ink(b.border) {
+            v["border"] = c.into();
+        }
+        if let Some(c) = legacy_ink(b.font_color) {
+            v["ink"] = c.into();
+        }
+        if b.bold {
+            v["bold"] = true.into();
+        }
+        if b.italic {
+            v["italic"] = true.into();
+        }
+        if let Some(id) = b.id {
+            ends.insert(
+                id,
+                End {
+                    key,
+                    old: (b.x, b.y),
+                    new: (x, y),
+                    person: Some(b.person),
+                },
+            );
         }
         boxes.push(v);
     }
@@ -332,19 +384,80 @@ pub(crate) fn legacy_view_data(
         .enumerate()
         .map(|(i, c)| {
             let (x, y) = pos(c.x, c.y);
-            let mut v = serde_json::json!({"key": format!("c{i}"), "text": c.lines.join("\n"), "x": x, "y": y});
+            let key = format!("c{i}");
+            if let Some(id) = c.id {
+                ends.insert(
+                    id,
+                    End {
+                        key: key.clone(),
+                        old: (c.x, c.y),
+                        new: (x, y),
+                        person: None,
+                    },
+                );
+            }
+            let mut v = serde_json::json!({"key": key, "text": c.lines.join("\n"), "x": x, "y": y});
             if let Some(col) = legacy_color(c.background) {
                 v["color"] = col.into();
             }
             v
         })
         .collect();
-    serde_json::json!({
+
+    let mut lines = Vec::new();
+    let mut drawn = BTreeSet::new();
+    for (i, l) in view.lines.iter().enumerate() {
+        let (Some(a), Some(b)) = (ends.get(&l.entity1), ends.get(&l.entity2)) else {
+            continue;
+        };
+        if a.key == b.key || !drawn.insert((a.key.clone(), b.key.clone())) {
+            continue;
+        }
+        if let (Some(p), Some(q)) = (a.person, b.person) {
+            if related.contains(&(p, q)) || related.contains(&(q, p)) {
+                continue;
+            }
+        }
+        let shape = match l.shape {
+            LegacyLineShape::Straight => "straight",
+            LegacyLineShape::Elbow => "elbow",
+            LegacyLineShape::DoubleVertical => "vh",
+            LegacyLineShape::DoubleHorizontal => "hv",
+        };
+        let mut v =
+            serde_json::json!({"key": format!("l{i}"), "from": a.key, "to": b.key, "shape": shape});
+        if let Some(c) = legacy_ink(l.color) {
+            v["color"] = c.into();
+        }
+        // zlom ve stejném poměru mezi konci jako v Ancestry 1
+        if let Some(at) = l.at {
+            let (o1, o2, n1, n2, half) = match l.shape {
+                LegacyLineShape::DoubleVertical => {
+                    (a.old.1, b.old.1, a.new.1, b.new.1, BOX_H / 2.0)
+                }
+                LegacyLineShape::DoubleHorizontal => {
+                    (a.old.0, b.old.0, a.new.0, b.new.0, BOX_W / 2.0)
+                }
+                _ => (0, 0, 0.0, 0.0, 0.0),
+            };
+            if o1 != o2 {
+                let t = (at - o1) as f64 / (o2 - o1) as f64;
+                v["at"] = (n1 + (n2 - n1) * t + half).round().into();
+            }
+        }
+        lines.push(v);
+    }
+
+    let mut data = serde_json::json!({
         "version": 1,
         "boxes": boxes,
         "comments": comments,
         "options": {"lines": "square"},
-    })
+    });
+    if !lines.is_empty() {
+        data["lines"] = lines.into();
+    }
+    data
 }
 
 #[cfg(test)]

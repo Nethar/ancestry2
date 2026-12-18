@@ -80,20 +80,54 @@ pub struct LegacyView {
     pub name: String,
     pub boxes: Vec<LegacyViewBox>,
     pub comments: Vec<LegacyViewComment>,
+    /// Čáry mezi entitami (rovné, lomené, dvakrát lomené).
+    pub lines: Vec<LegacyViewLine>,
+}
+
+/// Tvar čáry v zobrazení Ancestry 1.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LegacyLineShape {
+    /// `EntityLine`: rovná čára mezi středy.
+    Straight,
+    /// `EntityBrokenLine`: vodorovně a pak svisle.
+    Elbow,
+    /// `EntityDoubleBrokenLine` typ 0: svisle – vodorovně – svisle.
+    DoubleVertical,
+    /// `EntityDoubleBrokenLine` typ 1: vodorovně – svisle – vodorovně.
+    DoubleHorizontal,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LegacyViewLine {
+    pub shape: LegacyLineShape,
+    /// ID entit na koncích čáry (box osoby, komentář, spojnice …).
+    pub entity1: i64,
+    pub entity2: i64,
+    pub color: Option<i64>,
+    /// Poloha zlomu dvakrát lomené čáry; -1 = uprostřed.
+    pub at: Option<i64>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct LegacyViewBox {
+    /// ID entity v zobrazení (na ni odkazují čáry).
+    pub id: Option<i64>,
     /// Číslo osoby.
     pub person: i64,
     pub x: i64,
     pub y: i64,
     /// Barva pozadí jako `TColor` (0x00BBGGRR).
     pub background: Option<i64>,
+    /// Barva rámečku a písma, tučné písmo a kurzíva.
+    pub border: Option<i64>,
+    pub font_color: Option<i64>,
+    pub bold: bool,
+    pub italic: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct LegacyViewComment {
+    pub id: Option<i64>,
     pub lines: Vec<String>,
     pub x: i64,
     pub y: i64,
