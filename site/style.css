@@ -225,3 +225,8 @@ footer nav { margin: 0; gap: 1.2rem; }
   html { scroll-behavior: auto; }
   .button, .feature { transition: none; }
 }
+
+/* Seznam změn */
+.changes { border-top: 1px solid var(--border); padding: 1.2rem 0 0.5rem; }
+.changes h2 { display: flex; align-items: baseline; gap: 0.8rem; flex-wrap: wrap; }
+.changes .date { font-size: 1rem; font-weight: 400; color: var(--muted); }

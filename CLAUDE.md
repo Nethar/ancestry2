@@ -53,7 +53,7 @@ Na programu pracuje souběžně víc větví. Aby se nepotkávaly, platí:
   CI ověří, že všude souhlasí a že je vyšší než v `main`. Když po `git merge origin/main`
   vznikne konflikt ve verzi (jiný PR mezitím zvýšil totéž číslo), vezme se verze z `main`
   a znovu se spustí `bump`. Testovací verze, web i program ukazují stejné číslo.
-- **Web a seznam funkcí** (`site/`, sekce „Co je nového“) upravuje jen správce `main`;
+- **Web a seznam funkcí** (`site/`, sekce „Co je nového“, seznam změn po verzích `site/zmeny.html`) upravuje jen správce `main`;
   PR jen v popisu uvede, co přibylo pro uživatele.
 
 ## Překlady
