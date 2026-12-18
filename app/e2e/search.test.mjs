@@ -15,6 +15,8 @@ test("hledání slov ve zvoleném poli", async () => {
   await (await inModal(SUBMIT)).click();
   // jen jména jsou zaškrtnutá: místo narození se neprohledává
   await el(containing("Nalezeno: 0"));
+  // po hledání se volby polí sbalí, aby byly vidět výsledky
+  await (await inModal(By.xpath(".//summary[contains(., 'Hledat v:')]"))).click();
   await (await inModal(By.xpath(".//label[contains(., 'Místo narození')]/input"))).click();
   await (await inModal(SUBMIT)).click();
   await el(containing("Nalezeno: 1"));

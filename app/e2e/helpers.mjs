@@ -61,8 +61,11 @@ export async function type(locator, text) {
   await e.clear();
   await e.sendKeys(text);
 }
+/** Otevřené okno, jinak přehled v levém sloupci (hledání, kontrola …). */
 export async function modal() {
-  return el(By.css("[aria-modal]"));
+  const first = await el(By.css("[aria-modal], [data-panel]"));
+  const windows = await driver.findElements(By.css("[aria-modal]"));
+  return windows.length ? windows[windows.length - 1] : first;
 }
 export async function inModal(locator) {
   const m = await modal();

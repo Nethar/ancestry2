@@ -3,7 +3,7 @@
   // Rozšířené hledání (v Ancestry 1 „Hledat“): slova ve zvolených polích nebo data událostí.
   import { invoke } from "@tauri-apps/api/core";
   import { untrack } from "svelte";
-  import Modal from "$lib/Modal.svelte";
+  import Panel from "$lib/Panel.svelte";
   import { displayName, lifespan } from "$lib/labels";
   import type { FeatureProps } from "../types";
   import { DATE_FIELDS, TEXT_FIELDS, errorText, fieldLabel, type SearchResult } from "./api";
@@ -22,6 +22,10 @@
 
   const allText = TEXT_FIELDS.flatMap((g) => g.fields);
 
+  // v úzkém sloupci se po hledání volby polí sbalí, aby byly vidět výsledky
+  let showFields = $state(!last.result);
+  const fieldNames = $derived(last.fields.map(fieldLabel).join(", "));
+
   async function run() {
     error = "";
     busy = true;
@@ -35,6 +39,7 @@
               query: { fields: last.dateFields, mode: last.mode, from: last.from, to: last.to },
             });
       last.version = app.version;
+      showFields = false;
     } catch (e) {
       error = errorText(e);
       last.result = null;
@@ -43,13 +48,13 @@
     }
   }
 
+  // přehled zůstává v levém sloupci, vpravo se jen ukáže karta
   function open(id: number) {
     app.go(id);
-    onclose();
   }
 </script>
 
-<Modal title={tx().title} {onclose} wide>
+<Panel title={tx().title} {onclose}>
   <div class="tabs">
     <button class:on={last.tab === "text"} onclick={() => ((last.tab = "text"), (last.result = null))}>{tx().tabText}</button>
     <button class:on={last.tab === "date"} onclick={() => ((last.tab = "date"), (last.result = null))}>{tx().tabDate}</button>
@@ -66,6 +71,8 @@
         <input class="grow" type="search" bind:value={last.text} placeholder={tx().textPlaceholder} aria-label={tx().textLabel} autofocus />
         <button class="primary" type="submit" disabled={busy}>{tx().search}</button>
       </div>
+      <details class="where" bind:open={showFields}>
+      <summary>{tx().searchIn} <span class="muted">{fieldNames || "—"}</span></summary>
       <div class="fields">
         {#each TEXT_FIELDS as g}
           <fieldset>
@@ -85,6 +92,7 @@
         <input type="checkbox" bind:checked={last.placeHierarchy} />
         {tx().placeHierarchy}
       </label>
+      </details>
     {:else}
       <div class="row">
         <select bind:value={last.mode} aria-label={tx().modeLabel}>
@@ -137,7 +145,7 @@
   {#snippet footer()}
     <button onclick={onclose}>{t().common.close}</button>
   {/snippet}
-</Modal>
+</Panel>
 
 <style>
   .tabs { display: flex; gap: 0.25rem; margin-bottom: 0.75rem; }
@@ -166,4 +174,5 @@
   .sex { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--unknown); align-self: center; }
   .sex.Male { background: var(--male); }
   .sex.Female { background: var(--female); }
+  .where > summary { cursor: pointer; margin: 0.3rem 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>

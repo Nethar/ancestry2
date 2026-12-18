@@ -6,7 +6,7 @@
   // klik přejde na kartu osoby. Výsledek zůstane do další změny rodokmenu.
   import { invoke } from "@tauri-apps/api/core";
   import { untrack } from "svelte";
-  import Modal from "$lib/Modal.svelte";
+  import Panel from "$lib/Panel.svelte";
   import { displayName, lifespan } from "$lib/labels";
   import type { FeatureProps } from "../types";
   import { ISSUE_KINDS, errorText, type TreeIssue } from "../search/api";
@@ -40,13 +40,13 @@
   const shown = $derived((lastCheck.issues ?? []).filter((i) => !lastCheck.kind || i.kind === lastCheck.kind));
   const people = $derived(new Set((lastCheck.issues ?? []).map((i) => i.person.id)).size);
 
+  // přehled zůstává v levém sloupci, vpravo se jen ukáže karta
   function open(id: number) {
     app.go(id);
-    onclose();
   }
 </script>
 
-<Modal title={tx().title} {onclose} wide>
+<Panel title={tx().title} {onclose}>
   {#if busy && !lastCheck.issues}
     <p class="muted">{tx().checking}</p>
   {:else if error}
@@ -85,7 +85,7 @@
     <button onclick={run} disabled={busy}>{tx().again}</button>
     <button onclick={onclose}>{t().common.close}</button>
   {/snippet}
-</Modal>
+</Panel>
 
 <style>
   .row { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }

@@ -6,6 +6,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { save } from "@tauri-apps/plugin-dialog";
   import Modal from "$lib/Modal.svelte";
+  import Panel from "$lib/Panel.svelte";
   import type { FeatureProps } from "../types";
   import {
     dayMonth,
@@ -72,9 +73,9 @@
     date = toIso({ year: js.getFullYear(), month: js.getMonth() + 1, day: js.getDate() });
   }
 
+  // přehled zůstává v levém sloupci, vpravo se jen ukáže karta
   function go(id: number) {
     app.go(id);
-    onclose();
   }
 
   const selectedDate = $derived(fromIso(date));
@@ -225,7 +226,7 @@
     {/snippet}
   </Modal>
 {:else}
-  <Modal title={tx().title} {onclose} wide>
+  <Panel title={tx().title} {onclose}>
     <div class="tabs" role="tablist">
       <button role="tab" class:active={tab === "list"} onclick={() => (tab = "list")}>{tx().tabList}</button>
       <button role="tab" class:active={tab === "calendar"} onclick={() => (tab = "calendar")}>{tx().tabCalendar}</button>
@@ -311,7 +312,7 @@
     {#snippet footer()}
       <button class="primary" onclick={onclose}>{t().common.close}</button>
     {/snippet}
-  </Modal>
+  </Panel>
 {/if}
 
 <style>

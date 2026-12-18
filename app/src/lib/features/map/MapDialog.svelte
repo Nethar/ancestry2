@@ -1,3 +1,17 @@
+<script lang="ts" module>
+  import type { MapViewState } from "./MapView.svelte";
+  /** Stav mapy při posledním přechodu na osobu (do zavření programu). */
+  let memory: {
+    who: string;
+    kinds: string[];
+    showPaths: boolean;
+    selected: number | null;
+    byYear: boolean;
+    year: number;
+    view: MapViewState | null;
+  } | null = null;
+</script>
+
 <script lang="ts">
   import { t } from "$lib/i18n";
   import { tx } from "./texts";
@@ -18,21 +32,24 @@
   type Who = "all" | "ancestors" | "descendants" | "family" | `group:${number}`;
   const KIND_KEYS = [...Object.keys(KIND_GROUPS), "other"];
 
-  let who = $state<Who>("all");
+  // okno si pamatuje, kde uživatel skončil (po přechodu na osobu se zavře)
+  const m = memory;
+  let who = $state<Who>((m?.who as Who) ?? "all");
   let groups = $state<{ id: number; name: string }[]>([]);
-  let kinds = $state<Set<string>>(new Set(KIND_KEYS));
-  let showPaths = $state(true);
+  let kinds = $state<Set<string>>(new Set(m?.kinds ?? KIND_KEYS));
+  let showPaths = $state(m?.showPaths ?? true);
   let online = $state(localStorage.getItem("mapOnline") !== "0");
   let data = $state<MapData | null>(null);
-  let selected = $state<number | null>(null);
+  let selected = $state<number | null>(m?.selected ?? null);
   let person = $state<number | null>(null);
   let error = $state("");
   /** Otevřená Správa míst nad mapou (případně rovnou s daným místem). */
   let manage = $state<{ name: string | null } | null>(null);
   let fitKey = $state(0);
   // posuvník roku: jen události do zvoleného roku, přehrávání po letech
-  let byYear = $state(false);
-  let year = $state(0);
+  let byYear = $state(m?.byYear ?? false);
+  let year = $state(m?.year ?? 0);
+  let view: MapViewState | null = m?.view ?? null;
   let playing = $state(false);
   let timer: ReturnType<typeof setInterval> | null = null;
 
@@ -155,6 +172,7 @@
   }
 
   function goTo(id: number) {
+    memory = { who, kinds: [...kinds], showPaths, selected, byYear, year, view };
     onclose();
     app.go(id);
   }
@@ -198,7 +216,7 @@
   </div>
   <div class="body">
     <div class="mapbox">
-      <MapView {points} {paths} {selected} {online} {fitKey} onselect={(id) => (selected = id)} />
+      <MapView {points} {paths} {selected} {online} {fitKey} view={m?.view ?? null} onview={(v) => (view = v)} onselect={(id) => (selected = id)} />
     </div>
     <aside>
       {#if place}

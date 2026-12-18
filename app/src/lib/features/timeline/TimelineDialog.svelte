@@ -1,3 +1,8 @@
+<script lang="ts" module>
+  /** Kam byla osa posunutá při posledním přechodu na osobu (do zavření programu). */
+  let remembered: { left: number; top: number } | null = null;
+</script>
+
 <script lang="ts">
   // Časová osa: životy osob jako úsečky narození–úmrtí, seřazené po rodinách,
   // spojnice rodičů a sňatků, historické události v pozadí, tisk a export.
@@ -102,9 +107,19 @@
     zoom = ZOOMS[Math.min(ZOOMS.length - 1, Math.max(0, i + dir))];
   }
 
+  // po přechodu na osobu se okno zavře; při dalším otevření bude osa tam, kde byla
+  let scroller = $state<HTMLDivElement | null>(null);
+  let restore = remembered;
+  $effect(() => {
+    if (!view || !scroller || !restore) return;
+    scroller.scrollTo(restore.left, restore.top);
+    restore = null;
+  });
+
   function onclick(e: MouseEvent) {
     const g = (e.target as Element).closest?.("[data-id]");
     if (!g) return;
+    if (scroller) remembered = { left: scroller.scrollLeft, top: scroller.scrollTop };
     onclose();
     app.go(Number(g.getAttribute("data-id")));
   }
@@ -176,7 +191,7 @@
     <button onclick={() => (editing = true)}>{tx().editHistory}</button>
   </div>
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-  <div class="scroll" {onclick}>
+  <div class="scroll" {onclick} bind:this={scroller}>
     {#if view}
       {@html view.svg}
     {:else if data}

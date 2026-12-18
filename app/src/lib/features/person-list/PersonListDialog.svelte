@@ -1,3 +1,8 @@
+<script lang="ts" module>
+  /** Hlavní osoba a posunutí seznamu při posledním přechodu na osobu (do zavření programu). */
+  let remembered: { root: number | null; scroll: number } | null = null;
+</script>
+
 <script lang="ts">
   import { t } from "$lib/i18n";
   import { tx } from "./texts";
@@ -66,7 +71,8 @@
   $effect(() => localStorage.setItem("personList", JSON.stringify({ order, columns: shown })));
 
   // výchozí hlavní osoba je vybraná osoba v okně (jen při otevření)
-  const initial = (() => app.selected ?? app.people[0]?.id ?? null)();
+  // po přechodu na osobu se okno zavře; při dalším otevření je seznam jako předtím
+  const initial = (() => remembered?.root ?? app.selected ?? app.people[0]?.id ?? null)();
   let root = $state<number | null>(initial);
   let picking = $state(false);
   let list = $state<PersonList | null>(null);
@@ -121,7 +127,16 @@
     return [head.join("\t"), ...rows].join("\n") + "\n";
   }
 
+  let scroller = $state<HTMLDivElement | null>(null);
+  let restore = remembered?.scroll ?? null;
+  $effect(() => {
+    if (!list || !scroller || restore === null) return;
+    scroller.scrollTop = restore;
+    restore = null;
+  });
+
   function go(id: number) {
+    remembered = { root, scroll: scroller?.scrollTop ?? 0 };
     app.go(id);
     onclose();
   }
@@ -155,7 +170,7 @@
   {#if !list}
     <p class="muted">{tx().loading}</p>
   {:else}
-    <div class="scroll">
+    <div class="scroll" bind:this={scroller}>
       <table>
         <thead><tr><th>{tx().name}</th>{#each cols as c (c.key)}<th>{c.label}</th>{/each}</tr></thead>
         {#each list.groups as g, gi (gi)}

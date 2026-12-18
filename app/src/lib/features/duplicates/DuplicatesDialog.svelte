@@ -5,6 +5,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { t } from "$lib/i18n";
   import Modal from "$lib/Modal.svelte";
+  import Panel from "$lib/Panel.svelte";
   import PersonPicker from "$lib/PersonPicker.svelte";
   import { lifespan } from "$lib/labels";
   import type { Edited, PersonRef } from "$lib/types";
@@ -43,6 +44,8 @@
     conflicts: Conflict[];
   }
 
+  // přehled duplicit je v levém sloupci; výběr druhé osoby z karty v okně
+  const Frame = $derived(pickFor === null ? Panel : Modal);
   // svelte-ignore state_referenced_locally
   let step = $state<"list" | "pick" | "compare">(pickFor !== null ? "pick" : "list");
   let pairs = $state<Pair[] | null>(null);
@@ -152,7 +155,7 @@
   });
 </script>
 
-<Modal
+<Frame
   title={step === "pick" ? tx().pickTitle(pickName) : step === "compare" ? tx().compareTitle : tx().title}
   {onclose}
   wide
@@ -164,31 +167,27 @@
       <p>{tx().none}</p>
     {:else}
       <p class="muted small">{tx().found(pairs.length)} {tx().hint}</p>
-      <table class="pairs">
-        <thead><tr><th></th><th></th><th>{tx().score}</th><th></th></tr></thead>
-        <tbody>
-          {#each pairs as p (`${p.a.id}-${p.b.id}`)}
-            <tr>
+      <ul class="pairs">
+        {#each pairs as p (`${p.a.id}-${p.b.id}`)}
+          <li>
+            <div class="who">
               {#each [p.a, p.b] as person (person.id)}
-                <td>
+                <div>
                   <button class="link" onclick={() => app.go(person.id)} title={tx().showCard}>
                     <span class="sex {person.sex}"></span>{name(person)}
                   </button>
                   <div class="muted small">{lifespan(person)}</div>
-                </td>
+                </div>
               {/each}
-              <td>
-                <b>{p.score} %</b>
-                <div class="muted small">{p.reasons.join(", ")}</div>
-              </td>
-              <td class="actions">
-                <button onclick={() => notSame(p.a.id, p.b.id)} disabled={busy} title={tx().notSameTitle}>{tx().notSame}</button>
-                <button class="primary" onclick={() => compare(p.a.id, p.b.id)} disabled={busy}>{tx().compare}</button>
-              </td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
+            </div>
+            <div class="small"><b>{tx().score}: {p.score} %</b> <span class="muted">{p.reasons.join(", ")}</span></div>
+            <div class="actions">
+              <button onclick={() => notSame(p.a.id, p.b.id)} disabled={busy} title={tx().notSameTitle}>{tx().notSame}</button>
+              <button class="primary" onclick={() => compare(p.a.id, p.b.id)} disabled={busy}>{tx().compare}</button>
+            </div>
+          </li>
+        {/each}
+      </ul>
     {/if}
   {:else if step === "pick"}
     <p class="muted small">{tx().pickHint}</p>
@@ -269,15 +268,18 @@
       <button class="primary" onclick={merge} disabled={busy}>{busy ? tx().merging : tx().merge}</button>
     {/if}
   {/snippet}
-</Modal>
+</Frame>
 
 <style>
   p { margin: 0 0 0.75rem; }
   table { width: 100%; border-collapse: collapse; }
   th { text-align: left; font-weight: 500; font-size: 0.8rem; color: var(--muted); padding: 0.2rem 0.4rem; }
   td { padding: 0.35rem 0.4rem; border-top: 1px solid var(--border); vertical-align: top; }
-  .pairs td:nth-child(3) { max-width: 16rem; }
-  .actions { white-space: nowrap; text-align: right; }
+  /* dvojice pod sebou, aby se vešly i do úzkého sloupce vlevo */
+  .pairs { list-style: none; margin: 0; padding: 0; }
+  .pairs li { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.55rem 0.2rem; border-top: 1px solid var(--border); }
+  .pairs .who { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.3rem; justify-content: flex-end; }
   .actions button { font-size: 0.8rem; padding: 0.15rem 0.5rem; }
   .compare { margin-bottom: 0.75rem; }
   .compare .who td { border-top: none; }

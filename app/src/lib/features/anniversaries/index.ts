@@ -14,6 +14,7 @@ export const feature: Feature = {
     return tx().menuTitle;
   },
   menu: "tools",
+  panel: true,
   order: 10,
   component: AnniversariesDialog,
   // Po otevření rodokmenu připomene dnešní a nejbližší výročí (dá se vypnout).

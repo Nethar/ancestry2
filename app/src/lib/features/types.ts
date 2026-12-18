@@ -58,6 +58,11 @@ export interface Feature {
   order?: number;
   /** Nabízet jen s otevřeným rodokmenem (výchozí true). */
   needsTree?: boolean;
+  /**
+   * Přehled se otevírá v levém sloupci místo seznamu osob (obalený v <Panel>), aby karta
+   * vybrané osoby zůstala vidět. Pro přehledy, které jsou seznamem osob.
+   */
+  panel?: boolean;
   /** Okno funkce; obvykle obalené v <Modal>. Zavírá se voláním onclose. */
   component: Component<FeatureProps>;
   /**

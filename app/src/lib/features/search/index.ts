@@ -11,6 +11,7 @@ export const feature: Feature = {
     return tx().menuTitle;
   },
   menu: "tools",
+  panel: true,
   order: 10,
   component: SearchDialog,
 };
