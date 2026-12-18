@@ -1,5 +1,5 @@
 // Průchod celým programem nad vygenerovaným rodokmenem (syntetický soubor Ancestry 1):
-// každá položka nabídek Import, Export a Nástroje se otevře a zavře, strom se přepne
+// každá funkce z nabídek horní lišty se otevře a zavře, strom se přepne
 // do všech druhů. Po každém kroku nesmí v okně zůstat chyba skriptu ani hláška o chybě.
 import { test } from "node:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -13,6 +13,7 @@ import {
   containing,
   driver,
   el,
+  menu,
   Key,
   settled,
   until,
@@ -99,7 +100,7 @@ async function closeAll() {
       return;
     // otevřená nabídka se zavře klikem mimo ni (Escape z WebDriveru na Windows okno nedostane)
     await driver.executeScript(
-      "document.querySelector('[role=menu]')?.previousElementSibling?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))",
+      "(document.querySelector('[role=menubar] ~ .backdrop') ?? document.querySelector('[role=menu]')?.previousElementSibling)?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))",
     );
     await new Promise((r) => setTimeout(r, 200));
     if (
@@ -150,26 +151,39 @@ test(
     );
     assert.ok(overflow[0] <= overflow[1] && overflow[2] <= overflow[3], `lišta přetéká: ${overflow}`);
 
-    for (const menu of ["Import", "Export", "Nástroje"]) {
-      await click(byText(`${menu} ▾`, "button"));
-      const labels = await driver.executeScript(
-        "return [...document.querySelectorAll('[role=menu] [role=menuitem]')].map((b) => b.textContent.trim())",
+    // všechny funkce z horní lišty, i z podnabídek (Importovat, Exportovat)
+    const paths = [];
+    const featureLabels = () =>
+      driver.executeScript(
+        "return [...document.querySelectorAll('.drop > [role=menuitem][data-feature]:not(:disabled) .label')].map((s) => s.textContent.trim())",
       );
+    for (const top of ["Soubor", "Rodokmen", "Přehledy", "Nápověda"]) {
+      await menu(top);
+      const subs = await driver.executeScript(
+        "return [...document.querySelectorAll('.drop > [role=menuitem][aria-haspopup]:not(:disabled) .label')].map((s) => s.textContent.trim())",
+      );
+      for (const label of await featureLabels()) paths.push([top, label]);
       await closeAll();
-      for (const label of labels) {
-        await click(byText(`${menu} ▾`, "button"));
-        await click(
-          By.xpath(
-            `//*[@role='menu']//*[@role='menuitem'][normalize-space(.)=${JSON.stringify(label)}]`,
-          ),
+      for (const s of subs) {
+        if (s === "Naposledy otevřené") continue;
+        await menu(top, s);
+        const inner = await driver.executeScript(
+          "return [...document.querySelectorAll('.sub > [role=menuitem][data-feature]:not(:disabled) .label')].map((s) => s.textContent.trim())",
         );
-        // okno funkce se otevře a načte (výpočty nad celým rodokmenem); dřív pevně 1,5 s
-        await driver.wait(until.elementLocated(By.css("[aria-modal]")), 1500).catch(() => {});
-        await settled();
-        found.push(...(await problems(`${menu} → ${label}`)));
+        for (const label of inner) paths.push([top, s, label]);
         await closeAll();
-        found.push(...(await problems(`${menu} → ${label} (zavření)`)));
       }
+    }
+    assert.ok(paths.length > 20, `málo položek v nabídkách: ${paths.length}`);
+    for (const path of paths) {
+      await menu(...path);
+      // okno funkce se otevře a načte (výpočty nad celým rodokmenem)
+      await driver.wait(until.elementLocated(By.css("[aria-modal]")), 1500).catch(() => {});
+      await settled();
+      const where = path.join(" › ");
+      found.push(...(await problems(where)));
+      await closeAll();
+      found.push(...(await problems(`${where} (zavření)`)));
     }
 
     await click(byText("Strom", "button"));
