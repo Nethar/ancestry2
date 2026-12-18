@@ -608,6 +608,7 @@ impl Store {
             places: HashMap::new(),
             events: 0,
             positions: HashMap::new(),
+            warnings: Vec::new(),
         };
         let year_now = current_year();
         let from_ancestry = head.and_then(|h| h.child("SOUR")).is_some_and(|s| {
