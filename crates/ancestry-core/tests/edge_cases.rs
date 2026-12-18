@@ -382,6 +382,7 @@ fn foreign_media_types_cannot_escape_folders() {
         comment: Vec::new(),
         linked_path: None,
         data: Some(b"x".to_vec()),
+        archive_path: None,
     });
     let mut s = Store::in_memory().unwrap();
     s.import_legacy(&tree).unwrap();

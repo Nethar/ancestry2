@@ -60,6 +60,8 @@ pub(crate) struct Writer<'a> {
     pub(crate) events: usize,
     /// Počet již zapsaných událostí osoby nebo rodiny (pořadí v souboru).
     pub(crate) positions: HashMap<(Option<PersonId>, Option<i64>), i64>,
+    /// Upozornění vzniklá při zápisu (rozporné souřadnice míst …).
+    pub(crate) warnings: Vec<String>,
 }
 
 impl Writer<'_> {
@@ -76,6 +78,47 @@ impl Writer<'_> {
         let id = self.tx.last_insert_rowid();
         self.places.insert(name.to_string(), id);
         Ok(Some(id))
+    }
+
+    /// Doplní místu souřadnice, pokud je ještě nemá (soubory z programu Ncestry
+    /// mají GPS u každé události). Rozpor s dříve zapsanými souřadnicemi
+    /// jen ohlásí, platí první.
+    pub(crate) fn place_coords(
+        &mut self,
+        place: &str,
+        coords: Option<crate::legacy::Coords>,
+    ) -> Result<(), StoreError> {
+        let (Some((lat, lon)), Some(id)) = (coords, self.place(place)?) else {
+            return Ok(());
+        };
+        let old: (Option<f64>, Option<f64>) =
+            self.tx
+                .query_row("SELECT lat, lon FROM place WHERE id = ?1", [id], |r| {
+                    Ok((r.get(0)?, r.get(1)?))
+                })?;
+        match old {
+            (Some(a), Some(b)) => {
+                // do ~100 m jde o totéž místo
+                if (a - lat).abs() > 0.001 || (b - lon).abs() > 0.001 {
+                    let w = tr!(
+                        "import.coords_conflict",
+                        place = place.trim(),
+                        lat = a,
+                        lon = b
+                    );
+                    if !self.warnings.contains(&w) {
+                        self.warnings.push(w);
+                    }
+                }
+            }
+            _ => {
+                self.tx.execute(
+                    "UPDATE place SET lat = ?2, lon = ?3 WHERE id = ?1",
+                    params![id, lat, lon],
+                )?;
+            }
+        }
+        Ok(())
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -194,6 +237,7 @@ impl Writer<'_> {
                 description,
                 p.primary,
             )?;
+            self.place_coords(place, p.coords)?;
         }
         Ok(())
     }
@@ -210,6 +254,7 @@ impl Writer<'_> {
                 "",
                 false,
             )?;
+            self.place_coords(&p.birth_place, p.birth_coords)?;
         }
         if !p.christening.trim().is_empty()
             || !p.godparent1.trim().is_empty()
@@ -251,6 +296,7 @@ impl Writer<'_> {
                 false,
             )?;
             self.detail(ev, "cause", &p.death_cause)?;
+            self.place_coords(&p.death_place, p.death_coords)?;
         }
         if !p.burial_place.trim().is_empty() {
             self.event(
@@ -263,6 +309,7 @@ impl Writer<'_> {
                 "",
                 false,
             )?;
+            self.place_coords(&p.burial_place, p.burial_coords)?;
         }
         self.periods(id, EventKind::Residence, &p.residences)?;
         self.periods(id, EventKind::Occupation, &p.occupations)?;
@@ -305,6 +352,7 @@ impl Store {
             places: HashMap::new(),
             events: 0,
             positions: HashMap::new(),
+            warnings: Vec::new(),
         };
 
         // Média
@@ -337,9 +385,17 @@ impl Store {
             }
             let portrait = match (&p.head, &p.head_link) {
                 (Some(data), _) => {
+                    // Ancestry 1 ukládal JPEG, Ncestry i PNG a GIF
+                    let ext = if data.starts_with(b"\x89PNG") {
+                        "png"
+                    } else if data.starts_with(b"GIF8") {
+                        "gif"
+                    } else {
+                        "jpg"
+                    };
                     w.tx.execute(
-                        "INSERT INTO media (kind, file_type, data) VALUES ('portrait', 'jpg', ?1)",
-                        [data],
+                        "INSERT INTO media (kind, file_type, data) VALUES ('portrait', ?1, ?2)",
+                        params![ext, data],
                     )?;
                     Some(w.tx.last_insert_rowid())
                 }
@@ -457,6 +513,7 @@ impl Store {
                     "",
                     false,
                 )?;
+                w.place_coords(&s.wedding_place, s.wedding_coords)?;
                 w.detail(ev, "officiant", &s.priest)?;
                 w.detail(ev, "witnesses", &s.witnesses)?;
             }
@@ -618,6 +675,7 @@ impl Store {
         }
 
         report.events = w.events;
+        report.warnings.append(&mut w.warnings);
         w.tx.commit()?;
         Ok(report)
     }
