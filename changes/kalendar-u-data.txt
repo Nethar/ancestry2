@@ -1,1 +1,0 @@
-Vedle data události je tlačítko s kalendářem, ze kterého jde vybrat přesné datum v jakémkoli roce; psát datum rukou jde dál jako dřív.

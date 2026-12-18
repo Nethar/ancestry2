@@ -1,1 +1,0 @@
-Zamknutí osoby na kartě už nic neposune a nabídky kolem uzamčené osoby (přidat rodiče, sourozence, otec neznámý) jsou zašedlé.

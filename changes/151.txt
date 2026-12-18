@@ -1,1 +1,0 @@
-V mapě jde místo bez souřadnic otevřít klepnutím rovnou ve Správě míst a souřadnice hned doplnit.

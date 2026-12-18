@@ -1,1 +1,0 @@
-Video z rodokmenu: u cesty rodiny upozorní, kolik míst předků nemá souřadnice, a odkazem rovnou otevře Správu míst.
