@@ -45,7 +45,12 @@ test("rodokmen s vdanou ženou", async () => {
   // rodné jméno Adamová
   await click(byText("Upravit", "button"));
   await modal();
-  await (await inModal(By.xpath(".//select[option[.='+ Další jméno…']]"))).sendKeys("Rodné jméno");
+  // výběr skriptem: psaní do <select> přidává ve WebView2 jméno při každém písmenu
+  const more = await inModal(By.xpath(".//select[option[.='+ Další jméno…']]"));
+  await driver.executeScript(
+    "const s = arguments[0]; s.value = [...s.options].find((o) => o.text === 'Rodné jméno').value; s.dispatchEvent(new Event('change', { bubbles: true }))",
+    more,
+  );
   const surnames = await driver.findElements(By.css('[aria-modal] input[placeholder="Příjmení"]'));
   assert.equal(surnames.length, 2);
   await surnames[1].sendKeys("Adamová");
