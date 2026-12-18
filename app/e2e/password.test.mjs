@@ -7,8 +7,8 @@ import os from "node:os";
 import path from "node:path";
 import { assert, byText, click, containing, driver, el, exe, gone, inModal, newTreeWithPerson, By, useApp } from "./helpers.mjs";
 
-const dir = mkdtempSync(path.join(os.tmpdir(), "ancestry-e2e-heslo-"));
-const file = path.join(dir, "Tajný rodokmen.ancestry");
+const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-heslo-"));
+const file = path.join(dir, "Tajný rodokmen.atavia");
 
 useApp();
 

@@ -65,7 +65,7 @@ const messages: Translation = {
     updateFailed: (e) => `The update failed: ${e}`,
     filterTrees: "Family trees",
     filterAll: "All files",
-    filterAncestry2: "Atavia 2 family tree",
+    filterAtavia: "Atavia 2 family tree",
     passwordProtected: "This family tree is password protected.",
     password: "Password",
     openButton: "Open",
@@ -120,7 +120,7 @@ const messages: Translation = {
     addFirst: "Add the first person",
   },
   start: {
-    intro: "Open a family tree. Family trees from earlier versions, when the program was called Ancestry (.ancestry, .rodz, .rodx, .rod), open too.",
+    intro: "Open a family tree. Family trees from older versions (.ancestry, .rodz, .rodx, .rod) open too.",
     openTree: "Open a family tree…",
     recent: "Recently opened",
     forget: "Remove from the list",

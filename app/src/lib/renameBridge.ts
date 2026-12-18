@@ -1,36 +1,18 @@
-// Dočasný most pro přejmenování programu (Ancestry 2 → Atavia 2).
-// Verze s identifikátorem cz.nethar.ancestry ukládá nastavení z localStorage do souboru,
-// který si po změně identifikátoru načte nová verze (cz.nethar.atavia).
+// Dočasný převod nastavení po změně identifikátoru programu (cz.nethar.ancestry →
+// cz.nethar.atavia): verze se starým identifikátorem uložila localStorage do souboru,
+// tady se načte (jen jednou) a okno se znovu načte už s ním.
 // Až všichni uživatelé přejdou na novou verzi, tento soubor se smaže.
 import { invoke } from "@tauri-apps/api/core";
 
-let timer: ReturnType<typeof setTimeout> | undefined;
-
-function dump() {
-  timer = undefined;
-  const all: Record<string, string> = {};
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i);
-    if (key !== null) all[key] = localStorage.getItem(key) ?? "";
-  }
-  invoke("rename_bridge_save", { json: JSON.stringify(all) }).catch(() => {});
-}
-
-function schedule() {
-  if (timer === undefined) timer = setTimeout(dump, 2000);
-}
-
 if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
-  const proto = Storage.prototype;
-  const setItem = proto.setItem;
-  const removeItem = proto.removeItem;
-  proto.setItem = function (key: string, value: string) {
-    setItem.call(this, key, value);
-    if (this === localStorage) schedule();
-  };
-  proto.removeItem = function (key: string) {
-    removeItem.call(this, key);
-    if (this === localStorage) schedule();
-  };
-  schedule();
+  invoke<string | null>("rename_bridge_take")
+    .then((text) => {
+      if (!text) return;
+      const saved = JSON.parse(text) as Record<string, string>;
+      for (const [key, value] of Object.entries(saved)) {
+        localStorage.setItem(key.replace(/^ancestry\./, "atavia."), value);
+      }
+      location.reload();
+    })
+    .catch(() => {});
 }
