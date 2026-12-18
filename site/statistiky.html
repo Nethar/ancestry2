@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Statistiky stažení – Ancestry 2</title>
+  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="icon" href="favicon.ico?v=2" sizes="32x32" />
+  <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml" />
+  <style>
+    .viz { --s1: #257de0; --s2: #f47230; --s3: #00b894; --older: #c3c8d1; --grid: #e7eaf0; --bar: #2f6fde; }
+    @media (prefers-color-scheme: dark) {
+      .viz { --s1: #338ced; --s2: #e76624; --s3: #00a888; --older: #4a4f59; --grid: #2c3037; --bar: #6ea1ff; }
+    }
+    .viz section { margin: 2.2rem 0; padding: 0; }
+    .viz h2 { font-size: 1.25rem; margin: 0 0 0.3rem; }
+    .viz .lead { color: var(--muted); margin: 0 0 1rem; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.8rem; margin-top: 1rem; }
+    .tile { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.2rem; }
+    .tile b { display: block; font-size: 1.9rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+    .tile span { color: var(--muted); font-size: 0.92rem; }
+    .chart { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.8rem; position: relative; }
+    .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .chart text { fill: var(--muted); font-size: 11px; font-family: inherit; }
+    .chart .label { fill: var(--text); font-size: 12px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; margin: 0 0 0.6rem; font-size: 0.9rem; color: var(--muted); }
+    .legend i { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 3px; margin-right: 0.35rem; vertical-align: -0.05rem; }
+    .tip { position: absolute; pointer-events: none; background: var(--text); color: var(--bg); border-radius: 0.5rem;
+      padding: 0.45rem 0.65rem; font-size: 0.85rem; line-height: 1.4; white-space: nowrap; display: none; z-index: 2;
+      box-shadow: var(--shadow); }
+    .tablewrap { overflow-x: auto; }
+    .viz table { border-collapse: collapse; width: 100%; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+    .viz th, .viz td { padding: 0.4rem 0.55rem; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+    .viz th { color: var(--muted); font-weight: 600; font-size: 0.82rem; }
+    .viz th:first-child, .viz th:nth-child(2), .viz td:first-child, .viz td:nth-child(2) { text-align: left; }
+    .viz details { margin-top: 0.8rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./"><img src="logo.svg" alt="" width="30" height="30" /> Ancestry 2</a>
+    </div>
+  </header>
+
+  <main class="wrap viz">
+    <div class="page-head">
+      <span class="eyebrow">Statistiky</span>
+      <h1>Stažení a aktualizace</h1>
+      <p id="meta">Načítám data…</p>
+      <div class="tiles" id="tiles"></div>
+    </div>
+
+    <section>
+      <h2>Stažení po dnech</h2>
+      <p class="lead">Instalačky a aktualizace všech verzí dohromady. Najetím myší uvidíš, které verze to byly.</p>
+      <div class="chart" id="daily"></div>
+    </section>
+
+    <section>
+      <h2>Spuštění programu po dnech</h2>
+      <p class="lead">Program se při každém spuštění zeptá, jestli nevyšla nová verze. Počet dotazů je tedy
+        počet spuštění (bez připojení k internetu se nezapočítá).</p>
+      <div class="chart" id="checks"></div>
+    </section>
+
+    <section>
+      <h2>Jak rychle lidé přejdou na novou verzi</h2>
+      <p class="lead">Kolik stažení měla verze za daný počet dní od vydání. Barevně tři nejnovější verze, šedě starší.</p>
+      <div class="chart" id="uptake"></div>
+    </section>
+
+    <section>
+      <h2>Všechny verze</h2>
+      <div class="tablewrap"><table id="table"></table></div>
+      <details>
+        <summary>Jak čísla vznikají</summary>
+        <p>GitHub u každého souboru ukazuje jen celkový počet stažení. Automat si ho každé tři hodiny
+          a vždy před nahrazením testovací verze zapíše, rozdíly mezi zápisy dávají počty po dnech.
+          Neví se, kdo stahoval. Aktualizace na Windows a Linuxu stahují stejný soubor jako nová instalace,
+          proto se počítají spolu; u macOS jsou aktualizace zvlášť. Co soubor nasbíral před zapnutím
+          sběru, je ve sloupci Celkem, ale nemá den (označeno *).</p>
+      </details>
+    </section>
+  </main>
+
+  <script src="statistiky.js?v=1"></script>
+</body>
+</html>

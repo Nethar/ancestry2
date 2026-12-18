@@ -1,0 +1,49 @@
+name: Statistiky stažení
+
+# Každé tři hodiny zapíše počty stažení souborů ze všech vydání do větve „download-stats“
+# a sestaví z nich stats.json pro stránku statistiky.html. Testovací verze navíc zapisuje
+# snímek těsně předtím, než staré soubory smaže (nightly.yml), takže se počty neztratí.
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: download-stats
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Snímek počtů
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node .github/scripts/download-stats.mjs snapshot pravidelny
+      - name: Souhrn stats.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            rm -rf stats && git fetch --depth=1 origin download-stats &&
+              git worktree add -f stats FETCH_HEAD && break
+            sleep $((attempt * 5))
+          done
+          for attempt in 1 2 3 4 5; do
+            node .github/scripts/download-stats.mjs build stats
+            git -C stats add stats.json
+            git -C stats diff --cached --quiet && exit 0
+            git -C stats commit -m "Souhrn statistik stažení" &&
+              git -C stats push origin HEAD:download-stats && exit 0
+            # mezitím přibyl snímek z testovací verze: znovu nad novým stavem
+            git worktree remove -f stats; sleep $((attempt * 5))
+            git fetch --depth=1 origin download-stats && git worktree add -f stats FETCH_HEAD
+          done
+          exit 1
