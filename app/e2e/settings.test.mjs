@@ -1,6 +1,6 @@
 // Oddíly funkcí v okně Nastavení: předvyplnění příjmení, meze kontroly údajů, řazení ID.
 import { after, test } from "node:test";
-import { assert, byText, click, containing, driver, el, gone, inModal, newTreeWithPerson, By, useApp } from "./helpers.mjs";
+import { assert, byText, click, containing, driver, el, gone, inModal, newTreeWithPerson, By, Key, useApp } from "./helpers.mjs";
 
 const CLEAR =
   "localStorage.removeItem('surnameRules'); localStorage.removeItem('checkLimits'); localStorage.removeItem('otherSettings')";
@@ -21,7 +21,7 @@ async function openSettings() {
 }
 
 async function saveSettings() {
-  await (await inModal(byText("Uložit", "button"))).click();
+  await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
 }
 
@@ -74,12 +74,12 @@ test("nastavení příjmení, mezí kontroly a řazení ID se uloží a použij�
   await (await inModal(byText("Zrušit", "button"))).click();
   await gone(By.css("[aria-modal]"));
 
-  // Zrušit v Nastavení nic neuloží; Vrátit výchozí meze vrátí 120 let
+  // nastavení se uloží i při zavření klávesou Esc; Vrátit výchozí meze vrátí 120 let
   await openSettings();
   await (await field("surname-rule-parents")).click();
-  await (await inModal(byText("Zrušit", "button"))).click();
+  await driver.actions().sendKeys(Key.ESCAPE).perform();
   await gone(By.css("[aria-modal]"));
-  assert.equal(await motherSurname(), "");
+  assert.equal(await motherSurname(), "Testovací");
   await openSettings();
   const reset = await inModal(byText("Vrátit výchozí meze", "button"));
   await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' })", reset);

@@ -1,7 +1,7 @@
-// Motivy vzhledu v Nastavení: náhled, uložení, Zrušit vrátí původní a v žádném
+// Motivy vzhledu v Nastavení: projeví se hned, uloží se zavřením okna (i Esc) a v žádném
 // motivu nic nepřetéká (lišta, karta osoby, strom), i s větším písmem motivu Čitelný.
 import { after, test } from "node:test";
-import { assert, byText, click, driver, el, gone, inModal, newTreeWithPerson, By, useApp } from "./helpers.mjs";
+import { assert, byText, click, driver, el, gone, inModal, newTreeWithPerson, By, Key, useApp } from "./helpers.mjs";
 
 // motiv zůstává v úložišti programu, nesmí ovlivnit další soubory testů
 after(async () => {
@@ -31,25 +31,26 @@ async function noOverflow(where) {
   assert.ok(hs <= hc && ds <= w, `${where}: okno přetéká (${hs}/${hc}, ${ds}/${w})`);
 }
 
-test("motiv se vybírá v Nastavení, Zrušit ho vrátí a Uložit zapamatuje", async () => {
+test("motiv se vybírá v Nastavení a zavřením okna se zapamatuje", async () => {
   // výchozí stav i po předchozím běhu
   await driver.executeScript("localStorage.removeItem('atavia.theme'); delete document.documentElement.dataset.theme");
   await newTreeWithPerson();
   assert.equal(await current(), "default");
 
-  // náhled a Zrušit
+  // motiv se projeví hned a zavření okna klávesou Esc ho uloží
   await openSettings();
   await pick("kronika");
   assert.equal(await current(), "kronika");
-  await (await inModal(byText("Zrušit", "button"))).click();
+  await driver.actions().sendKeys(Key.ESCAPE).perform();
   await gone(By.css("[aria-modal]"));
-  assert.equal(await current(), "default");
+  assert.equal(await current(), "kronika");
+  assert.equal(await driver.executeScript("return localStorage.getItem('atavia.theme')"), "kronika");
 
   // každý motiv uložený: platí v okně i po obnovení stránky a nic nepřetéká
   for (const theme of ["kronika", "citelny", "default"]) {
     await openSettings();
     await pick(theme);
-    await (await inModal(byText("Uložit", "button"))).click();
+    await (await inModal(byText("Zavřít", "button"))).click();
     await gone(By.css("[aria-modal]"));
     assert.equal(await current(), theme);
     await noOverflow(`${theme}, karta osoby`);
@@ -78,6 +79,7 @@ test("náhledy motivů v Nastavení vypadají stejně, ať je zvolený kterýkol
     if (first === undefined) first = now;
     else assert.equal(now, first, `náhledy se změnily po výběru motivu ${theme}`);
   }
-  await (await inModal(byText("Zrušit", "button"))).click();
+  await pick("default");
+  await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
 });

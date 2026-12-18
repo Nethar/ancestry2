@@ -1,6 +1,7 @@
 <script lang="ts">
   import { t } from "$lib/i18n";
   import { invoke } from "@tauri-apps/api/core";
+  import { onDestroy } from "svelte";
   import type { Edited, UiError } from "$lib/types";
 
   /** Údaje o rodokmenu: název, autor, vytvořeno, spolupracovali, další údaje. */
@@ -41,40 +42,82 @@
       .catch((e) => onerror((e as UiError).message ?? String(e)));
   });
 
-  async function save() {
+  // Jako okna s úpravami: změna se uloží sama, když uživatel úpravu opustí (tlačítko
+  // Hotovo, Esc, Ctrl+Enter, klik mimo údaje, zmizení panelu), jako jeden krok Zpět.
+  // Přechod mezi políčky ani psaní neukládá.
+  /** Údaje naposledy uložené; jiné údaje ve formuláři = neuložená změna. */
+  let savedJson = "";
+  const dirty = () => !!draft && JSON.stringify($state.snapshot(draft)) !== savedJson;
+
+  function startEdit() {
+    if (!info) return;
+    draft = { ...info };
+    savedJson = JSON.stringify(draft);
+  }
+
+  let finishAfter = false;
+  let formEl = $state<HTMLFormElement>();
+  async function save(finish = false) {
     if (!draft) return;
+    if (saving) {
+      finishAfter ||= finish;
+      return;
+    }
+    if (!dirty()) {
+      if (finish) draft = null;
+      return;
+    }
     saving = true;
+    const sent = $state.snapshot(draft);
     try {
-      const edited = await invoke<Edited<null>>("set_tree_info", { info: draft });
-      if (draft.name.trim()) onname(draft.name.trim());
-      draft = null;
+      const edited = await invoke<Edited<null>>("set_tree_info", { info: sent });
+      savedJson = JSON.stringify(sent);
+      if (sent.name.trim()) onname(sent.name.trim());
+      if (finish) draft = null;
       onedited(edited as Edited<unknown>);
     } catch (e) {
       onerror((e as UiError).message ?? String(e));
     } finally {
       saving = false;
+      if (finishAfter) {
+        finishAfter = false;
+        save(true);
+      }
     }
   }
 
   function keydown(e: KeyboardEvent) {
-    if (e.key === "Escape") draft = null;
-    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) save();
+    if (e.key === "Escape" || (e.key === "Enter" && (e.metaKey || e.ctrlKey))) {
+      e.preventDefault();
+      save(true);
+    }
   }
+
+  // rozepsaná změna, když panel zmizí (otevření osoby, zavření rodokmenu …)
+  onDestroy(() => {
+    if (dirty() && !saving) save();
+  });
 </script>
 
 <div class="tree-info">
   <h2>
     {t().dialogs.treeInfoTitle}
-    {#if info && !draft}<button class="link" onclick={() => (draft = { ...info! })}>{t().dialogs.edit}</button>{/if}
+    {#if info && !draft}<button class="link" onclick={startEdit}>{t().dialogs.edit}</button>{/if}
   </h2>
   {#if draft}
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <form
       onsubmit={(e) => {
         e.preventDefault();
-        save();
+        save(true);
       }}
       onkeydown={keydown}
+      bind:this={formEl}
+      onfocusout={() =>
+        setTimeout(() => {
+          // kurzor přešel jinam než do dalšího políčka údajů
+          if (!formEl?.contains(document.activeElement)) save();
+        }, 150)}
     >
       {#each FIELDS as f}
         <label>
@@ -87,8 +130,7 @@
         </label>
       {/each}
       <div class="buttons">
-        <button type="button" onclick={() => (draft = null)}>{t().common.cancel}</button>
-        <button type="submit" class="primary" disabled={saving}>{t().common.save}</button>
+        <button type="submit" class="primary">{t().common.done}</button>
       </div>
     </form>
   {:else if info}

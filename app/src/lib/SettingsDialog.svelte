@@ -8,25 +8,26 @@
 
   let { onclose }: { onclose: () => void } = $props();
   let snippets = $state(loadSnippets());
-  // jazyk se přepne hned jako náhled; uloží se až tlačítkem Uložit, Zrušit vrátí původní
-  const original = language();
-  let lang = $state<Lang>(original);
+  // Jako ostatní okna s úpravami se nastavení uloží při zavření okna (Zavřít, křížek,
+  // Esc, klik mimo okno); jazyk se přepne hned.
+  let lang = $state<Lang>(language());
   const savers: (() => void | Promise<void>)[] = [];
 
-  function cancel() {
-    if (language() !== original) setLanguage(original, false);
-    onclose();
-  }
-
+  let closing = false;
   async function done() {
-    saveSnippets($state.snapshot(snippets));
-    for (const save of savers) await save();
-    if (lang !== preferredLanguage()) setLanguage(lang);
-    onclose();
+    if (closing) return;
+    closing = true;
+    try {
+      saveSnippets($state.snapshot(snippets));
+      for (const save of savers) await save();
+      if (lang !== preferredLanguage()) setLanguage(lang);
+    } finally {
+      onclose();
+    }
   }
 </script>
 
-<Modal title={t().settings.title} onclose={cancel}>
+<Modal title={t().settings.title} onclose={done}>
   <h3><label for="settings-language">{t().settings.language}</label></h3>
   <select id="settings-language" bind:value={lang} onchange={() => setLanguage(lang, false)}>
     {#each LANGUAGES as l (l.code)}<option value={l.code}>{l.name}</option>{/each}
@@ -49,8 +50,7 @@
     </section>
   {/each}
   {#snippet footer()}
-    <button onclick={cancel}>{t().common.cancel}</button>
-    <button class="primary" onclick={done}>{t().common.save}</button>
+    <button class="primary" onclick={done}>{t().common.close}</button>
   {/snippet}
 </Modal>
 

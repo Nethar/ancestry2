@@ -87,7 +87,7 @@ test("rodokmen z Ancestry 1 se uloží, úpravy zůstanou i po znovuotevření",
   const given = await inModal(By.css('input[placeholder="Jméno"]'));
   await given.clear();
   await given.sendKeys("Vácslav");
-  await (await inModal(inside(byText("Uložit", "button")))).click();
+  await (await inModal(inside(byText("Zavřít", "button")))).click();
   await gone(By.css("[aria-modal]"));
   await el(containing("Vácslav Uložený", "h1"));
 

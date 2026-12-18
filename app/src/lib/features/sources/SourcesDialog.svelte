@@ -68,9 +68,23 @@
     }
   }
 
-  async function save() {
-    if (!form) return;
+  /** Úprava pramene se uloží sama, když uživatel formulář opustí (Hotovo, jiný pramen,
+   *  zavření okna). Nový pramen se zakládá tlačítkem Přidat. Vrací false při chybě. */
+  async function save(): Promise<boolean> {
+    if (!form) return true;
     const data = $state.snapshot(form.data);
+    if (form.id !== null) {
+      const old = sourcesState.list.find((s) => s.id === form!.id);
+      const { id: _id, citations: _c, ...before } = old ? $state.snapshot(old) : ({} as SourceInfo);
+      if (old && JSON.stringify(before) === JSON.stringify(data)) {
+        form = null;
+        return true;
+      }
+      if (!data.title.trim()) {
+        error = tx().titleRequired;
+        return false;
+      }
+    }
     if (form.id === null) {
       const id = await run<number>("source_create", { data });
       if (id !== undefined) {
@@ -80,6 +94,27 @@
     } else {
       await run("source_update", { id: form.id, data });
       if (!error) form = null;
+    }
+    return !error;
+  }
+
+  /** Opuštění rozepsané úpravy: uloží ji; nový rozepsaný pramen zahodí. */
+  async function leaveForm(): Promise<boolean> {
+    if (form?.id === null) {
+      form = null;
+      return true;
+    }
+    return save();
+  }
+
+  let closing = false;
+  async function close() {
+    if (closing) return;
+    closing = true;
+    try {
+      if (await leaveForm()) onclose();
+    } finally {
+      closing = false;
     }
   }
 
@@ -104,7 +139,7 @@
   }
 </script>
 
-<Modal title={tx().title} {onclose} wide>
+<Modal title={tx().title} onclose={close} wide>
   <datalist id="source-repos">{#each repositories as r}<option value={r}></option>{/each}</datalist>
   <div class="layout">
     <div class="list">
@@ -112,7 +147,7 @@
       <ul>
         {#each shown as s (s.id)}
           <li>
-            <button class:active={s.id === selectedId} onclick={() => ((selectedId = s.id), (form = null), (mergeInto = null))}>
+            <button class:active={s.id === selectedId} onclick={async () => { if (await leaveForm()) ((selectedId = s.id), (mergeInto = null)); }}>
               <span class="title">{s.title}</span>
               <span class="muted">{[s.repository, s.call_number].filter(Boolean).join(", ")}{#if s.repository || s.call_number} · {/if}{tx().citedTimes(s.citations)}</span>
             </button>
@@ -121,15 +156,19 @@
           <li class="muted empty">{sourcesState.list.length ? tx().noMatch : tx().none}</li>
         {/each}
       </ul>
-      <button onclick={() => ((form = { id: null, data: emptySource() }), (selectedId = null))}>+ {tx().add}</button>
+      <button onclick={async () => { if (await leaveForm()) ((form = { id: null, data: emptySource() }), (selectedId = null)); }}>+ {tx().add}</button>
     </div>
 
     <div class="detail">
       {#if form}
         <SourceForm bind:data={form.data} />
         <div class="actions">
-          <button onclick={() => (form = null)}>{tx().cancel}</button>
-          <button class="primary" disabled={!form.data.title.trim()} onclick={save}>{tx().save}</button>
+          {#if form.id === null}
+            <button onclick={() => (form = null)}>{tx().cancel}</button>
+            <button class="primary" disabled={!form.data.title.trim()} onclick={save}>{t().common.add}</button>
+          {:else}
+            <button class="primary" onclick={save}>{tx().done}</button>
+          {/if}
         </div>
       {:else if selected}
         <h3>{selected.title}</h3>
@@ -164,7 +203,7 @@
           <ul class="uses">
             {#each uses as u, i (i)}
               <li>
-                {#each u.people as p, j (p.id)}{#if j}, {/if}<button class="link" onclick={() => (app.go(p.id), onclose())}>{p.name}</button>{/each}
+                {#each u.people as p, j (p.id)}{#if j}, {/if}<button class="link" onclick={() => (app.go(p.id), close())}>{p.name}</button>{/each}
                 – {u.event_kind ? eventLabel(u.event_kind) : tx().personGeneral}{#if u.date} {u.date}{/if}{#if u.page}, {u.page}{/if}
               </li>
             {/each}
@@ -177,7 +216,7 @@
     </div>
   </div>
   {#snippet footer()}
-    <button onclick={onclose}>{t().common.close}</button>
+    <button onclick={close}>{t().common.close}</button>
   {/snippet}
 </Modal>
 

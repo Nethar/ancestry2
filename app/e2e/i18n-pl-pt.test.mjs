@@ -1,5 +1,5 @@
 // Polština a portugalština: výběr jazyka v Nastavení ukáže přeložené hlavní okno.
-// Cizí jazyk se neukládá (Zrušit), aby další testy začínaly česky.
+// Před zavřením okna (které jazyk uloží) se vrátí čeština, aby další testy začínaly česky.
 import { test } from "node:test";
 import { byText, click, inModal, gone, el, By, useApp } from "./helpers.mjs";
 
@@ -17,13 +17,10 @@ test("polština a portugalština v hlavním okně", async () => {
   await pick("pl");
   await el(byText("Plik", "button"));
   await el(byText("Zestawienia", "button"));
-  await cancel("Anuluj");
-  await el(byText("Otevřít rodokmen…", "button"));
-
-  await click(settingsButton);
   await pick("pt");
   await el(byText("Ficheiro", "button"));
   await el(byText("Relatórios", "button"));
-  await cancel("Cancelar");
+  await pick("cs");
+  await cancel("Zavřít");
   await el(byText("Otevřít rodokmen…", "button"));
 });

@@ -56,7 +56,7 @@ test("skupiny ve formuláři osoby a aktivní skupina", async () => {
   const box = await inModal(By.xpath(".//section[contains(@class,'groups')]//label[contains(., 'Testovací')]/input"));
   assert.ok(await box.isSelected(), "Marta je ve skupině");
   await box.click();
-  await (await inModal(byText("Uložit", "button"))).click();
+  await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
   await el(containing("2 z 3 osob"));
   await el(By.css('select[aria-label="Filtr seznamu"]')).then((f) => f.findElement(By.xpath(".//option[normalize-space(.)='nepřipojené osoby']")).click());

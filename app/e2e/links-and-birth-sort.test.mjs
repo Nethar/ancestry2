@@ -17,7 +17,7 @@ async function addPerson(given, surname, female) {
 }
 
 async function save() {
-  const button = await inModal(byText("Uložit", "button"));
+  const button = await inModal(byText("Zavřít", "button"));
   await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' }); arguments[0].click()", button);
   await gone(By.css("[aria-modal]"));
 }

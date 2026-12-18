@@ -39,7 +39,7 @@ async function edit() {
 }
 
 async function saveEdit() {
-  await press(await inModal(byText("Uložit", "button")));
+  await press(await inModal(byText("Zavřít", "button")));
   await gone(By.css("[aria-modal]"));
 }
 
@@ -96,7 +96,7 @@ test("bydliště: pořadí a hlavní položka", async () => {
   rows = await (await inModal(By.css('.periods[data-kind="residence"]'))).findElements(By.css(".row:not(.second)"));
   assert.equal(await (await rows[0].findElement(By.css('input[aria-label="Od"]'))).getAttribute("value"), "1990");
   assert.equal(await (await rows[1].findElement(By.css('input[aria-label="Hlavní"]'))).isSelected(), true);
-  await press(await inModal(By.xpath('.//button[normalize-space(.)="Zrušit"]')));
+  await press(await inModal(By.xpath('.//button[normalize-space(.)="Zavřít"]')));
   await gone(By.css("[aria-modal]"));
 });
 
@@ -115,7 +115,7 @@ test("název vlastního údaje", async () => {
   const name = await el(By.css("#custom-label-1"));
   await name.sendKeys("Výška");
   const dialogs = await driver.findElements(By.css("[aria-modal]"));
-  await (await dialogs[dialogs.length - 1].findElement(byText("Uložit", "button"))).click();
+  await (await dialogs[dialogs.length - 1].findElement(byText("Zavřít", "button"))).click();
   await driver.wait(async () => (await driver.findElements(By.css("#custom-label-1"))).length === 0, 5000);
   await el(containing("Výška", "span"));
   await saveEdit();
