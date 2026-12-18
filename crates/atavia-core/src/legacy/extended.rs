@@ -1,4 +1,4 @@
-//! Rozšíření formátu `.rodz` z neoficiálního programu Ncestry Portable.
+//! Rozšíření formátu `.rodz` rozšířeného jinými programy (souřadnice, vlastní fotky a portréty).
 //!
 //! Ncestry ukládá rodokmen ve stejném souboru jako Ancestry 1, jen některé
 //! údaje píše po svém:
@@ -90,7 +90,7 @@ pub(super) fn portrait_path(node: &Node) -> Option<String> {
     (!p.trim().is_empty()).then(|| p.trim().to_string())
 }
 
-/// `<Married>` a `<Divorced>` mají přednost před `<Type>`: Ncestry nechává
+/// `<Married>` a `<Divorced>` mají přednost před `<Type>`: tyto programy nechávají
 /// `Type` 1 i u partnerů, kteří nebyli oddáni.
 pub(super) fn partnership_kind(node: &Node, p: &mut LegacyPartnership) {
     if node.child("Married").is_none() && node.child("Divorced").is_none() {
@@ -105,7 +105,7 @@ pub(super) fn partnership_kind(node: &Node, p: &mut LegacyPartnership) {
     };
 }
 
-/// Fotky a dokumenty ve tvaru Ncestry (bez `<IDNumber>`, s `<PersonID>`).
+/// Fotky a dokumenty v rozšířeném tvaru (bez `<IDNumber>`, s `<PersonID>`).
 /// Dostanou čísla za posledním číslem z Ancestry 1; vazby na osoby se vrátí
 /// a doplní se funkcí [`link_media`] po načtení osob.
 pub(super) fn media<'a>(
@@ -169,7 +169,7 @@ pub(super) fn media<'a>(
     links
 }
 
-/// Připojí fotky a dokumenty Ncestry k osobám.
+/// Připojí fotky a dokumenty z rozšířeného tvaru k osobám.
 pub(super) fn link_media(tree: &mut LegacyTree, links: Vec<MediaLink>) {
     for l in links {
         if let Some(p) = tree.people.iter_mut().find(|p| p.number == l.person) {

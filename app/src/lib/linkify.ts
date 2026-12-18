@@ -1,5 +1,5 @@
 // Odkazy v textu poznámek: adresy https://…, www.… a zápis [text](adresa)
-// (jak je píší i jiné programy, např. Ncestry). Zbytek zůstává obyčejný text.
+// (jak je píší i jiné programy). Zbytek zůstává obyčejný text.
 
 export type TextPart = { text: string; url?: string };
 
