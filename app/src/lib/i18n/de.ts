@@ -251,6 +251,7 @@ const messages: Translation = {
     female: "weiblich",
     unknownSex: "unbekannt",
     living: "lebend",
+    livingDead: "Eine Person mit eingetragenem Tod oder Begräbnis oder mit Geburt vor mehr Jahren als dem Höchstalter lebt nicht mehr.",
     locked: "gesperrt",
     lockedNote: "Die Person ist gesperrt, ihre Daten lassen sich nicht ändern. Zum Bearbeiten „Gesperrt“ abwählen.",
     namePrimary: "Name",
