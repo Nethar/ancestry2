@@ -22,7 +22,7 @@
   import { insertSnippet } from "$lib/snippets";
   import MenuBar from "$lib/menu/MenuBar.svelte";
   import { buildMenus } from "$lib/menu/layout";
-  import { nativeMenus, nativeShortcut, setNativeMenus } from "$lib/menu/nativeMenu";
+  import { nativeMenus, nativeOutline, nativeShortcut, setNativeMenus } from "$lib/menu/nativeMenu";
   import ContextMenu from "$lib/ContextMenu.svelte";
   import { openPersonMenu, personMenu, type CardAction } from "$lib/personMenu.svelte";
   import { deletedNotice } from "$lib/deleted.svelte";
@@ -476,6 +476,8 @@
   $effect(() => {
     if (nativeMenus) setNativeMenus(menus);
   });
+  // pro test shody lišty v okně a systémové lišty na Macu (e2e/menu-sync.test.mjs)
+  (window as unknown as { __ataviaNativeMenu?: () => unknown }).__ataviaNativeMenu = () => nativeOutline(menus);
   let openLast = $state(openLastOnStart());
 
   async function load(path: string, pw: string | null, quiet = false) {

@@ -4,7 +4,7 @@
 import { Menu, type MenuItemOptions, type PredefinedMenuItemOptions, type SubmenuOptions } from "@tauri-apps/api/menu";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { t } from "$lib/i18n";
-import type { MenuEntry, TopMenu } from "./types";
+import { plainText, type MenuEntry, type MenuItem, type TopMenu } from "./types";
 
 type Item = MenuItemOptions | SubmenuOptions | PredefinedMenuItemOptions;
 
@@ -26,9 +26,30 @@ function typing(): boolean {
 
 const sep: PredefinedMenuItemOptions = { item: "Separator" };
 
+/**
+ * Jak systémová lišta ukáže každý údaj položky z MenuEntry. Obě lišty (v okně a na Macu)
+ * se staví ze stejných dat; když v MenuEntry přibude údaj, kontrola typů (npm run check)
+ * tu selže, dokud se nedoplní, jak se má ukázat i tady. Nic se tak nedá zapomenout.
+ */
+const FIELDS: { [K in keyof MenuItem]-?: string } = {
+  separator: "oddělovač (Separator)",
+  label: "text položky (plainText)",
+  detail: "za pomlčkou v textu (plainText), systémová nabídka neumí šedý text",
+  badge: "v závorce za textem (plainText)",
+  title: "systémová nabídka bublinu nemá; Zpět a Znovu mají krok i v liště v okně jen v bublině",
+  shortcut: "jen popis pro lištu v okně; na Macu ji vypíše systém podle accel",
+  accel: "accelerator",
+  id: "podle něj se položka přesune (Nastavení a O programu do nabídky programu, Zpět a Znovu do Úprav)",
+  disabled: "enabled",
+  feature: "podle něj se přesune O programu",
+  action: "action",
+  submenu: "items",
+};
+void FIELDS;
+
 function convert(entry: MenuEntry): Item {
   if (entry.separator) return sep;
-  const text = entry.badge ? `${entry.label} (${entry.badge})` : entry.label;
+  const text = plainText(entry);
   if (entry.submenu) return { text, enabled: !entry.disabled, items: entry.submenu.map(convert) };
   let action = entry.action;
   let enabled = !entry.disabled;
@@ -104,6 +125,31 @@ function build(menus: TopMenu[]): Item[] {
   // pořadí jako v mac programech: program, Soubor, Úpravy, ostatní, Okno, Nápověda
   const help = top.pop()!;
   return [appMenu, top[0], edit, ...top.slice(1), windowMenu, help];
+}
+
+/** Položka systémové lišty pro test shody s lištou v okně. */
+export interface OutlineItem {
+  /** Cesta podnabídek pod horní nabídkou a text položky. */
+  path: string;
+  enabled: boolean;
+}
+
+/**
+ * Obsah systémové lišty bez položek systému (Služby, Skrýt, Kopírovat …), jak by vypadala
+ * pro dané nabídky. Test ovládání ji porovnává s lištou v okně (menu-sync.test.mjs).
+ */
+export function nativeOutline(menus: TopMenu[]): OutlineItem[] {
+  const out: OutlineItem[] = [];
+  const walk = (items: Item[], prefix: string) => {
+    for (const i of items) {
+      if ("item" in i) continue;
+      if ("items" in i && i.items) walk(i.items as Item[], `${prefix}${i.text} › `);
+      else out.push({ path: prefix + i.text, enabled: i.enabled !== false });
+    }
+  };
+  // horní nabídky se nepočítají: na Macu jsou některé položky jinde (Úpravy, nabídka programu)
+  for (const top of build(menus)) if ("items" in top && top.items) walk(top.items as Item[], "");
+  return out;
 }
 
 let current: Menu | null = null;
