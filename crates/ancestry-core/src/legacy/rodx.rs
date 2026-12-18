@@ -3,6 +3,7 @@
 use quick_xml::events::Event;
 use quick_xml::{Reader, XmlVersion};
 
+use super::ncestry;
 use super::text::clean;
 use super::{
     LegacyError, LegacyGeneral, LegacyGroup, LegacyLineShape, LegacyMedia, LegacyMediaKind,
@@ -12,45 +13,49 @@ use super::{
 
 /// Jednoduchý prvek XML (bez jmenných prostorů, stačí pro tento formát).
 #[derive(Debug, Default)]
-struct Node {
-    name: String,
+pub(super) struct Node {
+    pub(super) name: String,
     attrs: Vec<(String, String)>,
-    text: String,
+    pub(super) text: String,
     children: Vec<Node>,
 }
 
 impl Node {
-    fn child(&self, name: &str) -> Option<&Node> {
+    pub(super) fn child(&self, name: &str) -> Option<&Node> {
         self.children.iter().find(|c| c.name == name)
     }
 
-    fn children<'a>(&'a self, name: &'a str) -> impl Iterator<Item = &'a Node> + 'a {
+    pub(super) fn children<'a>(&'a self, name: &'a str) -> impl Iterator<Item = &'a Node> + 'a {
         self.children.iter().filter(move |c| c.name == name)
     }
 
     /// Text podřízeného prvku, prázdný řetězec když chybí.
-    fn s(&self, name: &str) -> String {
+    pub(super) fn s(&self, name: &str) -> String {
         self.child(name)
             .map(|c| clean(c.text.trim_end_matches(['\r', '\n'])))
             .unwrap_or_default()
     }
 
-    fn i(&self, name: &str) -> Option<i64> {
+    pub(super) fn i(&self, name: &str) -> Option<i64> {
         self.child(name).and_then(|c| c.text.trim().parse().ok())
     }
 
-    fn b(&self, name: &str) -> bool {
-        self.child(name)
-            .is_some_and(|c| matches!(c.text.trim(), "true" | "1"))
+    pub(super) fn b(&self, name: &str) -> bool {
+        self.child(name).is_some_and(|c| is_true(&c.text))
     }
 
-    fn attr_bool(&self, name: &str) -> bool {
+    pub(super) fn attr_bool(&self, name: &str) -> bool {
+        self.attrs.iter().any(|(k, v)| k == name && is_true(v))
+    }
+
+    pub(super) fn attr(&self, name: &str) -> Option<&str> {
         self.attrs
             .iter()
-            .any(|(k, v)| k == name && matches!(v.as_str(), "true" | "1"))
+            .find(|(k, _)| k == name)
+            .map(|(_, v)| v.as_str())
     }
 
-    fn attr_i(&self, name: &str) -> Option<i64> {
+    pub(super) fn attr_i(&self, name: &str) -> Option<i64> {
         self.attrs
             .iter()
             .find(|(k, _)| k == name)
@@ -58,11 +63,17 @@ impl Node {
     }
 
     /// Řádky textu (`<TextLine>`).
-    fn lines(&self, name: &str) -> Vec<String> {
+    pub(super) fn lines(&self, name: &str) -> Vec<String> {
         self.child(name)
             .map(|c| c.children("TextLine").map(|l| clean(&l.text)).collect())
             .unwrap_or_default()
     }
+}
+
+/// Logická hodnota: Ancestry 1 píše `true`, program Ncestry `True`.
+fn is_true(s: &str) -> bool {
+    let s = s.trim();
+    s == "1" || s.eq_ignore_ascii_case("true")
 }
 
 fn parse_dom(xml: &str) -> Result<Node, LegacyError> {
@@ -161,6 +172,7 @@ fn period(node: &Node) -> LegacyPeriod {
         from: node.s("From"),
         to: node.s("To"),
         primary: node.attr_bool("Primary"),
+        coords: ncestry::coords_of(node),
     }
 }
 
@@ -178,6 +190,7 @@ fn media(node: &Node, kind: LegacyMediaKind) -> Option<LegacyMedia> {
         },
         linked_path: (!link.is_empty()).then_some(link),
         data: None,
+        archive_path: None,
     })
 }
 
@@ -201,7 +214,7 @@ fn person(node: &Node) -> Option<LegacyPerson> {
         first_name: node.s("FirstName"),
         last_name: node.s("LastName"),
         birth_name: node.s("BirthName"),
-        male: node.s("Gender") != "F",
+        male: !ncestry::is_female(&node.s("Gender")),
         prefix: node.s("Prefix"),
         suffix: node.s("Suffix"),
         locked: node.b("Locked"),
@@ -242,6 +255,16 @@ fn person(node: &Node) -> Option<LegacyPerson> {
         photos: numbers("Photos", "PhotoNumber"),
         documents: numbers("Documents", "DocumentNumber"),
         files: numbers("Files", "FileNumber"),
+        birth_coords: birth
+            .and_then(ncestry::coords_of)
+            .or_else(|| ncestry::coords_in(node, &["BirthGPS", "GPS"])),
+        death_coords: death
+            .and_then(ncestry::coords_of)
+            .or_else(|| ncestry::coords_in(node, &["DeathGPS"])),
+        burial_coords: death
+            .and_then(|d| ncestry::coords_in(d, &["BurialGPS"]))
+            .or_else(|| ncestry::coords_in(node, &["BurialGPS"])),
+        portrait_path: ncestry::portrait_path(node),
     })
 }
 
@@ -282,6 +305,7 @@ pub(super) fn parse(xml: &str) -> Result<(LegacyTree, Vec<i64>), LegacyError> {
             active_person: g.i("ActivePerson"),
         };
     }
+    let mut ncestry_links = Vec::new();
     for (list, item, kind) in [
         ("Photos", "Photo", LegacyMediaKind::Photo),
         ("Documents", "Document", LegacyMediaKind::Document),
@@ -290,6 +314,7 @@ pub(super) fn parse(xml: &str) -> Result<(LegacyTree, Vec<i64>), LegacyError> {
         if let Some(l) = root.child(list) {
             tree.media
                 .extend(l.children(item).filter_map(|n| media(n, kind)));
+            ncestry_links.extend(ncestry::media(&mut tree, l.children(item), kind));
         }
     }
     if let Some(groups) = root.child("Groups") {
@@ -322,6 +347,7 @@ pub(super) fn parse(xml: &str) -> Result<(LegacyTree, Vec<i64>), LegacyError> {
             }
         }
     }
+    ncestry::link_media(&mut tree, ncestry_links);
     if let Some(ps) = root.child("Partnerships") {
         for p in ps.children("Partnership") {
             let (Some(partner1), Some(partner2)) = (p.i("Partner1"), p.i("Partner2")) else {
@@ -339,7 +365,9 @@ pub(super) fn parse(xml: &str) -> Result<(LegacyTree, Vec<i64>), LegacyError> {
                 priest: p.s("Priest"),
                 witnesses: p.s("Witnesses"),
                 divorce_date: p.s("DivorceDate"),
+                wedding_coords: ncestry::coords_in(p, &["WeddingGPS", "GPS"]),
             });
+            ncestry::partnership_kind(p, tree.partnerships.last_mut().expect("právě přidaný"));
         }
     }
     if let Some(trees) = root.child("Trees") {
@@ -456,7 +484,8 @@ mod tests {
                 text: "Brno".into(),
                 from: "1890".into(),
                 to: String::new(),
-                primary: true
+                primary: true,
+                coords: None,
             }
         );
         assert_eq!(jan.additional_text, vec!["řádek 1", "a & b"]);

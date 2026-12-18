@@ -11,6 +11,7 @@
 //! pak [`crate::Store::import_legacy`] převede do nového modelu.
 
 mod archive;
+mod ncestry;
 mod rod;
 mod rodx;
 mod text;
@@ -72,7 +73,13 @@ pub struct LegacyMedia {
     pub linked_path: Option<String>,
     /// Obsah souboru, pokud byl uložen přímo v rodokmenu a podařilo se ho najít.
     pub data: Option<Vec<u8>>,
+    /// Cesta k souboru v archivu, když neplatí pojmenování Ancestry 1
+    /// (soubory z programu Ncestry).
+    pub archive_path: Option<String>,
 }
+
+/// Zeměpisné souřadnice (šířka, délka) ve stupních.
+pub type Coords = (f64, f64);
 
 /// Uložené zobrazení stromu: rozmístěné boxy osob a komentáře.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -147,6 +154,8 @@ pub struct LegacyPeriod {
     pub from: String,
     pub to: String,
     pub primary: bool,
+    /// Souřadnice místa (jen soubory z programu Ncestry).
+    pub coords: Option<Coords>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -193,6 +202,12 @@ pub struct LegacyPerson {
     pub photos: Vec<i64>,
     pub documents: Vec<i64>,
     pub files: Vec<i64>,
+    /// Souřadnice míst narození, úmrtí a pohřbu (jen soubory z programu Ncestry).
+    pub birth_coords: Option<Coords>,
+    pub death_coords: Option<Coords>,
+    pub burial_coords: Option<Coords>,
+    /// Portrét uložený v archivu pod vlastní cestou (program Ncestry).
+    pub portrait_path: Option<String>,
 }
 
 /// Partnerský svazek. `kind`: 0 partneři, 1 oddáni, 2 rozvedeni.
@@ -209,6 +224,8 @@ pub struct LegacyPartnership {
     pub priest: String,
     pub witnesses: String,
     pub divorce_date: String,
+    /// Souřadnice místa sňatku (jen soubory z programu Ncestry).
+    pub wedding_coords: Option<Coords>,
 }
 
 /// Rodokmen načtený ze starého formátu.

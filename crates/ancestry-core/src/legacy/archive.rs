@@ -69,14 +69,15 @@ fn attach_media(tree: &mut LegacyTree, heads: &[i64], files: &MediaFiles, names:
         if m.linked_path.is_some() {
             continue;
         }
-        let path = match m.kind {
-            LegacyMediaKind::Photo => {
+        let path = match (&m.archive_path, m.kind) {
+            (Some(p), _) => norm(p),
+            (None, LegacyMediaKind::Photo) => {
                 format!("{}/{}{}.jpg", names.photo_dir, names.photo, m.number)
             }
-            LegacyMediaKind::Document => {
+            (None, LegacyMediaKind::Document) => {
                 format!("{}/{}{}.jpg", names.document_dir, names.document, m.number)
             }
-            LegacyMediaKind::File => format!(
+            (None, LegacyMediaKind::File) => format!(
                 "{}/{}{}.{}",
                 names.file_dir, names.file, m.number, m.file_type
             ),
@@ -98,6 +99,18 @@ fn attach_media(tree: &mut LegacyTree, heads: &[i64], files: &MediaFiles, names:
                     .warnings
                     .push(tr!("legacy.missing_portrait", path = path)),
             }
+        }
+    }
+    // portréty programu Ncestry (vlastní cesta v archivu, mají přednost)
+    for p in &mut tree.people {
+        let Some(path) = &p.portrait_path else {
+            continue;
+        };
+        match files.get(&norm(path)) {
+            Some(data) => p.head = Some(data.clone()),
+            None => tree
+                .warnings
+                .push(tr!("legacy.missing_portrait", path = path)),
         }
     }
 }
