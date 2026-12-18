@@ -53,8 +53,13 @@ Na programu pracuje souběžně víc větví. Aby se nepotkávaly, platí:
   `tauri.conf.json`); nové `x` se nastaví v PR `node .github/scripts/version.mjs 2.1.0`.
   Ručně čísla verzí neupravovat. CI ověří, že všude souhlasí. Testovací verze, web i program
   ukazují stejné číslo.
-- **Web a seznam funkcí** (`site/`, sekce „Co je nového“, seznam změn po verzích `site/zmeny.html`) upravuje jen správce `main`;
-  PR jen v popisu uvede, co přibylo pro uživatele.
+- **Seznam změn** (`site/zmeny.html`): PR, který přináší něco nového pro uživatele (funkce,
+  viditelná oprava, změna chování), přidá řádek `<li>…</li>` do skrytého oddílu „Připravuje se“
+  (`id="dalsi"`) – jedna věta česky pro uživatele, bez technických podrobností a čísla verze.
+  Číslo verze a datum doplní automat po vydání testovací verze (job `finish` v `nightly.yml`,
+  `.github/scripts/changelog.mjs`). Interní změny (CI, testy, refaktoring) se nepíšou.
+  Konflikt v oddílu se řeší ponecháním řádků obou PR. V popisu PR dál „Pro uživatele: …“.
+- **Web a seznam funkcí** (`site/`, sekce „Co je nového“) jinak upravuje jen správce `main`.
 
 ## Překlady
 
