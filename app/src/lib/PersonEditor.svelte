@@ -68,6 +68,14 @@
     ...customLabels.map((_, i) => `custom${i + 1}`),
   ]);
 
+  /** Rodné příjmení a příjmení po sňatku mají jen pole pro příjmení. Celé jméno se ukáže jen
+   *  u starších dat, kde je v nich jiné křestní jméno nebo titul, aby se nic neschovalo. */
+  function surnameOnly(n: Name): boolean {
+    if (n.kind !== "Birth" && n.kind !== "Married") return false;
+    const given = n.given.trim();
+    return !n.prefix_title.trim() && !n.suffix_title.trim() && (!given || given === data.names[0]?.given.trim());
+  }
+
   function customLabel(kind: string): string | null {
     const m = /^custom(\d)$/.exec(kind);
     return m ? customLabels[Number(m[1]) - 1] || null : null;
@@ -146,12 +154,19 @@
         <span class="label">{NAME_KINDS.find((k) => k.kind === n.kind)?.label}</span>
         {#if i > 0}<button class="icon" title={t().editor.removeName} onclick={() => data.names.splice(i, 1)}>✕</button>{/if}
       </div>
-      <div class="name">
-        <input class="title" bind:value={n.prefix_title} placeholder={t().editor.prefixTitle} list="sg-prefix" />
-        <input bind:value={n.given} placeholder={t().editor.given} list="sg-given" />
-        <input bind:value={n.surname} placeholder={t().editor.surname} list="sg-surname" onchange={() => surnameDone(n)} />
-        <input class="title" bind:value={n.suffix_title} placeholder={t().editor.suffixTitle} list="sg-suffix" />
-      </div>
+      {#if surnameOnly(n)}
+        <!-- rodné příjmení a příjmení po sňatku: tituly a jméno má osoba jen jedny -->
+        <div class="name">
+          <input bind:value={n.surname} placeholder={t().editor.surname} list="sg-surname" />
+        </div>
+      {:else}
+        <div class="name">
+          <input class="title" bind:value={n.prefix_title} placeholder={t().editor.prefixTitle} list="sg-prefix" />
+          <input bind:value={n.given} placeholder={t().editor.given} list="sg-given" />
+          <input bind:value={n.surname} placeholder={t().editor.surname} list="sg-surname" onchange={() => surnameDone(n)} />
+          <input class="title" bind:value={n.suffix_title} placeholder={t().editor.suffixTitle} list="sg-suffix" />
+        </div>
+      {/if}
     {/each}
     {#if !compact}
       <select

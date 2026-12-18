@@ -545,3 +545,35 @@ fn place_coordinates_and_other_names_roundtrip() {
     }
     std::fs::remove_dir_all(dir).ok();
 }
+
+/// Rodné příjmení se v programu drží bez křestního jména, v GEDCOM je celé jméno.
+#[test]
+fn birth_surname_without_given_name() {
+    let file = parse(
+        "0 HEAD\n0 @I1@ INDI\n1 NAME Marie /Nováková/\n1 NAME Marie /Svobodová/\n2 TYPE birth\n1 SEX F\n0 TRLR\n"
+            .as_bytes(),
+    );
+    let mut store = Store::in_memory().unwrap();
+    store
+        .import_gedcom(
+            &file,
+            "x",
+            MediaSource::None,
+            &GedcomImportOptions::default(),
+        )
+        .unwrap();
+    let id = store.person_ids().unwrap()[0];
+    let person = store.person(id).unwrap().unwrap();
+    let birth = person
+        .names
+        .iter()
+        .find(|n| n.kind == atavia_core::NameKind::Birth)
+        .unwrap();
+    assert_eq!(birth.surname, "Svobodová");
+    assert_eq!(birth.given, "");
+    let text = store
+        .export_gedcom(&GedcomExportOptions::default())
+        .unwrap()
+        .text;
+    assert!(text.contains("1 NAME Marie /Svobodová/"), "{text}");
+}

@@ -329,7 +329,6 @@ fn names_of(p: &LegacyPerson) -> Vec<Name> {
     let birth = p.birth_name.trim();
     if !birth.is_empty() && birth != p.last_name.trim() {
         names.push(Name {
-            given: p.first_name.trim().to_string(),
             surname: birth.to_string(),
             kind: NameKind::Birth,
             ..Default::default()
