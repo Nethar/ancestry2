@@ -28,7 +28,7 @@ const readFile = (p) => readFileSync(new URL(p, root), "utf8");
 const writeFile = (p, text) => writeFileSync(new URL(p, root), text);
 
 /** Verze ze všech souborů; `get` čte soubor (z disku nebo z gitu). */
-function versions(get) {
+function versions(get, strict = true) {
   const lock = JSON.parse(get(paths.lock));
   const cargoLock = get(paths.cargoLock);
   const v = {
@@ -38,7 +38,11 @@ function versions(get) {
     lockRoot: lock.packages?.[""]?.version,
     tauri: JSON.parse(get(paths.tauri)).version,
   };
-  for (const name of workspaceMembers) v[`Cargo.lock ${name}`] = cargoLock.match(lockRe(name))?.[2];
+  for (const name of workspaceMembers) {
+    const found = cargoLock.match(lockRe(name))?.[2];
+    // starší větev může mít balíčky pod jiným názvem (přejmenování)
+    if (strict || found !== undefined) v[`Cargo.lock ${name}`] = found;
+  }
   return v;
 }
 
@@ -97,7 +101,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const ref = args[1];
     const current = single(versions(readFile));
     const base = single(
-      versions((p) => execFileSync("git", ["show", `${ref}:${p}`], { cwd: fileURLToPath(root), encoding: "utf8" })),
+      versions((p) => execFileSync("git", ["show", `${ref}:${p}`], { cwd: fileURLToPath(root), encoding: "utf8" }), false),
     );
     if (compare(current, base) <= 0) {
       console.error(
