@@ -1,6 +1,0 @@
-Na Macu jsou nabídky programu v systémové liště nahoře na obrazovce, jak je na Macu zvykem.
-Zpět, Znovu a Uložit jako… jsou nově i v nabídkách Rodokmen a Soubor.
-Pravé tlačítko na osobě v seznamu osob, u příbuzných na kartě a ve výsledcích hledání nabízí kartu, strom, přidání rodiče, partnera nebo dítěte a smazání.
-Nová osoba se založí hned a jméno se píše rovnou do karty, bez okna s tlačítkem Přidat.
-Mazání se už neptá: osoba, pohled, fotka, skupina, pramen i místo se smažou hned a dole se ukáže oznámení s tlačítkem Zpět. Uzamčená osoba se před smazáním dál potvrzuje.
-Z horní lišty zmizelo logo s názvem programu.
