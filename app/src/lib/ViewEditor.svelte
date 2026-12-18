@@ -70,6 +70,9 @@
   let message = $state("");
   // zobrazení čeká na první přizpůsobení oknu (testy podle toho poznají, že je plocha hotová)
   let fitPending = $state(false);
+  // zobrazení, které je načtené a přizpůsobené oknu (dřív by test klikal na plochu,
+  // kterou pak načtení posune)
+  let readyFor = $state<number | null>(null);
 
   function fail(e: unknown) {
     onerror((e as UiError)?.message ?? String(e));
@@ -91,6 +94,7 @@
   $effect(() => {
     const id = current;
     void version;
+    if (id !== loadedId) readyFor = null;
     if (id === null) {
       data = null;
       loadedId = null;
@@ -226,6 +230,7 @@
     if (layout && svg && graph && fitPending) {
       fitPending = false;
       fitAll();
+      readyFor = loadedId;
     }
   });
 
@@ -862,7 +867,7 @@
       onpointercancel={onUp}
       oncontextmenu={backgroundMenu}
       class:dragging={drag?.moved}
-      data-ready={fitPending ? undefined : "1"}
+      data-ready={readyFor !== null && readyFor === current && !fitPending ? "1" : undefined}
     >
       {#if layout}
         <g transform="translate({tx} {ty}) scale({scale})">

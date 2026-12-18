@@ -14,6 +14,7 @@ import {
   driver,
   el,
   Key,
+  settled,
   useApp,
 } from "./helpers.mjs";
 
@@ -162,7 +163,7 @@ test(
           ),
         );
         // okno funkce se načte (výpočty nad celým rodokmenem)
-        await new Promise((r) => setTimeout(r, 1500));
+        await settled();
         found.push(...(await problems(`${menu} → ${label}`)));
         await closeAll();
         found.push(...(await problems(`${menu} → ${label} (zavření)`)));
@@ -177,13 +178,13 @@ test(
         continue;
       }
       await buttons[0].click();
-      await new Promise((r) => setTimeout(r, 1000));
+      await settled();
       found.push(...(await problems(`strom ${kind}`)));
       for (const dirLabel of ["Na šířku", "Na výšku"]) {
         const b = await driver.findElements(byText(dirLabel, "button"));
         if (b.length) {
           await b[0].click();
-          await new Promise((r) => setTimeout(r, 500));
+          await settled();
           found.push(...(await problems(`strom ${kind} ${dirLabel}`)));
         }
       }
@@ -199,7 +200,7 @@ test(
         By.xpath("//label[contains(., 'Generace předků')]//input"),
       );
       await input.sendKeys(Key.chord(Key.CONTROL, "a"), Key.BACK_SPACE, value);
-      await new Promise((r) => setTimeout(r, 800));
+      await settled();
       found.push(...(await problems(`generace předků „${value}“`)));
     }
 

@@ -1,10 +1,10 @@
 // Jedno číslo verze ve všech souborech (Cargo.toml, Cargo.lock, app/package.json,
 // app/package-lock.json, tauri.conf.json).
 // node .github/scripts/version.mjs                  vypíše verzi a ověří, že všude souhlasí
-// node .github/scripts/version.mjs bump             zvýší poslední číslo (2.0.4 → 2.0.5)
+// node .github/scripts/version.mjs bump             zvýší poslední číslo (2.0.4 → 2.0.5; automat v nightly.yml)
 // node .github/scripts/version.mjs 2.1.0            nastaví novou verzi všude
 // node .github/scripts/version.mjs --newer-than origin/main
-//                                                   ověří, že verze je vyšší než ve zadané revizi (CI u PR)
+//                                                   ověří, že verze je vyšší než v zadané revizi
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -101,7 +101,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     );
     if (compare(current, base) <= 0) {
       console.error(
-        `Verze ${current} není vyšší než ${base} v ${ref}. Každý PR zvyšuje verzi: node .github/scripts/version.mjs bump`,
+        `Verze ${current} není vyšší než ${base} v ${ref}. node .github/scripts/version.mjs bump`,
       );
       process.exit(1);
     }

@@ -47,9 +47,9 @@ Testy jádra: `cargo test --workspace` v kořeni repozitáře.
 Po každé změně ve větvi `main` se aplikace sestaví pro všechny systémy a nahraje
 do předběžného vydání `nightly` (Testovací verze) v GitHub Releases.
 
-Číslo verze má tvar `2.x.y`; `y` se zvyšuje s každým PR:
-`node .github/scripts/version.mjs bump`. Testovací verze, web i program ukazují
-totéž číslo, takže každou změnu jde dohledat podle verze.
+Číslo verze má tvar `2.x.y`; `y` zvyšuje automat po každém spojení do `main`
+(`node .github/scripts/version.mjs bump` v `nightly.yml`). Testovací verze, web i program
+ukazují totéž číslo, takže každou změnu jde dohledat podle verze.
 
 ## Aktualizace
 
