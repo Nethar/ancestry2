@@ -1,0 +1,6 @@
+Seznam osob, hledání, místa a skupiny se řadí podle české abecedy: Č, Ř, Š a Ž jsou za C, R, S a Z a „ch“ za „h“.
+Řazení „podle jména“ v seznamu osob se jmenuje přesněji „podle příjmení“.
+Když je v seznamu osob zapnuté ID i procento vyplnění, procento se už nezalomí a jsou vidět obě čísla vpravo u jména.
+Nápověda popisuje řazení seznamu osob a ID osoby.
+Druhy jmen osoby se jmenují „Rodné příjmení“ a „Příjmení po sňatku“ (dřív rodné jméno a jméno po sňatku), stejně i ve shrnutí, na webu a při slučování osob.
+Rodné příjmení a příjmení po sňatku se ve formuláři osoby zadávají jen jako příjmení; křestní jméno a tituly má osoba jen jedny.

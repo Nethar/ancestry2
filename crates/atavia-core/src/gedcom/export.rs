@@ -652,11 +652,22 @@ impl Store {
                 .filter(|n| n.0 == "nickname" && n.2.is_empty())
                 .map(|n| n.1.as_str())
                 .collect();
+            let primary_given = names
+                .iter()
+                .find(|n| n.0 == "primary")
+                .map(|n| n.1.clone())
+                .unwrap_or_default();
             let mut wrote_name = false;
             for (kind, given, surname, prefix, suffix) in &names {
                 if kind == "nickname" && surname.is_empty() {
                     continue;
                 }
+                // rodné příjmení a příjmení po sňatku se ukládají bez jména, GEDCOM chce celé jméno
+                let given = if given.is_empty() && (kind == "birth" || kind == "married") {
+                    &primary_given
+                } else {
+                    given
+                };
                 let value = format!("{given} /{surname}/").trim().to_string();
                 out.line(1, "NAME", &value);
                 let ty = match (kind.as_str(), has_birth) {

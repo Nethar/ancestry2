@@ -38,3 +38,27 @@ fn person_round_trips_through_file() {
     assert_eq!(store.person_ids().unwrap(), vec![id]);
     std::fs::remove_dir_all(&dir).ok();
 }
+
+#[test]
+fn person_list_follows_czech_alphabet() {
+    let mut store = Store::in_memory().unwrap();
+    for surname in [
+        "Žák", "Zelený", "Chalupa", "Hudec", "Čermák", "Cibulka", "Šimek", "Svoboda",
+    ] {
+        store
+            .add_person(Sex::Male, &[name("Jan", surname, NameKind::Primary)], false)
+            .unwrap();
+    }
+    let order: Vec<String> = store
+        .person_summaries()
+        .unwrap()
+        .into_iter()
+        .map(|p| p.surname)
+        .collect();
+    assert_eq!(
+        order,
+        [
+            "Cibulka", "Čermák", "Hudec", "Chalupa", "Svoboda", "Šimek", "Zelený", "Žák"
+        ]
+    );
+}

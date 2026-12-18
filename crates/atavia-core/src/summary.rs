@@ -214,9 +214,22 @@ fn person_text(card: &PersonCard) -> String {
     let p = &card.person;
     let sex = Some(p.sex);
     let mut out = vec![p.name.clone()];
+    let primary_given = card
+        .names
+        .iter()
+        .find(|n| n.kind == NameKind::Primary)
+        .map(|n| n.given.trim())
+        .unwrap_or_default();
     for n in &card.names {
         let full = format!("{} {}", n.given, n.surname).trim().to_string();
         match n.kind {
+            // rodné příjmení; křestní jméno jen tehdy, když se liší od současného
+            NameKind::Birth
+                if !n.surname.trim().is_empty()
+                    && (n.given.trim().is_empty() || n.given.trim() == primary_given) =>
+            {
+                out.push(tr!("summary.birth_name", name = n.surname.trim()))
+            }
             NameKind::Birth if !full.is_empty() => out.push(tr!("summary.birth_name", name = full)),
             NameKind::Nickname if !full.is_empty() => {
                 out.push(tr!("summary.nickname", name = full))

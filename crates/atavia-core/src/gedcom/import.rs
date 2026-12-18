@@ -776,6 +776,16 @@ impl Store {
                 n.kind != NameKind::Birth
                     || !(n.surname == primary.surname && n.given == primary.given)
             });
+            // rodné příjmení a příjmení po sňatku: jméno a tituly má osoba jen jedny
+            for n in names.iter_mut().skip(1) {
+                if matches!(n.kind, NameKind::Birth | NameKind::Married)
+                    && n.given == primary.given
+                    && n.prefix_title.is_empty()
+                    && n.suffix_title.is_empty()
+                {
+                    n.given.clear();
+                }
+            }
             for nick in nicknames {
                 names.push(Name {
                     given: nick,

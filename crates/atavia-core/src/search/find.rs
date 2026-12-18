@@ -277,7 +277,10 @@ impl Store {
                 hits.push(SearchHit { person, matches });
             }
         }
-        hits.sort_by_cached_key(|h| (fold(&h.person.name), h.person.id));
+        hits.sort_by(|a, b| {
+            crate::web::data::cmp_cs(&a.person.name, &b.person.name)
+                .then_with(|| a.person.id.cmp(&b.person.id))
+        });
         hits.truncate(MAX_HITS);
         Ok(SearchResult { hits, total })
     }
