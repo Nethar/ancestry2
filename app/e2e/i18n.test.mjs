@@ -15,14 +15,14 @@ const cancel = async (label) => {
 test("náhled jazyka a návrat zpět", async () => {
   await click(settingsButton("Nastavení"));
   await pick("sk");
-  await el(byText("Otvoriť…", "button"));
+  await el(byText("Súbor", "button"));
   await cancel("Zrušiť");
   await el(byText("Otevřít rodokmen…", "button"));
 
   await click(settingsButton("Nastavení"));
   await pick("en");
-  await el(byText("Open…", "button"));
-  await el(byText("Tools ▾", "button"));
+  await el(byText("File", "button"));
+  await el(byText("Reports", "button"));
   await pick("cs");
   await el(byText("Otevřít rodokmen…", "button"));
   await pick("en");
