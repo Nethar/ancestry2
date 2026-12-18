@@ -1,5 +1,5 @@
 // Texty životopisu osoby a knihy rodu. Samotné věty životopisu skládá jádro
-// (crates/ancestry-core/src/i18n, klíče bio.*); tady jsou jen texty oken.
+// (crates/atavia-core/src/i18n, klíče bio.*); tady jsou jen texty oken.
 import { localized, pluralCs, pluralPl } from "$lib/i18n";
 
 export const tx = localized({

@@ -78,7 +78,7 @@ test("seznam osob po generacích", async () => {
 
 test("připomenutí výročí po otevření rodokmenu", async () => {
   // rodokmen uložený do souboru se po obnovení okna otevře jako poslední otevřený
-  const file = path.join(os.tmpdir(), `vyroci-${Date.now()}.ancestry`);
+  const file = path.join(os.tmpdir(), `vyroci-${Date.now()}.atavia`);
   await driver.executeAsyncScript(
     "const done = arguments[arguments.length - 1];" +
       "window.__TAURI_INTERNALS__.invoke('save_tree_as', { path: arguments[0] }).then(() => {" +

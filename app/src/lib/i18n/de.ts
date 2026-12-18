@@ -81,7 +81,7 @@ const messages: Translation = {
     updateFailed: (e) => `Die Aktualisierung ist fehlgeschlagen: ${e}`,
     filterTrees: "Stammbäume",
     filterAll: "Alle Dateien",
-    filterAncestry2: "Ancestry-2-Stammbaum",
+    filterAtavia: "Atavia-2-Stammbaum",
     passwordProtected: "Der Stammbaum ist durch ein Passwort geschützt.",
     password: "Passwort",
     openButton: "Öffnen",
@@ -138,7 +138,7 @@ const messages: Translation = {
   },
   start: {
     newTree: "Neuer Stammbaum",
-    intro: "Öffnen Sie einen Stammbaum. Das Programm öffnet auch Stammbäume aus früheren Versionen, als es noch Ancestry hieß (.ancestry, .rodz, .rodx, .rod).",
+    intro: "Öffnen Sie einen Stammbaum. Das Programm öffnet auch Stammbäume aus älteren Versionen (.ancestry, .rodz, .rodx, .rod).",
     openTree: "Stammbaum öffnen…",
     recent: "Zuletzt geöffnet",
     forget: "Aus der Liste entfernen",

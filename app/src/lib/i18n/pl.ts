@@ -89,7 +89,7 @@ const messages: Translation = {
     updateFailed: (e) => `Aktualizacja nie powiodła się: ${e}`,
     filterTrees: "Drzewa genealogiczne",
     filterAll: "Wszystkie pliki",
-    filterAncestry2: "Drzewo genealogiczne Atavia 2",
+    filterAtavia: "Drzewo genealogiczne Atavia 2",
     passwordProtected: "Drzewo jest chronione hasłem.",
     password: "Hasło",
     openButton: "Otwórz",
@@ -144,7 +144,7 @@ const messages: Translation = {
   },
   start: {
     newTree: "Nowe drzewo",
-    intro: "Otwórz drzewo genealogiczne. Program otwiera także drzewa z wcześniejszych wersji, gdy nazywał się Ancestry (.ancestry, .rodz, .rodx, .rod).",
+    intro: "Otwórz drzewo genealogiczne. Program otwiera także drzewa ze starszych wersji (.ancestry, .rodz, .rodx, .rod).",
     openTree: "Otwórz drzewo…",
     recent: "Ostatnio otwierane",
     forget: "Usuń z listy",

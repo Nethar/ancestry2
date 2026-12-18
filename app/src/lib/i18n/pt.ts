@@ -82,7 +82,7 @@ const messages: Translation = {
     updateFailed: (e) => `Não foi possível atualizar: ${e}`,
     filterTrees: "Árvores genealógicas",
     filterAll: "Todos os ficheiros",
-    filterAncestry2: "Árvore genealógica Atavia 2",
+    filterAtavia: "Árvore genealógica Atavia 2",
     passwordProtected: "A árvore está protegida por palavra-passe.",
     password: "Palavra-passe",
     openButton: "Abrir",
@@ -137,7 +137,7 @@ const messages: Translation = {
   },
   start: {
     newTree: "Nova árvore",
-    intro: "Abra uma árvore genealógica. O programa também abre árvores de versões anteriores, quando se chamava Ancestry (.ancestry, .rodz, .rodx, .rod).",
+    intro: "Abra uma árvore genealógica. O programa também abre árvores de versões anteriores (.ancestry, .rodz, .rodx, .rod).",
     openTree: "Abrir árvore…",
     recent: "Abertas recentemente",
     forget: "Remover da lista",

@@ -1,4 +1,4 @@
-// Typy pro export webu a tabulky (odpovídají ancestry_core::web).
+// Typy pro export webu a tabulky (odpovídají atavia_core::web).
 
 /** Výběr osob podle skupin. */
 export interface Selection {
@@ -31,7 +31,7 @@ export function safeFileName(name: string, fallback = "Rodokmen"): string {
   return (name.trim() || fallback).replace(/[\\/:*?"<>|]/g, "_");
 }
 
-// ── export webu (ancestry_core::web::site) ──
+// ── export webu (atavia_core::web::site) ──
 
 export type Hide = "never" | "living" | "always";
 export type Field = string;

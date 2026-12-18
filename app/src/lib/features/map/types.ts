@@ -1,4 +1,4 @@
-// Typy mapy (odpovídají ancestry_core::places::map).
+// Typy mapy (odpovídají atavia_core::places::map).
 
 export interface MapEvent {
   person: number;
