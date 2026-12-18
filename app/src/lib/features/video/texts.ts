@@ -53,7 +53,12 @@ export const tx = localized({
     // ── proč koncept nejde ──
     emptyTree: "Osoba nemá v rodokmenu žádné předky.",
     emptyLife: "U osoby nejsou události s rokem (nebo je žijící a její údaje jsou skryté).",
-    emptyJourney: "Místa předků nemají souřadnice. Doplň je v Nástroje → Správa míst → Doplnit souřadnice.",
+    emptyJourney: "Místa předků nemají souřadnice, takže na mapě nejsou.",
+    // ── poznámka u cesty rodiny ──
+    coordsNote: "Na mapě jsou jen místa se souřadnicemi. Doplníš je ve Správě míst, tlačítkem Doplnit souřadnice to jde naráz.",
+    coordsMissing: (n: number) =>
+      `Bez souřadnic ${pluralCs(n, "je", "jsou", "je")} ${n} ${pluralCs(n, "místo", "místa", "míst")} předků.`,
+    openPlaces: "Otevřít Správu míst",
     // ── nápisy ve videu ──
     treeTitle: "Odkud pocházím",
     lifeTitle: (name: string) => name,
@@ -121,7 +126,11 @@ export const tx = localized({
     hint: "Video je bez zvuku: hudbu si pridaj priamo v Instagrame alebo TikToku z ich knižnice.",
     emptyTree: "Osoba nemá v rodokmeni žiadnych predkov.",
     emptyLife: "Pri osobe nie sú udalosti s rokom (alebo je žijúca a jej údaje sú skryté).",
-    emptyJourney: "Miesta predkov nemajú súradnice. Doplň ich v Nástroje → Správa miest → Doplniť súradnice.",
+    emptyJourney: "Miesta predkov nemajú súradnice, takže na mape nie sú.",
+    coordsNote: "Na mape sú len miesta so súradnicami. Doplníš ich v Správe miest, tlačidlom Doplniť súradnice to ide naraz.",
+    coordsMissing: (n: number) =>
+      `Bez súradníc ${pluralCs(n, "je", "sú", "je")} ${n} ${pluralCs(n, "miesto", "miesta", "miest")} predkov.`,
+    openPlaces: "Otvoriť Správu miest",
     treeTitle: "Odkiaľ pochádzam",
     journeyTitle: "Cesta našej rodiny",
     factsTitle: "Naša rodina v číslach",
@@ -185,7 +194,10 @@ export const tx = localized({
     hint: "The video has no sound: add music right in Instagram or TikTok from their library.",
     emptyTree: "This person has no ancestors in the tree.",
     emptyLife: "This person has no events with a year (or is living and their details are hidden).",
-    emptyJourney: "The ancestors' places have no coordinates. Add them in Tools → Places → Fill in coordinates.",
+    emptyJourney: "The ancestors' places have no coordinates, so they are not on the map.",
+    coordsNote: "Only places with coordinates appear on the map. Add them in the Place manager; Add coordinates fills many at once.",
+    coordsMissing: (n: number) => `${n} of the ancestors' ${n === 1 ? "places has" : "places have"} no coordinates.`,
+    openPlaces: "Open Place manager",
     treeTitle: "Where I come from",
     journeyTitle: "Our family's journey",
     factsTitle: "Our family in numbers",

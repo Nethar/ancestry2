@@ -232,14 +232,8 @@ footer nav { margin: 0; gap: 1.2rem; }
 .changes .date { font-size: 1rem; font-weight: 400; color: var(--muted); }
 
 /* Ukázky videa z rodokmenu */
-.hero .news { margin: 0.9rem auto 0; font-size: 0.95rem; }
-.hero .news a {
-  display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.9rem; border-radius: 999px;
-  background: var(--accent-soft); text-decoration: none; font-weight: 600;
-}
 .video-band { background: #0f2126; color: #eef2f1; }
 .video-band .section-head p, .video-band .note { color: #a9bcba; }
-.video-band .eyebrow { color: #ff8a6b; }
 .phones { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.4rem; }
 @media (max-width: 900px) { .phones { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .phone { margin: 0; }
