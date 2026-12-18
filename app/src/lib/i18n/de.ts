@@ -5,6 +5,7 @@ import type { Translation } from "./index.svelte";
 const messages: Translation = {
   common: {
     close: "Schließen",
+    done: "Fertig",
     cancel: "Abbrechen",
     save: "Speichern",
     add: "Hinzufügen",

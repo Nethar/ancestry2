@@ -19,7 +19,7 @@ test("uzamčenou osobu nejde upravit, dokud se neodemkne", async () => {
   await newTreeWithPerson();
   await edit();
   await press(await inModal(By.xpath(".//label[contains(., 'uzamčeno')]/input")));
-  await press(await inModal(byText("Uložit", "button")));
+  await press(await inModal(byText("Zavřít", "button")));
   await gone(By.css("[aria-modal]"));
   await el(By.xpath("//span[contains(@class,'flag') and normalize-space(.)='uzamčeno']"));
 
@@ -38,7 +38,7 @@ test("uzamčenou osobu nejde upravit, dokud se neodemkne", async () => {
   assert.equal(await given.isEnabled(), true);
   await given.clear();
   await given.sendKeys("Josef");
-  await press(await inModal(byText("Uložit", "button")));
+  await press(await inModal(byText("Zavřít", "button")));
   await gone(By.css("[aria-modal]"));
   await el(containing("Josef Testovací", "h1"));
   assert.equal(await (await el(containing("Přidat otce", "button"))).isEnabled(), true);

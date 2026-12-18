@@ -84,7 +84,8 @@
 
   // Otevřené dialogy
   let editing = $state<PersonData | null>(null);
-  // Stav formuláře po otevření; zavření s jinými údaji se nejdřív zeptá (Esc, klik mimo okno).
+  // Stav formuláře po otevření; zavření okna (Zavřít, křížek, Esc, klik mimo okno)
+  // změněné údaje uloží jako jeden krok, který jde vrátit tlačítkem Zpět.
   let editingStart = "";
   function openEditor() {
     editing = cardToData(card);
@@ -119,9 +120,11 @@
   /** Uzamčená osoba (jako v Ancestry 1): vazby a ID nejde měnit, dokud se v úpravách neodemkne. */
   const locked = $derived(card.locked);
   const lockTitle = $derived(card.locked ? t().card.lockedTitle : undefined);
+  /** Uloží změněné ID a okno zavře (i křížkem, Esc nebo klikem mimo okno). */
   async function saveIdent() {
     if (identEdit === null) return;
-    if (await run("set_identifier", { person: p.id, ident: identEdit })) identEdit = null;
+    if (identEdit.trim() === String(mine?.ident ?? "").trim()) identEdit = null;
+    else if (await run("set_identifier", { person: p.id, ident: identEdit })) identEdit = null;
   }
 
   async function run<T>(cmd: string, args: Record<string, unknown>, goTo?: (v: T) => number | undefined) {
@@ -145,9 +148,19 @@
       });
   }
 
+  let savingEdit = false;
   async function saveEdit() {
-    if (!editing) return;
-    if (await run("update_person", { id: p.id, data: $state.snapshot(editing) })) editing = null;
+    if (!editing || savingEdit) return;
+    if (!editingDirty()) {
+      editing = null;
+      return;
+    }
+    savingEdit = true;
+    try {
+      if (await run("update_person", { id: p.id, data: $state.snapshot(editing) })) editing = null;
+    } finally {
+      savingEdit = false;
+    }
   }
 
   async function deletePerson() {
@@ -242,8 +255,10 @@
   }
 
   async function saveUnion(kind: string, events: EventData[]) {
-    if (!editingUnion) return;
-    if (await run("update_family", { family: editingUnion.family_id, kind, events })) editingUnion = null;
+    if (!editingUnion) return false;
+    const ok = await run("update_family", { family: editingUnion.family_id, kind, events });
+    if (ok) editingUnion = null;
+    return ok;
   }
 
 
@@ -558,13 +573,12 @@
 </div>
 
 {#if editing}
-  <Modal title={t().card.editPerson} onclose={() => (editing = null)} dirty={editingDirty} wide>
+  <Modal title={t().card.editPerson} onclose={saveEdit} wide>
     <PersonEditor bind:data={editing} {customLabels} onedited={(e) => onchanged(e)} check={checkFor(p.id, null)} sexLock={card.unions.length ? t().card.sexLocked : null} />
     {#snippet footer()}
       <button class="danger" onclick={deletePerson}>{t().card.deletePerson}</button>
       <span style="flex: 1"></span>
-      <button onclick={() => (editing = null)}>{t().common.cancel}</button>
-      <button class="primary" onclick={saveEdit}>{t().common.save}</button>
+      <button class="primary" onclick={saveEdit}>{t().common.close}</button>
     {/snippet}
   </Modal>
 {/if}
@@ -599,13 +613,12 @@
 {/if}
 
 {#if identEdit !== null}
-  <Modal title={t().card.changeIdTitle} onclose={() => (identEdit = null)}>
+  <Modal title={t().card.changeIdTitle} onclose={saveIdent}>
     <!-- svelte-ignore a11y_autofocus -->
     <label>{t().card.idLabel} <input bind:value={identEdit} autofocus onkeydown={(e) => e.key === "Enter" && saveIdent()} /></label>
     <p class="muted small">{t().card.idHint}</p>
     {#snippet footer()}
-      <button onclick={() => (identEdit = null)}>{t().common.cancel}</button>
-      <button class="primary" onclick={saveIdent}>{t().common.save}</button>
+      <button class="primary" onclick={saveIdent}>{t().common.close}</button>
     {/snippet}
   </Modal>
 {/if}

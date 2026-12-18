@@ -104,8 +104,17 @@
     if (await saveForm()) current = next;
   }
 
+  // Rozepsaný název, rok a komentář se uloží při zavření okna (Zavřít, křížek, Esc,
+  // klik mimo okno) i při listování šipkami; vrátit jde tlačítkem Zpět.
+  let closing = false;
   async function close() {
-    if (await saveForm()) onclose();
+    if (closing) return;
+    closing = true;
+    try {
+      if (await saveForm()) onclose();
+    } finally {
+      closing = false;
+    }
   }
 
   async function saveToDisk() {
@@ -272,8 +281,7 @@
       <button onclick={() => unassign(person.id)}>{tx().removeFrom(person.name)}</button>
     {/if}
     <span style="flex: 1"></span>
-    {#if dirty}<button onclick={() => load(true)}>{tx().discard}</button>{/if}
-    <button class={dirty ? "primary" : ""} onclick={close}>{dirty ? t().common.save : t().common.close}</button>
+    <button class="primary" onclick={close}>{t().common.close}</button>
   {/snippet}
 </Modal>
 

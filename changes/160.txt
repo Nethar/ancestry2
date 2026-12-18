@@ -1,0 +1,2 @@
+Okna, ve kterých se upravují údaje (svatba, úprava osoby, prameny, fotky a dokumenty, komentáře, vzhled boxů, vlastní údaje, Nastavení), ukládají změny sama při zavření, i křížkem, klávesou Esc nebo klikem vedle; vrátit je jde tlačítkem Zpět.
+Údaje o rodokmenu se uloží samy, jakmile úpravu opustíte.

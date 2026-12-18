@@ -14,6 +14,7 @@ function plural(n: number, one: string, few: string, many: string): string {
 const messages: Translation = {
   common: {
     close: "Zamknij",
+    done: "Gotowe",
     cancel: "Anuluj",
     save: "Zapisz",
     add: "Dodaj",

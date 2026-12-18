@@ -2,7 +2,8 @@
   import { t } from "$lib/i18n";
   import { tx } from "./texts";
   // Názvy vlastních údajů osob (v Ancestry 1 tlačítko „Definuj“). Platí pro celý
-  // rodokmen; každá změna je samostatný krok, který jde vrátit tlačítkem Zpět.
+  // rodokmen; uloží se při zavření okna (Zavřít, křížek, Esc, klik mimo okno, Enter)
+  // a každá změna je samostatný krok, který jde vrátit tlačítkem Zpět.
   import { invoke } from "@tauri-apps/api/core";
   import Modal from "../../Modal.svelte";
   import type { Edited, UiError } from "../../types";
@@ -23,7 +24,10 @@
   let values = $state(Array.from({ length: 5 }, (_, i) => labels[i] ?? ""));
   let error = $state("");
 
+  let closing = false;
   async function save() {
+    if (closing) return;
+    closing = true;
     error = "";
     try {
       for (let i = 0; i < 5; i++) {
@@ -34,6 +38,8 @@
       onclose();
     } catch (e) {
       error = (e as UiError).message ?? String(e);
+    } finally {
+      closing = false;
     }
   }
 
@@ -42,7 +48,7 @@
   }
 </script>
 
-<Modal title={tx().title} {onclose}>
+<Modal title={tx().title} onclose={save}>
   <p class="hint">{tx().hint}</p>
   <div class="grid">
     {#each values as _, i}
@@ -58,8 +64,7 @@
   </div>
   {#if error}<p class="error">{error}</p>{/if}
   {#snippet footer()}
-    <button onclick={onclose}>{t().common.cancel}</button>
-    <button class="primary" onclick={save}>{t().common.save}</button>
+    <button class="primary" onclick={save}>{t().common.close}</button>
   {/snippet}
 </Modal>
 

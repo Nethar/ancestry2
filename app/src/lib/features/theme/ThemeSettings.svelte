@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Oddíl okna Nastavení: výběr motivu. Kliknutí motiv hned ukáže jako náhled,
-  // uloží se tlačítkem Uložit; Zrušit (zavření bez uložení) vrátí původní.
+  // Oddíl okna Nastavení: výběr motivu. Kliknutí motiv hned ukáže,
+  // uloží se při zavření okna Nastavení.
   import { onDestroy, untrack } from "svelte";
   import type { SettingsProps } from "../types";
   import { THEMES, applyTheme, savedTheme, saveTheme, type Theme } from "./theme";

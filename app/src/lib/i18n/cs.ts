@@ -9,6 +9,8 @@ export const cs = {
   /** Obecná tlačítka a slova používaná v mnoha oknech. */
   common: {
     close: "Zavřít",
+    /** Ukončí úpravu v panelu (změny se ukládají samy). */
+    done: "Hotovo",
     cancel: "Zrušit",
     save: "Uložit",
     add: "Přidat",

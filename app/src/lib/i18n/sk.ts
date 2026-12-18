@@ -5,6 +5,7 @@ import { pluralCs } from "./plural";
 const messages: Translation = {
   common: {
     close: "Zavrieť",
+    done: "Hotovo",
     cancel: "Zrušiť",
     save: "Uložiť",
     add: "Pridať",

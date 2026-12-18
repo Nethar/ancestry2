@@ -125,7 +125,7 @@ test("detail: komentář, přiřazení další osobě, uložení na disk", async
   assert.deepEqual(readFileSync(target), PNG);
 
   // zavřením se uloží komentář
-  await closeModal("Uložit");
+  await closeModal();
   await el(
     By.xpath(
       "//section[contains(@class,'media')]//*[normalize-space(.)='👥 2']",
@@ -154,7 +154,7 @@ test("portrét z fotky v rodokmenu", async () => {
   await (
     await inModalWait(inside(byText("Vrátit původní", "button")))
   ).isDisplayed();
-  await clickIn(inside(byText("Uložit", "button")));
+  await clickIn(inside(byText("Zavřít", "button")));
   await gone(By.css("[aria-modal]"));
   await el(By.css('section.person .portrait img[src*="media"]'));
 });

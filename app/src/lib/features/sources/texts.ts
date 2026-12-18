@@ -23,6 +23,8 @@ export const tx = localized({
     note: "Poznámka",
     save: "Uložit",
     cancel: "Zrušit",
+    done: "Hotovo",
+    titleRequired: "Pramen musí mít název.",
     edit: "Upravit",
     delete: "Smazat",
     deleteQuestion: (n: number) =>
@@ -77,6 +79,8 @@ export const tx = localized({
     note: "Poznámka",
     save: "Uložiť",
     cancel: "Zrušiť",
+    done: "Hotovo",
+    titleRequired: "Prameň musí mať názov.",
     edit: "Upraviť",
     delete: "Vymazať",
     deleteQuestion: (n: number) =>
@@ -123,6 +127,8 @@ export const tx = localized({
     note: "Note",
     save: "Save",
     cancel: "Cancel",
+    done: "Done",
+    titleRequired: "A source needs a title.",
     edit: "Edit",
     delete: "Delete",
     deleteQuestion: (n: number) =>
@@ -169,6 +175,8 @@ export const tx = localized({
     note: "Notatka",
     save: "Zapisz",
     cancel: "Anuluj",
+    done: "Gotowe",
+    titleRequired: "Źródło musi mieć tytuł.",
     edit: "Edytuj",
     delete: "Usuń",
     deleteQuestion: (n: number) =>
@@ -217,6 +225,8 @@ export const tx = localized({
     note: "Nota",
     save: "Guardar",
     cancel: "Cancelar",
+    done: "Concluído",
+    titleRequired: "A fonte tem de ter um título.",
     edit: "Editar",
     delete: "Eliminar",
     deleteQuestion: (n: number) =>
@@ -267,6 +277,8 @@ export const tx = localized({
     note: "Notiz",
     save: "Speichern",
     cancel: "Abbrechen",
+    done: "Fertig",
+    titleRequired: "Die Quelle braucht einen Titel.",
     edit: "Bearbeiten",
     delete: "Löschen",
     deleteQuestion: (n: number) =>
@@ -313,6 +325,8 @@ export const tx = localized({
     note: "Note",
     save: "Enregistrer",
     cancel: "Annuler",
+    done: "Terminé",
+    titleRequired: "La source doit avoir un titre.",
     edit: "Modifier",
     delete: "Supprimer",
     deleteQuestion: (n: number) =>
