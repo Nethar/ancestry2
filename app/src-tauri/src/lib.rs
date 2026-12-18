@@ -960,10 +960,11 @@ fn history_go(steps: i64, state: State<AppState>) -> Result<Edited<Option<String
 #[tauri::command]
 fn close_tree(app: tauri::AppHandle, state: State<AppState>) {
     let mut guard = state.tree.lock().expect("zámek stavu");
-    if let Some(tree) = guard.as_mut() {
-        if tree.backed_up_changes != Some(tree.store.change_count()) {
-            maybe_backup(&app, tree, true);
-        }
+    if let Some(tree) = guard
+        .as_mut()
+        .filter(|t| t.backed_up_changes != Some(t.store.change_count()))
+    {
+        maybe_backup(&app, tree, true);
     }
     *guard = None;
 }
