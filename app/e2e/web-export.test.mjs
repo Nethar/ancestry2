@@ -1,13 +1,12 @@
 // Export webu: nabídka Export → Webové stránky, souhrn a ochrana soukromí.
 import { test } from "node:test";
-import { Key, assert, byText, click, containing, el, gone, inModal, newTreeWithPerson, By, useApp } from "./helpers.mjs";
+import { Key, assert, byText, click, containing, el, gone, inModal, newTreeWithPerson, By, useApp, menu } from "./helpers.mjs";
 
 useApp();
 
 test("Okno exportu webu a ochrana soukromí", async () => {
   await newTreeWithPerson();
-  await click(byText("Export ▾", "button"));
-  await click(byText("Webové stránky…", "button"));
+  await menu("Soubor", "Exportovat", "Webové stránky…");
   await el(containing("Web bude mít 1 osobu"));
 
   // přísnější profil skryje u žijících datum narození

@@ -17,6 +17,22 @@ const messages: Translation = {
     keepEditing: "Keep editing",
     discard: "Discard",
   },
+  menu: {
+    file: "File",
+    tree: "Tree",
+    views: "Reports",
+    help: "Help",
+    newTree: "New tree",
+    open: "Open…",
+    recent: "Open recent",
+    close: "Close",
+    import: "Import",
+    export: "Export",
+    treeInfo: "Tree details",
+    history: "Change history…",
+    settings: "Settings…",
+  },
+
   toolbar: {
     newTree: "New",
     open: "Open…",
@@ -121,6 +137,7 @@ const messages: Translation = {
     addFirst: "Add the first person",
   },
   start: {
+    newTree: "New tree",
     intro: "Open a family tree. Family trees from older versions (.ancestry, .rodz, .rodx, .rod) open too.",
     openTree: "Open a family tree…",
     recent: "Recently opened",

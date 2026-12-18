@@ -1,7 +1,7 @@
 // Klikací odkazy v poznámkách, odkaz na mapy.com u místa a řazení seznamu
 // podle rodného příjmení (jako v Ancestry 1). Data jsou syntetická.
 import { test } from "node:test";
-import { assert, By, byText, click, containing, driver, el, gone, inModal, Key, modal, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, inModal, Key, modal, newTree, useApp } from "./helpers.mjs";
 
 useApp();
 
@@ -33,7 +33,7 @@ const listNames = () =>
   driver.executeScript("return [...document.querySelectorAll('ul.people .name')].map((n) => n.textContent.replace(/\\s+/g, ' ').trim())");
 
 test("rodokmen s vdanou ženou", async () => {
-  await click(byText("Nový", "button"));
+  await newTree();
   await modal();
   await (await inModal(By.css('input[placeholder="Jméno"]'))).sendKeys("Eva");
   await (await inModal(By.css('input[placeholder="Příjmení"]'))).sendKeys("Bílá");
