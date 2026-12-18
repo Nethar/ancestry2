@@ -16,6 +16,22 @@ const messages: Translation = {
     keepEditing: "Continuer la saisie",
     discard: "Abandonner",
   },
+  menu: {
+    file: "Fichier",
+    tree: "Arbre",
+    views: "Rapports",
+    help: "Aide",
+    newTree: "Nouvel arbre",
+    open: "Ouvrir…",
+    recent: "Ouverts récemment",
+    close: "Fermer",
+    import: "Importer",
+    export: "Exporter",
+    treeInfo: "Informations sur l’arbre",
+    history: "Historique des modifications…",
+    settings: "Réglages…",
+  },
+
   toolbar: {
     newTree: "Nouveau",
     open: "Ouvrir…",
@@ -79,6 +95,7 @@ const messages: Translation = {
     count: (shown, total) => `${shown} sur ${total} ${total > 1 ? "personnes" : "personne"}`,
     sortTitle: "Tri de la liste",
     sortName: "par nom",
+    sortBirthName: "par nom de naissance",
     sortBirth: "par naissance",
     sortId: "par numéro",
     sortFilled: "par complétude",
@@ -121,6 +138,7 @@ const messages: Translation = {
     addFirst: "Ajouter la première personne",
   },
   start: {
+    newTree: "Nouvel arbre",
     intro: "Ouvrez un arbre. Le programme ouvre aussi les arbres des versions plus anciennes (.ancestry, .rodz, .rodx, .rod).",
     openTree: "Ouvrir un arbre…",
     recent: "Ouverts récemment",

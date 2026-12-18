@@ -1,13 +1,12 @@
 // Export tabulky: nabídka Export → Tabulka, volba sloupců a náhled.
 import { test } from "node:test";
-import { assert, byText, click, el, gone, inModal, newTreeWithPerson, By, useApp } from "./helpers.mjs";
+import { assert, byText, click, el, gone, inModal, newTreeWithPerson, By, useApp, menu } from "./helpers.mjs";
 
 useApp();
 
 test("Náhled tabulky a volba sloupců", async () => {
   await newTreeWithPerson();
-  await click(byText("Export ▾", "button"));
-  await click(byText("Tabulka (Excel, CSV)…", "button"));
+  await menu("Soubor", "Exportovat", "Tabulka (Excel, CSV)…");
   // náhled obsahuje osobu a výchozí sloupce
   await el(By.xpath("//td[normalize-space(.)='Testovací']"));
   await el(By.xpath("//th[normalize-space(.)='Povolání']"));

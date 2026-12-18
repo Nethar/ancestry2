@@ -20,7 +20,8 @@
   import HistoryDialog from "$lib/HistoryDialog.svelte";
   import TreeInfoPanel from "$lib/TreeInfoPanel.svelte";
   import { insertSnippet } from "$lib/snippets";
-  import FeatureMenu from "$lib/features/FeatureMenu.svelte";
+  import MenuBar from "$lib/menu/MenuBar.svelte";
+  import { buildMenus } from "$lib/menu/layout";
   import GroupFilter from "$lib/features/groups/GroupFilter.svelte";
   import { listFilter } from "$lib/features/groups/state.svelte";
   import KinSettings from "$lib/features/highlight/KinSettings.svelte";
@@ -35,10 +36,9 @@
   import { fileName, forgetFile, openLastOnStart, recentFiles, rememberFile, setOpenLastOnStart } from "$lib/recent";
   import { applyPeopleDelta, newPersonData } from "$lib/edit";
   import { lifespan } from "$lib/labels";
-  import { preferredLanguage, setLanguage, t } from "$lib/i18n";
+  import { locale, preferredLanguage, setLanguage, t } from "$lib/i18n";
   import { compareIdent } from "$lib/features/other-settings/prefs.svelte";
   import type {
-    AppInfo,
     Edited,
     PersonCard,
     PersonData,
@@ -47,7 +47,6 @@
     UiError,
   } from "$lib/types";
 
-  let info = $state<AppInfo | null>(null);
   let tree = $state<TreeOverview | null>(null);
   let error = $state("");
   let busy = $state(false);
@@ -107,7 +106,6 @@
 
   onMount(() => {
     if (preferredLanguage() !== "cs") setLanguage(preferredLanguage());
-    invoke<AppInfo>("app_info").then((i) => (info = i)).catch(() => null);
     // soubor předaný při spuštění (dvojklik) má přednost před naposledy otevřeným
     if (openLast && recent.length && !tree)
       hasFilesToOpen().then((has) => {
@@ -252,7 +250,7 @@
 
 
   // Řazení a sloupce seznamu osob (jako v Ancestry 1), pamatují se.
-  type SortBy = "name" | "birth" | "id" | "filled";
+  type SortBy = "name" | "birthName" | "birth" | "id" | "filled";
   const listPrefs = (() => {
     try {
       return JSON.parse(localStorage.getItem("list") ?? "{}");
@@ -286,6 +284,15 @@
     if (listFilter.ids) list = list.filter((p) => listFilter.ids!.has(p.id));
     if (sortBy === "id") {
       list.sort((a, b) => compareIdent(a.ident, b.ident));
+    } else if (sortBy === "birthName") {
+      // podle rodného příjmení jako v Ancestry 1 („Zobrazovat rodné příjmení“)
+      const coll = new Intl.Collator(locale(), { sensitivity: "base", numeric: true });
+      list.sort(
+        (a, b) =>
+          coll.compare(a.birth_surname || a.surname, b.birth_surname || b.surname) ||
+          coll.compare(a.given, b.given) ||
+          (a.birth_sort ?? Number.MAX_SAFE_INTEGER) - (b.birth_sort ?? Number.MAX_SAFE_INTEGER),
+      );
     } else if (sortBy !== "name") {
       const key = (p: PersonSummary): number =>
         sortBy === "id" ? p.id : sortBy === "filled" ? p.filled : (p.birth_sort ?? Number.MAX_SAFE_INTEGER);
@@ -338,6 +345,17 @@
 
   function onKey(e: KeyboardEvent) {
     if (insertSnippet(e)) return;
+    // Ctrl/⌘+N nový rodokmen, Ctrl/⌘+O otevřít, Ctrl/⌘+, nastavení (jako v nabídce Soubor)
+    const cmd = (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey;
+    if (cmd && !busy && !document.querySelector("[aria-modal]")) {
+      const key = e.key.toLowerCase();
+      const run = key === "n" ? newTree : key === "o" ? openTree : key === "," ? () => (settingsOpen = true) : null;
+      if (run) {
+        e.preventDefault();
+        run();
+        return;
+      }
+    }
     if (!tree) return;
     const target = e.target as HTMLElement;
     const typing = target.closest("input, textarea, select, [contenteditable]");
@@ -372,6 +390,29 @@
   }
 
   let recent = $state(recentFiles());
+
+  // Nabídky horní lišty (rozložení viz $lib/menu/layout.ts)
+  const menus = $derived(
+    buildMenus(
+      {
+        hasTree: !!tree,
+        busy,
+        hasHistory: !!(tree?.history.undo || tree?.history.redo),
+        recent,
+        warnings: tree?.report?.warnings.length ?? 0,
+      },
+      {
+        newTree,
+        open: openTree,
+        close: closeTree,
+        openRecent,
+        treeInfo: () => (showInfo = true),
+        history: () => (historyOpen = true),
+        settings: () => (settingsOpen = true),
+        feature: (f) => (openFeature = f),
+      },
+    ),
+  );
   let openLast = $state(openLastOnStart());
 
   async function load(path: string, pw: string | null, quiet = false) {
@@ -503,14 +544,11 @@
 <div class="app">
   <header>
     <strong class="brand"><img src="/logo.svg" alt="" width="22" height="22" />Atavia 2</strong>
-    <button onclick={newTree} disabled={busy}>{t().toolbar.newTree}</button>
-    <button onclick={openTree} disabled={busy}>{t().toolbar.open}</button>
-    {#if tree}<button onclick={closeTree} disabled={busy} title={t().toolbar.closeTitle}>{t().toolbar.close}</button>{/if}
-    <FeatureMenu menu="file" label={t().toolbar.importMenu} hasTree={!!tree} onopen={(f) => (openFeature = f)} />
+    <MenuBar menus={menus} />
     {#if tree}
+      <span class="sep"></span>
       <button onclick={() => historyStep("undo")} disabled={!tree.history.undo} title={tree.history.undo ? t().toolbar.undoStep(tree.history.undo) : t().toolbar.undo} aria-label={t().toolbar.undo} class="glyph"><Icon name="undo" /></button>
       <button onclick={() => historyStep("redo")} disabled={!tree.history.redo} title={tree.history.redo ? t().toolbar.redoStep(tree.history.redo) : t().toolbar.redo} aria-label={t().toolbar.redo} class="glyph"><Icon name="redo" /></button>
-      <button onclick={() => (historyOpen = true)} disabled={!tree.history.undo && !tree.history.redo} title={t().toolbar.historyTitle}>{t().toolbar.history}</button>
       <span class="sep"></span>
       <button onclick={() => (creating = newPersonData("Male"))} title={t().toolbar.addManTitle}>{t().toolbar.addMan}</button>
       <button onclick={() => (creating = newPersonData("Female"))} title={t().toolbar.addWomanTitle}>{t().toolbar.addWoman}</button>
@@ -530,20 +568,12 @@
     {/if}
     <span class="spacer"></span>
     <div class="header-end">
-    <FeatureMenu menu="export" label={t().toolbar.exportMenu} hasTree={!!tree} onopen={(f) => (openFeature = f)} />
-    <FeatureMenu menu="tools" label={t().toolbar.toolsMenu} hasTree={!!tree} onopen={(f) => (openFeature = f)} />
-    {#if tree}
-      <button onclick={() => (showInfo = !showInfo)} class:on={showInfo}>
-        {t().toolbar.treeInfo}{#if tree.report?.warnings.length}<span class="count-badge" title={t().toolbar.importWarnings}>{tree.report.warnings.length}</span>{/if}
-      </button>
-    {/if}
     {#if update}
       <button class="update" onclick={installUpdate} disabled={!!updating} title={update.body ?? ""}>
         {updating ?? t().toolbar.updateTo(update.version)}
       </button>
     {/if}
     <button onclick={() => (settingsOpen = true)} title={t().toolbar.settings} aria-label={t().toolbar.settings} class="glyph"><Icon name="settings" /></button>
-    {#if info}<span class="muted small">{t().toolbar.version(info.app_version)}</span>{/if}
     </div>
   </header>
   {#if historyOpen && tree}
@@ -628,6 +658,7 @@
           <span class="spacer"></span>
           <select bind:value={sortBy} title={t().list.sortTitle}>
             <option value="name">{t().list.sortName}</option>
+            <option value="birthName">{t().list.sortBirthName}</option>
             <option value="birth">{t().list.sortBirth}</option>
             <option value="id">{t().list.sortId}</option>
             <option value="filled">{t().list.sortFilled}</option>
@@ -649,7 +680,11 @@
               <button data-id={p.id} class:active={p.id === selected} style={kinStyle(kin, p.id)} title={kinTitle(kin, p.id)} onclick={() => { showInfo = false; go(p.id); }} use:personDrag={p.id}>
                 <span class="sex {p.sex}"></span>
                 <span class="name">
-                  {fullName(p)}{#if showBirthSurname && p.birth_surname && p.surname && p.birth_surname !== p.surname}{" "}<span class="muted small">{t().list.born} {p.birth_surname}</span>{/if}
+                  {#if sortBy === "birthName" && p.birth_surname && p.surname && p.birth_surname !== p.surname}
+                    {[p.birth_surname, p.given].filter(Boolean).join(" ")}{" "}<span class="muted small">({p.surname})</span>
+                  {:else}
+                    {fullName(p)}{#if showBirthSurname && p.birth_surname && p.surname && p.birth_surname !== p.surname}{" "}<span class="muted small">{t().list.born} {p.birth_surname}</span>{/if}
+                  {/if}
                 </span>
                 {#if showId}<span class="muted small id">{p.ident}</span>{/if}
                 {#if showFilled}<span class="filled small" class:low={p.filled < 50} title={t().list.filledTitle(p.filled)}>{p.filled} %</span>{/if}
@@ -767,7 +802,10 @@
     <div class="empty">
       <h1>Atavia 2</h1>
       <p>{t().start.intro}</p>
-      <button class="primary" onclick={openTree} disabled={busy}>{t().start.openTree}</button>
+      <div class="start-buttons">
+        <button class="primary" onclick={openTree} disabled={busy}>{t().start.openTree}</button>
+        <button onclick={newTree} disabled={busy}>{t().start.newTree}</button>
+      </div>
       {#if recent.length}
         <div class="recent">
           <h2>{t().start.recent}</h2>
@@ -846,7 +884,7 @@
   header :global(button) { border-color: transparent; background: transparent; padding: 0.3rem 0.55rem; }
   header :global(button:hover:not(:disabled)) { background: var(--hover); }
   header .glyph { padding: 0.35rem 0.45rem; }
-  /* pravá skupina (Export, Nástroje …) se při zalomení přesune celá */
+  /* pravá skupina (aktualizace, nastavení) se při zalomení přesune celá */
   .header-end { display: flex; align-items: center; gap: 0.2rem; margin-left: auto; }
   .title { margin-left: 0.6rem; font-weight: 600; font-family: var(--font-name); max-width: 18rem; overflow: hidden; text-overflow: ellipsis; }
   .badge {
@@ -914,13 +952,13 @@
     margin-left: 0.4rem; padding: 0 0.35rem; border-radius: 1rem; font-size: 0.75rem;
     background: var(--warn-bg); color: var(--warn-ink);
   }
-  header button.on { background: var(--selected); }
   table { border-collapse: collapse; }
   td { padding: 0.2rem 1.5rem 0.2rem 0; }
   td:last-child { font-variant-numeric: tabular-nums; }
   .warnings { max-height: 16rem; overflow-y: auto; }
   .empty { margin: auto; text-align: center; max-width: 30rem; }
   .empty :global(h1) { font-family: var(--font-name); }
+  .start-buttons { display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; }
   .recent { margin-top: 2rem; text-align: left; }
   .recent h2 { font-size: 0.9rem; color: var(--muted); font-weight: 600; margin: 0 0 0.4rem; }
   .recent ul { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; background: var(--panel); box-shadow: var(--shadow-sm); }

@@ -44,7 +44,7 @@
       <a href="#zobrazeni">Uložená zobrazení</a>
       <a href="#tisk">Tisk a PDF</a>
       <a href="#zivotopis">Životopis a kniha rodu</a>
-      <span class="toc-group">Nástroje</span>
+      <span class="toc-group">Přehledy</span>
       <a href="#prehledy">Hledání, výročí, statistika</a>
       <a href="#mista">Místa a mapa</a>
       <span class="toc-group">Export</span>
@@ -82,7 +82,7 @@
         stáhne, nainstaluje a znovu se spustí. Nic dalšího stahovat ani instalovat nemusíte.</p>
 
       <h2 id="otevreni">Otevření rodokmenu</h2>
-      <figure class="fig"><a href="img/napoveda/start.webp"><img src="img/napoveda/start.webp" width="540" height="350" alt="Úvodní obrazovka s tlačítkem Otevřít rodokmen a seznamem naposledy otevřených rodokmenů" loading="lazy" decoding="async" /></a></figure>
+      <figure class="fig"><a href="img/napoveda/start.webp"><img src="img/napoveda/start.webp" width="540" height="350" alt="Úvodní obrazovka s tlačítky Otevřít rodokmen a Nový rodokmen a se seznamem naposledy otevřených rodokmenů" loading="lazy" decoding="async" /></a></figure>
       <ol class="legend">
         <li>Tlačítkem <strong>Otevřít rodokmen…</strong> vyberete soubor s rodokmenem. Program otevře
           rodokmen ve formátu Atavia 2 (<code>.atavia</code>, z dřívějších verzí <code>.ancestry</code>) i rodokmen z Ancestry 1
@@ -92,36 +92,52 @@
         <li>Když tuto volbu zaškrtnete, program po spuštění rovnou otevře poslední rodokmen.
           Stejnou volbu najdete i v <a href="#nastaveni">Nastavení</a>.</li>
       </ol>
-      <p>Na úvodní obrazovku se vrátíte tlačítkem <strong>Zavřít</strong> v horní liště (nebo zkratkou
+      <p>Na úvodní obrazovku se vrátíte přes <strong>Soubor → Zavřít</strong> (nebo zkratkou
         <kbd>Ctrl W</kbd>). Rodokmen ve formátu Atavia 2 je uložený průběžně a program při zavření
         jen pořídí zálohu posledních změn. U nového nebo převedeného rodokmenu, který jste ještě
         neuložili, se zeptá, zda ho zahodit.</p>
       <p>Rodokmen chráněný heslem si heslo vyžádá. Soubory rodokmenů jde otevřít i dvojklikem.</p>
       <p>Starý rodokmen z Ancestry 1 se převede do nového formátu jen v paměti a původní soubor zůstane
         beze změny. Převedený rodokmen uložte tlačítkem <strong>Uložit…</strong> v horní liště.
-        Upozornění z převodu najdete pod tlačítkem <strong>O rodokmenu</strong>.
-        Tlačítkem <strong>Nový</strong> založíte prázdný rodokmen.</p>
+        Upozornění z převodu najdete v <strong>Rodokmen → Údaje o rodokmenu</strong>.
+        Tlačítkem <strong>Nový rodokmen</strong> (nebo <strong>Soubor → Nový rodokmen</strong>,
+        <kbd>Ctrl N</kbd>) založíte prázdný rodokmen. Naposledy otevřené rodokmeny najdete
+        i v <strong>Soubor → Naposledy otevřené</strong>.</p>
 
       <h2 id="okno">Hlavní okno</h2>
-      <p>Nahoře v okně je hlavní lišta s tlačítky pro celý rodokmen:</p>
+      <p>Nahoře v okně je hlavní lišta s nabídkami a tlačítky pro celý rodokmen:</p>
       <figure class="fig"><a href="img/napoveda/lista.webp"><img src="img/napoveda/lista.webp" width="800" height="82" alt="Hlavní lišta programu s očíslovanými skupinami tlačítek" loading="lazy" decoding="async" /></a></figure>
       <ol class="legend">
-        <li><strong>Nový</strong>, <strong>Otevřít…</strong>, <strong>Zavřít</strong> a <strong>Import</strong>:
-          založení, otevření a zavření rodokmenu a načtení rodokmenu z jiného programu.</li>
-        <li>Zahnuté šipky <strong>Zpět</strong> a <strong>Znovu</strong> a tlačítko <strong>Historie</strong>
+        <li>Nabídky <strong>Soubor</strong>, <strong>Rodokmen</strong>, <strong>Přehledy</strong>
+          a <strong>Nápověda</strong> (viz níže).</li>
+        <li>Zahnuté šipky <strong>Zpět</strong> a <strong>Znovu</strong>
           (viz <a href="#zpet">Zpět a znovu</a>).</li>
         <li><strong>+ Muž</strong> a <strong>+ Žena</strong> přidají osobu bez vazeb,
           <strong>Hledat</strong> skočí do hledání v seznamu osob.</li>
         <li>Rovné šipky vás vrátí na osobu, kterou jste prohlíželi před chvílí, a zase zpět.</li>
         <li>Název rodokmenu a značka <strong>✓ Uloženo</strong>: všechny změny jsou už v souboru.</li>
-        <li>Nabídky <strong>Export</strong> a <strong>Nástroje</strong> a panel <strong>O rodokmenu</strong>.</li>
         <li>Ozubené kolečko otevře <a href="#nastaveni">Nastavení</a>.</li>
       </ol>
+      <p>V nabídkách je vše, co se týká celého rodokmenu:</p>
+      <ul>
+        <li><strong>Soubor</strong>: nový, otevřít, naposledy otevřené a zavřít rodokmen,
+          <strong>Importovat</strong> (GEDCOM, spojení s jiným rodokmenem), <strong>Exportovat</strong>
+          (GEDCOM, webové stránky, tabulka, formuláře osob, kniha rodu), nový rodokmen z vybraných osob,
+          heslo k rodokmenu a nastavení.</li>
+        <li><strong>Rodokmen</strong>: údaje o rodokmenu (název, autor, souhrn, zálohy), historie změn,
+          prameny, místa, fotky a soubory, skupiny, názvy vlastních údajů, a úklid: kontrola rodokmenu,
+          možné duplicity a hromadné mazání.</li>
+        <li><strong>Přehledy</strong>: hledání, mapa, statistika, výročí a kalendář, seznam osob
+          po generacích a kalkulačka dat.</li>
+        <li><strong>Nápověda</strong>: tato nápověda, tip dne, kontrola aktualizací, podpora programu
+          a údaje o programu včetně čísla verze.</li>
+      </ul>
+      <figure class="fig"><a href="img/napoveda/nabidky.webp"><img src="img/napoveda/nabidky.webp" width="892" height="382" alt="Otevřené nabídky Rodokmen, Přehledy a Nápověda" loading="lazy" decoding="async" /></a></figure>
 
       <h2 id="karta">Karta osoby</h2>
       <figure class="fig"><a href="img/napoveda/okno.webp"><img src="img/napoveda/okno.webp" width="800" height="500" alt="Celé okno programu: hlavní lišta, seznam osob vlevo a karta vybrané osoby vpravo" loading="lazy" decoding="async" /></a></figure>
       <ol class="legend">
-        <li><strong>Hlavní lišta</strong> s tlačítky pro celý rodokmen.</li>
+        <li><strong>Hlavní lišta</strong> s nabídkami a tlačítky pro celý rodokmen.</li>
         <li><strong>Seznam osob.</strong> Nahoře je pole pro hledání; při hledání nezáleží na diakritice
           ani velkých písmenech. Pod ním zvolíte, které osoby se mají ukázat a jak je seřadit.</li>
         <li><strong>Záložky</strong> Karta osoby, Strom a Zobrazení.</li>
@@ -187,7 +203,7 @@
         osobě, odeberete ji jen od jedné osoby nebo smažete všem a kdykoli ji uložíte zpět na disk.
         Šipkami pod obrázkem listujete fotkami osoby. Když se odkazovaný soubor na disku přesune,
         program ho pomůže znovu najít, i hromadně pro celou složku
-        (<strong>Nástroje → Fotky a soubory</strong>).</p>
+        (<strong>Rodokmen → Fotky a soubory</strong>).</p>
 
       <h2 id="datum">Zápis dat</h2>
       <p>Program rozumí těmto zápisům:</p>
@@ -199,7 +215,7 @@
         <li><code>odhadem 1890</code>, <code>vypočteno 1890</code></li>
       </ul>
       <p>Jiný text se uloží tak, jak je, ale nepoužije se pro řazení ani kontroly. Program na to pod polem
-        upozorní. Rozdíl mezi dvěma daty nebo den v týdnu spočítá <strong>Nástroje → Kalkulačka dat</strong>.</p>
+        upozorní. Rozdíl mezi dvěma daty nebo den v týdnu spočítá <strong>Přehledy → Kalkulačka dat</strong>.</p>
 
       <h2 id="kontrola">Kontrola údajů</h2>
       <p>Formulář průběžně upozorňuje na data, která nedávají smysl (31.2., rok 148), a na časové
@@ -208,7 +224,7 @@
         a pod ním je vysvětlení:</p>
       <figure class="fig"><a href="img/napoveda/kontrola.webp"><img src="img/napoveda/kontrola.webp" width="800" height="231" alt="Upozornění ve formuláři: Pohřeb je dřív než úmrtí" loading="lazy" decoding="async" /></a></figure>
       <p>U přibližných dat program počítá s rezervou. Upozornění uložení nebrání, je to jen pomoc.
-        Celý rodokmen najednou zkontroluje <strong>Nástroje → Kontrola rodokmenu…</strong>;
+        Celý rodokmen najednou zkontroluje <strong>Rodokmen → Kontrola rodokmenu…</strong>;
         když je vše v pořádku, napíše, že se nenašly žádné rozpory. Meze kontrol (třeba nejvyšší věk)
         upravíte v <a href="#nastaveni">Nastavení</a>.</p>
 
@@ -261,7 +277,7 @@
       <p>Strom se vejde na jednu stránku, rozdělí se na více listů ke slepení, nebo se vytiskne jako
         plakát na jednu velkou stránku. Uložit ho jde i jako obrázek PNG nebo SVG.
         Prázdné nebo vyplněné formuláře osob k ručnímu doplnění najdete v nabídce
-        <strong>Export → Formuláře osob (PDF)…</strong>.</p>
+        <strong>Soubor → Exportovat → Formuláře osob (PDF)…</strong>.</p>
 
       <h2 id="zivotopis">Životopis a kniha rodu</h2>
       <p>Tlačítko <strong>Životopis</strong> na kartě osoby sestaví z údajů rodokmenu souvislý text:
@@ -271,60 +287,61 @@
         na které odkazují čísla v textu. Text jde zkopírovat, uložit, nebo uložit a vytisknout jako
         PDF s portrétem.</p>
       <figure class="fig"><a href="img/napoveda/kniha.webp"><img src="img/napoveda/kniha.webp" width="574" height="534" alt="Okno Kniha rodu s volbou počtu generací a obsahu knihy" loading="lazy" decoding="async" /></a></figure>
-      <p><strong>Export → Kniha rodu (PDF)…</strong> spojí do jednoho PDF životopisy vybrané osoby
+      <p><strong>Soubor → Exportovat → Kniha rodu (PDF)…</strong> spojí do jednoho PDF životopisy vybrané osoby
         a jejích potomků po generacích, s fotkami a volitelně s časovou osou. Každá osoba má číslo
         (1.2.3) a u dětí je odkaz, kde se o nich píše dál. Údaje žijících osob jde skrýt.</p>
 
       <h2 id="prehledy">Hledání, výročí, statistika</h2>
-      <p>Další pomocníky najdete v nabídce <strong>Nástroje</strong>:</p>
-      <figure class="fig"><a href="img/napoveda/nastroje.webp"><img src="img/napoveda/nastroje.webp" width="504" height="622" alt="Otevřená nabídka Nástroje" loading="lazy" decoding="async" /></a></figure>
+      <p>Přehledy nad celým rodokmenem najdete v nabídce <strong>Přehledy</strong>:</p>
+      <figure class="fig"><a href="img/napoveda/prehledy.webp"><img src="img/napoveda/prehledy.webp" width="288" height="265" alt="Otevřená nabídka Přehledy" loading="lazy" decoding="async" /></a></figure>
       <h3 id="hledani">Hledání</h3>
-      <p><strong>Nástroje → Hledat…</strong> hledá ve jménech, místech, povoláních, poznámkách i dalších
+      <p><strong>Přehledy → Hledat…</strong> hledá ve jménech, místech, povoláních, poznámkách i dalších
         údajích. Zaškrtnutím vyberete, kde se má hledat (<strong>Vybrat vše</strong> zaškrtne vše).
         Při více slovech musí osoba obsahovat všechna. Na záložce <strong>Data</strong> hledáte
         podle data, například všechny narozené mezi lety 1850 a 1900.</p>
       <figure class="fig"><a href="img/napoveda/hledat.webp"><img src="img/napoveda/hledat.webp" width="800" height="678" alt="Okno Hledat: hledání slov kovář Telč našlo dvě osoby" loading="lazy" decoding="async" /></a></figure>
       <h3 id="vyroci">Výročí a kalendář</h3>
-      <p><strong>Nástroje → Výročí a kalendář</strong> ukáže narozeniny, výročí svateb a úmrtí v měsíci.
+      <p><strong>Přehledy → Výročí a kalendář</strong> ukáže narozeniny, výročí svateb a úmrtí v měsíci.
         Na další záložce vytvoříte kalendář výročí do PDF nebo soubor pro kalendář v telefonu.
         Program může na blížící se výročí upozornit při otevření rodokmenu.</p>
       <figure class="fig"><a href="img/napoveda/vyroci.webp"><img src="img/napoveda/vyroci.webp" width="800" height="457" alt="Okno Výročí a kalendář se seznamem výročí v prosinci" loading="lazy" decoding="async" /></a></figure>
       <h3 id="statistika">Statistika</h3>
-      <p><strong>Nástroje → Statistika</strong> spočítá osoby, generace a sňatky, nejstarší a nejmladší
+      <p><strong>Přehledy → Statistika</strong> spočítá osoby, generace a sňatky, nejstarší a nejmladší
         osoby, průměrnou délku života, nejčastější jména a další zajímavosti. Výsledek jde vytisknout
         nebo uložit do PDF.</p>
       <figure class="fig"><a href="img/napoveda/statistika.webp"><img src="img/napoveda/statistika.webp" width="800" height="771" alt="Okno Statistika s přehledem rodokmenu" loading="lazy" decoding="async" /></a></figure>
       <h3 id="dalsi-nastroje">Další nástroje</h3>
-      <p>V nabídce jsou také <strong>Skupiny</strong> (třeba „Rod z Telče“) s hromadným vyplněním údajů,
+      <p>V nabídce <strong>Rodokmen</strong> jsou také <strong>Skupiny</strong> (třeba „Rod z Telče“) s hromadným vyplněním údajů,
         <strong>Prameny</strong> (matriky, sčítání lidu, knihy a odkazy na skeny),
-        <strong>Seznam osob po generacích</strong>, <strong>Možné duplicity</strong> (osoby zapsané
-        dvakrát) se sloučením, <strong>Hromadné mazání</strong>, <strong>Kalkulačka dat</strong>,
-        spojení dvou rodokmenů s rozpoznáním shodných osob a nový rodokmen z vybraných osob.</p>
+        <strong>Možné duplicity</strong> (osoby zapsané dvakrát) se sloučením a <strong>Hromadné mazání</strong>.
+        V Přehledech je <strong>Seznam osob po generacích</strong> a <strong>Kalkulačka dat</strong>.
+        Spojení dvou rodokmenů s rozpoznáním shodných osob najdete v <strong>Soubor → Importovat</strong>
+        a nový rodokmen z vybraných osob přímo v nabídce <strong>Soubor</strong>.</p>
 
       <h2 id="mista">Místa a mapa</h2>
-      <p><strong>Nástroje → Správa míst…</strong> ukáže všechna místa v rodokmenu a kolikrát se
+      <p><strong>Rodokmen → Správa míst…</strong> ukáže všechna místa v rodokmenu a kolikrát se
         používají. U místa zapíšete nadřazené místo (obec leží v okrese), souřadnice, historické
         nebo cizojazyčné názvy (Mährisch Ostrau) a varianty jednoho místa sloučíte.
         Tlačítko <strong>Doplnit souřadnice…</strong> je navrhne podle seznamu obcí ČR a SR:</p>
       <figure class="fig"><a href="img/napoveda/mista.webp"><img src="img/napoveda/mista.webp" width="800" height="588" alt="Okno Správa míst s návrhy souřadnic podle seznamu obcí" loading="lazy" decoding="async" /></a></figure>
       <p>Jisté návrhy jsou zaškrtnuté, u obcí stejného jména rozhodnete sami. Místa se souřadnicemi
-        pak ukáže <strong>Nástroje → Mapa…</strong>, i se šipkami, kam se osoby stěhovaly:</p>
+        pak ukáže <strong>Přehledy → Mapa…</strong>, i se šipkami, kam se osoby stěhovaly:</p>
       <figure class="fig"><a href="img/napoveda/mapa.webp"><img src="img/napoveda/mapa.webp" width="800" height="721" alt="Mapa s místy rodokmenu a šipkami stěhování" loading="lazy" decoding="async" /></a></figure>
 
       <h2 id="gedcom">GEDCOM</h2>
-      <p>GEDCOM je společný formát programů na rodokmeny. Přes <strong>Import → GEDCOM…</strong>
+      <p>GEDCOM je společný formát programů na rodokmeny. Přes <strong>Soubor → Importovat → GEDCOM…</strong>
         načtete soubor <code>.ged</code> z jiného programu (verze 5.5, 5.5.1 i 7.0, také zabalený
         do zipu nebo GEDZIP). Program si poradí i se staršími kódováními a na konci ukáže,
         co případně nepřevedl.</p>
-      <figure class="fig"><a href="img/napoveda/export-menu.webp"><img src="img/napoveda/export-menu.webp" width="432" height="223" alt="Otevřená nabídka Export" loading="lazy" decoding="async" /></a></figure>
-      <p>Přes <strong>Export → GEDCOM…</strong> rodokmen uložíte pro jiné programy:</p>
+      <figure class="fig"><a href="img/napoveda/export-menu.webp"><img src="img/napoveda/export-menu.webp" width="552" height="372" alt="Otevřená nabídka Soubor s podnabídkou Exportovat" loading="lazy" decoding="async" /></a></figure>
+      <p>Přes <strong>Soubor → Exportovat → GEDCOM…</strong> rodokmen uložíte pro jiné programy:</p>
       <figure class="fig"><a href="img/napoveda/gedcom.webp"><img src="img/napoveda/gedcom.webp" width="574" height="506" alt="Okno Export GEDCOM s volbou verze a fotek" loading="lazy" decoding="async" /></a></figure>
       <p>Zvolíte verzi 5.5.1 (nejrozšířenější) nebo 7.0, zda se mají přibalit fotky a dokumenty
         (do složky vedle souboru nebo do jednoho balíčku GEDZIP) a zda u žijících osob ponechat
         jen jméno a vazby.</p>
 
       <h2 id="web">Webové stránky</h2>
-      <p><strong>Export → Webové stránky…</strong> vytvoří z rodokmenu hotový web: stránky osob,
+      <p><strong>Soubor → Exportovat → Webové stránky…</strong> vytvoří z rodokmenu hotový web: stránky osob,
         rody, interaktivní strom, místa s mapou, fotky, statistiku a hledání.</p>
       <figure class="fig"><a href="img/napoveda/web.webp"><img src="img/napoveda/web.webp" width="800" height="771" alt="Okno Webové stránky s nadpisem, vzhledem a ochranou soukromí" loading="lazy" decoding="async" /></a></figure>
       <p>Vlevo zapíšete nadpis a úvodní text, vyberete vzhled (pět barevných motivů) a části webu.
@@ -334,7 +351,7 @@
         přímo z disku nebo flashky.</p>
 
       <h2 id="tabulka">Tabulka pro Excel</h2>
-      <p><strong>Export → Tabulka (Excel, CSV)…</strong> uloží seznam osob jako tabulku XLSX
+      <p><strong>Soubor → Exportovat → Tabulka (Excel, CSV)…</strong> uloží seznam osob jako tabulku XLSX
         (pro Excel) nebo CSV.</p>
       <figure class="fig"><a href="img/napoveda/tabulka.webp"><img src="img/napoveda/tabulka.webp" width="800" height="672" alt="Okno Export tabulky s výběrem sloupců a náhledem" loading="lazy" decoding="async" /></a></figure>
       <p>Vlevo zaškrtnete sloupce (jména, data, místa, rodiče, partneři a další údaje), šipkami
@@ -346,18 +363,18 @@
         není potřeba a o práci nepřijdete ani při výpadku proudu.</p>
       <p>Nový nebo převedený rodokmen ještě soubor nemá. V liště je u něj tlačítko
         <strong>Uložit…</strong>, kterým zvolíte, kam se uloží. Kopii rodokmenu do jiného souboru
-        uložíte v panelu <strong>O rodokmenu</strong>.</p>
+        uložíte v <strong>Rodokmen → Údaje o rodokmenu</strong>.</p>
 
       <h2 id="zalohy">Zálohy</h2>
-      <p>Program si při práci sám dělá zálohy rodokmenu. Najdete je v panelu
-        <strong>O rodokmenu</strong> pod tlačítkem <strong>Zálohy…</strong>:</p>
-      <figure class="fig"><a href="img/napoveda/info.webp"><img src="img/napoveda/info.webp" width="800" height="323" alt="Panel O rodokmenu s tlačítky Uložit kopii jako, Zálohy a Historie změn" loading="lazy" decoding="async" /></a></figure>
+      <p>Program si při práci sám dělá zálohy rodokmenu. Najdete je v <strong>Rodokmen → Údaje
+        o rodokmenu</strong> pod tlačítkem <strong>Zálohy…</strong>:</p>
+      <figure class="fig"><a href="img/napoveda/info.webp"><img src="img/napoveda/info.webp" width="800" height="323" alt="Údaje o rodokmenu s tlačítky Uložit kopii jako, Zálohy a Historie změn" loading="lazy" decoding="async" /></a></figure>
       <figure class="fig"><a href="img/napoveda/zalohy.webp"><img src="img/napoveda/zalohy.webp" width="574" height="376" alt="Okno Zálohy rodokmenu se seznamem záloh" loading="lazy" decoding="async" /></a></figure>
       <p>Zálohu obnovíte tlačítkem <strong>Obnovit</strong> u zvoleného data. Pokud by se soubor
         rodokmenu poškodil, program to při otevření pozná a sám nabídne obnovu ze zálohy.</p>
 
       <h2 id="heslo">Heslo k rodokmenu</h2>
-      <p>V nabídce <strong>Nástroje → Heslo k rodokmenu…</strong> rodokmen ochráníte heslem.
+      <p>V nabídce <strong>Soubor → Heslo k rodokmenu…</strong> rodokmen ochráníte heslem.
         Celý soubor se pak zašifruje, včetně fotek, dokumentů a automatických záloh, a bez hesla
         ho nikdo nepřečte. Změnit nebo zrušit heslo jde jen se současným heslem.</p>
       <figure class="fig"><a href="img/napoveda/heslo.webp"><img src="img/napoveda/heslo.webp" width="574" height="511" alt="Okno Heslo k rodokmenu" loading="lazy" decoding="async" /></a></figure>
@@ -366,8 +383,8 @@
 
       <h2 id="zpet">Zpět a znovu</h2>
       <p>Zahnutými šipkami <strong>Zpět</strong> a <strong>Znovu</strong> vlevo v liště vrátíte nebo znovu
-        provedete jakoukoli úpravu, i smazání osoby. Po najetí myší tlačítko ukáže, co vrátí. Tlačítko
-        <strong>Historie</strong> vedle nich vypíše všechny kroky:</p>
+        provedete jakoukoli úpravu, i smazání osoby. Po najetí myší tlačítko ukáže, co vrátí.
+        <strong>Rodokmen → Historie změn…</strong> vypíše všechny kroky:</p>
       <figure class="fig"><a href="img/napoveda/historie.webp"><img src="img/napoveda/historie.webp" width="574" height="387" alt="Okno Historie změn se seznamem úprav" loading="lazy" decoding="async" /></a></figure>
       <p>Kliknutím na řádek se vrátíte ke kterémukoli kroku. Historie platí do zavření rodokmenu,
         starší stavy najdete v <a href="#zalohy">zálohách</a>.</p>

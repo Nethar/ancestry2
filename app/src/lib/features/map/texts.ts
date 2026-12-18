@@ -23,6 +23,11 @@ export const tx = localized({
     } as Record<string, string>,
     paths: "stěhování",
     pathsTitle: "Čáry mezi místy, kde osoba postupně žila (od narození po úmrtí)",
+    year: "do roku",
+    yearTitle: "Ukázat jen události do zvoleného roku; události bez data se skryjí",
+    play: "Přehrát",
+    stop: "Zastavit",
+    yearLabel: "Rok",
     online: "podklad z internetu",
     onlineTitle:
       "Mapový podklad OpenStreetMap. Stahují se jen obrázky mapy, z rodokmenu se nic neodesílá; prohlédnuté oblasti fungují i bez internetu.",
@@ -35,7 +40,7 @@ export const tx = localized({
     summary: (places: number, paths: number) =>
       `${places} ${pluralCs(places, "místo", "místa", "míst")} na mapě` +
       (paths ? `, ${paths} ${pluralCs(paths, "osoba se stěhovala", "osoby se stěhovaly", "osob se stěhovalo")}` : ""),
-    empty: "Žádné místo zatím nemá souřadnice. Doplníte je v Nástroje → Správa míst.",
+    empty: "Žádné místo zatím nemá souřadnice. Doplníte je v nabídce Rodokmen → Správa míst.",
     missing: (n: number) =>
       `${n} ${pluralCs(n, "událost je", "události jsou", "událostí je")} v místech bez souřadnic (doplníte je ve Správě míst):`,
     help: "Klepnutím na místo zobrazíte osoby a události.",
@@ -56,6 +61,11 @@ export const tx = localized({
     kinds: { birth: "narodenie", marriage: "sobáše", residence: "bydliská", death: "úmrtia", other: "ostatné" },
     paths: "sťahovanie",
     pathsTitle: "Čiary medzi miestami, kde osoba postupne žila (od narodenia po úmrtie)",
+    year: "do roku",
+    yearTitle: "Ukázať len udalosti do zvoleného roku; udalosti bez dátumu sa skryjú",
+    play: "Prehrať",
+    stop: "Zastaviť",
+    yearLabel: "Rok",
     online: "podklad z internetu",
     onlineTitle:
       "Mapový podklad OpenStreetMap. Sťahujú sa len obrázky mapy, z rodokmeňa sa nič neodosiela; prezreté oblasti fungujú aj bez internetu.",
@@ -68,7 +78,7 @@ export const tx = localized({
     summary: (places: number, paths: number) =>
       `${places} ${pluralCs(places, "miesto", "miesta", "miest")} na mape` +
       (paths ? `, ${paths} ${pluralCs(paths, "osoba sa sťahovala", "osoby sa sťahovali", "osôb sa sťahovalo")}` : ""),
-    empty: "Žiadne miesto zatiaľ nemá súradnice. Doplníte ich v Nástroje → Správa miest.",
+    empty: "Žiadne miesto zatiaľ nemá súradnice. Doplníte ich v ponuke Rodokmeň → Správa miest.",
     missing: (n: number) =>
       `${n} ${pluralCs(n, "udalosť je", "udalosti sú", "udalostí je")} v miestach bez súradníc (doplníte ich v Správe miest):`,
     help: "Kliknutím na miesto zobrazíte osoby a udalosti.",
@@ -88,6 +98,11 @@ export const tx = localized({
     kinds: { birth: "births", marriage: "marriages", residence: "residences", death: "deaths", other: "other" },
     paths: "migrations",
     pathsTitle: "Lines between the places where a person lived, from birth to death",
+    year: "up to year",
+    yearTitle: "Show only events up to the chosen year; undated events are hidden",
+    play: "Play",
+    stop: "Stop",
+    yearLabel: "Year",
     online: "online base map",
     onlineTitle:
       "OpenStreetMap base map. Only map images are downloaded, nothing from your tree is sent; areas you have viewed also work offline.",
@@ -100,7 +115,7 @@ export const tx = localized({
     summary: (places: number, paths: number) =>
       `${places} ${places === 1 ? "place" : "places"} on the map` +
       (paths ? `, ${paths} ${paths === 1 ? "person moved" : "people moved"}` : ""),
-    empty: "No place has coordinates yet. Add them in Tools → Place manager.",
+    empty: "No place has coordinates yet. Add them in Tree → Place manager.",
     missing: (n: number) =>
       `${n} ${n === 1 ? "event is" : "events are"} in places without coordinates (add them in the Place manager):`,
     help: "Click a place to see its people and events.",
@@ -120,6 +135,11 @@ export const tx = localized({
     kinds: { birth: "Geburten", marriage: "Heiraten", residence: "Wohnorte", death: "Sterbefälle", other: "Sonstige" },
     paths: "Wanderungen",
     pathsTitle: "Linien zwischen den Orten, an denen eine Person nacheinander lebte (von der Geburt bis zum Tod)",
+    year: "bis zum Jahr",
+    yearTitle: "Nur Ereignisse bis zum gewählten Jahr zeigen; undatierte Ereignisse werden ausgeblendet",
+    play: "Abspielen",
+    stop: "Anhalten",
+    yearLabel: "Jahr",
     online: "Online-Kartengrundlage",
     onlineTitle:
       "Kartengrundlage OpenStreetMap. Es werden nur Kartenbilder geladen, aus dem Stammbaum wird nichts gesendet; bereits angesehene Gebiete funktionieren auch offline.",
@@ -132,7 +152,7 @@ export const tx = localized({
     summary: (places: number, paths: number) =>
       `${places} ${places === 1 ? "Ort" : "Orte"} auf der Karte` +
       (paths ? `, ${paths} ${paths === 1 ? "Person zog um" : "Personen zogen um"}` : ""),
-    empty: "Noch kein Ort hat Koordinaten. Sie lassen sich unter Extras → Ortsverwaltung ergänzen.",
+    empty: "Noch kein Ort hat Koordinaten. Sie lassen sich unter Stammbaum → Ortsverwaltung ergänzen.",
     missing: (n: number) =>
       `${n} ${n === 1 ? "Ereignis liegt" : "Ereignisse liegen"} an Orten ohne Koordinaten (in der Ortsverwaltung ergänzen):`,
     help: "Klicken Sie auf einen Ort, um Personen und Ereignisse zu sehen.",
@@ -152,6 +172,11 @@ export const tx = localized({
     kinds: { birth: "naissances", marriage: "mariages", residence: "résidences", death: "décès", other: "autres" },
     paths: "migrations",
     pathsTitle: "Lignes entre les lieux où une personne a vécu successivement (de la naissance au décès)",
+    year: "jusqu'en",
+    yearTitle: "N'afficher que les événements jusqu'à l'année choisie ; les événements sans date sont masqués",
+    play: "Lecture",
+    stop: "Arrêter",
+    yearLabel: "Année",
     online: "fond de carte en ligne",
     onlineTitle:
       "Fond de carte OpenStreetMap. Seules les images de la carte sont téléchargées, rien de votre arbre n’est envoyé ; les zones déjà consultées restent disponibles hors ligne.",
@@ -164,7 +189,7 @@ export const tx = localized({
     summary: (places: number, paths: number) =>
       `${places} ${places === 1 ? "lieu" : "lieux"} sur la carte` +
       (paths ? `, ${paths} ${paths === 1 ? "personne a migré" : "personnes ont migré"}` : ""),
-    empty: "Aucun lieu n’a encore de coordonnées. Ajoutez-les dans Outils → Gestion des lieux.",
+    empty: "Aucun lieu n’a encore de coordonnées. Ajoutez-les dans Arbre → Gestion des lieux.",
     missing: (n: number) =>
       `${n} ${n === 1 ? "événement se trouve" : "événements se trouvent"} dans des lieux sans coordonnées (à compléter dans la Gestion des lieux) :`,
     help: "Cliquez sur un lieu pour voir ses personnes et événements.",
@@ -184,6 +209,11 @@ export const tx = localized({
     kinds: { birth: "urodzenia", marriage: "śluby", residence: "zamieszkania", death: "zgony", other: "inne" },
     paths: "migracje",
     pathsTitle: "Linie między miejscami, w których osoba kolejno mieszkała (od urodzenia do zgonu)",
+    year: "do roku",
+    yearTitle: "Pokaż tylko zdarzenia do wybranego roku; zdarzenia bez daty są ukryte",
+    play: "Odtwórz",
+    stop: "Zatrzymaj",
+    yearLabel: "Rok",
     online: "podkład z internetu",
     onlineTitle:
       "Podkład mapowy OpenStreetMap. Pobierane są tylko obrazy mapy, z drzewa nic nie jest wysyłane; obejrzane obszary działają także offline.",
@@ -196,7 +226,7 @@ export const tx = localized({
     summary: (places: number, paths: number) =>
       `${places} ${pluralPl(places, "miejsce", "miejsca", "miejsc")} na mapie` +
       (paths ? `, ${paths} ${pluralPl(paths, "osoba się przeprowadzała", "osoby się przeprowadzały", "osób się przeprowadzało")}` : ""),
-    empty: "Żadne miejsce nie ma jeszcze współrzędnych. Uzupełnisz je w Narzędzia → Zarządzanie miejscami.",
+    empty: "Żadne miejsce nie ma jeszcze współrzędnych. Uzupełnisz je w menu Drzewo → Zarządzanie miejscami.",
     missing: (n: number) =>
       `${n} ${pluralPl(n, "zdarzenie jest", "zdarzenia są", "zdarzeń jest")} w miejscach bez współrzędnych (uzupełnij w Zarządzaniu miejscami):`,
     help: "Kliknij miejsce, aby zobaczyć osoby i zdarzenia.",
@@ -216,6 +246,11 @@ export const tx = localized({
     kinds: { birth: "nascimentos", marriage: "casamentos", residence: "residências", death: "óbitos", other: "outros" },
     paths: "migrações",
     pathsTitle: "Linhas entre os locais onde uma pessoa viveu sucessivamente (do nascimento ao óbito)",
+    year: "até ao ano",
+    yearTitle: "Mostrar apenas os eventos até ao ano escolhido; os eventos sem data ficam ocultos",
+    play: "Reproduzir",
+    stop: "Parar",
+    yearLabel: "Ano",
     online: "mapa de base online",
     onlineTitle:
       "Mapa de base OpenStreetMap. Só são transferidas imagens do mapa, nada da árvore é enviado; as zonas já vistas funcionam também sem internet.",
@@ -228,7 +263,7 @@ export const tx = localized({
     summary: (places: number, paths: number) =>
       `${places} ${places === 1 ? "local" : "locais"} no mapa` +
       (paths ? `, ${paths} ${paths === 1 ? "pessoa mudou de residência" : "pessoas mudaram de residência"}` : ""),
-    empty: "Nenhum local tem ainda coordenadas. Pode acrescentá-las em Ferramentas → Gestão de locais.",
+    empty: "Nenhum local tem ainda coordenadas. Pode acrescentá-las em Árvore → Gestão de locais.",
     missing: (n: number) =>
       `${n} ${n === 1 ? "acontecimento está" : "acontecimentos estão"} em locais sem coordenadas (complete-as na Gestão de locais):`,
     help: "Clique num local para ver as pessoas e os acontecimentos.",

@@ -25,6 +25,26 @@ export const cs = {
   },
 
   /** Hlavní lišta okna. */
+  /** Horní lišta s nabídkami (Soubor, Rodokmen, Přehledy, Nápověda). */
+  menu: {
+    file: "Soubor",
+    tree: "Rodokmen",
+    // nabídka s mapou, časovou osou, statistikou, výročími a seznamy osob
+    views: "Přehledy",
+    help: "Nápověda",
+    newTree: "Nový rodokmen",
+    open: "Otevřít…",
+    // podnabídka se seznamem naposledy otevřených souborů
+    recent: "Naposledy otevřené",
+    close: "Zavřít",
+    import: "Importovat",
+    export: "Exportovat",
+    // dříve tlačítko „O rodokmenu“: název, autor, poznámka a souhrn rodokmenu
+    treeInfo: "Údaje o rodokmenu",
+    history: "Historie změn…",
+    settings: "Nastavení…",
+  },
+
   toolbar: {
     /** Nový (prázdný) rodokmen. */
     newTree: "Nový",
@@ -106,6 +126,7 @@ export const cs = {
     count: (shown: number, total: number) => `${shown} z ${total} osob`,
     sortTitle: "Řazení seznamu",
     sortName: "podle jména",
+    sortBirthName: "podle rodného příjmení",
     sortBirth: "podle narození",
     sortId: "podle ID",
     sortFilled: "podle vyplnění",
@@ -157,6 +178,7 @@ export const cs = {
 
   /** Úvodní obrazovka bez otevřeného rodokmenu. */
   start: {
+    newTree: "Nový rodokmen",
     intro: "Otevřete rodokmen. Program otevře i rodokmeny ze starších verzí (.ancestry, .rodz, .rodx, .rod).",
     openTree: "Otevřít rodokmen…",
     recent: "Naposledy otevřené",
