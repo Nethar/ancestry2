@@ -4,7 +4,14 @@
     <meta charset="utf-8" />
     <link rel="icon" href="%sveltekit.assets%/favicon.svg" type="image/svg+xml" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
     <title>Ancestry 2</title>
+    <!-- Barva pozadí hned od prvního vykreslení, než se načtou styly programu
+         (jinak tmavý vzhled při spuštění krátce blikne bíle). -->
+    <style>
+      html, body { background: #f6f7f9; }
+      @media (prefers-color-scheme: dark) { html, body { background: #1b1d21; } }
+    </style>
     %sveltekit.head%
   </head>
   <body data-sveltekit-preload-data="hover">
