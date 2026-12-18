@@ -1,23 +1,11 @@
-// Nástroje → Podpořte Atavii a Zkontrolovat aktualizace.
+// Nápověda › Podpořte Atavii a Zkontrolovat aktualizace.
 import { test } from "node:test";
-import {
-  By,
-  byText,
-  click,
-  containing,
-  driver,
-  el,
-  gone,
-  inModal,
-  useApp,
-  assert,
-} from "./helpers.mjs";
+import { By, byText, click, containing, driver, el, gone, inModal, useApp, assert, menu } from "./helpers.mjs";
 
 useApp();
 
 test("Podpořte Atavii", async () => {
-  await click(byText("Nástroje ▾", "button"));
-  await click(byText("Podpořte Atavii", "button"));
+  await menu("Nápověda", "Podpořte Atavii");
   await el(containing("Líbí se vám program Atavia?"));
   await el(containing("bez nároku na protiplnění"));
   // QR platba a číslo účtu napsané i přímo (pro platbu bez QR kódu a ze zahraničí)
@@ -48,14 +36,13 @@ test("po třech měsících se okno připomene samo, pak zase až za tři měsí
   await gone(By.css("[aria-modal]"));
   // hned po připomenutí se okno znovu neukáže
   await driver.navigate().refresh();
-  await el(byText("Nástroje ▾", "button"), 20000);
+  await el(byText("Soubor", "button"), 20000);
   await new Promise((r) => setTimeout(r, 5000));
   assert.equal((await driver.findElements(By.css("[aria-modal]"))).length, 0);
 });
 
 test("ruční kontrola aktualizací ukáže výsledek", async () => {
-  await click(byText("Nástroje ▾", "button"));
-  await click(byText("Zkontrolovat aktualizace…", "button"));
+  await menu("Nápověda", "Zkontrolovat aktualizace…");
   await el(containing("Nainstalovaná verze"));
   // bez připojení nebo s nejnovější verzí se objeví Zavřít, s novou verzí Později
   // okno se po dokončení kontroly překreslí, takže tlačítko může mezitím zastarat

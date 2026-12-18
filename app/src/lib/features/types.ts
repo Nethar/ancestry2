@@ -32,11 +32,11 @@ export interface AppApi {
 
 /** Kde se funkce nabízí. */
 export type FeatureMenu =
-  /** nabídka Soubor (importy, nový rodokmen z …) */
+  /** nabídka Soubor › Importovat (pořadí a zařazení v nabídkách viz $lib/menu/layout.ts) */
   | "file"
-  /** nabídka Export */
+  /** nabídka Soubor › Exportovat */
   | "export"
-  /** nabídka Nástroje (výročí, statistiky, hledání …) */
+  /** nabídky Rodokmen, Přehledy nebo Nápověda podle $lib/menu/layout.ts (nezařazené do Přehledů) */
   | "tools"
   /** tlačítko na kartě osoby (dostane vybranou osobu v app.selected) */
   | "person";

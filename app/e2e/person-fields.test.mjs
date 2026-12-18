@@ -5,20 +5,7 @@ import { test } from "node:test";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import {
-  assert,
-  By,
-  byText,
-  click,
-  containing,
-  driver,
-  el,
-  gone,
-  inModal,
-  Key,
-  modal,
-  useApp,
-} from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, inModal, Key, modal, useApp, newTree } from "./helpers.mjs";
 
 useApp();
 
@@ -57,7 +44,7 @@ async function saveEdit() {
 }
 
 test("rodokmen se třemi osobami", async () => {
-  await click(byText("Nový", "button"));
+  await newTree();
   await modal();
   await (await inModal(By.css('input[placeholder="Jméno"]'))).sendKeys("Ludmila");
   await (await inModal(By.css('input[placeholder="Příjmení"]'))).sendKeys("Bydlíková");

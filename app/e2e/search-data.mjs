@@ -1,6 +1,6 @@
 // Společná syntetická data pro testy hledání, skupin, hromadných operací a kontroly:
 // Jan Testovací (* 1900, Třebíč) a jeho otec Josef (* 1950, tedy mladší než syn).
-import { By, byText, click, containing, el, gone, inModal, modal } from "./helpers.mjs";
+import { By, byText, click, containing, el, gone, inModal, modal, newTree, menu } from "./helpers.mjs";
 
 async function fillPerson(given, surname, date, place) {
   await modal();
@@ -15,7 +15,7 @@ async function fillPerson(given, surname, date, place) {
 }
 
 export async function familyTree() {
-  await click(byText("Nový", "button"));
+  await newTree();
   await fillPerson("Jan", "Testovací", "1900", "Třebíč");
   await (await inModal(By.xpath(".//label[contains(., 'muž')]/input"))).click();
   await (await inModal(byText("Přidat", "button"))).click();
@@ -29,10 +29,16 @@ export async function familyTree() {
   await el(containing("2 z 2 osob"));
 }
 
-/** Otevře funkci z nabídky Nástroje (nebo jiné). */
-export async function openTool(label, menu = "Nástroje ▾") {
-  await click(byText(menu, "button"));
-  await click(byText(label, "button"));
+/** Kde v horní liště je která funkce. */
+const WHERE = {
+  "Hledat…": ["Přehledy"],
+  "Mapa…": ["Přehledy"],
+  "Časová osa…": ["Přehledy"],
+};
+
+/** Otevře funkci z horní lišty (výchozí nabídka Rodokmen, jinak podle WHERE nebo cesty). */
+export async function openTool(label, ...path) {
+  await menu(...(path.length ? path : (WHERE[label] ?? ["Rodokmen"])), label);
   return modal();
 }
 

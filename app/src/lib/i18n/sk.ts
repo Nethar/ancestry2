@@ -16,6 +16,22 @@ const messages: Translation = {
     keepEditing: "Pokračovať v úpravách",
     discard: "Zahodiť",
   },
+  menu: {
+    file: "Súbor",
+    tree: "Rodokmeň",
+    views: "Prehľady",
+    help: "Pomocník",
+    newTree: "Nový rodokmeň",
+    open: "Otvoriť…",
+    recent: "Naposledy otvorené",
+    close: "Zavrieť",
+    import: "Importovať",
+    export: "Exportovať",
+    treeInfo: "Údaje o rodokmeni",
+    history: "História zmien…",
+    settings: "Nastavenia…",
+  },
+
   toolbar: {
     newTree: "Nový",
     open: "Otvoriť…",
@@ -78,6 +94,7 @@ const messages: Translation = {
     count: (shown, total) => `${shown} z ${total} ${pluralCs(total, "osoby", "osôb", "osôb")}`,
     sortTitle: "Zoradenie zoznamu",
     sortName: "podľa mena",
+    sortBirthName: "podľa rodného priezviska",
     sortBirth: "podľa narodenia",
     sortId: "podľa ID",
     sortFilled: "podľa vyplnenia",
@@ -119,6 +136,7 @@ const messages: Translation = {
     addFirst: "Pridať prvú osobu",
   },
   start: {
+    newTree: "Nový rodokmeň",
     intro: "Otvorte rodokmeň. Program otvorí aj rodokmene zo starších verzií (.ancestry, .rodz, .rodx, .rod).",
     openTree: "Otvoriť rodokmeň…",
     recent: "Naposledy otvorené",

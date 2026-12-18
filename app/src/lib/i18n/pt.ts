@@ -18,6 +18,22 @@ const messages: Translation = {
     keepEditing: "Continuar a editar",
     discard: "Descartar",
   },
+  menu: {
+    file: "Ficheiro",
+    tree: "Árvore",
+    views: "Relatórios",
+    help: "Ajuda",
+    newTree: "Nova árvore",
+    open: "Abrir…",
+    recent: "Abertos recentemente",
+    close: "Fechar",
+    import: "Importar",
+    export: "Exportar",
+    treeInfo: "Dados da árvore",
+    history: "Histórico de alterações…",
+    settings: "Definições…",
+  },
+
   toolbar: {
     newTree: "Nova",
     open: "Abrir…",
@@ -80,6 +96,7 @@ const messages: Translation = {
     count: (shown, total) => `${shown} de ${total} ${pessoas(total)}`,
     sortTitle: "Ordenação da lista",
     sortName: "por nome",
+    sortBirthName: "por apelido de nascimento",
     sortBirth: "por nascimento",
     sortId: "por ID",
     sortFilled: "por preenchimento",
@@ -120,6 +137,7 @@ const messages: Translation = {
     addFirst: "Adicionar a primeira pessoa",
   },
   start: {
+    newTree: "Nova árvore",
     intro: "Abra uma árvore genealógica. O programa também abre árvores de versões anteriores (.ancestry, .rodz, .rodx, .rod).",
     openTree: "Abrir árvore…",
     recent: "Abertas recentemente",

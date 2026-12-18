@@ -4,6 +4,7 @@ import { pluralCs, pluralPl } from "$lib/i18n/plural";
 
 export const tx = localized({
   cs: {
+    mapy: "Ukázat na mapy.com",
     menu: "Správa míst…",
     menuTitle: "Upravit místa: nadřazené místo, souřadnice, historické názvy, sloučení variant",
     title: "Správa míst",
@@ -76,6 +77,7 @@ export const tx = localized({
     source: "Seznam obcí: GeoNames (CC BY 4.0)",
   },
   sk: {
+    mapy: "Ukázať na mapy.com",
     menu: "Správa miest…",
     menuTitle: "Upraviť miesta: nadradené miesto, súradnice, historické názvy, zlúčenie variantov",
     title: "Správa miest",
@@ -146,6 +148,7 @@ export const tx = localized({
     source: "Zoznam obcí: GeoNames (CC BY 4.0)",
   },
   en: {
+    mapy: "Show on mapy.com",
     menu: "Place manager…",
     menuTitle: "Edit places: enclosing place, coordinates, historical names, merging variants",
     title: "Place manager",
@@ -216,6 +219,7 @@ export const tx = localized({
     source: "Place list: GeoNames (CC BY 4.0)",
   },
   de: {
+    mapy: "Auf mapy.com zeigen",
     menu: "Ortsverwaltung…",
     menuTitle: "Orte bearbeiten: übergeordneter Ort, Koordinaten, historische Namen, Varianten zusammenführen",
     title: "Ortsverwaltung",
@@ -286,6 +290,7 @@ export const tx = localized({
     source: "Ortsverzeichnis: GeoNames (CC BY 4.0)",
   },
   fr: {
+    mapy: "Afficher sur mapy.com",
     menu: "Gestion des lieux…",
     menuTitle: "Modifier les lieux : lieu englobant, coordonnées, noms historiques, fusion des doublons",
     title: "Gestion des lieux",
@@ -356,6 +361,7 @@ export const tx = localized({
     source: "Liste des localités : GeoNames (CC BY 4.0)",
   },
   pl: {
+    mapy: "Pokaż na mapy.com",
     menu: "Zarządzanie miejscami…",
     menuTitle: "Edytuj miejsca: miejsce nadrzędne, współrzędne, nazwy historyczne, scalanie wariantów",
     title: "Zarządzanie miejscami",
@@ -426,6 +432,7 @@ export const tx = localized({
     source: "Wykaz miejscowości: GeoNames (CC BY 4.0)",
   },
   pt: {
+    mapy: "Mostrar em mapy.com",
     menu: "Gestão de locais…",
     menuTitle: "Editar locais: local superior, coordenadas, nomes históricos, fusão de variantes",
     title: "Gestão de locais",
