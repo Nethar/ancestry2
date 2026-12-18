@@ -146,7 +146,8 @@
         invoke<PlaceInfo[]>("places_overview"),
         invoke<number[][]>("place_variants"),
       ]);
-      await loadSuggestions();
+      // návrhy obcí se dopočítají vedle, okno na ně nečeká
+      loadSuggestions();
       if (current !== null && !byId.has(current)) current = null;
       const focus = untrack(() => focusName);
       const first = current === null && focus ? places.find((p) => p.data.name === focus) : undefined;
