@@ -33,6 +33,7 @@ export async function familyTree() {
 const WHERE = {
   "Hledat…": ["Přehledy"],
   "Mapa…": ["Přehledy"],
+  "Časová osa…": ["Přehledy"],
 };
 
 /** Otevře funkci z horní lišty (výchozí nabídka Rodokmen, jinak podle WHERE nebo cesty). */
