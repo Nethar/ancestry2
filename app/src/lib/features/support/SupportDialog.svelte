@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t } from "$lib/i18n";
+  import { language, t } from "$lib/i18n";
   import { tx } from "./texts";
   // Podpořte Ancestry: dobrovolný příspěvek QR platbou na účet autora a kontakt.
   import { invoke } from "@tauri-apps/api/core";
@@ -11,28 +11,42 @@
 
   let { onclose }: FeatureProps = $props();
 
+  type Currency = "czk" | "eur";
   interface Payment {
     account: string;
     iban: string;
     bic: string | null;
+    currency: Currency;
     qrSvg: string;
   }
 
   // adresa poskládaná až tady, aby ji nesbíraly roboty z kódu na webu
   const email = ["ancestry", "nethar.cz"].join("@");
   const WEB = "https://ancestry.nethar.cz/stazeni.html#testovani";
-  /** Nabízené částky v Kč; null = částku zadá dárce v bance. */
-  const AMOUNTS: (number | null)[] = [100, 200, 500, 1000, null];
+  /** Nabízené částky; null = částku zadá dárce v bance. */
+  const AMOUNTS: Record<Currency, (number | null)[]> = {
+    czk: [100, 200, 500, 1000, null],
+    eur: [5, 10, 20, 50, null],
+  };
+  const DEFAULT_AMOUNT: Record<Currency, number> = { czk: 200, eur: 10 };
 
-  let amount = $state<number | null>(200);
+  // v češtině koruny a česká QR Platba, v ostatních jazycích eura a QR kód SEPA
+  let currency = $state<Currency>(language() === "cs" ? "czk" : "eur");
+  let amount = $state<number | null>(language() === "cs" ? DEFAULT_AMOUNT.czk : DEFAULT_AMOUNT.eur);
+
+  function setCurrency(c: Currency) {
+    currency = c;
+    amount = DEFAULT_AMOUNT[c];
+  }
   let payment = $state<Payment | null>(null);
 
   // okno se ukázalo: další připomenutí až za tři měsíce
   onMount(() => markShown());
 
   $effect(() => {
+    const c = currency;
     const a = amount;
-    invoke<Payment | null>("support_payment", { amount: a })
+    invoke<Payment | null>("support_payment", { currency: c, amount: a })
       .then((p) => (payment = p))
       .catch(() => (payment = null));
   });
@@ -50,13 +64,17 @@
       <div class="pay">
         <div class="qr">
           <img src={qrSrc} alt={tx().qrAlt} width="180" height="180" />
-          <span class="muted small">{tx().qrHint}</span>
+          <span class="muted small">{currency === "czk" ? tx().qrHint : tx().qrHintEur}</span>
         </div>
         <div class="details">
+          <div class="amounts" role="group" aria-label={tx().currency}>
+            <button class:active={currency === "czk"} aria-pressed={currency === "czk"} onclick={() => setCurrency("czk")}>Kč (CZK)</button>
+            <button class:active={currency === "eur"} aria-pressed={currency === "eur"} onclick={() => setCurrency("eur")}>€ (EUR)</button>
+          </div>
           <div class="amounts" role="group" aria-label={tx().amount}>
-            {#each AMOUNTS as a (a)}
+            {#each AMOUNTS[currency] as a (a)}
               <button class:active={amount === a} aria-pressed={amount === a} onclick={() => (amount = a)}>
-                {a === null ? tx().anyAmount : tx().czk(a)}
+                {a === null ? tx().anyAmount : currency === "czk" ? tx().czk(a) : tx().eur(a)}
               </button>
             {/each}
           </div>
@@ -64,6 +82,7 @@
             <dt>{tx().account}</dt><dd class="mono">{payment.account}</dd>
             <dt>IBAN</dt><dd class="mono">{payment.iban}</dd>
             {#if payment.bic}<dt>BIC (SWIFT)</dt><dd class="mono">{payment.bic}</dd>{/if}
+            {#if currency === "eur"}<dt>{tx().beneficiary}</dt><dd>Martin Doležal</dd>{/if}
             <dt>{tx().message}</dt><dd>Ancestry 2</dd>
           </dl>
         </div>

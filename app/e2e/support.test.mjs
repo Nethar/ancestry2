@@ -25,7 +25,11 @@ test("Podpořte Ancestry", async () => {
   await el(containing("2100027066/2010"));
   await el(containing("CZ45 2010"));
   await click(byText("500 Kč", "button"));
-  await el(By.css("button[aria-pressed='true']"));
+  await el(By.xpath("//button[@aria-pressed='true' and normalize-space(.)='500 Kč']"));
+  // platba v eurech ze zahraničí: QR kód SEPA a IBAN eurového účtu
+  await click(byText("€ (EUR)", "button"));
+  await el(containing("CZ94 2010 0000 0026 0185 9952"));
+  await el(byText("10 €", "button"));
   await el(containing("nethar.cz", "button"));
   await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
