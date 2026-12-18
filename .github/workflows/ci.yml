@@ -42,6 +42,11 @@ jobs:
           npm run build
       - name: Stejné číslo verze ve všech souborech
         run: node .github/scripts/version.mjs
+      - name: PR zvyšuje číslo verze
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --depth=1 origin "${{ github.base_ref }}"
+          node .github/scripts/version.mjs --newer-than FETCH_HEAD
       - name: Ikony odpovídají zdrojům v assets/logo
         run: node .github/scripts/icons.mjs
       - name: Formátování

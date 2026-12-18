@@ -1,46 +1,113 @@
-// Jedno číslo verze ve všech souborech (Cargo.toml, app/package.json, tauri.conf.json).
-// node .github/scripts/version.mjs            vypíše verzi a ověří, že všude souhlasí
-// node .github/scripts/version.mjs 2.0.0-alpha.2   nastaví novou verzi všude
+// Jedno číslo verze ve všech souborech (Cargo.toml, Cargo.lock, app/package.json,
+// app/package-lock.json, tauri.conf.json).
+// node .github/scripts/version.mjs                  vypíše verzi a ověří, že všude souhlasí
+// node .github/scripts/version.mjs bump             zvýší poslední číslo (2.0.4 → 2.0.5)
+// node .github/scripts/version.mjs 2.1.0            nastaví novou verzi všude
+// node .github/scripts/version.mjs --newer-than origin/main
+//                                                   ověří, že verze je vyšší než ve zadané revizi (CI u PR)
+import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 const root = new URL("../../", import.meta.url);
-const files = {
-  cargo: new URL("Cargo.toml", root),
-  pkg: new URL("app/package.json", root),
-  lock: new URL("app/package-lock.json", root),
-  tauri: new URL("app/src-tauri/tauri.conf.json", root),
+const paths = {
+  cargo: "Cargo.toml",
+  cargoLock: "Cargo.lock",
+  pkg: "app/package.json",
+  lock: "app/package-lock.json",
+  tauri: "app/src-tauri/tauri.conf.json",
 };
 const cargoRe = /(\[workspace\.package\][^[]*?\nversion\s*=\s*")([^"]+)(")/;
+// balíčky workspace v Cargo.lock nemají řádek „source“ (ten mají jen závislosti z registru)
+const workspaceMembers = ["ancestry-core", "ancestry2"];
+const lockRe = (name) => new RegExp(`(\\nname = "${name}"\\nversion = ")([^"]+)(")`);
+const semverRe = /^\d+\.\d+\.\d+(-(alpha|beta|rc)\.\d+)?$/;
 
-function read() {
-  const cargo = readFileSync(files.cargo, "utf8").match(cargoRe)?.[2];
-  const pkg = JSON.parse(readFileSync(files.pkg, "utf8")).version;
-  const lock = JSON.parse(readFileSync(files.lock, "utf8"));
-  const tauri = JSON.parse(readFileSync(files.tauri, "utf8")).version;
-  return { cargo, pkg, lock: lock.version, lockRoot: lock.packages?.[""]?.version, tauri };
+const readFile = (p) => readFileSync(new URL(p, root), "utf8");
+const writeFile = (p, text) => writeFileSync(new URL(p, root), text);
+
+/** Verze ze všech souborů; `get` čte soubor (z disku nebo z gitu). */
+function versions(get) {
+  const lock = JSON.parse(get(paths.lock));
+  const cargoLock = get(paths.cargoLock);
+  const v = {
+    cargo: get(paths.cargo).match(cargoRe)?.[2],
+    pkg: JSON.parse(get(paths.pkg)).version,
+    lock: lock.version,
+    lockRoot: lock.packages?.[""]?.version,
+    tauri: JSON.parse(get(paths.tauri)).version,
+  };
+  for (const name of workspaceMembers) v[`Cargo.lock ${name}`] = cargoLock.match(lockRe(name))?.[2];
+  return v;
 }
 
-const [next] = process.argv.slice(2);
-if (next) {
-  // Tauri (MSI) i updater chtějí semver; předběžná verze jen jako -alpha.N, -beta.N, -rc.N
-  if (!/^\d+\.\d+\.\d+(-(alpha|beta|rc)\.\d+)?$/.test(next)) {
-    console.error(`Neplatná verze ${next}; použijte např. 2.0.0-alpha.2 nebo 2.0.0`);
+function single(v) {
+  const values = new Set(Object.values(v));
+  if (values.size !== 1) {
+    console.error("Čísla verzí se liší:", v);
     process.exit(1);
   }
-  writeFileSync(files.cargo, readFileSync(files.cargo, "utf8").replace(cargoRe, `$1${next}$3`));
-  for (const f of [files.pkg, files.lock, files.tauri]) {
-    const json = JSON.parse(readFileSync(f, "utf8"));
-    json.version = next;
-    if (json.packages?.[""]) json.packages[""].version = next;
-    writeFileSync(f, JSON.stringify(json, null, 2) + "\n");
-  }
-  console.log(`Verze nastavena na ${next}. Spusťte ještě cargo check, aby se aktualizoval Cargo.lock.`);
+  return [...values][0];
 }
 
-const v = read();
-const values = new Set(Object.values(v));
-if (values.size !== 1) {
-  console.error("Čísla verzí se liší:", v);
-  process.exit(1);
+function set(next) {
+  // Tauri (MSI) i updater chtějí semver; předběžná verze jen jako -alpha.N, -beta.N, -rc.N
+  if (!semverRe.test(next)) {
+    console.error(`Neplatná verze ${next}; použijte např. 2.0.5 nebo 2.1.0`);
+    process.exit(1);
+  }
+  writeFile(paths.cargo, readFile(paths.cargo).replace(cargoRe, `$1${next}$3`));
+  let cargoLock = readFile(paths.cargoLock);
+  for (const name of workspaceMembers) cargoLock = cargoLock.replace(lockRe(name), `$1${next}$3`);
+  writeFile(paths.cargoLock, cargoLock);
+  for (const p of [paths.pkg, paths.lock, paths.tauri]) {
+    const json = JSON.parse(readFile(p));
+    json.version = next;
+    if (json.packages?.[""]) json.packages[""].version = next;
+    writeFile(p, JSON.stringify(json, null, 2) + "\n");
+  }
+  console.log(`Verze nastavena na ${next}.`);
 }
-console.log(v.cargo);
+
+/** 2.0.4 → 2.0.5 (u předběžné verze 2.1.0-beta.1 → 2.1.0-beta.2) */
+function bumped(version) {
+  return version.replace(/(\d+)$/, (n) => String(Number(n) + 1));
+}
+
+/** Porovnání podle semver (jen tvary, které připouští semverRe). */
+export function compare(a, b) {
+  const parse = (v) => {
+    const [core, pre] = v.split("-");
+    const nums = core.split(".").map(Number);
+    return { nums, pre: pre ? pre.split(".") : null };
+  };
+  const x = parse(a);
+  const y = parse(b);
+  for (let i = 0; i < 3; i++) if (x.nums[i] !== y.nums[i]) return x.nums[i] - y.nums[i];
+  if (!x.pre || !y.pre) return (x.pre ? -1 : 0) - (y.pre ? -1 : 0);
+  const order = ["alpha", "beta", "rc"];
+  if (x.pre[0] !== y.pre[0]) return order.indexOf(x.pre[0]) - order.indexOf(y.pre[0]);
+  return Number(x.pre[1]) - Number(y.pre[1]);
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const args = process.argv.slice(2);
+  if (args[0] === "--newer-than") {
+    const ref = args[1];
+    const current = single(versions(readFile));
+    const base = single(
+      versions((p) => execFileSync("git", ["show", `${ref}:${p}`], { cwd: fileURLToPath(root), encoding: "utf8" })),
+    );
+    if (compare(current, base) <= 0) {
+      console.error(
+        `Verze ${current} není vyšší než ${base} v ${ref}. Každý PR zvyšuje verzi: node .github/scripts/version.mjs bump`,
+      );
+      process.exit(1);
+    }
+    console.log(`${base} → ${current}`);
+  } else {
+    if (args[0] === "bump") set(bumped(single(versions(readFile))));
+    else if (args[0]) set(args[0]);
+    console.log(single(versions(readFile)));
+  }
+}

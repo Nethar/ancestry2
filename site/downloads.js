@@ -93,7 +93,7 @@
     }
     box.append(div);
   }
-  // Číslo verze je v názvu souborů, např. „Ancestry.2_2.0.0-alpha.1.58_x64-setup.exe“.
+  // Číslo verze je v názvu souborů, např. „Ancestry.2_2.0.91_x64-setup.exe“.
   const named = release.assets.map((a) => a.name.match(/_(\d+\.\d+\.\d+[^_]*)_/)).find(Boolean);
   const version = named ? named[1] : release.tag_name.replace(/^v/, "");
   // Čas sestavení = kdy se nahrály soubory této verze (vydání „nightly“ se používá opakovaně).
