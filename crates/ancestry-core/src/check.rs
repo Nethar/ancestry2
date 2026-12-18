@@ -482,6 +482,80 @@ impl Store {
         Ok(out)
     }
 
+    /// Upozornění při připojení osoby, která už v rodokmenu je, jako příbuzného
+    /// osoby `anchor` (v Ancestry 1 kontroly při výběru otce, matky a partnera).
+    pub fn check_link(
+        &self,
+        anchor: PersonId,
+        relative: Relative,
+        other: PersonId,
+    ) -> Result<Vec<String>, StoreError> {
+        let mut out = Vec::new();
+        let (Some(a), Some(o)) = (self.person_ref(anchor)?, self.person_ref(other)?) else {
+            return Ok(out);
+        };
+        let who = |r: &PersonRef| match r.sex {
+            Sex::Male => tr!("check.father", name = name(r)),
+            Sex::Female => tr!("check.mother", name = name(r)),
+            Sex::Unknown => tr!("check.parent", name = name(r)),
+        };
+        let conn = &self.conn;
+        // nové rodiče připojované osoby (u dítěte a sourozence)
+        let new_parents: Vec<PersonRef> = match relative {
+            Relative::Parent => {
+                parent_child(&life_from_ref(&o), &life_from_ref(&a), &who(&o), o.sex, &mut out);
+                if anchor == other || crate::edit::is_ancestor(conn, anchor, other)? {
+                    out.push(tr!("edit.cycle"));
+                }
+                Vec::new()
+            }
+            Relative::Partner => {
+                let (la, lo) = (life_from_ref(&a), life_from_ref(&o));
+                for (dead, born, r) in [(&la, &lo, &a), (&lo, &la, &o)] {
+                    if surely_before(dead.death, born.birth, 0) {
+                        out.push(trs!("check.partner_died_before", Some(r.sex), name = name(r)));
+                    }
+                }
+                Vec::new()
+            }
+            Relative::Child { family } => {
+                let mut ps = vec![a.clone()];
+                if let Some(f) = family {
+                    ps.extend(self.family_partners(f)?.into_iter().filter(|p| p.id != anchor));
+                }
+                ps
+            }
+            Relative::Sibling => {
+                let ids: Vec<PersonId> = self
+                    .person_card(anchor)?
+                    .map(|c| {
+                        c.parents
+                            .iter()
+                            .flat_map(|f| [f.father.as_ref(), f.mother.as_ref()])
+                            .flatten()
+                            .map(|p| p.id)
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                self.refs(ids)?
+            }
+            Relative::HalfSibling { parent } => self.person_ref(parent)?.into_iter().collect(),
+        };
+        let child = life_from_ref(&o);
+        let mut cycle = matches!(relative, Relative::Sibling)
+            && crate::edit::is_ancestor(conn, other, anchor)?;
+        for p in &new_parents {
+            parent_child(&life_from_ref(p), &child, &who(p), p.sex, &mut out);
+            if p.id == other || crate::edit::is_ancestor(conn, other, p.id)? {
+                cycle = true;
+            }
+        }
+        if cycle {
+            out.push(tr!("edit.cycle"));
+        }
+        Ok(out)
+    }
+
     /// Upozornění k událostem svazku (datum sňatku proti životům partnerů).
     pub fn check_family(
         &self,

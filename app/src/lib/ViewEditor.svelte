@@ -568,6 +568,11 @@
 
   // komentáře
   let editingComment = $state<{ key: string | null; text: string } | null>(null);
+  let commentStart: string | null = null;
+  $effect(() => {
+    if (!editingComment) commentStart = null;
+    else if (commentStart === null) commentStart = editingComment.text;
+  });
   function saveComment() {
     if (!data || !editingComment) return;
     const { key, text } = editingComment;
@@ -891,7 +896,7 @@
 {/if}
 
 {#if editingComment}
-  <Modal title={editingComment.key ? t().views.editComment : t().views.newComment} onclose={() => (editingComment = null)}>
+  <Modal title={editingComment.key ? t().views.editComment : t().views.newComment} onclose={() => (editingComment = null)} dirty={() => !!editingComment && commentStart !== null && editingComment.text !== commentStart}>
     <!-- svelte-ignore a11y_autofocus -->
     <textarea class="wide" rows="6" bind:value={editingComment.text} placeholder={t().views.commentPlaceholder} autofocus></textarea>
     {#snippet footer()}

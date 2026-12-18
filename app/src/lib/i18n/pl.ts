@@ -21,6 +21,9 @@ const messages: Translation = {
     no: "Nie",
     dismiss: "zamknij",
     noName: "(bez imienia)",
+    discardQuestion: "Odrzucić niezapisane zmiany?",
+    keepEditing: "Kontynuuj edycję",
+    discard: "Odrzuć",
   },
   toolbar: {
     newTree: "Nowe",

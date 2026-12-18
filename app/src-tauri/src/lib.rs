@@ -875,6 +875,19 @@ fn check_person(
     Ok(tree.store.check_person(id, &data, anchor.zip(relative))?)
 }
 
+/// Upozornění při připojení osoby z rodokmenu jako příbuzného (časové rozpory, zacyklení).
+#[tauri::command]
+fn check_link(
+    anchor: i64,
+    relative: Relative,
+    other: i64,
+    state: State<AppState>,
+) -> Result<Vec<String>, UiError> {
+    let guard = state.tree.lock().expect("zámek stavu");
+    let tree = guard.as_ref().ok_or_else(no_tree)?;
+    Ok(tree.store.check_link(anchor, relative, other)?)
+}
+
 #[tauri::command]
 fn check_family(
     family: i64,
@@ -980,6 +993,7 @@ pub fn run() {
             save_text,
             set_tree_name,
             check_person,
+            check_link,
             check_family,
             tree_graph,
             kin,

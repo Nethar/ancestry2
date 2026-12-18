@@ -14,6 +14,9 @@ const messages: Translation = {
     no: "Não",
     dismiss: "fechar",
     noName: "(sem nome)",
+    discardQuestion: "Descartar as alterações não guardadas?",
+    keepEditing: "Continuar a editar",
+    discard: "Descartar",
   },
   toolbar: {
     newTree: "Nova",

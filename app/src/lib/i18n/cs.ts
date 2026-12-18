@@ -18,6 +18,10 @@ export const cs = {
     dismiss: "zavřít",
     /** Osoba bez vyplněného jména (v seznamech a kartách). */
     noName: "(bez jména)",
+    /** Otázka při zavírání okna s neuloženými změnami (Esc, křížek, klik mimo okno). */
+    discardQuestion: "Zahodit rozepsané změny?",
+    keepEditing: "Pokračovat v úpravách",
+    discard: "Zahodit",
   },
 
   /** Hlavní lišta okna. */

@@ -6,6 +6,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("edit.own_parent", "A person cannot be their own parent."),
     ("edit.both_parents", "This person already has both parents."),
     ("edit.link_self", "A person cannot be linked to themselves."),
+    ("edit.cycle", "This would create a loop in the tree: the person would become their own ancestor."),
+    ("check.partner_died_before@m", "{name} died before the other partner was born."),
+    ("check.partner_died_before@f", "{name} died before the other partner was born."),
+    ("check.partner_died_before", "{name} died before the other partner was born."),
     (
         "edit.union_exists",
         "These partners already have a relationship.",

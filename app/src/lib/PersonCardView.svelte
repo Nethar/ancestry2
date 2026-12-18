@@ -72,6 +72,15 @@
 
   // Otevřené dialogy
   let editing = $state<PersonData | null>(null);
+  // Stav formuláře po otevření; zavření s jinými údaji se nejdřív zeptá (Esc, klik mimo okno).
+  let editingStart = "";
+  function openEditor() {
+    editing = cardToData(card);
+    editingStart = "";
+    // až po prvním vykreslení, kdy formulář doplní odvozené údaje (žijící …)
+    setTimeout(() => (editingStart = JSON.stringify($state.snapshot(editing))));
+  }
+  const editingDirty = () => !!editing && !!editingStart && JSON.stringify($state.snapshot(editing)) !== editingStart;
   let adding = $state<{ relative: Relative; title: string; initial: PersonData } | null>(null);
   let editingUnion = $state<Union | null>(null);
   let summary = $state<{ title: string; family: number | null; file: string } | null>(null);
@@ -317,7 +326,7 @@
       </div>
     </div>
     <div class="edit">
-      <button onclick={() => (editing = cardToData(card))}>{t().card.edit}</button>
+      <button onclick={openEditor}>{t().card.edit}</button>
       <button onclick={() => (summary = { title: t().card.personSummary, family: null, file: p.name })} title={t().card.summaryTitle}>{t().card.summary}</button>
       <button onclick={() => (kinTab = "kin")} title={t().card.kinTitle}>{t().card.kin}</button>
       {#each featuresIn("person", true) as f (f.id)}
@@ -432,7 +441,7 @@
 </div>
 
 {#if editing}
-  <Modal title={t().card.editPerson} onclose={() => (editing = null)} wide>
+  <Modal title={t().card.editPerson} onclose={() => (editing = null)} dirty={editingDirty} wide>
     <PersonEditor bind:data={editing} {customLabels} onedited={(e) => onchanged(e)} check={checkFor(p.id, null)} sexLock={card.unions.length ? t().card.sexLocked : null} />
     {#snippet footer()}
       <button class="danger" onclick={deletePerson}>{t().card.deletePerson}</button>
@@ -451,6 +460,7 @@
     {exclude}
     {customLabels}
     check={checkFor(null, adding.relative)}
+    checkLink={(other) => invoke<string[]>("check_link", { anchor: p.id, relative: adding!.relative, other })}
     onsave={saveRelative}
     onclose={() => (adding = null)}
   />

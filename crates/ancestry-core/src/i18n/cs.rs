@@ -8,6 +8,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("edit.own_parent", "Osoba nemůže být svým vlastním rodičem."),
     ("edit.both_parents", "Osoba už má oba rodiče."),
     ("edit.link_self", "Osobu nelze připojit k sobě samé."),
+    ("edit.cycle", "Zacyklení rodokmenu: osoba by se stala svým vlastním předkem."),
+    ("check.partner_died_before@m", "{name} zemřel dřív, než se druhý partner narodil."),
+    ("check.partner_died_before@f", "{name} zemřela dřív, než se druhý partner narodil."),
+    ("check.partner_died_before", "{name} zemřel(a) dřív, než se druhý partner narodil."),
     ("edit.union_exists", "Tito partneři už spolu svazek mají."),
     ("edit.family_not_person", "Rodina nepatří k této osobě."),
     (

@@ -13,6 +13,7 @@
     exclude,
     customLabels,
     check,
+    checkLink,
     onsave,
     onclose,
   }: {
@@ -22,6 +23,8 @@
     exclude: number[];
     customLabels: string[];
     check?: (data: PersonData) => Promise<Warning[]>;
+    /** Kontrola připojení osoby z rodokmenu (časové rozpory, zacyklení), jako v Ancestry 1. */
+    checkLink?: (other: number) => Promise<string[]>;
     onsave: (source: RelativeSource) => void;
     onclose: () => void;
   } = $props();
@@ -33,13 +36,35 @@
 
   const canSave = $derived(mode === "new" || selected !== null);
 
+  let linkWarnings = $state<string[]>([]);
+
+  // Dvojklik osobu rovnou připojí, jen když u ní kontrola nic nenašla; jinak ukáže upozornění.
+  async function pick(other: number) {
+    selected = other;
+    const w = checkLink ? await checkLink(other).catch(() => []) : [];
+    if (w.length) linkWarnings = w;
+    else save();
+  }
+  $effect(() => {
+    const other = selected;
+    linkWarnings = [];
+    if (mode !== "existing" || other === null || !checkLink) return;
+    let current = true;
+    checkLink(other).then((w) => current && (linkWarnings = w)).catch(() => {});
+    return () => (current = false);
+  });
+  // Rozepsaná nová osoba se zavřením okna bez dotazu neztratí.
+  let start = "";
+  setTimeout(() => (start = JSON.stringify($state.snapshot(data))));
+  const dirty = () => mode === "new" && !!start && JSON.stringify($state.snapshot(data)) !== start;
+
   function save() {
     if (mode === "new") onsave({ new: $state.snapshot(data) as PersonData });
     else if (selected !== null) onsave({ existing: selected });
   }
 </script>
 
-<Modal {title} {onclose} wide={mode === "new"}>
+<Modal {title} {onclose} {dirty} wide={mode === "new"}>
   <div class="tabs">
     <button class:on={mode === "new"} onclick={() => (mode = "new")}>{t().editor.newPerson}</button>
     <button class:on={mode === "existing"} onclick={() => (mode = "existing")}>{t().editor.existingPerson}</button>
@@ -47,7 +72,12 @@
   {#if mode === "new"}
     <PersonEditor bind:data {customLabels} {check} compact />
   {:else}
-    <PersonPicker {people} {exclude} bind:selected onpick={save} />
+    {#if linkWarnings.length}
+      <ul class="warnings">
+        {#each linkWarnings as w}<li>⚠ {w}</li>{/each}
+      </ul>
+    {/if}
+    <PersonPicker {people} {exclude} bind:selected onpick={pick} />
   {/if}
   {#snippet footer()}
     <button onclick={onclose}>{t().common.cancel}</button>
@@ -56,6 +86,7 @@
 </Modal>
 
 <style>
+  .warnings { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; list-style: none; border-radius: var(--radius); background: var(--danger-bg); color: var(--danger-ink); }
   .tabs { display: flex; gap: 0.25rem; margin-bottom: 1rem; }
   .tabs button.on { background: color-mix(in srgb, var(--accent) 18%, var(--panel)); border-color: var(--accent); }
 </style>

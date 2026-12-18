@@ -7,6 +7,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("edit.own_parent", "Osoba nie może być własnym rodzicem."),
     ("edit.both_parents", "Osoba ma już oboje rodziców."),
     ("edit.link_self", "Nie można połączyć osoby z nią samą."),
+    ("edit.cycle", "Powstałaby pętla w drzewie: osoba stałaby się własnym przodkiem."),
+    ("check.partner_died_before@m", "{name} zmarł, zanim urodził się drugi partner."),
+    ("check.partner_died_before@f", "{name} zmarła, zanim urodził się drugi partner."),
+    ("check.partner_died_before", "{name} zmarł(a), zanim urodził się drugi partner."),
     (
         "edit.union_exists",
         "Ci partnerzy mają już wspólny związek.",

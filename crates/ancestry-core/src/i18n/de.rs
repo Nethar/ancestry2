@@ -14,6 +14,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "edit.link_self",
         "Eine Person kann nicht mit sich selbst verbunden werden.",
     ),
+    ("edit.cycle", "Das ergäbe einen Zirkelbezug: Die Person würde zu ihrem eigenen Vorfahren."),
+    ("check.partner_died_before@m", "{name} starb, bevor der andere Partner geboren wurde."),
+    ("check.partner_died_before@f", "{name} starb, bevor der andere Partner geboren wurde."),
+    ("check.partner_died_before", "{name} starb, bevor der andere Partner geboren wurde."),
     (
         "edit.union_exists",
         "Diese Partner haben bereits eine gemeinsame Verbindung.",

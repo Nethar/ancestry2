@@ -12,6 +12,9 @@ const messages: Translation = {
     no: "Nein",
     dismiss: "ausblenden",
     noName: "(ohne Namen)",
+    discardQuestion: "Nicht gespeicherte Änderungen verwerfen?",
+    keepEditing: "Weiter bearbeiten",
+    discard: "Verwerfen",
   },
   toolbar: {
     newTree: "Neu",

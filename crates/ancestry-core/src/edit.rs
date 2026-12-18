@@ -548,6 +548,52 @@ fn reorder_children(conn: &Connection, family: FamilyId) -> Result<(), StoreErro
     Ok(())
 }
 
+/// Rodiče osoby (partneři rodin, ve kterých je dítětem).
+fn parents_of(conn: &Connection, id: PersonId) -> Result<Vec<PersonId>, StoreError> {
+    let mut stmt = conn.prepare_cached(
+        "SELECT f.partner1, f.partner2 FROM family f JOIN family_child fc ON fc.family_id = f.id
+         WHERE fc.person_id = ?1",
+    )?;
+    let rows = stmt.query_map([id], |r| {
+        Ok([r.get::<_, Option<i64>>(0)?, r.get::<_, Option<i64>>(1)?])
+    })?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.extend(row?.into_iter().flatten());
+    }
+    Ok(out)
+}
+
+/// Je `ancestor` předkem osoby `of` (rodič, prarodič …)?
+pub(crate) fn is_ancestor(
+    conn: &Connection,
+    ancestor: PersonId,
+    of: PersonId,
+) -> Result<bool, StoreError> {
+    let mut seen = std::collections::HashSet::new();
+    let mut queue = parents_of(conn, of)?;
+    while let Some(p) = queue.pop() {
+        if p == ancestor {
+            return Ok(true);
+        }
+        if seen.insert(p) {
+            queue.extend(parents_of(conn, p)?);
+        }
+    }
+    Ok(false)
+}
+
+/// Odmítne úpravu, po které by některá z osob byla sama sobě předkem
+/// (v Ancestry 1 „Zacyklení rodokmenu!“).
+pub(crate) fn ensure_no_cycle(conn: &Connection, ids: &[PersonId]) -> Result<(), StoreError> {
+    for &id in ids {
+        if is_ancestor(conn, id, id)? {
+            return Err(err(tr!("edit.cycle")));
+        }
+    }
+    Ok(())
+}
+
 fn add_parent(conn: &Connection, child: PersonId, parent: PersonId) -> Result<(), StoreError> {
     if child == parent {
         return Err(err(tr!("edit.own_parent")));
@@ -985,6 +1031,7 @@ impl Store {
                     add_child(c, family, other, ChildRelation::Birth)?;
                 }
             }
+            ensure_no_cycle(c, &[anchor, other])?;
             Ok(other)
         })
     }

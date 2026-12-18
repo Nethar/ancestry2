@@ -12,6 +12,9 @@ const messages: Translation = {
     no: "Non",
     dismiss: "masquer",
     noName: "(sans nom)",
+    discardQuestion: "Abandonner les modifications non enregistrées ?",
+    keepEditing: "Continuer la saisie",
+    discard: "Abandonner",
   },
   toolbar: {
     newTree: "Nouveau",

@@ -13,6 +13,9 @@ const messages: Translation = {
     no: "No",
     dismiss: "dismiss",
     noName: "(no name)",
+    discardQuestion: "Discard unsaved changes?",
+    keepEditing: "Keep editing",
+    discard: "Discard",
   },
   toolbar: {
     newTree: "New",
