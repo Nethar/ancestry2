@@ -43,24 +43,26 @@ Na programu pracuje souběžně víc větví. Aby se nepotkávaly, platí:
   Pokud blok potřebuje větší zásah do sdíleného souboru, udělá ho samostatným malým PR,
   který se spojí hned, a teprve na něm staví.
 - **Větve a PR:** každý blok má vlastní větev `claude/<blok>` a menší PR do `main`
-  (jeden PR = jedna ucelená část). Před spojením `main` vždy začlenit do větve
-  (`git merge origin/main`, ne rebase sdílených větví) a nechat projít CI. Spojuje se
-  squash merge. Konflikt ve sdíleném souboru se řeší ve prospěch obou změn, nikdy
-  zahozením cizí.
+  (jeden PR = jedna ucelená část). `main` se do větve začleňuje (`git merge origin/main`,
+  ne rebase sdílených větví) jen při konfliktu nebo když je větev hodně pozadu: každé
+  začlenění spustí znovu celé CI. Spojuje se squash merge, až projde CI. Konflikt ve sdíleném
+  souboru se řeší ve prospěch obou změn, nikdy zahozením cizí.
 - **Číslo verze** má tvar `2.x.y`: `2` navazuje na Ancestry 2 (dřívější název), `x` se zvyšuje jen při velkých změnách
   (zatím `0`), `y` roste s každým spojeným PR a s novým `x` začíná znovu od `0`. `y` zvyšuje
-  automat po spojení do `main` (job `version` v `nightly.yml`, commit „Verze …“), **PR číslo
-  verze nemění**, takže se kvůli verzi nemusí znovu začleňovat `main`. Verze je ve všech souborech
-  najednou (`Cargo.toml`, `Cargo.lock`, `app/package.json`, `app/package-lock.json`,
-  `tauri.conf.json`); nové `x` se nastaví v PR `node .github/scripts/version.mjs 2.1.0`.
-  Ručně čísla verzí neupravovat. CI ověří, že všude souhlasí. Testovací verze, web i program
-  ukazují stejné číslo.
-- **Seznam změn** (`site/zmeny.html`): PR, který přináší něco nového pro uživatele (funkce,
-  viditelná oprava, změna chování), přidá řádek `<li>…</li>` do skrytého oddílu „Připravuje se“
-  (`id="dalsi"`) – jedna věta česky pro uživatele, bez technických podrobností a čísla verze.
-  Číslo verze a datum doplní automat po vydání testovací verze (job `finish` v `nightly.yml`,
-  `.github/scripts/changelog.mjs`). Interní změny (CI, testy, refaktoring) se nepíšou.
-  Konflikt v oddílu se řeší ponecháním řádků obou PR. V popisu PR dál „Pro uživatele: …“.
+  automat po spojení do `main` (job `version` ve workflow Vydání, `nightly.yml`, commit „Verze …“),
+  **PR číslo verze nemění**, takže se kvůli verzi nemusí znovu začleňovat `main`. Verze je ve všech
+  souborech najednou (`Cargo.toml`, `Cargo.lock`, `app/package.json`, `app/package-lock.json`,
+  `tauri.conf.json`); nové `x` se nastaví v PR `node .github/scripts/version.mjs 2.1.0` a vyjde
+  přesně jako 2.1.0 (automat nové `x` nezvyšuje, dokud nevyjde; další PR pak 2.1.1 …).
+  Ručně čísla verzí neupravovat. CI ověří, že všude souhlasí. Vydání, web i program ukazují
+  stejné číslo. Každé spojení do `main` vydá novou verzi (vydání `nightly`), jiná vydání nejsou.
+- **Seznam změn**: PR, který přináší něco nového pro uživatele (funkce, viditelná oprava, změna
+  chování), přidá vlastní soubor `changes/<číslo PR>.txt` (nebo jiný krátký název bez lomítek):
+  každý neprázdný řádek je jedna věta česky pro uživatele, bez technických podrobností
+  a čísla verze. Do `site/zmeny.html` se řádky nepíšou, takže se PR nepotkávají. Po vydání automat
+  (job `finish` v `nightly.yml`, `.github/scripts/changelog.mjs`) přesune řádky do `site/zmeny.html`
+  pod číslo verze, dá je do poznámek v okně aktualizace a soubory smaže. Interní změny (CI, testy,
+  refaktoring) soubor nemají. V popisu PR dál „Pro uživatele: …“.
 - **Web a seznam funkcí** (`site/`, sekce „Co je nového“) jinak upravuje jen správce `main`.
 
 ## Překlady

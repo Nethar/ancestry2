@@ -2,7 +2,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { czechDate, notes, pendingItems, release } from "./changelog.mjs";
+import { mkdirSync, mkdtempSync, writeFileSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { changeFiles, czechDate, notes, pendingItems, release } from "./changelog.mjs";
 
 const page = (items) => `<main>
     <section class="changes" id="dalsi" hidden>
@@ -48,4 +53,48 @@ test("poznámky k vydání jen z řádků Připravuje se, bez značek", () => {
   const items = pendingItems(page(["Mapa má <b>posuvník</b> roku.", "Žijící osoba &amp; úmrtí."]));
   assert.deepEqual(notes(items), ["- Mapa má posuvník roku.", "- Žijící osoba & úmrtí."]);
   assert.deepEqual(notes([]), []);
+});
+
+const script = fileURLToPath(new URL("./changelog.mjs", import.meta.url));
+
+/** Kořen repozitáře se site/zmeny.html a soubory changes/. */
+function repo(items, files) {
+  const dir = mkdtempSync(join(tmpdir(), "zmeny-"));
+  mkdirSync(join(dir, "site"));
+  mkdirSync(join(dir, "changes"));
+  writeFileSync(join(dir, "site/zmeny.html"), page(items));
+  writeFileSync(join(dir, "changes/README.md"), "návod");
+  for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, "changes", name), text);
+  return dir;
+}
+
+test("soubory changes/ podle čísla PR, prázdné řádky a HTML znaky", () => {
+  const dir = repo([], { "150.txt": "Druhá\n\n", "99.txt": "První <b> & spol.\r\nDalší věta\n" });
+  assert.deepEqual(changeFiles(join(dir, "changes")), [
+    { name: "99.txt", items: ["<li>První &lt;b&gt; &amp; spol.</li>", "<li>Další věta</li>"] },
+    { name: "150.txt", items: ["<li>Druhá</li>"] },
+  ]);
+  assert.deepEqual(changeFiles(join(dir, "neni")), []);
+});
+
+test("vydání ze souborů changes/: zmeny.html, poznámky, smazání jen sestavených souborů", () => {
+  const built = repo(["Starý způsob"], { "150.txt": "Nová věta" });
+  const main = repo(["Starý způsob", "Přidáno po sestavení"], { "150.txt": "Nová věta", "151.txt": "Ještě čeká" });
+  const out = execFileSync("node", [script, "notes", built], { encoding: "utf8" });
+  assert.equal(out, "- Starý způsob\n- Nová věta\n");
+  execFileSync("node", [script, "release", "2.0.2", built, main]);
+  const html = readFileSync(join(main, "site/zmeny.html"), "utf8");
+  assert.match(html, /id="v2\.0\.2">[\s\S]*<li>Starý způsob<\/li>\s*<li>Nová věta<\/li>/);
+  assert.deepEqual(pendingItems(html), ["<li>Přidáno po sestavení</li>"]);
+  assert.ok(!existsSync(join(main, "changes/150.txt")));
+  assert.ok(existsSync(join(main, "changes/151.txt")));
+  assert.ok(existsSync(join(main, "changes/README.md")));
+  // opakovaný běh nic nepřidá
+  execFileSync("node", [script, "release", "2.0.2", built, main]);
+  assert.equal(readFileSync(join(main, "site/zmeny.html"), "utf8"), html);
+});
+
+test("bez novinek poznámky „drobné opravy“", () => {
+  const dir = repo([], {});
+  assert.equal(execFileSync("node", [script, "notes", dir], { encoding: "utf8" }), "- drobné opravy a vylepšení\n");
 });
