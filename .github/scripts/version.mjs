@@ -1,7 +1,11 @@
 // Jedno číslo verze ve všech souborech (Cargo.toml, Cargo.lock, app/package.json,
 // app/package-lock.json, tauri.conf.json).
 // node .github/scripts/version.mjs                  vypíše verzi a ověří, že všude souhlasí
-// node .github/scripts/version.mjs bump             zvýší poslední číslo (2.0.4 → 2.0.5; automat v nightly.yml)
+// node .github/scripts/version.mjs bump             zvýší poslední číslo (2.0.4 → 2.0.5)
+// node .github/scripts/version.mjs bump --since <revize>
+//                                                   totéž, jen ne když je x vyšší než v revizi (poslední
+//                                                   vydaná verze): nové 2.1.0 z PR vyjde jako 2.1.0
+//                                                   (automat v nightly.yml)
 // node .github/scripts/version.mjs 2.1.0            nastaví novou verzi všude
 // node .github/scripts/version.mjs --newer-than origin/main
 //                                                   ověří, že verze je vyšší než v zadané revizi
@@ -79,6 +83,12 @@ function bumped(version) {
   return version.replace(/(\d+)$/, (n) => String(Number(n) + 1));
 }
 
+/** Je `current` nová řada 2.x (x vyšší než ve vydané verzi `released`)? */
+export function newMinor(current, released) {
+  const minor = (v) => v.split("-")[0].split(".").slice(0, 2).join(".") + ".0";
+  return compare(minor(current), minor(released)) > 0;
+}
+
 /** Porovnání podle semver (jen tvary, které připouští semverRe). */
 export function compare(a, b) {
   const parse = (v) => {
@@ -111,7 +121,19 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     }
     console.log(`${base} → ${current}`);
   } else {
-    if (args[0] === "bump") set(bumped(single(versions(readFile))));
+    if (args[0] === "bump" && args[1] === "--since") {
+      const current = single(versions(readFile));
+      let released = null;
+      try {
+        released = single(
+          versions((p) => execFileSync("git", ["show", `${args[2]}:${p}`], { cwd: fileURLToPath(root), encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }), false),
+        );
+      } catch {
+        // revize neexistuje (první vydání): zvýší se jako obvykle
+      }
+      if (released && newMinor(current, released)) console.log(`Nové x: ${released} → ${current}, bez zvýšení.`);
+      else set(bumped(current));
+    } else if (args[0] === "bump") set(bumped(single(versions(readFile))));
     else if (args[0]) set(args[0]);
     console.log(single(versions(readFile)));
   }

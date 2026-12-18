@@ -1,7 +1,7 @@
-name: Testovací verze
+name: Vydání
 
 # Po každé změně v main sestaví aplikaci pro Windows, macOS a Linux
-# a nahradí jimi předběžné vydání „nightly“ (Testovací verze).
+# a nahradí jimi vydání „nightly“ (Testovací verze; tag i adresy aktualizací zůstávají).
 # Předchozí verze zůstává ke stažení, dokud nejsou nahrané všechny nové soubory;
 # job „finish“ pak smaže staré soubory, posune tag a sestaví latest.json.
 on:
@@ -27,7 +27,8 @@ jobs:
   version:
     # Číslo verze zvyšuje automat po každém spojení PR (PR samy verzi nemění, takže
     # se kvůli ní nemusí znovu začleňovat main a znovu testovat). Commit „Verze …“
-    # pushnutý s GITHUB_TOKEN další workflow nespouští.
+    # pushnutý s GITHUB_TOKEN další workflow nespouští. Nové x nastavené v PR (2.1.0)
+    # se nezvyšuje, dokud nevyjde: porovnává se s verzí v tagu nightly (poslední vydaná).
     name: Zvýšit číslo verze
     runs-on: ubuntu-latest
     outputs:
@@ -51,7 +52,9 @@ jobs:
             if [ "$(git log -1 --format=%an)" = "github-actions[bot]" ] && git log -1 --format=%s | grep -q '^Verze '; then
               break
             fi
-            node .github/scripts/version.mjs bump
+            git fetch --depth=1 origin +refs/tags/nightly:refs/tags/nightly || true
+            node .github/scripts/version.mjs bump --since nightly
+            if git diff --quiet; then break; fi
             git commit -qam "Verze $(node .github/scripts/version.mjs)"
             # mezitím mohl přibýt další commit v main: pak znovu od jeho stavu
             if git push origin HEAD:main; then break; fi
@@ -188,7 +191,7 @@ jobs:
           gh release upload nightly "$dir"/* --clobber --repo "$GITHUB_REPOSITORY"
 
   finish:
-    name: Dokončit testovací verzi
+    name: Zveřejnit verzi
     needs: [version, build]
     runs-on: ubuntu-latest
     env:
@@ -210,9 +213,9 @@ jobs:
           # počty stažení předchozí verze a latest.json si nejdřív zapíše (download-stats.yml)
           GITHUB_TOKEN="$GH_TOKEN" node .github/scripts/download-stats.mjs snapshot "pred-vymenou" ||
             echo "::warning::Snímek počtů stažení se nezapsal"
-          # poznámky: schválené věty pro uživatele z oddílu „Připravuje se“ v site/zmeny.html
-          # sestaveného stavu (tytéž řádky pak krok Seznam změn přesune pod tuto verzi)
-          news="$(node .github/scripts/changelog.mjs notes site/zmeny.html)"
+          # poznámky: schválené věty pro uživatele ze souborů changes/ a z oddílu „Připravuje se“
+          # v site/zmeny.html sestaveného stavu (tytéž řádky pak krok Seznam změn přesune pod tuto verzi)
+          news="$(node .github/scripts/changelog.mjs notes .)"
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/nightly" -f sha="$BUILD_SHA" -F force=true
           gh release edit nightly --repo "$GITHUB_REPOSITORY" --notes "Testovací verze $version
 
@@ -241,24 +244,28 @@ jobs:
               gh release delete-asset nightly "$name" --repo "$GITHUB_REPOSITORY" --yes
             done
       - name: Seznam změn na webu
-        # Řádky z oddílu „Připravuje se“ v site/zmeny.html, které byly v sestaveném stavu,
-        # přesune pod číslo právě vydané verze. Push s GITHUB_TOKEN workflow Web nespustí,
+        # Řádky ze souborů changes/ a z oddílu „Připravuje se“ v site/zmeny.html, které byly
+        # v sestaveném stavu, přesune pod číslo právě vydané verze a ty soubory changes/ smaže
+        # (pozdější zůstanou pro další verzi). Push s GITHUB_TOKEN workflow Web nespustí,
         # proto se spustí ručně. Chyba vydání nezastaví.
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           version="$(node -p 'require("./app/src-tauri/tauri.conf.json").version')"
-          cp site/zmeny.html "$RUNNER_TEMP/zmeny-sestaveno.html"
+          mkdir -p "$RUNNER_TEMP/sestaveno/site" "$RUNNER_TEMP/sestaveno/changes"
+          cp site/zmeny.html "$RUNNER_TEMP/sestaveno/site/"
+          cp -r changes/. "$RUNNER_TEMP/sestaveno/changes/" 2>/dev/null || true
           cp .github/scripts/changelog.mjs "$RUNNER_TEMP/changelog.mjs"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for attempt in 1 2 3 4 5; do
             git fetch --depth=1 origin main
             git reset --hard FETCH_HEAD
-            node "$RUNNER_TEMP/changelog.mjs" release "$version" "$RUNNER_TEMP/zmeny-sestaveno.html" site/zmeny.html
-            if git diff --quiet; then exit 0; fi
-            git commit -qam "Seznam změn: verze $version"
+            node "$RUNNER_TEMP/changelog.mjs" release "$version" "$RUNNER_TEMP/sestaveno" .
+            git add -A site/zmeny.html changes
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -qm "Seznam změn: verze $version"
             if git push origin HEAD:main; then
               gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
               exit 0
