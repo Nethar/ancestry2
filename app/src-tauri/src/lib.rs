@@ -1086,6 +1086,8 @@ pub fn run() {
             close_tree,
             // Samostatné funkce (src/features/*.rs). Každý blok má své vyhrazené místo,
             // aby se úpravy z paralelních větví nepotkaly. Přidávejte jen do svého bloku.
+            // ── Kontrola nové verze během práce (features/updates.rs) ──
+            features::updates::update_check_hourly,
             // ── Podpořte Atavii (features/support.rs) ──
             features::support::support_payment,
             // ── GEDCOM (features/gedcom.rs) ──

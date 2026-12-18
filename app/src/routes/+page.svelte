@@ -7,6 +7,7 @@
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { check, type Update } from "@tauri-apps/plugin-updater";
   import { relaunch } from "@tauri-apps/plugin-process";
+  import { startHourlyCheck } from "$lib/features/update-check/hourly";
   import { onMount } from "svelte";
   import Modal from "$lib/Modal.svelte";
   import Icon from "$lib/Icon.svelte";
@@ -112,16 +113,20 @@
       });
     // Kontrola nové verze; při vývoji (`tauri dev`) ne, verze tam nemá číslo sestavení.
     // Bez připojení tiše selže.
+    // Pak znovu každou hodinu během práce; nalezená verze ukáže totéž tlačítko.
+    let stopHourly = () => {};
     if (!import.meta.env.DEV) {
       check()
         .then((u) => (update = u))
         .catch(() => null);
+      stopHourly = startHourlyCheck(() => update, (u) => (update = u));
     }
     const unlisten = getCurrentWindow().onCloseRequested(async (event) => {
       if (!(await confirmDiscard())) event.preventDefault();
     });
     return () => {
       unlisten.then((f) => f());
+      stopHourly();
     };
   });
 
