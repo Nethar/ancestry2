@@ -72,12 +72,13 @@ jobs:
       matrix:
         include:
           - name: macOS (Apple Silicon)
-            platform: macos-latest
+            # křížově na Intel stroji: fronta macOS arm64 runnerů bývá přetížená
+            # (GitHub úlohu po 15 minutách bez stroje zruší); Intel stroje do 8/2027
+            platform: macos-15-intel
             args: --target aarch64-apple-darwin
             arch: aarch64
             assets: '_aarch64\.(dmg|app\.tar\.gz(\.sig)?)$'
           - name: macOS (Intel)
-            # Intel stroje mají vlastní frontu; macOS arm64 runnery bývají přetížené
             platform: macos-15-intel
             args: --target x86_64-apple-darwin
             arch: x64

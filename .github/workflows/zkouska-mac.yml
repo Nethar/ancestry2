@@ -1,0 +1,29 @@
+name: Zkouška sestavení pro Mac (dočasné)
+on:
+  push:
+    branches: [claude/project-thread-7lnpj6]
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [aarch64-apple-darwin, x86_64-apple-darwin]
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - working-directory: app
+        run: npm ci
+      - name: Sestavit bez podpisu a bez nahrání
+        working-directory: app
+        run: npx tauri build --target ${{ matrix.target }} --bundles app,dmg --no-sign -c '{"bundle":{"createUpdaterArtifacts":false}}'
+      - run: |
+          ls -la app/src-tauri/target/${{ matrix.target }}/release/bundle/dmg/
+          file app/src-tauri/target/${{ matrix.target }}/release/bundle/macos/*.app/Contents/MacOS/*
