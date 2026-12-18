@@ -46,6 +46,11 @@ test("mapa bez souřadnic", async () => {
   await driver.wait(async () => (await (await places.findElement(By.id("place-name"))).getAttribute("value")) === "Zlín", 5000);
   await (await places.findElement(By.css("header button.close"))).click();
   await driver.wait(async () => (await driver.findElements(By.css("[aria-modal]"))).length === 1, 5000);
+  // odkaz „Správě míst“ přímo ve větě
+  await (await inModal(By.xpath('.//p[contains(., "bez souřadnic (doplníte je ve")]/button[normalize-space(.)="Správě míst"]'))).click();
+  await el(By.css('[aria-modal][aria-label="Správa míst"]'));
+  await (await el(By.css('[aria-modal][aria-label="Správa míst"] header button.close'))).click();
+  await driver.wait(async () => (await driver.findElements(By.css("[aria-modal]"))).length === 1, 5000);
   await closeModal();
 });
 

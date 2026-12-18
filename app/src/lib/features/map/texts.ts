@@ -40,10 +40,13 @@ export const tx = localized({
     summary: (places: number, paths: number) =>
       `${places} ${pluralCs(places, "místo", "místa", "míst")} na mapě` +
       (paths ? `, ${paths} ${pluralCs(paths, "osoba se stěhovala", "osoby se stěhovaly", "osob se stěhovalo")}` : ""),
-    empty: "Žádné místo zatím nemá souřadnice. Doplníte je v nabídce Rodokmen → Správa míst.",
+    // věty s odkazem na Správu míst: před odkazem, odkaz (placesLink), za odkazem
+    empty: "Žádné místo zatím nemá souřadnice. Doplníte je ve ",
+    emptyAfter: ".",
+    placesLink: "Správě míst",
     missing: (n: number) =>
-      `${n} ${pluralCs(n, "událost je", "události jsou", "událostí je")} v místech bez souřadnic.`,
-    missingFix: "Doplnit souřadnice ve Správě míst",
+      `${n} ${pluralCs(n, "událost je", "události jsou", "událostí je")} v místech bez souřadnic (doplníte je ve `,
+    missingAfter: "):",
     missingItem: "Otevřít ve Správě míst",
     help: "Klepnutím na místo zobrazíte osoby a události.",
     osm: "Mapová data © přispěvatelé OpenStreetMap",
@@ -80,10 +83,13 @@ export const tx = localized({
     summary: (places: number, paths: number) =>
       `${places} ${pluralCs(places, "miesto", "miesta", "miest")} na mape` +
       (paths ? `, ${paths} ${pluralCs(paths, "osoba sa sťahovala", "osoby sa sťahovali", "osôb sa sťahovalo")}` : ""),
-    empty: "Žiadne miesto zatiaľ nemá súradnice. Doplníte ich v ponuke Rodokmeň → Správa miest.",
+    // věty s odkazem na Správu míst: před odkazem, odkaz (placesLink), za odkazem
+    empty: "Žiadne miesto zatiaľ nemá súradnice. Doplníte ich v ",
+    emptyAfter: ".",
+    placesLink: "Správe miest",
     missing: (n: number) =>
-      `${n} ${pluralCs(n, "udalosť je", "udalosti sú", "udalostí je")} v miestach bez súradníc.`,
-    missingFix: "Doplniť súradnice v Správe miest",
+      `${n} ${pluralCs(n, "udalosť je", "udalosti sú", "udalostí je")} v miestach bez súradníc (doplníte ich v `,
+    missingAfter: "):",
     missingItem: "Otvoriť v Správe miest",
     help: "Kliknutím na miesto zobrazíte osoby a udalosti.",
     osm: "Mapové údaje © prispievatelia OpenStreetMap",
@@ -119,10 +125,13 @@ export const tx = localized({
     summary: (places: number, paths: number) =>
       `${places} ${places === 1 ? "place" : "places"} on the map` +
       (paths ? `, ${paths} ${paths === 1 ? "person moved" : "people moved"}` : ""),
-    empty: "No place has coordinates yet. Add them in Tree → Place manager.",
+    // věty s odkazem na Správu míst: před odkazem, odkaz (placesLink), za odkazem
+    empty: "No place has coordinates yet. Add them in the ",
+    emptyAfter: ".",
+    placesLink: "Place manager",
     missing: (n: number) =>
-      `${n} ${n === 1 ? "event is" : "events are"} in places without coordinates.`,
-    missingFix: "Add coordinates in the Place manager",
+      `${n} ${n === 1 ? "event is" : "events are"} in places without coordinates (add them in the `,
+    missingAfter: "):",
     missingItem: "Open in the Place manager",
     help: "Click a place to see its people and events.",
     osm: "Map data © OpenStreetMap contributors",
@@ -158,10 +167,13 @@ export const tx = localized({
     summary: (places: number, paths: number) =>
       `${places} ${places === 1 ? "Ort" : "Orte"} auf der Karte` +
       (paths ? `, ${paths} ${paths === 1 ? "Person zog um" : "Personen zogen um"}` : ""),
-    empty: "Noch kein Ort hat Koordinaten. Sie lassen sich unter Stammbaum → Ortsverwaltung ergänzen.",
+    // věty s odkazem na Správu míst: před odkazem, odkaz (placesLink), za odkazem
+    empty: "Noch kein Ort hat Koordinaten. Sie lassen sich in der ",
+    emptyAfter: " ergänzen.",
+    placesLink: "Ortsverwaltung",
     missing: (n: number) =>
-      `${n} ${n === 1 ? "Ereignis liegt" : "Ereignisse liegen"} an Orten ohne Koordinaten.`,
-    missingFix: "Koordinaten in der Ortsverwaltung ergänzen",
+      `${n} ${n === 1 ? "Ereignis liegt" : "Ereignisse liegen"} an Orten ohne Koordinaten (in der `,
+    missingAfter: " ergänzen):",
     missingItem: "In der Ortsverwaltung öffnen",
     help: "Klicken Sie auf einen Ort, um Personen und Ereignisse zu sehen.",
     osm: "Kartendaten © OpenStreetMap-Mitwirkende",
@@ -197,10 +209,13 @@ export const tx = localized({
     summary: (places: number, paths: number) =>
       `${places} ${places === 1 ? "lieu" : "lieux"} sur la carte` +
       (paths ? `, ${paths} ${paths === 1 ? "personne a migré" : "personnes ont migré"}` : ""),
-    empty: "Aucun lieu n’a encore de coordonnées. Ajoutez-les dans Arbre → Gestion des lieux.",
+    // věty s odkazem na Správu míst: před odkazem, odkaz (placesLink), za odkazem
+    empty: "Aucun lieu n’a encore de coordonnées. Ajoutez-les dans la ",
+    emptyAfter: ".",
+    placesLink: "Gestion des lieux",
     missing: (n: number) =>
-      `${n} ${n === 1 ? "événement se trouve" : "événements se trouvent"} dans des lieux sans coordonnées.`,
-    missingFix: "Compléter les coordonnées dans la Gestion des lieux",
+      `${n} ${n === 1 ? "événement se trouve" : "événements se trouvent"} dans des lieux sans coordonnées (à compléter dans la `,
+    missingAfter: ") :",
     missingItem: "Ouvrir dans la Gestion des lieux",
     help: "Cliquez sur un lieu pour voir ses personnes et événements.",
     osm: "Données cartographiques © contributeurs OpenStreetMap",
@@ -236,10 +251,13 @@ export const tx = localized({
     summary: (places: number, paths: number) =>
       `${places} ${pluralPl(places, "miejsce", "miejsca", "miejsc")} na mapie` +
       (paths ? `, ${paths} ${pluralPl(paths, "osoba się przeprowadzała", "osoby się przeprowadzały", "osób się przeprowadzało")}` : ""),
-    empty: "Żadne miejsce nie ma jeszcze współrzędnych. Uzupełnisz je w menu Drzewo → Zarządzanie miejscami.",
+    // věty s odkazem na Správu míst: před odkazem, odkaz (placesLink), za odkazem
+    empty: "Żadne miejsce nie ma jeszcze współrzędnych. Uzupełnisz je w ",
+    emptyAfter: ".",
+    placesLink: "Zarządzaniu miejscami",
     missing: (n: number) =>
-      `${n} ${pluralPl(n, "zdarzenie jest", "zdarzenia są", "zdarzeń jest")} w miejscach bez współrzędnych.`,
-    missingFix: "Uzupełnij współrzędne w Zarządzaniu miejscami",
+      `${n} ${pluralPl(n, "zdarzenie jest", "zdarzenia są", "zdarzeń jest")} w miejscach bez współrzędnych (uzupełnij w `,
+    missingAfter: "):",
     missingItem: "Otwórz w Zarządzaniu miejscami",
     help: "Kliknij miejsce, aby zobaczyć osoby i zdarzenia.",
     osm: "Dane mapy © współtwórcy OpenStreetMap",
@@ -275,10 +293,13 @@ export const tx = localized({
     summary: (places: number, paths: number) =>
       `${places} ${places === 1 ? "local" : "locais"} no mapa` +
       (paths ? `, ${paths} ${paths === 1 ? "pessoa mudou de residência" : "pessoas mudaram de residência"}` : ""),
-    empty: "Nenhum local tem ainda coordenadas. Pode acrescentá-las em Árvore → Gestão de locais.",
+    // věty s odkazem na Správu míst: před odkazem, odkaz (placesLink), za odkazem
+    empty: "Nenhum local tem ainda coordenadas. Pode acrescentá-las na ",
+    emptyAfter: ".",
+    placesLink: "Gestão de locais",
     missing: (n: number) =>
-      `${n} ${n === 1 ? "acontecimento está" : "acontecimentos estão"} em locais sem coordenadas.`,
-    missingFix: "Completar as coordenadas na Gestão de locais",
+      `${n} ${n === 1 ? "acontecimento está" : "acontecimentos estão"} em locais sem coordenadas (complete-as na `,
+    missingAfter: "):",
     missingItem: "Abrir na Gestão de locais",
     help: "Clique num local para ver as pessoas e os acontecimentos.",
     osm: "Dados do mapa © contribuidores do OpenStreetMap",

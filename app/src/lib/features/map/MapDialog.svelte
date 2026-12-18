@@ -220,12 +220,11 @@
         </ul>
       {:else if data}
         <p>{tx().summary(shownPlaces.length, byYear ? paths.length : data.paths.length)}</p>
-        {#if data.places.length === 0}<p class="hint">{tx().empty}</p>{/if}
+        {#if data.places.length === 0}
+          <p class="hint">{tx().empty}<button class="link" onclick={() => (manage = { name: null })}>{tx().placesLink}</button>{tx().emptyAfter}</p>
+        {/if}
         {#if data.missing.length}
-          <p class="hint">
-            {tx().missing(missingCount)}
-            <button class="link" onclick={() => (manage = { name: null })}>{tx().missingFix}</button>
-          </p>
+          <p class="hint">{tx().missing(missingCount)}<button class="link" onclick={() => (manage = { name: null })}>{tx().placesLink}</button>{tx().missingAfter}</p>
           <ul class="missing">
             {#each data.missing.slice(0, 30) as [name, n]}
               <li>
@@ -234,8 +233,6 @@
               </li>
             {/each}
           </ul>
-        {:else if data.places.length === 0}
-          <button class="link hint" onclick={() => (manage = { name: null })}>{tx().missingFix}</button>
         {/if}
         <p class="hint">{tx().help}</p>
       {/if}
@@ -269,6 +266,7 @@
   .events li { display: flex; gap: 0.35rem; align-items: baseline; padding: 0.1rem 0; }
   .link { border: none; background: transparent; padding: 0; color: var(--accent, inherit); text-decoration: underline; text-align: left; }
   .link.active { font-weight: 600; }
+  .hint .link { font-size: inherit; }
   .go { border: none; background: transparent; padding: 0 0.2rem; margin-left: auto; }
   .sub, .hint { color: var(--muted); font-size: 0.8rem; }
   .missing li { font-size: 0.85rem; }
