@@ -6,6 +6,8 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("edit.own_parent", "A person cannot be their own parent."),
     ("edit.both_parents", "This person already has both parents."),
     ("edit.link_self", "A person cannot be linked to themselves."),
+    ("history.father_unknown", "change of father unknown"),
+    ("edit.has_father", "The person already has a father recorded."),
     (
         "edit.cycle",
         "This would create a loop in the tree: the person would become their own ancestor.",
@@ -257,6 +259,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("summary.age", "age: {time}"),
     ("summary.lifespan", "lifespan: {time}"),
     ("summary.father", "father: {name}"),
+    ("summary.father_unknown", "father unknown"),
     ("summary.mother", "mother: {name}"),
     ("summary.siblings", "siblings"),
     ("summary.half_siblings", "half-siblings"),

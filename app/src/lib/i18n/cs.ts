@@ -271,6 +271,12 @@ export const cs = {
     noOtherChildren: "Partneři nemají žádné další děti, které by šlo do svazku přiřadit.",
     otherParent: (name: string) => `rodič ${name}`,
     assignChildrenOk: (n: number) => n ? `Přiřadit (${n})` : "Přiřadit",
+    /** Místo otce na kartě, když je otec neznámý (ne jen nevyplněný). */
+    fatherUnknown: "otec neznámý",
+    addFatherShort: "přidat otce",
+    fatherUnknownCancel: "zrušit",
+    markFatherUnknown: "otec neznámý",
+    fatherUnknownTitle: "Zapsat, že otec je neznámý (třeba u nemanželského dítěte), ne jen nevyplněný",
   },
 
   /** Formulář osoby a svazku, přidání příbuzného. */

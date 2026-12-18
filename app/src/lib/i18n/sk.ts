@@ -216,6 +216,11 @@ const messages: Translation = {
     noOtherChildren: "Partneri nemajú žiadne ďalšie deti, ktoré by sa dali do zväzku priradiť.",
     otherParent: (name: string) => `rodič ${name}`,
     assignChildrenOk: (n: number) => n ? `Priradiť (${n})` : "Priradiť",
+    fatherUnknown: "otec neznámy",
+    addFatherShort: "pridať otca",
+    fatherUnknownCancel: "zrušiť",
+    markFatherUnknown: "otec neznámy",
+    fatherUnknownTitle: "Zapísať, že otec je neznámy (napr. pri nemanželskom dieťati), nie len nevyplnený",
   },
   editor: {
     sex: "Pohlavie",

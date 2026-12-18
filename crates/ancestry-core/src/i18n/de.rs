@@ -14,6 +14,8 @@ pub const TEXTS: &[(&str, &str)] = &[
         "edit.link_self",
         "Eine Person kann nicht mit sich selbst verbunden werden.",
     ),
+    ("history.father_unknown", "Änderung „Vater unbekannt“"),
+    ("edit.has_father", "Für die Person ist bereits ein Vater eingetragen."),
     (
         "edit.cycle",
         "Das ergäbe einen Zirkelbezug: Die Person würde zu ihrem eigenen Vorfahren.",
@@ -279,6 +281,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("summary.age", "Alter: {time}"),
     ("summary.lifespan", "Lebensdauer: {time}"),
     ("summary.father", "Vater: {name}"),
+    ("summary.father_unknown", "Vater unbekannt"),
     ("summary.mother", "Mutter: {name}"),
     ("summary.siblings", "Geschwister"),
     ("summary.half_siblings", "Halbgeschwister"),

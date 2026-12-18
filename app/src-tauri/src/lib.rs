@@ -625,6 +625,12 @@ fn set_partner(
     mutate(&state, |s| s.set_partner(family, old, &source))
 }
 
+/// Zapíše nebo zruší „otec neznámý“.
+#[tauri::command]
+fn set_father_unknown(person: i64, unknown: bool, state: State<AppState>) -> Result<Edited<()>, UiError> {
+    mutate(&state, |s| s.set_father_unknown(person, unknown))
+}
+
 /// Přeřadí do svazku děti partnera z jiného svazku.
 #[tauri::command]
 fn assign_children(
@@ -1006,6 +1012,7 @@ pub fn run() {
             remove_partner,
             set_partner,
             assign_children,
+            set_father_unknown,
             update_family,
             move_union,
             list_backups,

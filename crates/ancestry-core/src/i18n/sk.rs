@@ -12,6 +12,8 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     ("edit.both_parents", "Osoba už má oboch rodičov."),
     ("edit.link_self", "Osobu nemožno pripojiť k sebe samej."),
+    ("history.father_unknown", "zmena údaja otec neznámy"),
+    ("edit.has_father", "Osoba už má zapísaného otca."),
     (
         "edit.cycle",
         "Zacyklenie rodokmeňa: osoba by sa stala svojím vlastným predkom.",
@@ -296,6 +298,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("summary.age", "vek: {time}"),
     ("summary.lifespan", "dĺžka života: {time}"),
     ("summary.father", "otec: {name}"),
+    ("summary.father_unknown", "otec neznámy"),
     ("summary.mother", "matka: {name}"),
     ("summary.siblings", "súrodenci"),
     ("summary.half_siblings", "nevlastní súrodenci"),

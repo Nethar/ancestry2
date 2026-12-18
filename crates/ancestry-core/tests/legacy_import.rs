@@ -172,6 +172,7 @@ fn person_card_shows_relatives() {
     // Karel má neznámého otce: v rodině je jen matka.
     let karel = store.person_card(id("Karel")).unwrap().unwrap();
     assert!(karel.parents[0].father.is_none());
+    assert!(karel.father_unknown);
     assert_eq!(karel.parents[0].mother.as_ref().unwrap().id, id("Eva"));
     std::fs::remove_file(&path).ok();
 }

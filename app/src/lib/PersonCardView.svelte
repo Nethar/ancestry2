@@ -249,11 +249,33 @@
   </dl>
 {/snippet}
 
+{#snippet fatherSlot()}
+  <!-- Bez otce: přidat otce, nebo zapsat, že je neznámý (Ancestry 1 „otec neznámý“). -->
+  {#if card.father_unknown}
+    <div class="placeholder father-unknown">
+      <span>{t().card.fatherUnknown}</span>
+      {#if !locked}
+        <span class="links">
+          <button class="link" onclick={() => startAdd("parent", t().card.addFather, "Male", familySurname())}>{t().card.addFatherShort}</button>
+          <button class="link" onclick={() => run("set_father_unknown", { person: p.id, unknown: false })}>{t().card.fatherUnknownCancel}</button>
+        </span>
+      {/if}
+    </div>
+  {:else}
+    <div class="father-slot">
+      <button class="placeholder add" disabled={locked} title={lockTitle} onclick={() => startAdd("parent", t().card.addFather, "Male", familySurname())}>+ {t().card.addFather}</button>
+      {#if !locked}
+        <button class="link small" title={t().card.fatherUnknownTitle} onclick={() => run("set_father_unknown", { person: p.id, unknown: true })}>{t().card.markFatherUnknown}</button>
+      {/if}
+    </div>
+  {/if}
+{/snippet}
+
 <div class="card">
   <section class="parents">
     {#if card.parents.length === 0}
       <div class="pair">
-        <button class="placeholder add" disabled={locked} title={lockTitle} onclick={() => startAdd("parent", t().card.addFather, "Male", familySurname())}>+ {t().card.addFather}</button>
+        {@render fatherSlot()}
         <button class="placeholder add" disabled={locked} title={lockTitle} onclick={() => startAdd("parent", t().card.addMother, "Female", familySurname())}>+ {t().card.addMother}</button>
       </div>
     {/if}
@@ -273,7 +295,7 @@
               removeTitle={t().card.unlinkFather}
             />
           {:else}
-            <button class="placeholder add" disabled={locked} title={lockTitle} onclick={() => startAdd("parent", t().card.addFather, "Male", familySurname())}>+ {t().card.addFather}</button>
+            {@render fatherSlot()}
           {/if}
           {#if fam.mother}
             <PersonChip
@@ -526,6 +548,10 @@
 {/if}
 
 <style>
+  .father-slot { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+  .father-slot > .link { align-self: flex-start; }
+  .father-unknown { display: flex; flex-direction: column; gap: 0.25rem; font-style: italic; }
+  .father-unknown .links { display: flex; gap: 0.75rem; font-style: normal; }
   .card { max-width: 52rem; display: flex; flex-direction: column; gap: 1rem; }
   /* oddíly karty jako panely */
   .card > :global(section) {

@@ -7,6 +7,8 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("edit.own_parent", "Osoba nie może być własnym rodzicem."),
     ("edit.both_parents", "Osoba ma już oboje rodziców."),
     ("edit.link_self", "Nie można połączyć osoby z nią samą."),
+    ("history.father_unknown", "zmiana „ojciec nieznany”"),
+    ("edit.has_father", "Osoba ma już wpisanego ojca."),
     (
         "edit.cycle",
         "Powstałaby pętla w drzewie: osoba stałaby się własnym przodkiem.",
@@ -282,6 +284,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("summary.age", "wiek: {time}"),
     ("summary.lifespan", "długość życia: {time}"),
     ("summary.father", "ojciec: {name}"),
+    ("summary.father_unknown", "ojciec nieznany"),
     ("summary.mother", "matka: {name}"),
     ("summary.siblings", "rodzeństwo"),
     ("summary.half_siblings", "rodzeństwo przyrodnie"),

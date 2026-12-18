@@ -217,6 +217,11 @@ const messages: Translation = {
     noOtherChildren: "Os parceiros não têm outros filhos que possam ser atribuídos.",
     otherParent: (name: string) => `progenitor ${name}`,
     assignChildrenOk: (n: number) => n ? `Atribuir (${n})` : "Atribuir",
+    fatherUnknown: "pai desconhecido",
+    addFatherShort: "adicionar pai",
+    fatherUnknownCancel: "anular",
+    markFatherUnknown: "pai desconhecido",
+    fatherUnknownTitle: "Registar que o pai é desconhecido (p. ex. filho ilegítimo), e não apenas por preencher",
   },
   editor: {
     sex: "Sexo",

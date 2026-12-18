@@ -220,6 +220,11 @@ const messages: Translation = {
     noOtherChildren: "Les partenaires n’ont pas d’autres enfants à rattacher.",
     otherParent: (name: string) => `parent : ${name}`,
     assignChildrenOk: (n: number) => n ? `Rattacher (${n})` : "Rattacher",
+    fatherUnknown: "père inconnu",
+    addFatherShort: "ajouter le père",
+    fatherUnknownCancel: "annuler",
+    markFatherUnknown: "père inconnu",
+    fatherUnknownTitle: "Indiquer que le père est inconnu (par ex. enfant naturel), et pas seulement non renseigné",
   },
   editor: {
     sex: "Sexe",

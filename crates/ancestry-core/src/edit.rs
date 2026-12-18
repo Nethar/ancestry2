@@ -407,7 +407,20 @@ pub(crate) fn prune_places(conn: &Connection) -> Result<(), StoreError> {
 }
 
 /// Odstraní rodiny, které už nic nespojují (nejvýš jeden partner a žádné děti).
+/// Kdo dostal otce, už nemá „otec neznámý“.
+fn clear_known_fathers(conn: &Connection) -> Result<(), StoreError> {
+    conn.execute(
+        "UPDATE person SET father_unknown = 0 WHERE father_unknown = 1 AND EXISTS (
+           SELECT 1 FROM family_child fc JOIN family f ON f.id = fc.family_id
+             JOIN person p ON p.id IN (f.partner1, f.partner2)
+           WHERE fc.person_id = person.id AND p.sex = 'M')",
+        [],
+    )?;
+    Ok(())
+}
+
 pub(crate) fn prune_families(conn: &Connection) -> Result<(), StoreError> {
+    clear_known_fathers(conn)?;
     // Svazek s neznámým partnerem, který má události (sňatek z Ancestry 1 nebo
     // GEDCOM), zůstane: nesmí zmizet při úpravě jiné osoby.
     conn.execute(
@@ -1107,6 +1120,7 @@ impl Store {
                 }
             }
             ensure_no_cycle(c, &[anchor, other])?;
+            clear_known_fathers(c)?;
             Ok(other)
         })
     }
@@ -1245,6 +1259,31 @@ impl Store {
             let mut check = children.to_vec();
             check.extend(&partners_ids);
             ensure_no_cycle(c, &check)
+        })
+    }
+
+    /// Zapíše, že otec osoby je neznámý (v Ancestry 1 volba „otec neznámý“), nebo to zruší.
+    /// Osobě, která otce zapsaného má, nejde nastavit.
+    pub fn set_father_unknown(&mut self, person: PersonId, unknown: bool) -> Result<(), StoreError> {
+        self.ensure_unlocked(&[person])?;
+        let label = with_name(&tr!("history.father_unknown"), &self.stored_name(person));
+        self.edit(&label, |c| {
+            sex_of(c, person)?;
+            if unknown {
+                let has_father = parents_of(c, person)?
+                    .into_iter()
+                    .map(|p| sex_of(c, p))
+                    .collect::<Result<Vec<_>, _>>()?
+                    .contains(&Sex::Male);
+                if has_father {
+                    return Err(err(tr!("edit.has_father")));
+                }
+            }
+            c.execute(
+                "UPDATE person SET father_unknown = ?2 WHERE id = ?1",
+                params![person, unknown],
+            )?;
+            Ok(())
         })
     }
 

@@ -224,6 +224,11 @@ const messages: Translation = {
     noOtherChildren: "Partnerzy nie mają innych dzieci, które można by przypisać.",
     otherParent: (name: string) => `rodzic ${name}`,
     assignChildrenOk: (n: number) => n ? `Przypisz (${n})` : "Przypisz",
+    fatherUnknown: "ojciec nieznany",
+    addFatherShort: "dodaj ojca",
+    fatherUnknownCancel: "anuluj",
+    markFatherUnknown: "ojciec nieznany",
+    fatherUnknownTitle: "Zapisz, że ojciec jest nieznany (np. dziecko nieślubne), a nie tylko niewpisany",
   },
   editor: {
     sex: "Płeć",

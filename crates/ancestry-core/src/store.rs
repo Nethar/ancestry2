@@ -9,7 +9,7 @@ use crate::date::{DateQualifier, GenDate};
 use crate::model::{Name, NameKind, Person, PersonId, PersonSummary, Sex, TreeStats};
 
 /// Verze schématu databáze. Zvyšuje se při každé změně tabulek.
-pub const SCHEMA_VERSION: i64 = 5;
+pub const SCHEMA_VERSION: i64 = 6;
 
 /// Identifikace souboru Ancestry v hlavičce SQLite (`PRAGMA application_id`, „ANC2“).
 pub const APPLICATION_ID: i32 = 0x414E_4332;
@@ -59,6 +59,7 @@ CREATE TABLE person (
     sex               TEXT NOT NULL DEFAULT 'U',
     living            INTEGER NOT NULL DEFAULT 1,
     locked            INTEGER NOT NULL DEFAULT 0,
+    father_unknown    INTEGER NOT NULL DEFAULT 0,
     legacy_number     INTEGER,
     legacy_id         TEXT,
     portrait_media_id INTEGER REFERENCES media(id) ON DELETE SET NULL,
@@ -231,6 +232,12 @@ fn migrate(conn: &Connection, from: i64) -> Result<(), StoreError> {
         if from < 5 {
             // verze 5: místa s druhem, souřadnicemi a dalšími názvy
             crate::places::ensure_schema(conn)?;
+        }
+        if from < 6 && !has_column(conn, "person", "father_unknown")? {
+            // verze 6: „otec neznámý“ jako v Ancestry 1
+            conn.execute_batch(
+                "ALTER TABLE person ADD COLUMN father_unknown INTEGER NOT NULL DEFAULT 0",
+            )?;
         }
         conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         Ok(())

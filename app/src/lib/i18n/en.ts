@@ -217,6 +217,11 @@ const messages: Translation = {
     noOtherChildren: "The partners have no other children that could be assigned to this union.",
     otherParent: (name: string) => `parent ${name}`,
     assignChildrenOk: (n: number) => n ? `Assign (${n})` : "Assign",
+    fatherUnknown: "father unknown",
+    addFatherShort: "add father",
+    fatherUnknownCancel: "cancel",
+    markFatherUnknown: "father unknown",
+    fatherUnknownTitle: "Record that the father is unknown (e.g. an illegitimate child), not just missing",
   },
   editor: {
     sex: "Sex",

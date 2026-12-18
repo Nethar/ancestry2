@@ -480,6 +480,12 @@ impl Store {
             let Some(&child) = ids.get(&p.number) else {
                 continue;
             };
+            if p.father == Some(UNKNOWN_PERSON) {
+                w.tx.execute(
+                    "UPDATE person SET father_unknown = 1 WHERE id = ?1",
+                    [child],
+                )?;
+            }
             for parent in [p.father, p.mother].into_iter().flatten() {
                 missing(p.number, parent, &mut report.warnings);
             }

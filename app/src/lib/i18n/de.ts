@@ -219,6 +219,11 @@ const messages: Translation = {
     noOtherChildren: "Die Partner haben keine weiteren Kinder, die sich zuordnen ließen.",
     otherParent: (name: string) => `Elternteil ${name}`,
     assignChildrenOk: (n: number) => n ? `Zuordnen (${n})` : "Zuordnen",
+    fatherUnknown: "Vater unbekannt",
+    addFatherShort: "Vater hinzufügen",
+    fatherUnknownCancel: "aufheben",
+    markFatherUnknown: "Vater unbekannt",
+    fatherUnknownTitle: "Eintragen, dass der Vater unbekannt ist (z. B. bei einem unehelichen Kind), nicht nur nicht erfasst",
   },
   editor: {
     sex: "Geschlecht",

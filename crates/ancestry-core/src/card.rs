@@ -106,6 +106,8 @@ pub struct PersonCard {
     pub person: PersonRef,
     pub names: Vec<Name>,
     pub locked: bool,
+    /// Otec je neznámý (třeba u nemanželského dítěte), ne jen nevyplněný; v Ancestry 1 „otec neznámý“.
+    pub father_unknown: bool,
     pub events: Vec<CardEvent>,
     pub attributes: Vec<Attribute>,
     pub notes: Vec<CardNote>,
@@ -231,12 +233,16 @@ impl Store {
         let Some(person) = self.person_ref(id)? else {
             return Ok(None);
         };
-        let (locked, created_at, changed_at): (bool, Option<String>, Option<String>) =
-            self.conn.query_row(
-                "SELECT locked, created_at, changed_at FROM person WHERE id = ?1",
-                [id],
-                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
-            )?;
+        let (locked, father_unknown, created_at, changed_at): (
+            bool,
+            bool,
+            Option<String>,
+            Option<String>,
+        ) = self.conn.query_row(
+            "SELECT locked, father_unknown, created_at, changed_at FROM person WHERE id = ?1",
+            [id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+        )?;
 
         let mut stmt = self.conn.prepare(
             "SELECT kind, given, surname, prefix_title, suffix_title
@@ -409,6 +415,7 @@ impl Store {
             person,
             names,
             locked,
+            father_unknown,
             attributes,
             notes,
             parents,
