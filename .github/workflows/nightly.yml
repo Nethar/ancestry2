@@ -11,9 +11,12 @@ on:
     paths-ignore: ["site/**", "**.md"]
   workflow_dispatch:
 
+# Rozběhnuté sestavení se dokončí a vydá; další spojení mezitím počká (čekající běh
+# GitHub nahradí nejnovějším, takže se po něm sestaví rovnou poslední stav main).
+# Se zrušením by při několika spojeních po sobě nevyšla žádná testovací verze.
 concurrency:
   group: nightly
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: write
