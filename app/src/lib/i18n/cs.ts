@@ -29,6 +29,9 @@ export const cs = {
     /** Nový (prázdný) rodokmen. */
     newTree: "Nový",
     open: "Otevřít…",
+    // tlačítko v horní liště: zavře otevřený rodokmen
+    close: "Zavřít",
+    closeTitle: "Zavřít rodokmen a vrátit se na úvodní obrazovku (Ctrl+W)",
     /** Nabídka s importy (GEDCOM, spojení rodokmenů …). */
     importMenu: "Import",
     exportMenu: "Export",
