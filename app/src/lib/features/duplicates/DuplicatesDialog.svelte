@@ -5,6 +5,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { t } from "$lib/i18n";
   import Modal from "$lib/Modal.svelte";
+  import Panel from "$lib/Panel.svelte";
   import PersonPicker from "$lib/PersonPicker.svelte";
   import { lifespan } from "$lib/labels";
   import type { Edited, PersonRef } from "$lib/types";
@@ -43,6 +44,8 @@
     conflicts: Conflict[];
   }
 
+  // přehled duplicit je v levém sloupci; výběr druhé osoby z karty v okně
+  const Frame = $derived(pickFor === null ? Panel : Modal);
   // svelte-ignore state_referenced_locally
   let step = $state<"list" | "pick" | "compare">(pickFor !== null ? "pick" : "list");
   let pairs = $state<Pair[] | null>(null);
@@ -152,7 +155,7 @@
   });
 </script>
 
-<Modal
+<Frame
   title={step === "pick" ? tx().pickTitle(pickName) : step === "compare" ? tx().compareTitle : tx().title}
   {onclose}
   wide
@@ -269,7 +272,7 @@
       <button class="primary" onclick={merge} disabled={busy}>{busy ? tx().merging : tx().merge}</button>
     {/if}
   {/snippet}
-</Modal>
+</Frame>
 
 <style>
   p { margin: 0 0 0.75rem; }

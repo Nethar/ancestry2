@@ -8,7 +8,7 @@
   import { check, type Update } from "@tauri-apps/plugin-updater";
   import { relaunch } from "@tauri-apps/plugin-process";
   import { startHourlyCheck } from "$lib/features/update-check/hourly";
-  import { onMount, untrack } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import Modal from "$lib/Modal.svelte";
   import Icon from "$lib/Icon.svelte";
   import "$lib/theme.css";
@@ -304,6 +304,10 @@
   // šířka seznamu osob (předěl mezi seznamem a kartou)
   let listWidth = $state(loadLayout().listWidth);
   $effect(() => saveLayout({ listWidth }));
+  // šířka levého sloupce s přehledem (hledání, kontrola …); pamatuje si ji zvlášť
+  const PANEL_WIDTH = 460;
+  let panelWidth = $state(Number(localStorage.getItem("panelWidth")) || PANEL_WIDTH);
+  $effect(() => localStorage.setItem("panelWidth", String(panelWidth)));
   let peopleList = $state<HTMLElement | null>(null);
 
   let filtered = $derived.by(() => {
@@ -373,7 +377,12 @@
   let backupsFor = $state<{ path: string; damaged: boolean } | null>(null);
 
   let searchInput = $state<HTMLInputElement | null>(null);
-  function focusSearch() {
+  async function focusSearch() {
+    // přehled v levém sloupci ustoupí seznamu osob
+    if (openFeature?.panel) {
+      openFeature = null;
+      await tick();
+    }
     searchInput?.focus();
     searchInput?.select();
   }
@@ -542,7 +551,8 @@
 
   /** Akce z nabídky na pravém tlačítku u osoby: ukáže osobu a případně předá úkol kartě. */
   function personAction(id: number, where: "card" | "tree", action?: CardAction) {
-    openFeature = null;
+    // okno přehledu se zavře, přehled v levém sloupci zůstane
+    if (!openFeature?.panel) openFeature = null;
     showInfo = false;
     go(id);
     view = where;
@@ -656,7 +666,7 @@
   {#if personMenu.open}
     <ContextMenu x={personMenu.open.x} y={personMenu.open.y} items={personMenuItems} onclose={() => (personMenu.open = null)} />
   {/if}
-  {#if openFeature}
+  {#if openFeature && !openFeature.panel}
     {@const FeatureView = openFeature.component}
     <FeatureView {app} onclose={() => (openFeature = null)} />
   {/if}
@@ -704,7 +714,11 @@
 
   {#if tree}
     <div class="main">
-      <aside style:width="{listWidth}px">
+      <aside style:width="{openFeature?.panel ? panelWidth : listWidth}px">
+        {#if openFeature?.panel && tree}
+          {@const PanelView = openFeature.component}
+          <PanelView {app} onclose={() => (openFeature = null)} />
+        {:else}
         <div class="list-head">
           <input
             class="search"
@@ -762,8 +776,13 @@
             </li>
           {/each}
         </ul>
+        {/if}
       </aside>
-      <Splitter bind:width={listWidth} initial={LIST_WIDTH} min={200} max={800} label={t().list.widthLabel} />
+      {#if openFeature?.panel}
+        <Splitter bind:width={panelWidth} initial={PANEL_WIDTH} min={320} max={900} label={t().list.widthLabel} />
+      {:else}
+        <Splitter bind:width={listWidth} initial={LIST_WIDTH} min={200} max={800} label={t().list.widthLabel} />
+      {/if}
 
       <div class="right">
       {#if tree.people.length}

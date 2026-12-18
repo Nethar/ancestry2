@@ -1,4 +1,13 @@
+<script lang="ts" module>
+  export interface MapViewState {
+    zoom: number;
+    cx: number;
+    cy: number;
+  }
+</script>
+
 <script lang="ts">
+  import { untrack } from "svelte";
   // Posuvná a přibližovatelná mapa: podklad OpenStreetMap (jen když je zapnutý),
   // body míst a čáry stěhování. Bez podkladu jen síť poledníků a rovnoběžek.
   import { convertFileSrc } from "@tauri-apps/api/core";
@@ -13,6 +22,8 @@
     online,
     fitKey,
     onselect,
+    view = null,
+    onview,
   }: {
     points: MapPoint[];
     /** Čáry stěhování: posloupnosti id míst. */
@@ -22,7 +33,12 @@
     /** Při změně se mapa znovu vycentruje na všechny body. */
     fitKey: unknown;
     onselect: (id: number | null) => void;
+    /** Výřez mapy z minula: použije se místo vycentrování na všechny body. */
+    view?: MapViewState | null;
+    /** Hlásí změny výřezu (posun, zoom), aby si ho okno mohlo zapamatovat. */
+    onview?: (v: MapViewState) => void;
   } = $props();
+  let restore = untrack(() => view);
 
   let w = $state(800);
   let h = $state(500);
@@ -41,8 +57,13 @@
   $effect(() => {
     void fitKey;
     void points;
-    if (w > 0 && h > 0) fit();
+    if (!(w > 0 && h > 0)) return;
+    if (restore && points.length) {
+      ({ zoom, cx, cy } = restore);
+      restore = null;
+    } else if (!restore) fit();
   });
+  $effect(() => onview?.({ zoom, cx, cy }));
 
   const byId = $derived(new Map(points.map((p) => [p.id, p])));
   const px = (lat: number, lon: number): [number, number] => {

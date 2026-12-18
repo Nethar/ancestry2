@@ -3,7 +3,7 @@
   // Rozšířené hledání (v Ancestry 1 „Hledat“): slova ve zvolených polích nebo data událostí.
   import { invoke } from "@tauri-apps/api/core";
   import { untrack } from "svelte";
-  import Modal from "$lib/Modal.svelte";
+  import Panel from "$lib/Panel.svelte";
   import { displayName, lifespan } from "$lib/labels";
   import type { FeatureProps } from "../types";
   import { DATE_FIELDS, TEXT_FIELDS, errorText, fieldLabel, type SearchResult } from "./api";
@@ -43,13 +43,13 @@
     }
   }
 
+  // přehled zůstává v levém sloupci, vpravo se jen ukáže karta
   function open(id: number) {
     app.go(id);
-    onclose();
   }
 </script>
 
-<Modal title={tx().title} {onclose} wide>
+<Panel title={tx().title} {onclose}>
   <div class="tabs">
     <button class:on={last.tab === "text"} onclick={() => ((last.tab = "text"), (last.result = null))}>{tx().tabText}</button>
     <button class:on={last.tab === "date"} onclick={() => ((last.tab = "date"), (last.result = null))}>{tx().tabDate}</button>
@@ -137,7 +137,7 @@
   {#snippet footer()}
     <button onclick={onclose}>{t().common.close}</button>
   {/snippet}
-</Modal>
+</Panel>
 
 <style>
   .tabs { display: flex; gap: 0.25rem; margin-bottom: 0.75rem; }
