@@ -47,6 +47,8 @@ jobs:
         run: |
           git fetch --depth=1 origin "${{ github.base_ref }}"
           node .github/scripts/version.mjs --newer-than FETCH_HEAD
+      - name: Skripty workflow
+        run: node --test ".github/scripts/*.test.mjs"
       - name: Ikony odpovídají zdrojům v assets/logo
         run: node .github/scripts/icons.mjs
       - name: Formátování

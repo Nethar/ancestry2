@@ -1,0 +1,37 @@
+// node --test .github/scripts/download-stats.test.mjs
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { aggregate, kindOf, versionOf } from "./download-stats.mjs";
+
+test("verze a druh podle názvu souboru", () => {
+  assert.equal(versionOf("Ancestry.2_2.0.95_x64-setup.exe"), "2.0.95");
+  assert.equal(versionOf("Ancestry.2-2.0.95-1.x86_64.rpm"), "2.0.95");
+  assert.equal(versionOf("Ancestry.2_aarch64.app.tar.gz"), null);
+  assert.equal(kindOf("Ancestry.2_2.0.95_x64-setup.exe"), "windows");
+  assert.equal(kindOf("Ancestry.2_2.0.95_x64-setup.exe.sig"), null);
+  assert.equal(kindOf("Ancestry.2_aarch64.app.tar.gz"), "macUpdate");
+  assert.equal(kindOf("Ancestry.2_2.0.95_amd64.AppImage"), "linux");
+  assert.equal(kindOf("latest.json"), "check");
+});
+
+test("přírůstky po dnech, znovu nahraný soubor a stav před prvním snímkem", () => {
+  const exe = (id, c, v = "2.0.1", a = "2026-12-18T08:00:00Z") => ({ r: "nightly", id, n: `A_${v}_x64-setup.exe`, v, a, c });
+  const stats = aggregate([
+    // pořadí na vstupu nehraje roli
+    { t: "2026-12-19T10:00:00Z", assets: [exe(1, 7), exe(2, 4, "2.0.2", "2026-12-19T09:00:00Z")] },
+    { t: "2026-12-18T10:00:00Z", assets: [exe(1, 3), { r: "nightly", id: 9, n: "latest.json", v: "2.0.1", a: "2026-12-18T08:00:00Z", c: 50 }] },
+    { t: "2026-12-18T20:00:00Z", assets: [exe(1, 5), { r: "nightly", id: 9, n: "latest.json", v: "2.0.1", a: "2026-12-18T08:00:00Z", c: 80 }] },
+    // soubor 2.0.2 smazán a nahrán znovu (nové id), počítá od nuly
+    { t: "2026-12-20T10:00:00Z", assets: [exe(3, 1, "2.0.2", "2026-12-20T09:00:00Z")] },
+  ]);
+  const [v1, v2] = stats.versions;
+  assert.equal(v1.version, "2.0.1");
+  assert.equal(v1.total, 7);
+  assert.equal(v1.before, 3);
+  assert.deepEqual(v1.daily, { "2026-12-18": 2, "2026-12-19": 2 });
+  assert.equal(v2.total, 5);
+  assert.equal(v2.windows, 5);
+  assert.deepEqual(v2.daily, { "2026-12-19": 4, "2026-12-20": 1 });
+  assert.equal(v2.released, "2026-12-19T09:00:00Z");
+  assert.deepEqual(stats.checks, { "2026-12-18": 30 });
+});

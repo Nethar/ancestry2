@@ -75,6 +75,9 @@ jobs:
         run: |
           version="$(node -p 'require("./app/src-tauri/tauri.conf.json").version')"
           gh release view nightly --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || exit 0
+          # počty stažení mazaných souborů si nejdřív zapíše (download-stats.yml); chyba sestavení nezastaví
+          GITHUB_TOKEN="$GH_TOKEN" node .github/scripts/download-stats.mjs snapshot "pred-sestavenim" ||
+            echo "::warning::Snímek počtů stažení se nezapsal"
           gh release view nightly --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null |
             { grep -E "$ASSETS" || true; } |
             while read -r name; do
@@ -123,6 +126,9 @@ jobs:
         run: |
           version="$(node -p 'require("./app/src-tauri/tauri.conf.json").version')"
           echo "Verze $version"
+          # počty stažení předchozí verze a latest.json si nejdřív zapíše (download-stats.yml)
+          GITHUB_TOKEN="$GH_TOKEN" node .github/scripts/download-stats.mjs snapshot "pred-vymenou" ||
+            echo "::warning::Snímek počtů stažení se nezapsal"
           gh release view nightly --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' |
             grep -E '[_-][0-9]+\.[0-9]+\.[0-9]+' | grep -vE "[_-]${version//./\\.}[_-]" |
             while read -r name; do
