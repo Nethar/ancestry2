@@ -93,7 +93,7 @@
     }
     box.append(div);
   }
-  // Číslo verze je v názvu souborů, např. „Ancestry.2_2.0.91_x64-setup.exe“.
+  // Číslo verze je v názvu souborů, např. „Atavia.2_2.0.91_x64-setup.exe“.
   const named = release.assets.map((a) => a.name.match(/_(\d+\.\d+\.\d+[^_]*)_/)).find(Boolean);
   const version = named ? named[1] : release.tag_name.replace(/^v/, "");
   // Čas sestavení = kdy se nahrály soubory této verze (vydání „nightly“ se používá opakovaně).
@@ -126,7 +126,7 @@ for (const el of document.querySelectorAll(".mail")) {
   const rev = (s) => s.split("").reverse().join("");
   const addr = rev(el.dataset.u) + "\u0040" + rev(el.dataset.d);
   const a = document.createElement("a");
-  a.href = "mai" + "lto:" + addr + "?subject=" + encodeURIComponent("Ancestry 2");
+  a.href = "mai" + "lto:" + addr + "?subject=" + encodeURIComponent("Atavia 2");
   a.textContent = addr;
   el.replaceChildren(a);
 }

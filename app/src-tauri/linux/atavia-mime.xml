@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Typy souborů Atavia, aby je Linux poznal a otevřel dvojklikem.
+     Přípona .ancestry je stejný formát z doby, kdy se program jmenoval Ancestry 2. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-atavia">
+    <comment>Atavia family tree</comment>
+    <comment xml:lang="cs">Rodokmen Atavia</comment>
+    <comment xml:lang="sk">Rodokmeň Atavia</comment>
+    <glob pattern="*.atavia"/>
+    <glob pattern="*.ancestry"/>
+  </mime-type>
+  <mime-type type="application/x-ancestry-legacy">
+    <comment>Ancestry 1 family tree</comment>
+    <comment xml:lang="cs">Rodokmen z Ancestry 1</comment>
+    <comment xml:lang="sk">Rodokmeň z Ancestry 1</comment>
+    <glob pattern="*.rodz"/>
+    <glob pattern="*.rodx"/>
+    <glob pattern="*.rod"/>
+  </mime-type>
+</mime-info>

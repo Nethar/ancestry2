@@ -98,7 +98,7 @@ export const tx = localized({
 /** Tipy dne: krátké rady k věcem, které nejsou na první pohled vidět. */
 const tipsCs: string[] = [
   "Klávesa F1 otevře nápovědu k oknu, se kterým právě pracujete.",
-  "Rodokmen ve formátu Ancestry 2 se ukládá sám: každá změna se hned zapíše. Značka ✓ Uloženo v liště to potvrzuje.",
+  "Rodokmen ve formátu Atavia 2 se ukládá sám: každá změna se hned zapíše. Značka ✓ Uloženo v liště to potvrzuje.",
   "Každou úpravu vrátíte tlačítkem ↶ nebo zkratkou Ctrl Z (na Macu ⌘ Z), i smazání osoby. Celý seznam kroků ukáže tlačítko Historie.",
   "Program rodokmen průběžně zálohuje. Zálohy najdete v panelu O rodokmenu a z kterékoli se dá rodokmen obnovit.",
   "Při hledání osoby nezáleží na diakritice: „dolezal“ najde i Doležala. Do hledání skočíte zkratkou Ctrl F (⌘ F).",
@@ -116,13 +116,13 @@ const tipsCs: string[] = [
   "Okno Příbuzní a vztahy najde, jak jsou spřízněné libovolné dvě osoby.",
   "Export → Webové stránky vytvoří stránky rodokmenu, které fungují i bez internetu. Žijícím osobám skryje údaje podle zvolené ochrany soukromí.",
   "Export → Tabulka uloží osoby do Excelu nebo CSV a sloupce si vyberete sami.",
-  "GEDCOM je společný formát programů pro rodokmeny. Ancestry 2 ho umí načíst i uložit (verze 5.5.1 i 7.0).",
+  "GEDCOM je společný formát programů pro rodokmeny. Atavia 2 ho umí načíst i uložit (verze 5.5.1 i 7.0).",
 ];
 
 /** Tipps des Tages (Deutsch), gleiche Reihenfolge wie tipsCs. */
 const tipsDe: string[] = [
   "Die Taste F1 öffnet die Hilfe zu dem Fenster, in dem Sie gerade arbeiten.",
-  "Ein Stammbaum im Format von Ancestry 2 speichert sich selbst: Jede Änderung wird sofort geschrieben. Das Zeichen ✓ Gespeichert in der Leiste bestätigt es.",
+  "Ein Stammbaum im Format von Atavia 2 speichert sich selbst: Jede Änderung wird sofort geschrieben. Das Zeichen ✓ Gespeichert in der Leiste bestätigt es.",
   "Jede Änderung nehmen Sie mit ↶ oder Strg Z (auf dem Mac ⌘ Z) zurück, auch das Löschen einer Person. Die ganze Liste der Schritte zeigt die Schaltfläche Verlauf.",
   "Das Programm sichert den Stammbaum laufend. Die Sicherungen finden Sie unter „Über den Stammbaum“, und aus jeder lässt sich der Stammbaum wiederherstellen.",
   "Bei der Personensuche spielen Umlaute und Akzente keine Rolle: „muller“ findet auch Müller. Zur Suche springen Sie mit Strg F (⌘ F).",
@@ -140,13 +140,13 @@ const tipsDe: string[] = [
   "Das Fenster „Verwandte und Beziehungen“ findet heraus, wie zwei beliebige Personen miteinander verwandt sind.",
   "Export → Webseiten erstellt Seiten des Stammbaums, die auch ohne Internet funktionieren. Bei lebenden Personen blendet es Angaben nach dem gewählten Datenschutz aus.",
   "Export → Tabelle speichert die Personen für Excel oder als CSV, die Spalten wählen Sie selbst.",
-  "GEDCOM ist das gemeinsame Format der Genealogieprogramme. Ancestry 2 kann es lesen und schreiben (Version 5.5.1 und 7.0).",
+  "GEDCOM ist das gemeinsame Format der Genealogieprogramme. Atavia 2 kann es lesen und schreiben (Version 5.5.1 und 7.0).",
 ];
 
 /** Astuces du jour (français), même ordre que tipsCs. */
 const tipsFr: string[] = [
   "La touche F1 ouvre l’aide de la fenêtre dans laquelle vous travaillez.",
-  "Un arbre au format Ancestry 2 s’enregistre tout seul : chaque modification est écrite aussitôt. La mention ✓ Enregistré dans la barre le confirme.",
+  "Un arbre au format Atavia 2 s’enregistre tout seul : chaque modification est écrite aussitôt. La mention ✓ Enregistré dans la barre le confirme.",
   "Toute modification s’annule avec ↶ ou Ctrl Z (⌘ Z sur Mac), même la suppression d’une personne. Le bouton Historique affiche la liste complète des étapes.",
   "Le programme sauvegarde l’arbre régulièrement. Les sauvegardes se trouvent dans « À propos de l’arbre » et chacune permet de restaurer l’arbre.",
   "La recherche ignore les accents : « helene » trouve aussi Hélène. Ctrl F (⌘ F) place le curseur dans la recherche.",
@@ -164,13 +164,13 @@ const tipsFr: string[] = [
   "La fenêtre « Parenté et liens » trouve comment deux personnes quelconques sont apparentées.",
   "Exporter → Site web crée des pages de l’arbre qui fonctionnent aussi sans Internet. Les informations des personnes vivantes sont masquées selon la protection choisie.",
   "Exporter → Tableau enregistre les personnes pour Excel ou en CSV, avec les colonnes de votre choix.",
-  "GEDCOM est le format commun des logiciels de généalogie. Ancestry 2 sait le lire et l’écrire (versions 5.5.1 et 7.0).",
+  "GEDCOM est le format commun des logiciels de généalogie. Atavia 2 sait le lire et l’écrire (versions 5.5.1 et 7.0).",
 ];
 
 /** Porady dnia po polsku (ta sama kolejność co po czesku). */
 const tipsPl: string[] = [
   "Klawisz F1 otwiera pomoc do okna, w którym właśnie pracujesz.",
-  "Drzewo w formacie Ancestry 2 zapisuje się samo: każda zmiana jest od razu zapisywana. Potwierdza to znak ✓ Zapisano na pasku.",
+  "Drzewo w formacie Atavia 2 zapisuje się samo: każda zmiana jest od razu zapisywana. Potwierdza to znak ✓ Zapisano na pasku.",
   "Każdą zmianę cofniesz przyciskiem ↶ lub skrótem Ctrl Z (na Macu ⌘ Z), nawet usunięcie osoby. Pełną listę kroków pokazuje przycisk Historia.",
   "Program na bieżąco tworzy kopie zapasowe drzewa. Znajdziesz je w panelu O drzewie i z każdej można drzewo przywrócić.",
   "Przy wyszukiwaniu osoby polskie znaki nie mają znaczenia: „wojcik” znajdzie też Wójcika. Do wyszukiwania przejdziesz skrótem Ctrl F (⌘ F).",
@@ -188,13 +188,13 @@ const tipsPl: string[] = [
   "Okno Krewni i pokrewieństwo znajdzie, jak spokrewnione są dowolne dwie osoby.",
   "Eksport → Strona internetowa tworzy strony drzewa działające także bez internetu. Dane osób żyjących ukrywa zgodnie z wybraną ochroną prywatności.",
   "Eksport → Tabela zapisuje osoby do Excela lub CSV, a kolumny wybierasz sam.",
-  "GEDCOM to wspólny format programów genealogicznych. Ancestry 2 potrafi go wczytać i zapisać (wersje 5.5.1 i 7.0).",
+  "GEDCOM to wspólny format programów genealogicznych. Atavia 2 potrafi go wczytać i zapisać (wersje 5.5.1 i 7.0).",
 ];
 
 /** Dicas do dia em português europeu (mesma ordem que em checo). */
 const tipsPt: string[] = [
   "A tecla F1 abre a ajuda da janela com que está a trabalhar.",
-  "Uma árvore no formato Ancestry 2 guarda-se sozinha: cada alteração é gravada de imediato. O sinal ✓ Guardado na barra confirma-o.",
+  "Uma árvore no formato Atavia 2 guarda-se sozinha: cada alteração é gravada de imediato. O sinal ✓ Guardado na barra confirma-o.",
   "Qualquer alteração pode ser anulada com o botão ↶ ou com Ctrl Z (no Mac ⌘ Z), até a eliminação de uma pessoa. O botão Histórico mostra a lista completa de passos.",
   "O programa faz cópias de segurança da árvore à medida que trabalha. Estão no painel Sobre a árvore e a árvore pode ser reposta a partir de qualquer uma.",
   "Ao procurar uma pessoa, os acentos não contam: «goncalves» encontra também Gonçalves. Vá para a pesquisa com Ctrl F (⌘ F).",
@@ -212,7 +212,7 @@ const tipsPt: string[] = [
   "A janela Parentes e parentesco descobre como estão aparentadas quaisquer duas pessoas.",
   "Exportar → Páginas web cria páginas da árvore que funcionam também sem Internet. Oculta os dados das pessoas vivas conforme a proteção de privacidade escolhida.",
   "Exportar → Tabela guarda as pessoas em Excel ou CSV, com as colunas que escolher.",
-  "O GEDCOM é o formato comum dos programas de genealogia. O Ancestry 2 sabe importá-lo e exportá-lo (versões 5.5.1 e 7.0).",
+  "O GEDCOM é o formato comum dos programas de genealogia. A Atavia 2 sabe importá-lo e exportá-lo (versões 5.5.1 e 7.0).",
 ];
 
 /**
@@ -224,7 +224,7 @@ const tipsByLang: Partial<Record<Lang, string[]>> = {
   fr: tipsFr,
   sk: [
     "Kláves F1 otvorí pomocníka k oknu, s ktorým práve pracujete.",
-    "Rodokmeň vo formáte Ancestry 2 sa ukladá sám: každá zmena sa hneď zapíše. Značka ✓ Uložené na lište to potvrdzuje.",
+    "Rodokmeň vo formáte Atavia 2 sa ukladá sám: každá zmena sa hneď zapíše. Značka ✓ Uložené na lište to potvrdzuje.",
     "Každú úpravu vrátite tlačidlom ↶ alebo skratkou Ctrl Z (na Macu ⌘ Z), aj zmazanie osoby. Celý zoznam krokov ukáže tlačidlo História.",
     "Program rodokmeň priebežne zálohuje. Zálohy nájdete v paneli O rodokmeni a z ktorejkoľvek sa dá rodokmeň obnoviť.",
     "Pri hľadaní osoby nezáleží na diakritike: „dolezal“ nájde aj Doležala. Do hľadania skočíte skratkou Ctrl F (⌘ F).",
@@ -242,11 +242,11 @@ const tipsByLang: Partial<Record<Lang, string[]>> = {
     "Okno Príbuzní a vzťahy nájde, ako sú spriaznené ľubovoľné dve osoby.",
     "Export → Webové stránky vytvorí stránky rodokmeňa, ktoré fungujú aj bez internetu. Žijúcim osobám skryje údaje podľa zvolenej ochrany súkromia.",
     "Export → Tabuľka uloží osoby do Excelu alebo CSV a stĺpce si vyberiete sami.",
-    "GEDCOM je spoločný formát programov na rodokmene. Ancestry 2 ho vie načítať aj uložiť (verzie 5.5.1 aj 7.0).",
+    "GEDCOM je spoločný formát programov na rodokmene. Atavia 2 ho vie načítať aj uložiť (verzie 5.5.1 aj 7.0).",
   ],
   en: [
     "F1 opens help for the window you are working in.",
-    "A family tree in Ancestry 2 format saves itself: every change is written straight away. The ✓ Saved mark in the toolbar confirms it.",
+    "A family tree in Atavia 2 format saves itself: every change is written straight away. The ✓ Saved mark in the toolbar confirms it.",
     "You can undo any change with the ↶ button or Ctrl Z (⌘ Z on a Mac), even deleting a person. The History button shows the full list of steps.",
     "The program backs up your family tree as you work. You will find the backups in the About this tree panel and can restore the tree from any of them.",
     "Accents do not matter when searching: “dolezal” also finds Doležal. Jump to the search box with Ctrl F (⌘ F).",
@@ -264,7 +264,7 @@ const tipsByLang: Partial<Record<Lang, string[]>> = {
     "The Relatives and relationships window finds how any two people are related.",
     "Export → Website creates family tree pages that also work offline. Details of living people are hidden according to the privacy settings you choose.",
     "Export → Spreadsheet saves people to Excel or CSV with the columns of your choice.",
-    "GEDCOM is the common file format of genealogy programs. Ancestry 2 can both import and export it (versions 5.5.1 and 7.0).",
+    "GEDCOM is the common file format of genealogy programs. Atavia 2 can both import and export it (versions 5.5.1 and 7.0).",
   ],
   pl: tipsPl,
   pt: tipsPt,

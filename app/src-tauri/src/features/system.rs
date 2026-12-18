@@ -7,7 +7,7 @@ use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 
 /// Přípony, které program otevírá (nový formát i rodokmeny Ancestry 1).
-const EXTENSIONS: [&str; 4] = ["ancestry", "rodz", "rodx", "rod"];
+const EXTENSIONS: [&str; 5] = ["atavia", "ancestry", "rodz", "rodx", "rod"];
 
 /// Soubory, které má okno otevřít (z příkazové řádky, dvojklikem nebo z druhého spuštění).
 #[derive(Default)]

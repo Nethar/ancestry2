@@ -1,6 +1,7 @@
-# Ancestry 2
+# Atavia 2
 
-Program pro tvorbu a správu rodokmenů pro Windows, macOS a Linux. Nástupce
+Program pro tvorbu a správu rodokmenů pro Windows, macOS a Linux (dříve
+Ancestry 2). Nástupce
 programu Ancestry 1.0 (Borland C++Builder, jen Windows), napsaný znovu od
 základu.
 
@@ -9,7 +10,7 @@ základu.
 ## Technologie
 
 - **Tauri 2**: nativní aplikace pro všechny tři systémy z jednoho kódu.
-- **Rust** (`crates/ancestry-core`): datový model, soubor `.ancestry` (SQLite),
+- **Rust** (`crates/ancestry-core`): datový model, soubor `.atavia` (SQLite; dřívější `.ancestry` je týž formát),
   importy a exporty, generování PDF. Nezávislé na uživatelském rozhraní.
 - **Svelte + TypeScript** (`app/`): uživatelské rozhraní.
 

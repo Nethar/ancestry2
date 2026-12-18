@@ -405,7 +405,7 @@ pub fn form_pages(card: Option<&PersonCard>, filled: Option<u8>) -> Vec<String> 
                 }
                 y += row.height();
             }
-            let mut foot = String::from("Ancestry 2");
+            let mut foot = String::from("Atavia 2");
             if let Some(f) = filled {
                 foot.push_str(&tr!("form.filled", percent = f));
             }

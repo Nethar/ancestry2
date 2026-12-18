@@ -1,6 +1,6 @@
 # Pokyny pro práci v repozitáři
 
-- Ancestry 2 je kompletní remake programu Ancestry 1.0. Návrh a plán po etapách je
+- Atavia 2 (dříve Ancestry 2) je kompletní remake programu Ancestry 1.0. Návrh a plán po etapách je
   v návrhovém dokumentu projektu; starý program je v repozitáři `nethar/ancestry`
   (adresář `Ancestry`), slouží jen jako zdroj funkcí a formátu souborů.
 - Repozitář je veřejný. Nikdy necommitovat testovací rodokmeny (`.rod`, `.rodz`,
@@ -8,6 +8,9 @@
   syntetická data vytvořená v kódu.
 - Texty pro uživatele a komentáře česky, identifikátory v kódu anglicky.
 - Jádro (`crates/ancestry-core`) nesmí záviset na Tauri ani UI.
+- Vnitřní názvy z doby Ancestry 2 zůstávají záměrně: crate `ancestry-core`, identifikátor
+  `cz.nethar.ancestry` (podle něj se hledá nastavení a funguje aktualizace). Soubory
+  `.ancestry` jsou týž formát jako `.atavia` a musí se dál otevírat.
 - Před commitem: `cargo fmt --all`, `cargo clippy --workspace --all-targets -- -D warnings`,
   `cargo test --workspace`, v `app/`: `npm run check`.
 
@@ -40,7 +43,7 @@ Na programu pracuje souběžně víc větví. Aby se nepotkávaly, platí:
   (`git merge origin/main`, ne rebase sdílených větví) a nechat projít CI. Spojuje se
   squash merge. Konflikt ve sdíleném souboru se řeší ve prospěch obou změn, nikdy
   zahozením cizí.
-- **Číslo verze** má tvar `2.x.y`: `2` je Ancestry 2, `x` se zvyšuje jen při velkých změnách
+- **Číslo verze** má tvar `2.x.y`: `2` navazuje na Ancestry 2, `x` se zvyšuje jen při velkých změnách
   (zatím `0`), `y` roste s každým PR a s novým `x` začíná znovu od `0`. Každý PR spustí
   `node .github/scripts/version.mjs bump` (zvýší `y` ve všech souborech najednou:
   `Cargo.toml`, `Cargo.lock`, `app/package.json`, `app/package-lock.json`, `tauri.conf.json`);

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Běží na pozadí hlavního okna: jednou za čas samo nabídne okno Podpořte Ancestry.
+  // Běží na pozadí hlavního okna: jednou za čas samo nabídne okno Podpořte Atavii.
   import { invoke } from "@tauri-apps/api/core";
   import { onMount } from "svelte";
   import type { BackgroundProps } from "../types";

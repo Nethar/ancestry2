@@ -1,4 +1,4 @@
-# Logo a ikony Ancestry 2
+# Logo a ikony Atavia 2
 
 Písmeno A složené z rodokmenu: tři osoby (uzly) spojené čarami, příčka je partnerský vztah.
 

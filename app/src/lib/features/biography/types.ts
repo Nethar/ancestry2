@@ -83,5 +83,5 @@ export function plainText(b: Biography, labels: { timeline: string; sources: str
 }
 
 export function safeFileName(name: string): string {
-  return name.replace(/[\\/:*?"<>|]+/g, " ").trim() || "Ancestry";
+  return name.replace(/[\\/:*?"<>|]+/g, " ").trim() || "Atavia";
 }

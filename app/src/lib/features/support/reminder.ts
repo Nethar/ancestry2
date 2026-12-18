@@ -1,4 +1,4 @@
-// Připomenutí okna Podpořte Ancestry: poprvé po třech měsících používání,
+// Připomenutí okna Podpořte Atavii: poprvé po třech měsících používání,
 // pak vždy po dalších třech měsících. Volba „už nezobrazovat“ záměrně není.
 const KEY = "support.reminder";
 /** Odstup připomenutí ve dnech (přibližně čtvrt roku). */

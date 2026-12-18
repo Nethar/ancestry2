@@ -999,7 +999,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "gedcom.skipped",
-        "Some details have no equivalent in Ancestry and were not imported: {list}.",
+        "Some details have no equivalent in Atavia and were not imported: {list}.",
     ),
     (
         "gedcom.no_file_in_zip",
@@ -1102,7 +1102,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "error.not_ancestry",
-        "the file is not an Ancestry family tree",
+        "the file is not an Atavia family tree",
     ),
     ("error.file", "file error: {detail}"),
     (

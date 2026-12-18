@@ -48,12 +48,12 @@ pub fn load_other(path: &Path, password: Option<&str>) -> Result<OtherTree, crat
         .extension()
         .map(|e| e.to_string_lossy().to_lowercase())
         .unwrap_or_default();
-    if ext != crate::FILE_EXTENSION {
+    if !crate::is_tree_extension(&ext) {
         let store = crate::import_legacy_file(path, password)?.0;
         return Ok(OtherTree { store, temp: None });
     }
     let copy = std::env::temp_dir().join(format!(
-        "ancestry2-spojeni-{}-{}.ancestry",
+        "atavia-spojeni-{}-{}.atavia",
         std::process::id(),
         crate::edit::now_iso().replace(':', "")
     ));

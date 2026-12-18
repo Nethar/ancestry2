@@ -206,7 +206,7 @@ pub(crate) fn name_kind_from(code: &str) -> NameKind {
     }
 }
 
-/// Převede starší soubor Ancestry 2 na aktuální schéma: postupně po verzích,
+/// Převede starší soubor Atavia 2 na aktuální schéma: postupně po verzích,
 /// vše v jedné transakci (při chybě zůstane soubor beze změny).
 fn migrate(conn: &Connection, from: i64) -> Result<(), StoreError> {
     conn.execute_batch("BEGIN")?;

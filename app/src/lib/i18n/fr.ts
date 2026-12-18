@@ -63,9 +63,9 @@ const messages: Translation = {
     savedAsView: "L’arbre est enregistré comme vue. Vous pouvez maintenant déplacer les cases.",
     savedNotice: "Enregistré. Chaque modification suivante sera enregistrée automatiquement dans le fichier.",
     updateFailed: (e) => `La mise à jour a échoué : ${e}`,
-    filterTrees: "Arbres Ancestry",
+    filterTrees: "Arbres généalogiques",
     filterAll: "Tous les fichiers",
-    filterAncestry2: "Arbre Ancestry 2",
+    filterAncestry2: "Arbre Atavia 2",
     passwordProtected: "L’arbre est protégé par un mot de passe.",
     password: "Mot de passe",
     openButton: "Ouvrir",
@@ -122,7 +122,7 @@ const messages: Translation = {
   },
   start: {
     intro:
-      "Ouvrez un arbre. Le programme lit aussi les fichiers de l’ancienne version d’Ancestry (.rodz, .rodx, .rod).",
+      "Ouvrez un arbre. Le programme ouvre aussi les arbres des versions précédentes, quand il s’appelait Ancestry (.ancestry, .rodz, .rodx, .rod).",
     openTree: "Ouvrir un arbre…",
     recent: "Ouverts récemment",
     forget: "Retirer de la liste",

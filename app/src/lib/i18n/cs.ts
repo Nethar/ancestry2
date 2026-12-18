@@ -87,9 +87,9 @@ export const cs = {
     savedNotice: "Uloženo. Každá další změna se do souboru uloží sama.",
     updateFailed: (e: string) => `Aktualizace se nepodařila: ${e}`,
     /** Filtry v dialogu pro otevření a uložení souboru. */
-    filterTrees: "Rodokmeny Ancestry",
+    filterTrees: "Rodokmeny",
     filterAll: "Všechny soubory",
-    filterAncestry2: "Rodokmen Ancestry 2",
+    filterAncestry2: "Rodokmen Atavia 2",
     passwordProtected: "Rodokmen je chráněný heslem.",
     password: "Heslo",
     openButton: "Otevřít",
@@ -157,7 +157,7 @@ export const cs = {
 
   /** Úvodní obrazovka bez otevřeného rodokmenu. */
   start: {
-    intro: "Otevřete rodokmen. Program umí i soubory ze staré verze Ancestry (.rodz, .rodx, .rod).",
+    intro: "Otevřete rodokmen. Program otevře i rodokmeny z dřívějších verzí, kdy se jmenoval Ancestry (.ancestry, .rodz, .rodx, .rod).",
     openTree: "Otevřít rodokmen…",
     recent: "Naposledy otevřené",
     forget: "Odebrat ze seznamu",

@@ -1,4 +1,4 @@
-// Skripty webu z programu Ancestry 2: hledání, filtrování seznamů, řazení tabulky
+// Skripty webu z programu Atavia 2: hledání, filtrování seznamů, řazení tabulky
 // a interaktivní strom. Fungují i při otevření stránek přímo ze složky (bez serveru).
 (function () {
   "use strict";

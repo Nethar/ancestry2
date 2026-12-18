@@ -417,7 +417,7 @@
       multiple: false,
       directory: false,
       filters: [
-        { name: t().app.filterTrees, extensions: ["ancestry", "rodz", "rodx", "rod"] },
+        { name: t().app.filterTrees, extensions: ["atavia", "ancestry", "rodz", "rodx", "rod"] },
         { name: t().app.filterAll, extensions: ["*"] },
       ],
     });
@@ -427,8 +427,8 @@
   async function saveAs() {
     if (!tree) return;
     const path = await save({
-      defaultPath: `${tree.name}.ancestry`,
-      filters: [{ name: t().app.filterAncestry2, extensions: ["ancestry"] }],
+      defaultPath: `${tree.name}.atavia`,
+      filters: [{ name: t().app.filterAncestry2, extensions: ["atavia"] }],
     });
     if (!path) return;
     busy = true;
@@ -496,7 +496,7 @@
 
 <div class="app">
   <header>
-    <strong class="brand"><img src="/logo.svg" alt="" width="22" height="22" />Ancestry 2</strong>
+    <strong class="brand"><img src="/logo.svg" alt="" width="22" height="22" />Atavia 2</strong>
     <button onclick={newTree} disabled={busy}>{t().toolbar.newTree}</button>
     <button onclick={openTree} disabled={busy}>{t().toolbar.open}</button>
     {#if tree}<button onclick={closeTree} disabled={busy} title={t().toolbar.closeTitle}>{t().toolbar.close}</button>{/if}
@@ -759,7 +759,7 @@
     </div>
   {:else}
     <div class="empty">
-      <h1>Ancestry 2</h1>
+      <h1>Atavia 2</h1>
       <p>{t().start.intro}</p>
       <button class="primary" onclick={openTree} disabled={busy}>{t().start.openTree}</button>
       {#if recent.length}

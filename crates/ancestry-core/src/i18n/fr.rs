@@ -1111,7 +1111,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "gedcom.skipped",
-        "Certaines données n'ont pas d'équivalent dans Ancestry et n'ont pas été reprises : {list}.",
+        "Certaines données n'ont pas d'équivalent dans Atavia et n'ont pas été reprises : {list}.",
     ),
     (
         "gedcom.no_file_in_zip",
@@ -1206,10 +1206,7 @@ pub const TEXTS: &[(&str, &str)] = &[
         "error.too_new",
         "le fichier utilise une version de format plus récente ({version}) que celle prise en charge par ce programme ({supported})",
     ),
-    (
-        "error.not_ancestry",
-        "le fichier n'est pas un arbre Ancestry",
-    ),
+    ("error.not_ancestry", "le fichier n'est pas un arbre Atavia"),
     ("error.file", "erreur de fichier : {detail}"),
     (
         "error.damaged",

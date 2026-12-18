@@ -118,7 +118,7 @@ pub async fn calendar_save_pdf(doc: PdfDocument, path: String) -> Result<(), UiE
 pub async fn calendar_print_pdf(doc: PdfDocument, app: tauri::AppHandle) -> Result<(), UiError> {
     let data = document_pdf(&doc)?;
     let io = |e: std::io::Error| ui_error(ancestry_core::tr!("app.print_failed", detail = e));
-    let dir = std::env::temp_dir().join("ancestry2-tisk");
+    let dir = std::env::temp_dir().join("atavia-tisk");
     std::fs::create_dir_all(&dir).map_err(io)?;
     let name: String = doc
         .title
@@ -132,7 +132,7 @@ pub async fn calendar_print_pdf(doc: PdfDocument, app: tauri::AppHandle) -> Resu
         })
         .collect();
     let name = match name.trim() {
-        "" => "Ancestry",
+        "" => "Atavia",
         n => n,
     };
     let path = dir.join(format!("{name}.pdf"));

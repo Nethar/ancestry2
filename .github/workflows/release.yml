@@ -96,7 +96,7 @@ jobs:
         with:
           projectPath: app
           tagName: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
-          releaseName: "Ancestry ${{ github.ref_name }}"
+          releaseName: "Atavia ${{ github.ref_name }}"
           releaseBody: ${{ needs.notes.outputs.body }}
           releaseDraft: true
           prerelease: ${{ contains(github.ref_name, '-') }}
@@ -108,7 +108,7 @@ jobs:
         if: github.ref_type != 'tag'
         uses: actions/upload-artifact@v4
         with:
-          name: ancestry-${{ matrix.platform }}-${{ strategy.job-index }}
+          name: atavia-${{ matrix.platform }}-${{ strategy.job-index }}
           path: |
             target/*/release/bundle/**
             target/release/bundle/**

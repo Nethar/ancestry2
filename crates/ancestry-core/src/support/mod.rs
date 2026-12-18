@@ -1,4 +1,4 @@
-//! Podpořte Ancestry: platba QR kódem na účet autora. V korunách formát Short Payment
+//! Podpořte Atavii: platba QR kódem na účet autora. V korunách formát Short Payment
 //! Descriptor („QR Platba“ českých bank), v eurech evropský QR kód SEPA (EPC).
 
 use qrcode::render::svg;
@@ -21,7 +21,7 @@ pub enum Currency {
 }
 
 /// Zpráva pro příjemce v QR platbě (bez diakritiky, kterou některé banky nezobrazí).
-pub const PAYMENT_MESSAGE: &str = "Ancestry 2 - dobrovolny prispevek";
+pub const PAYMENT_MESSAGE: &str = "Atavia 2 - dobrovolny prispevek";
 
 /// Údaje pro platbu zobrazené v okně.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -179,7 +179,7 @@ pub fn payment_for(
     let bic = czech_bic(&iban[4..8]);
     let text = match currency {
         Currency::Czk => spd(&iban, bic, amount, PAYMENT_MESSAGE),
-        Currency::Eur => epc(&iban, bic, BENEFICIARY, amount, "Ancestry 2"),
+        Currency::Eur => epc(&iban, bic, BENEFICIARY, amount, "Atavia 2"),
     };
     Ok(Payment {
         account: account.trim().to_string(),
@@ -260,9 +260,9 @@ mod tests {
                 Some("FIOBCZPPXXX"),
                 "Martin Dolezal",
                 Some(10),
-                "Ancestry 2"
+                "Atavia 2"
             ),
-            "BCD\n002\n1\nSCT\nFIOBCZPPXXX\nMartin Dolezal\nCZ9420100000002601859952\nEUR10.00\n\n\nAncestry 2"
+            "BCD\n002\n1\nSCT\nFIOBCZPPXXX\nMartin Dolezal\nCZ9420100000002601859952\nEUR10.00\n\n\nAtavia 2"
         );
         assert!(epc("CZ94", None, "X", None, "").contains("\nX\nCZ94\n\n"));
     }

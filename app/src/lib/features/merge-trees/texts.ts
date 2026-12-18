@@ -8,7 +8,7 @@ export const tx = localized({
     title: "Spojit s jiným rodokmenem",
     titleWith: (name: string) => `Spojit s rodokmenem ${name}`,
     /** Filtr v dialogu výběru souboru. */
-    fileFilter: "Rodokmeny Ancestry",
+    fileFilter: "Rodokmeny",
     wrongPassword: "Heslo nesouhlasí.",
     /** Důvod shody, když ji uživatel určil sám. */
     manual: "označeno ručně",
@@ -73,7 +73,7 @@ export const tx = localized({
     menuTitle: "Pripojí osoby, zväzky, fotky a súbory z iného rodokmeňa; zhodné osoby sa spoja",
     title: "Spojiť s iným rodokmeňom",
     titleWith: (name: string) => `Spojiť s rodokmeňom ${name}`,
-    fileFilter: "Rodokmene Ancestry",
+    fileFilter: "Rodokmene",
     wrongPassword: "Heslo nesúhlasí.",
     manual: "označené ručne",
     done: (merged: number, added: number, families: number, media: number, same: number) =>
@@ -135,7 +135,7 @@ export const tx = localized({
     menuTitle: "Adds people, unions, photos and files from another family tree; matching people are merged",
     title: "Merge with another family tree",
     titleWith: (name: string) => `Merge with family tree ${name}`,
-    fileFilter: "Ancestry family trees",
+    fileFilter: "Family trees",
     wrongPassword: "Incorrect password.",
     manual: "matched by hand",
     done: (merged: number, added: number, families: number, media: number, same: number) =>
@@ -197,7 +197,7 @@ export const tx = localized({
     menuTitle: "Übernimmt Personen, Verbindungen, Fotos und Dateien aus einem anderen Stammbaum; gleiche Personen werden zusammengeführt",
     title: "Mit anderem Stammbaum zusammenführen",
     titleWith: (name) => `Mit dem Stammbaum ${name} zusammenführen`,
-    fileFilter: "Ancestry-Stammbäume",
+    fileFilter: "Stammbäume",
     wrongPassword: "Das Passwort stimmt nicht.",
     manual: "von Hand zugeordnet",
     done: (merged, added, families, media, same) =>
@@ -256,7 +256,7 @@ export const tx = localized({
     menuTitle: "Ajoute les personnes, unions, photos et fichiers d’un autre arbre ; les personnes identiques sont fusionnées",
     title: "Fusionner avec un autre arbre",
     titleWith: (name) => `Fusionner avec l’arbre ${name}`,
-    fileFilter: "Arbres Ancestry",
+    fileFilter: "Arbres généalogiques",
     wrongPassword: "Le mot de passe ne correspond pas.",
     manual: "associée manuellement",
     done: (merged, added, families, media, same) =>
@@ -316,7 +316,7 @@ export const tx = localized({
     menuTitle: "Dołącza osoby, związki, zdjęcia i pliki z innego drzewa; te same osoby zostaną scalone",
     title: "Scal z innym drzewem",
     titleWith: (name) => `Scal z drzewem ${name}`,
-    fileFilter: "Drzewa genealogiczne Ancestry",
+    fileFilter: "Drzewa genealogiczne",
     wrongPassword: "Nieprawidłowe hasło.",
     manual: "oznaczono ręcznie",
     done: (merged, added, families, media, same) =>
@@ -378,7 +378,7 @@ export const tx = localized({
     menuTitle: "Junta pessoas, uniões, fotografias e ficheiros de outra árvore; as pessoas coincidentes são fundidas",
     title: "Fundir com outra árvore",
     titleWith: (name) => `Fundir com a árvore ${name}`,
-    fileFilter: "Árvores genealógicas Ancestry",
+    fileFilter: "Árvores genealógicas",
     wrongPassword: "A palavra-passe está incorreta.",
     manual: "marcado manualmente",
     done: (merged, added, families, media, same) =>

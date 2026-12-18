@@ -27,7 +27,7 @@ pub(crate) struct AppState {
 
 pub(crate) struct OpenTree {
     pub(crate) store: Store,
-    /// Soubor `.ancestry`, do kterého se ukládá (u převedeného rodokmenu zatím žádný).
+    /// Soubor `.atavia` (nebo dřívější `.ancestry`), do kterého se ukládá (u převedeného rodokmenu zatím žádný).
     pub(crate) path: Option<PathBuf>,
     /// Kdy se naposledy pořídila záloha (zálohuje se při otevření a pak průběžně).
     pub(crate) last_backup: Option<std::time::Instant>,
@@ -204,7 +204,7 @@ pub(crate) fn overview(
     })
 }
 
-/// Otevře rodokmen: nový formát `.ancestry` přímo, starý (`.rod`, `.rodz`, `.rodx`) převodem.
+/// Otevře rodokmen: nový formát `.atavia` (dřív `.ancestry`) přímo, starý (`.rod`, `.rodz`, `.rodx`) převodem.
 #[tauri::command]
 fn open_tree(
     path: String,
@@ -223,7 +223,7 @@ fn open_tree(
     }
     let is_new = path
         .extension()
-        .is_some_and(|e| e.eq_ignore_ascii_case(ancestry_core::FILE_EXTENSION));
+        .is_some_and(|e| ancestry_core::is_tree_extension(&e.to_string_lossy()));
     let (tree, report) = if is_new {
         (
             OpenTree {
@@ -327,7 +327,7 @@ fn same_file(a: &Path, b: &Path) -> bool {
     }
 }
 
-/// Uloží otevřený rodokmen do nového souboru `.ancestry` a dál pracuje s ním.
+/// Uloží otevřený rodokmen do nového souboru `.atavia` a dál pracuje s ním.
 #[tauri::command]
 fn save_tree_as(
     path: String,
@@ -864,7 +864,7 @@ async fn print_svg(
         code: "error",
         message: ancestry_core::tr!("app.print_failed", detail = e),
     };
-    let dir = std::env::temp_dir().join("ancestry2-tisk");
+    let dir = std::env::temp_dir().join("atavia-tisk");
     std::fs::create_dir_all(&dir).map_err(io)?;
     let name: String = options
         .title
@@ -878,7 +878,7 @@ async fn print_svg(
         })
         .collect();
     let name = if name.trim().is_empty() {
-        "Ancestry".to_owned()
+        "Atavia".to_owned()
     } else {
         name.trim().to_owned()
     };
@@ -1070,7 +1070,7 @@ pub fn run() {
             close_tree,
             // Samostatné funkce (src/features/*.rs). Každý blok má své vyhrazené místo,
             // aby se úpravy z paralelních větví nepotkaly. Přidávejte jen do svého bloku.
-            // ── Podpořte Ancestry (features/support.rs) ──
+            // ── Podpořte Atavii (features/support.rs) ──
             features::support::support_payment,
             // ── GEDCOM (features/gedcom.rs) ──
             features::gedcom::gedcom_import,

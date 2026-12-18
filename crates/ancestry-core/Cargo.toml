@@ -1,6 +1,6 @@
 [package]
 name = "ancestry-core"
-description = "Jádro programu Ancestry 2: datový model, soubory, importy a exporty"
+description = "Jádro programu Atavia 2: datový model, soubory, importy a exporty"
 version.workspace = true
 edition.workspace = true
 authors.workspace = true

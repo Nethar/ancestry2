@@ -1,7 +1,7 @@
 <script lang="ts">
   import { language, t } from "$lib/i18n";
   import { tx } from "./texts";
-  // Podpořte Ancestry: dobrovolný příspěvek QR platbou na účet autora a kontakt.
+  // Podpořte Atavii: dobrovolný příspěvek QR platbou na účet autora a kontakt.
   import { invoke } from "@tauri-apps/api/core";
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { onMount } from "svelte";
@@ -83,7 +83,7 @@
             <dt>IBAN</dt><dd class="mono">{payment.iban}</dd>
             {#if payment.bic}<dt>BIC (SWIFT)</dt><dd class="mono">{payment.bic}</dd>{/if}
             {#if currency === "eur"}<dt>{tx().beneficiary}</dt><dd>Martin Doležal</dd>{/if}
-            <dt>{tx().message}</dt><dd>Ancestry 2</dd>
+            <dt>{tx().message}</dt><dd>Atavia 2</dd>
           </dl>
         </div>
       </div>
@@ -91,7 +91,7 @@
     <p>{tx().recommend}</p>
     <p>
       {tx().writeTo}
-      <button class="link" onclick={() => openUrl(`mailto:${email}?subject=Ancestry%202`)}>{email}</button>{tx().thanks}
+      <button class="link" onclick={() => openUrl(`mailto:${email}?subject=Atavia%202`)}>{email}</button>{tx().thanks}
     </p>
     <p class="muted small">Martin „Nethar“ Doležal</p>
   </div>

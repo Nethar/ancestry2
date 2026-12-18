@@ -192,7 +192,7 @@ pub(crate) fn media_open(
         let Some(c) = s.media_content(id)? else {
             return Ok(Err(ui_error(ancestry_core::tr!("app.media_empty"))));
         };
-        let dir = std::env::temp_dir().join("ancestry2-soubory");
+        let dir = std::env::temp_dir().join("atavia-soubory");
         let ext = if c.file_type.is_empty() {
             String::new()
         } else {

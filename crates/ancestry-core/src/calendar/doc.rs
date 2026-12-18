@@ -445,7 +445,7 @@ pub fn document_pdf(doc: &PdfDocument) -> Result<Vec<u8>, RenderError> {
     pdf.set_metadata(
         krilla::metadata::Metadata::new()
             .title(doc.title.clone())
-            .creator("Ancestry 2".to_owned()),
+            .creator("Atavia 2".to_owned()),
     );
     for svg in layout_pages(doc) {
         let mut o = usvg::Options {
