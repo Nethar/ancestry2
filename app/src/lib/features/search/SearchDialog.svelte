@@ -22,6 +22,10 @@
 
   const allText = TEXT_FIELDS.flatMap((g) => g.fields);
 
+  // v úzkém sloupci se po hledání volby polí sbalí, aby byly vidět výsledky
+  let showFields = $state(!last.result);
+  const fieldNames = $derived(last.fields.map(fieldLabel).join(", "));
+
   async function run() {
     error = "";
     busy = true;
@@ -35,6 +39,7 @@
               query: { fields: last.dateFields, mode: last.mode, from: last.from, to: last.to },
             });
       last.version = app.version;
+      showFields = false;
     } catch (e) {
       error = errorText(e);
       last.result = null;
@@ -66,6 +71,8 @@
         <input class="grow" type="search" bind:value={last.text} placeholder={tx().textPlaceholder} aria-label={tx().textLabel} autofocus />
         <button class="primary" type="submit" disabled={busy}>{tx().search}</button>
       </div>
+      <details class="where" bind:open={showFields}>
+      <summary>{tx().searchIn} <span class="muted">{fieldNames || "—"}</span></summary>
       <div class="fields">
         {#each TEXT_FIELDS as g}
           <fieldset>
@@ -85,6 +92,7 @@
         <input type="checkbox" bind:checked={last.placeHierarchy} />
         {tx().placeHierarchy}
       </label>
+      </details>
     {:else}
       <div class="row">
         <select bind:value={last.mode} aria-label={tx().modeLabel}>
@@ -166,4 +174,5 @@
   .sex { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--unknown); align-self: center; }
   .sex.Male { background: var(--male); }
   .sex.Female { background: var(--female); }
+  .where > summary { cursor: pointer; margin: 0.3rem 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>
