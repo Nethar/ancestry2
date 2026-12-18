@@ -68,7 +68,8 @@
   let graph = $state<TreeGraph | null>(null);
   let selection = $state(new Set<string>());
   let message = $state("");
-  let fitPending = false;
+  // zobrazení čeká na první přizpůsobení oknu (testy podle toho poznají, že je plocha hotová)
+  let fitPending = $state(false);
 
   function fail(e: unknown) {
     onerror((e as UiError)?.message ?? String(e));
@@ -698,16 +699,19 @@
   let commentAt: [number, number] | null = null;
   function backgroundMenu(e: MouseEvent) {
     e.preventDefault();
-    const at = boxAt(e.clientX, e.clientY);
+    // místo se převede na souřadnice plochy až při výběru položky: plocha se mezitím
+    // mohla posunout (přizpůsobení oknu po načtení zobrazení)
+    const [cx, cy] = [e.clientX, e.clientY];
+    const at = () => boxAt(cx, cy);
     menu = {
       x: e.clientX,
       y: e.clientY,
       items: [
-        { label: t().views.addPerson, action: () => startPicking(at) },
+        { label: t().views.addPerson, action: () => startPicking(at()) },
         {
           label: t().views.addComment,
           action: () => {
-            commentAt = at;
+            commentAt = at();
             editingComment = { key: null, text: "" };
           },
         },
@@ -858,6 +862,7 @@
       onpointercancel={onUp}
       oncontextmenu={backgroundMenu}
       class:dragging={drag?.moved}
+      data-ready={fitPending ? undefined : "1"}
     >
       {#if layout}
         <g transform="translate({tx} {ty}) scale({scale})">
