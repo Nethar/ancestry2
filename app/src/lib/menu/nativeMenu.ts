@@ -49,6 +49,7 @@ void FIELDS;
 
 function convert(entry: MenuEntry): Item {
   if (entry.separator) return sep;
+  // systémová nabídka neumí šedý text, doplněk (např. složka rodokmenu) jde za pomlčku
   const text = plainText(entry);
   if (entry.submenu) return { text, enabled: !entry.disabled, items: entry.submenu.map(convert) };
   let action = entry.action;

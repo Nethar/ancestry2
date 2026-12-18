@@ -1,1 +1,0 @@
-U naposledy otevřených rodokmenů (v nabídce Soubor i na úvodní obrazovce) je vidět složka, takže se dají rozlišit dva rodokmeny se stejným názvem.

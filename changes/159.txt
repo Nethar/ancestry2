@@ -1,3 +1,0 @@
-Správa míst sama navrhne obec, ke které místo patří, a stačí ji jedním klepnutím potvrdit; rozepsané údaje se uloží samy.
-Místa s číslem domu, například „Sloupnice 303“ nebo „Sloupnice č.p. 17“, dostanou souřadnice své obce a dají se zařadit pod ni.
-Přesnou polohu domu v Česku jde na požádání najít přes internet v registru adres ČÚZK.

@@ -1,2 +1,0 @@
-Hledání, kontrola rodokmenu, výročí a možné duplicity se otevírají v levém sloupci místo seznamu osob: klepnutím na osobu se vpravo ukáže její karta a výsledky zůstanou. Křížkem se vrátí seznam osob.
-Mapa, časová osa a seznam osob po generacích si po přechodu na osobu pamatují, kde jsi skončil.
