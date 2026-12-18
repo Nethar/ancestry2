@@ -92,9 +92,13 @@ test("bydliště: pořadí a hlavní položka", async () => {
   await (await rows[1].findElement(By.css('input[aria-label="Hlavní"]'))).click();
   await saveEdit();
 
-  const places = await driver.executeScript(
-    "return [...document.querySelectorAll('dl.events dt')].filter((d) => d.textContent.trim() === 'Bydliště').map((d) => d.nextElementSibling.textContent.trim())",
-  );
+  // karta se po uložení překreslí až po odpovědi jádra; počkat na obě bydliště
+  const readPlaces = () =>
+    driver.executeScript(
+      "return [...document.querySelectorAll('dl.events dt')].filter((d) => d.textContent.trim() === 'Bydliště').map((d) => d.nextElementSibling.textContent.trim())",
+    );
+  await driver.wait(async () => (await readPlaces()).length === 2, 10000).catch(() => null);
+  const places = await readPlaces();
   assert.equal(places.length, 2);
   assert.match(places[0], /Brno/);
   assert.match(places[1], /Praha.*hlavní/);
