@@ -203,6 +203,17 @@ before(async () => {
     60000,
     "okno programu se nenačetlo",
   );
+  // Testy počítají s češtinou. Jazyk zvolený v předchozím souboru testů se při ukončení
+  // programu nemusí stihnout zapsat zpět (zápis localStorage se při SIGKILL ztratí).
+  const lang = await driver.executeScript("return localStorage.getItem('language')");
+  if (lang && lang !== "cs") {
+    await driver.executeScript("localStorage.setItem('language', 'cs')");
+    await driver.navigate().refresh();
+    await driver.wait(
+      () => driver.executeScript("return document.readyState === 'complete' && !!document.querySelector('button')").catch(() => false),
+      60000,
+    );
+  }
   await driver.executeScript(
     `localStorage.setItem("cardEditInline", arguments[0] ? "1" : "0");
      window.dispatchEvent(new StorageEvent("storage", { key: "cardEditInline" }));`,
@@ -255,6 +266,17 @@ export const newTree = () => menu("Soubor", "Nový rodokmen");
 /** Nový rodokmen s osobou „Jan Testovací“ (pro testy, které potřebují data). */
 export async function newTreeWithPerson() {
   await newTree();
+  // při úpravách na kartě se první osoba založí rovnou a píše se do karty
+  if (await driver.executeScript("return localStorage.getItem('cardEditInline') === '1'")) {
+    const card = "//div[contains(@class,'card-editor')]";
+    await el(By.xpath(`${card}//input[@placeholder='Jméno']`));
+    await driver.wait(async () => (await driver.switchTo().activeElement().getAttribute("placeholder")) === "Jméno", 5000, "kurzor není ve jméně");
+    await driver.switchTo().activeElement().sendKeys("Jan", Key.TAB);
+    await (await el(By.xpath(`${card}//input[@placeholder='Příjmení']`))).sendKeys("Testovací", Key.TAB);
+    await (await el(By.xpath(`${card}//label[contains(., 'muž')]/input`))).click();
+    await el(containing("Jan Testovací", "h1"));
+    return;
+  }
   await modal();
   await (await inModal(By.css('input[placeholder="Jméno"]'))).sendKeys("Jan");
   await (await inModal(By.css('input[placeholder="Příjmení"]'))).sendKeys("Testovací");

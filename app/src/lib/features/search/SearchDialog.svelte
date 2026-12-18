@@ -9,6 +9,7 @@
   import { DATE_FIELDS, TEXT_FIELDS, errorText, fieldLabel, type SearchResult } from "./api";
   import { tx } from "./texts";
   import { last } from "./state.svelte";
+  import { openPersonMenu } from "$lib/personMenu.svelte";
 
   let { app, onclose }: FeatureProps = $props();
   let error = $state("");
@@ -119,7 +120,7 @@
     <ul class="hits">
       {#each last.result.hits as h (h.person.id)}
         <li>
-          <button onclick={() => open(h.person.id)} title={tx().showCard}>
+          <button onclick={() => open(h.person.id)} oncontextmenu={(e) => openPersonMenu(e, h.person.id)} title={tx().showCard}>
             <span class="sex {h.person.sex}"></span>
             <span class="name">{displayName(h.person)}</span>
             <span class="muted small">{lifespan(h.person)}</span>

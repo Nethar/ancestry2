@@ -14,10 +14,10 @@ test("hromadné mazání a Zpět", async () => {
   await (await inModal(byText("předky", "button"))).click();
   await el(containing("Vybráno: 2 z 2"));
   await (await inModal(byText("Smazat vybrané (2)", "button"))).click();
-  await (await inModal(byText("Smazat", "button"))).click();
   await gone(By.css("[aria-modal]"));
   await el(containing("0 z 0 osob"));
-  await click(By.css('button[title^="Zpět:"]'));
+  // bez dotazu; vrátit jde i z oznámení dole
+  await click(By.xpath("//div[contains(@class,'toast')]//button[normalize-space(.)='Zpět']"));
   await el(containing("2 z 2 osob"));
 });
 

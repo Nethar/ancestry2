@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { announceDeleted } from "$lib/deleted.svelte";
   import { t } from "$lib/i18n";
   import { tx } from "./texts";
   // Správa míst: údaje místa (druh, nadřazené místo, souřadnice, další názvy),
@@ -183,7 +184,8 @@
   }
 
   /** Provede úpravu v jádře a promítne ji do okna; vrátí nový přehled míst. */
-  async function run(cmd: string, args: Record<string, unknown>, done: string) {
+  /** `deleted`: smazané místo (oznámení s tlačítkem Zpět místo `done`). */
+  async function run(cmd: string, args: Record<string, unknown>, done: string, deleted?: string) {
     error = "";
     try {
       const edited = await invoke<Edited<PlaceInfo[]>>(cmd, args);
@@ -191,7 +193,8 @@
       places = edited.value;
       variants = await invoke<number[][]>("place_variants");
       await loadSuggestions();
-      app.notify(done);
+      if (deleted) announceDeleted(deleted, edited);
+      else app.notify(done);
       return true;
     } catch (e) {
       error = errorText(e);
@@ -285,7 +288,8 @@
 
   async function remove() {
     if (current === null) return;
-    if (await run("place_delete", { id: current }, tx().deleted)) select(places[0]?.id ?? null);
+    const name = places.find((x) => x.id === current)?.data.name ?? "";
+    if (await run("place_delete", { id: current }, tx().deleted, name)) select(places[0]?.id ?? null);
   }
 
   function toggle(id: number) {

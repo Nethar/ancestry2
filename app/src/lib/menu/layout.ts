@@ -13,6 +13,9 @@ import { tidy, type MenuEntry, type TopMenu } from "./types";
 export interface MenuActions {
   newTree: () => void;
   open: () => void;
+  saveAs: () => void;
+  undo: () => void;
+  redo: () => void;
   close: () => void;
   openRecent: (path: string) => void;
   treeInfo: () => void;
@@ -26,18 +29,23 @@ export interface MenuState {
   busy: boolean;
   /** Lze se vrátit v historii změn (Zpět nebo Znovu). */
   hasHistory: boolean;
+  /** Popis kroku, který vrátí Zpět (null = není co vracet). */
+  undo: string | null;
+  /** Popis kroku, který zopakuje Znovu. */
+  redo: string | null;
   recent: { path: string; name: string }[];
   /** Počet upozornění z převodu rodokmenu (ukazuje se u Údajů o rodokmenu). */
   warnings: number;
 }
 
 /** Zvláštní místa v rozložení. */
-type Slot = "-" | "#new" | "#open" | "#recent" | "#close" | "#import" | "#export" | "#treeInfo" | "#history" | "#settings" | "#tools";
+type Slot = "-" | "#new" | "#open" | "#recent" | "#saveAs" | "#close" | "#undo" | "#redo" | "#import" | "#export" | "#treeInfo" | "#history" | "#settings" | "#tools";
 
 /** Pořadí položek; "-" je oddělovač, ostatní řetězce jsou id funkcí. */
 const LAYOUT: Record<"file" | "tree" | "views" | "help", (Slot | string)[]> = {
-  file: ["#new", "#open", "#recent", "#close", "-", "#import", "#export", "split", "-", "password", "#settings"],
+  file: ["#new", "#open", "#recent", "-", "#saveAs", "#close", "-", "#import", "#export", "split", "-", "password", "#settings"],
   tree: [
+    "#undo", "#redo", "-",
     "#treeInfo", "#history", "-",
     "sources", "places", "media", "groups", "person-fields", "-",
     "audit", "duplicates", "bulk",
@@ -74,9 +82,35 @@ export function buildMenus(s: MenuState, a: MenuActions): TopMenu[] {
       case "-":
         return [{ separator: true }];
       case "#new":
-        return [{ label: m.newTree, shortcut: mod("N"), disabled: s.busy, action: a.newTree }];
+        return [{ id: "new", label: m.newTree, shortcut: mod("N"), accel: "CmdOrCtrl+N", disabled: s.busy, action: a.newTree }];
       case "#open":
-        return [{ label: m.open, shortcut: mod("O"), disabled: s.busy, action: a.open }];
+        return [{ id: "open", label: m.open, shortcut: mod("O"), accel: "CmdOrCtrl+O", disabled: s.busy, action: a.open }];
+      case "#saveAs":
+        return [{ id: "saveAs", label: m.saveAs, disabled: !s.hasTree || s.busy, action: a.saveAs }];
+      case "#undo":
+        return [
+          {
+            id: "undo",
+            label: m.undo,
+            title: s.undo ?? undefined,
+            shortcut: mod("Z"),
+            accel: "CmdOrCtrl+Z",
+            disabled: !s.hasTree || !s.undo,
+            action: a.undo,
+          },
+        ];
+      case "#redo":
+        return [
+          {
+            id: "redo",
+            label: m.redo,
+            title: s.redo ?? undefined,
+            shortcut: isMac ? "⇧⌘Z" : "Ctrl+Y",
+            accel: isMac ? "Shift+CmdOrCtrl+Z" : "Ctrl+Y",
+            disabled: !s.hasTree || !s.redo,
+            action: a.redo,
+          },
+        ];
       case "#recent":
         return [
           sub(
@@ -85,7 +119,7 @@ export function buildMenus(s: MenuState, a: MenuActions): TopMenu[] {
           ),
         ];
       case "#close":
-        return [{ label: m.close, shortcut: isMac ? "⌃W" : "Ctrl+W", disabled: !s.hasTree || s.busy, action: a.close }];
+        return [{ id: "close", label: m.close, shortcut: isMac ? "⌃W" : "Ctrl+W", accel: "Ctrl+W", disabled: !s.hasTree || s.busy, action: a.close }];
       case "#import":
         return [sub(m.import, unplaced("file"))];
       case "#export":
@@ -95,7 +129,7 @@ export function buildMenus(s: MenuState, a: MenuActions): TopMenu[] {
       case "#history":
         return [{ label: m.history, disabled: !s.hasHistory, action: a.history }];
       case "#settings":
-        return [{ label: m.settings, shortcut: mod(","), action: a.settings }];
+        return [{ id: "settings", label: m.settings, shortcut: mod(","), accel: "CmdOrCtrl+,", action: a.settings }];
       case "#tools":
         return unplaced("tools");
       default: {

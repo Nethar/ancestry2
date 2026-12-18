@@ -3,6 +3,7 @@
   // Odkaz na příbuzného: kliknutím se přejde na jeho kartu.
   import { displayName, lifespan, mediaUrl } from "./labels";
   import type { PersonRef } from "./types";
+  import { openPersonMenu } from "./personMenu.svelte";
 
   let {
     person,
@@ -22,7 +23,7 @@
 </script>
 
 <span class="wrap" class:large>
-<button class="chip {person.sex}" class:large onclick={() => onselect(person.id)} title={t().dialogs.goToCard}>
+<button class="chip {person.sex}" class:large onclick={() => onselect(person.id)} oncontextmenu={(e) => openPersonMenu(e, person.id)} title={t().dialogs.goToCard}>
   {#if large}
     <span class="avatar">
       {#if person.portrait}<img src={mediaUrl(person.portrait)} alt="" />{/if}

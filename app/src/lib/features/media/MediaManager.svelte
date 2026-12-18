@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { announceDeleted } from "$lib/deleted.svelte";
   import { tx } from "./texts";
   import { t } from "$lib/i18n";
   // Všechny fotky, dokumenty a soubory rodokmenu: hledání, filtry (bez osoby,
@@ -113,11 +114,12 @@
   }
 
   async function deleteUnused() {
-    const yes = await ask(
-      tx().deleteUnusedAsk(unused.length),
-      { title: tx().deleteUnusedTitle, kind: "warning", okLabel: tx().delete, cancelLabel: tx().keep },
-    );
-    if (yes) await run(() => api.remove(unused.map((m) => m.id)));
+    const what = tx().filesN(unused.length);
+    await run(async () => {
+      const edited = await api.remove(unused.map((m) => m.id));
+      announceDeleted(what, edited);
+      return edited;
+    });
   }
 
   /** Nabídne společný začátek cest chybějících souborů jako text k nahrazení. */

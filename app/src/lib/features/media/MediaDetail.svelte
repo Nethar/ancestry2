@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { announceDeleted } from "$lib/deleted.svelte";
   import { tx } from "./texts";
   import { t } from "$lib/i18n";
   // Detail fotky, dokumentu nebo souboru: náhled, název, rok, komentář, osoby,
@@ -173,14 +174,13 @@
 
   async function remove() {
     if (!detail) return;
-    const n = detail.item.persons + detail.item.portraits;
-    const who = n > 1 ? tx().hasIt(personsLabel(n)) : "";
-    const yes = await ask(
-      tx().deleteAsk(caption(detail.item), who),
-      { title: tx().deleteAll, kind: "warning", okLabel: tx().delete, cancelLabel: tx().keep },
-    );
-    if (!yes) return;
-    if ((await run(() => api.remove([current]))) !== undefined) onclose();
+    const what = caption(detail.item);
+    const removed = await run(async () => {
+      const edited = await api.remove([current]);
+      announceDeleted(what, edited);
+      return edited;
+    });
+    if (removed !== undefined) onclose();
   }
 </script>
 

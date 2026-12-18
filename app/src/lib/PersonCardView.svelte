@@ -26,6 +26,9 @@
   import AssignChildrenDialog from "./AssignChildrenDialog.svelte";
   import { surnamePrefill } from "./features/surname-rules/rules";
   import { cardToData, newPersonData } from "./edit";
+  import { personMenu } from "./personMenu.svelte";
+  import { announceDeleted } from "./deleted.svelte";
+  import { tick } from "svelte";
   import {
     attributeLabel,
     bySex,
@@ -163,15 +166,25 @@
 
   async function deletePerson() {
     const name = p.name || t().common.noName;
-    const ok = await ask(card.locked ? t().card.deleteLockedQuestion(name) : t().card.deleteQuestion(name), {
-      title: t().card.deleteTitle,
-      kind: "warning",
-      okLabel: t().card.deleteOk,
-      cancelLabel: t().card.keep,
-    });
-    if (!ok) return;
+    // uzamčenou osobu chrání potvrzení; jinak se smaže hned a vrátí se tlačítkem Zpět v oznámení
+    if (card.locked) {
+      const ok = await ask(t().card.deleteLockedQuestion(name), {
+        title: t().card.deleteTitle,
+        kind: "warning",
+        okLabel: t().card.deleteOk,
+        cancelLabel: t().card.keep,
+      });
+      if (!ok) return;
+    }
     const next = card.parents[0]?.father?.id ?? card.parents[0]?.mother?.id ?? card.unions[0]?.partner?.id;
-    if (await run("delete_person", { id: p.id }, () => next)) editing = null;
+    try {
+      const edited = await invoke<Edited<unknown>>("delete_person", { id: p.id });
+      editing = null;
+      onchanged(edited, next);
+      announceDeleted(name, edited);
+    } catch (e) {
+      onerror((e as UiError).message ?? String(e));
+    }
   }
 
   function startAdd(relative: Relative, title: string, sex: Sex | null, surname = "") {
@@ -186,6 +199,41 @@
     startAdd("partner", u.partner ? t().card.changePartner : t().card.fillPartner, sex, primary?.surname ?? "");
     adding!.union = { family: u.family_id, old: u.partner?.id ?? null };
   }
+
+  // úkol z nabídky na pravém tlačítku u osoby (seznam osob, příbuzní, výsledky hledání)
+  $effect(() => {
+    const r = personMenu.request;
+    if (!r || r.id !== p.id) return;
+    personMenu.request = null;
+    if (r.action === "delete") {
+      deletePerson();
+      return;
+    }
+    // nová osoba: rovnou psát jméno
+    if (r.action === "edit") {
+      if (!inline) openEditor();
+      else
+        tick().then(() =>
+          document.querySelector<HTMLInputElement>(".card-editor .name input:not(.title)")?.focus(),
+        );
+      return;
+    }
+    if (locked) {
+      onerror(t().card.lockedTitle);
+      return;
+    }
+    if (r.action === "parent") {
+      const fam = card.parents[0];
+      if (!fam?.father) startAdd("parent", t().card.addFather, "Male", familySurname());
+      else if (!fam.mother) startAdd("parent", t().card.addMother, "Female", familySurname());
+      else onerror(t().personMenu.hasParents);
+    } else if (r.action === "partner") {
+      startAdd("partner", t().card.addPartner, p.sex === "Male" ? "Female" : p.sex === "Female" ? "Male" : null, primary?.surname ?? "");
+    } else {
+      const u = card.unions.length === 1 ? card.unions[0] : null;
+      startAdd({ child: { family: u?.family_id ?? null } }, t().card.addChild, null, childSurname(u));
+    }
+  });
 
   /** Příjmení, se kterým se osoba narodila (rodné, jinak hlavní). */
   function ownBirthSurname(): string {
