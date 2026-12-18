@@ -64,7 +64,7 @@ const messages: Translation = {
     updateFailed: (e) => `Aktualizácia sa nepodarila: ${e}`,
     filterTrees: "Rodokmene",
     filterAll: "Všetky súbory",
-    filterAncestry2: "Rodokmeň Atavia 2",
+    filterAtavia: "Rodokmeň Atavia 2",
     passwordProtected: "Rodokmeň je chránený heslom.",
     password: "Heslo",
     openButton: "Otvoriť",
@@ -120,7 +120,7 @@ const messages: Translation = {
     addFirst: "Pridať prvú osobu",
   },
   start: {
-    intro: "Otvorte rodokmeň. Program otvorí aj rodokmene z predchádzajúcich verzií, keď sa volal Ancestry (.ancestry, .rodz, .rodx, .rod).",
+    intro: "Otvorte rodokmeň. Program otvorí aj rodokmene zo starších verzií (.ancestry, .rodz, .rodx, .rod).",
     openTree: "Otvoriť rodokmeň…",
     recent: "Naposledy otvorené",
     forget: "Odstrániť zo zoznamu",

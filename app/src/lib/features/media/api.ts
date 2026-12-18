@@ -123,7 +123,7 @@ export function sorted<T extends MediaItem>(items: T[], order: SortOrder): T[] {
 }
 
 // Nastavení, která si okno pamatuje (vkládat odkazem, řazení).
-const PREFS_KEY = "ancestry.media";
+const PREFS_KEY = "atavia.media";
 interface Prefs {
   link: boolean;
   sort: SortOrder;

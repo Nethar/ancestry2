@@ -2,15 +2,15 @@
 
 use std::path::Path;
 
-use ancestry_core::web::{self, ColumnInfo, Delimiter, Table, TableOptions};
+use atavia_core::web::{self, ColumnInfo, Delimiter, Table, TableOptions};
 use serde::{Deserialize, Serialize};
 use tauri::State;
 
 use crate::{AppState, UiError, read_tree, ui_error};
 
 fn write_file(path: &str, data: &[u8]) -> Result<(), UiError> {
-    ancestry_core::safety::write_bytes_atomic(Path::new(path), data)
-        .map_err(|e| ui_error(ancestry_core::tr!("app.save_failed", detail = e)))
+    atavia_core::safety::write_bytes_atomic(Path::new(path), data)
+        .map_err(|e| ui_error(atavia_core::tr!("app.save_failed", detail = e)))
 }
 
 /// Skupiny rodokmenu pro výběr exportovaných osob.
@@ -73,7 +73,7 @@ pub fn table_export_save(
         TableFormat::Csv => table.to_csv(delimiter.unwrap_or_default(), options.header),
         TableFormat::Xlsx => table
             .to_xlsx(options.header, sheet_name.as_deref().unwrap_or("Osoby"))
-            .map_err(|e| ui_error(ancestry_core::tr!("app.table_failed", detail = e)))?,
+            .map_err(|e| ui_error(atavia_core::tr!("app.table_failed", detail = e)))?,
     };
     write_file(&path, &data)?;
     Ok(table.rows.len())
@@ -81,8 +81,8 @@ pub fn table_export_save(
 
 // ── webové stránky ──
 
-use ancestry_core::web::site::{Field, Privacy, Profile, Theme};
-use ancestry_core::web::{SiteOptions, SiteSummary};
+use atavia_core::web::site::{Field, Privacy, Profile, Theme};
+use atavia_core::web::{SiteOptions, SiteSummary};
 use tauri_plugin_opener::OpenerExt;
 
 #[derive(Serialize)]
@@ -161,7 +161,7 @@ pub async fn web_export_save(
 ) -> Result<WebExportResult, UiError> {
     let site = read_tree(&state, |s| web::generate(s, &options))?;
     let target = Path::new(&path);
-    let io = |e: std::io::Error| ui_error(ancestry_core::tr!("app.web_failed", detail = e));
+    let io = |e: std::io::Error| ui_error(atavia_core::tr!("app.web_failed", detail = e));
     let index = if zip {
         let folder = target
             .file_stem()
@@ -191,7 +191,7 @@ pub async fn web_export_preview(
     let dir = std::env::temp_dir().join("atavia-nahled-webu");
     let _ = std::fs::remove_dir_all(&dir);
     site.write_dir(&dir)
-        .map_err(|e| ui_error(ancestry_core::tr!("app.preview_failed", detail = e)))?;
+        .map_err(|e| ui_error(atavia_core::tr!("app.preview_failed", detail = e)))?;
     open_page(&app, &dir.join("index.html").to_string_lossy())
 }
 
@@ -204,5 +204,5 @@ pub fn web_export_open(path: String, app: tauri::AppHandle) -> Result<(), UiErro
 fn open_page(app: &tauri::AppHandle, path: &str) -> Result<(), UiError> {
     app.opener()
         .open_path(path, None::<&str>)
-        .map_err(|e| ui_error(ancestry_core::tr!("app.page_open_failed", detail = e)))
+        .map_err(|e| ui_error(atavia_core::tr!("app.page_open_failed", detail = e)))
 }

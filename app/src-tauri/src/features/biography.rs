@@ -1,8 +1,8 @@
-//! Životopis osoby a kniha rodu (jádro: `ancestry_core::biography`).
+//! Životopis osoby a kniha rodu (jádro: `atavia_core::biography`).
 
 use std::path::Path;
 
-use ancestry_core::biography::{Biography, BiographyOptions, BookOptions};
+use atavia_core::biography::{Biography, BiographyOptions, BookOptions};
 use tauri::State;
 use tauri_plugin_opener::OpenerExt;
 
@@ -39,18 +39,18 @@ pub async fn family_book_pdf(
     state: State<'_, AppState>,
 ) -> Result<usize, UiError> {
     let doc = read_tree(&state, |s| s.family_book(person, &options))?
-        .ok_or_else(|| ui_error(ancestry_core::tr!("app.no_person_matches")))?;
-    let pages = ancestry_core::calendar::doc::layout_pages(&doc);
+        .ok_or_else(|| ui_error(atavia_core::tr!("app.no_person_matches")))?;
+    let pages = atavia_core::calendar::doc::layout_pages(&doc);
     let images = svg_images(&pages.concat(), &state);
     let get = |id: i64| images.get(&id).cloned();
-    let pdf = ancestry_core::render::svgs_to_pdf(&pages, &doc.title, &get)
+    let pdf = atavia_core::render::svgs_to_pdf(&pages, &doc.title, &get)
         .map_err(|e| ui_error(e.to_string()))?;
     match path {
-        Some(path) => ancestry_core::safety::write_bytes_atomic(Path::new(&path), &pdf)
-            .map_err(|e| ui_error(ancestry_core::tr!("app.save_failed", detail = e)))?,
+        Some(path) => atavia_core::safety::write_bytes_atomic(Path::new(&path), &pdf)
+            .map_err(|e| ui_error(atavia_core::tr!("app.save_failed", detail = e)))?,
         None => {
             let print =
-                |e: std::io::Error| ui_error(ancestry_core::tr!("app.print_failed", detail = e));
+                |e: std::io::Error| ui_error(atavia_core::tr!("app.print_failed", detail = e));
             let dir = std::env::temp_dir().join("atavia-tisk");
             std::fs::create_dir_all(&dir).map_err(print)?;
             let name: String = doc
@@ -68,7 +68,7 @@ pub async fn family_book_pdf(
             std::fs::write(&file, pdf).map_err(print)?;
             app.opener()
                 .open_path(file.to_string_lossy(), None::<&str>)
-                .map_err(|e| ui_error(ancestry_core::tr!("app.pdf_open_failed", detail = e)))?;
+                .map_err(|e| ui_error(atavia_core::tr!("app.pdf_open_failed", detail = e)))?;
         }
     }
     Ok(pages.len())

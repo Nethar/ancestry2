@@ -19,7 +19,7 @@
 
   // nastavení se načte jednou při otevření okna (podle rodokmenu a vybrané osoby v tu chvíli)
   const start = untrack(() => ({
-    key: `ancestry.webExport.${app.tree?.path ?? app.tree?.name ?? ""}`,
+    key: `atavia.webExport.${app.tree?.path ?? app.tree?.name ?? ""}`,
     name: app.tree?.name ?? "",
     selected: app.selected,
     ids: new Set(app.people.map((p) => p.id)),

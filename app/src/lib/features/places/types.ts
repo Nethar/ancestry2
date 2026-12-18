@@ -1,4 +1,4 @@
-// Typy Správy míst (odpovídají ancestry_core::places).
+// Typy Správy míst (odpovídají atavia_core::places).
 
 export interface PlaceName {
   name: string;
@@ -50,7 +50,7 @@ export const PLACE_KINDS = [
   "other",
 ] as const;
 
-/** Místo ze seznamu obcí ČR a SR (ancestry_core::places::gazetteer). */
+/** Místo ze seznamu obcí ČR a SR (atavia_core::places::gazetteer). */
 export interface GazetteerHit {
   name: string;
   lat: number;

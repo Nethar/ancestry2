@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use ancestry_core::gedcom::{self, GedcomExportOptions, GedcomImportOptions};
+use atavia_core::gedcom::{self, GedcomExportOptions, GedcomImportOptions};
 use serde::Serialize;
 use tauri::State;
 
@@ -48,7 +48,7 @@ pub fn gedcom_export(
         options.media_dir = "soubory".into();
     }
     let export = read_tree(&state, |s| s.export_gedcom(&options))?;
-    let io = |e: std::io::Error| ui_error(ancestry_core::tr!("app.save_failed", detail = e));
+    let io = |e: std::io::Error| ui_error(atavia_core::tr!("app.save_failed", detail = e));
     if gedzip {
         let data = export.to_gedzip()?;
         std::fs::write(&path, data).map_err(io)?;
