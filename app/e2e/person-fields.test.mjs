@@ -141,7 +141,7 @@ test("poznámky do souboru", async () => {
   const notes = await inModal(By.xpath(".//h3[.='Poznámky']/following-sibling::textarea[1]"));
   await notes.sendKeys("První řádek poznámky", Key.ENTER, "druhý řádek");
   await saveEdit();
-  const file = path.join(os.tmpdir(), `ancestry-e2e-poznamky-${process.pid}.txt`);
+  const file = path.join(os.tmpdir(), `atavia-e2e-poznamky-${process.pid}.txt`);
   rmSync(file, { force: true });
   await driver.executeScript(`window.__saveTextPick = () => ${JSON.stringify(file)};`);
   await click(By.xpath("//h2[contains(., 'Poznámky')]//button[contains(., 'Uložit do souboru')]"));

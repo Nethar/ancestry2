@@ -1,5 +1,5 @@
 // GEDCOM: okna importu a exportu z nabídek (výběr souboru je systémové okno,
-// samotný převod testují testy jádra v crates/ancestry-core/tests/gedcom.rs).
+// samotný převod testují testy jádra v crates/atavia-core/tests/gedcom.rs).
 import { test } from "node:test";
 import { byText, click, containing, el, gone, inModal, By, newTreeWithPerson, useApp } from "./helpers.mjs";
 

@@ -1,4 +1,4 @@
-// Typy životopisu (stejné jako v jádře: ancestry_core::biography).
+// Typy životopisu (stejné jako v jádře: atavia_core::biography).
 import type { PersonRef } from "$lib/types";
 
 export interface BiographyOptions {
