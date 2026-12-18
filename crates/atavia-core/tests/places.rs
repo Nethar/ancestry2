@@ -1,6 +1,7 @@
 //! Místa: údaje místa, sloučení variant, mazání, převod starších souborů.
 //! Data jsou syntetická.
 
+use atavia_core::places::gazetteer::{CoordinateItem, MunicipalityRef};
 use atavia_core::places::{PlaceData, PlaceInfo, PlaceName, variant_key};
 use atavia_core::{EventData, Name, NameKind, PersonData, Sex, Store};
 
@@ -400,7 +401,7 @@ fn offline_coordinates_from_gazetteer() {
         ],
     ))
     .unwrap();
-    let proposals = s.coordinate_proposals().unwrap();
+    let proposals = s.coordinate_proposals(None).unwrap();
     let tabor = proposals.iter().find(|p| p.place_name == "Tábor").unwrap();
     assert!(!tabor.ambiguous);
     assert!((tabor.hit.lat - 49.41).abs() < 0.05, "{tabor:?}");
@@ -408,22 +409,72 @@ fn offline_coordinates_from_gazetteer() {
     assert!(lhota.ambiguous, "Lhot je mnoho");
     assert!(proposals.iter().all(|p| p.place_name != "Kocourkov"));
 
-    let items: Vec<(i64, f64, f64, String)> = vec![(
-        tabor.place,
-        tabor.hit.lat,
-        tabor.hit.lon,
-        tabor.hit.kind.clone(),
-    )];
+    let items = vec![CoordinateItem {
+        place: tabor.place,
+        lat: tabor.hit.lat,
+        lon: tabor.hit.lon,
+        kind: tabor.hit.kind.clone(),
+        municipality: None,
+    }];
     s.set_place_coordinates(&items).unwrap();
     let places = s.places_overview().unwrap();
     assert_eq!(place(&places, "Tábor").data.lat, Some(tabor.hit.lat));
     assert_eq!(place(&places, "Tábor").data.kind, "town");
     assert!(
-        s.coordinate_proposals()
+        s.coordinate_proposals(None)
             .unwrap()
             .iter()
             .all(|p| p.place_name != "Tábor")
     );
     s.undo().unwrap();
     assert_eq!(place(&s.places_overview().unwrap(), "Tábor").data.lat, None);
+}
+
+#[test]
+fn house_number_goes_under_municipality() {
+    let mut s = Store::in_memory().unwrap();
+    s.create_person(&person(
+        "Jan",
+        vec![
+            event("birth", "Tábor 303", "1900"),
+            event("death", "Tábor č.p. 17", "1950"),
+        ],
+    ))
+    .unwrap();
+    let proposals = s.coordinate_proposals(None).unwrap();
+    assert_eq!(proposals.len(), 2);
+    let items: Vec<CoordinateItem> = proposals
+        .iter()
+        .map(|p| {
+            assert_eq!(p.base_name, "Tábor");
+            assert!(p.house.is_some());
+            CoordinateItem {
+                place: p.place,
+                lat: p.hit.lat,
+                lon: p.hit.lon,
+                kind: "address".into(),
+                municipality: Some(MunicipalityRef {
+                    name: p.hit.name.clone(),
+                    lat: p.hit.lat,
+                    lon: p.hit.lon,
+                    kind: p.hit.kind.clone(),
+                }),
+            }
+        })
+        .collect();
+    s.set_place_coordinates(&items).unwrap();
+    let places = s.places_overview().unwrap();
+    // obec se založila jednou a oba domy leží v ní
+    let tabor = place(&places, "Tábor");
+    assert_eq!(tabor.data.kind, "town");
+    assert!(tabor.data.lat.is_some());
+    for house in ["Tábor 303", "Tábor č.p. 17"] {
+        let h = place(&places, house);
+        assert_eq!(h.data.parent, Some(tabor.id));
+        assert_eq!(h.data.kind, "address");
+    }
+    // jen pro jedno místo
+    s.undo().unwrap();
+    let one = s.coordinate_proposals(Some(proposals[0].place)).unwrap();
+    assert_eq!(one.len(), 1);
 }

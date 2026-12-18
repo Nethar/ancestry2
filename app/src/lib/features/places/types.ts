@@ -67,6 +67,32 @@ export interface CoordinateProposal {
   place: number;
   place_name: string;
   events: number;
+  /** Nejpravděpodobnější obec. */
   hit: GazetteerHit;
   ambiguous: boolean;
+  /** U víc obcí téhož jména všechny možnosti (navržená první). */
+  options: GazetteerHit[];
+  /** Navržená obec je nejblíž ostatním místům rodokmenu. */
+  nearest: boolean;
+  /** Číslo domu oddělené od názvu („Sloupnice 303“ → „303“). */
+  house: string | null;
+  /** Název bez čísla domu. */
+  base_name: string;
+}
+
+/** Doplnění souřadnic (atavia_core::places::gazetteer::CoordinateItem). */
+export interface CoordinateItem {
+  place: number;
+  lat: number;
+  lon: number;
+  kind: string;
+  /** Obec, pod kterou se místo (dům) zařadí. */
+  municipality: { name: string; lat: number; lon: number; kind: string } | null;
+}
+
+/** Adresa z registru adres ČÚZK. */
+export interface AddressHit {
+  label: string;
+  lat: number;
+  lon: number;
 }

@@ -16,6 +16,8 @@
   import { openUrl } from "@tauri-apps/plugin-opener";
   import {
     PLACE_KINDS,
+    type AddressHit,
+    type CoordinateItem,
     type CoordinateProposal,
     type GazetteerHit,
     type PlaceData,
@@ -44,6 +46,10 @@
   let query = $state("");
   let onlyVariants = $state(false);
   let noCoords = $state(untrack(() => onlyMissing));
+  /** Návrhy obcí pro všechna místa bez souřadnic (tečky v seznamu, karta „Kde to je?“). */
+  let suggestions = $state<CoordinateProposal[]>([]);
+  /** Místa, u kterých uživatel kartu odmítl („nechat bez polohy“). */
+  let dismissed = $state<Set<number>>(new Set());
   let error = $state("");
 
   // formulář vybraného místa
@@ -53,10 +59,22 @@
   let uses = $state<PlaceUse[]>([]);
   let mergeChecked = $state<Set<number>>(new Set());
   let mergeName = $state("");
-  // seznam obcí (souřadnice bez internetu)
+  // karta „Kde to je?“: volba obce, ruční hledání, přesná adresa přes internet
+  let choice = $state(0);
+  let showAll = $state(false);
+  let searching = $state(false);
+  let searchText = $state("");
   let hits = $state<GazetteerHit[] | null>(null);
+  let nest = $state(true);
+  let addresses = $state<AddressHit[] | null>(null);
+  let addressBusy = $state(false);
+  let addressChoice = $state(0);
+  let lastDone = $state("");
+  // hromadné doplnění
   let proposals = $state<CoordinateProposal[] | null>(null);
   let accepted = $state<Set<number>>(new Set());
+  let picked = $state<Map<number, number>>(new Map());
+  let nestAll = $state(true);
 
   const byId = $derived(new Map(places.map((p) => [p.id, p])));
   const place = $derived(current === null ? null : (byId.get(current) ?? null));
@@ -82,6 +100,16 @@
     const ids = new Set(filtered.map((p) => p.id));
     return variants.flat().filter((id) => ids.has(id)).map((id) => byId.get(id)!);
   });
+  const suggestionOf = $derived(new Map(suggestions.map((p) => [p.place, p])));
+  const suggestion = $derived(current === null ? null : (suggestionOf.get(current) ?? null));
+  /** Možnosti v kartě: ruční hledání, jinak návrh (u víc obcí všechny). */
+  const cardHits = $derived<GazetteerHit[]>(
+    searching ? (hits ?? []) : suggestion ? (suggestion.ambiguous ? suggestion.options : [suggestion.hit]) : [],
+  );
+  /** Číslo domu v názvu vybraného místa (i když ho seznam obcí nezná). */
+  const house = $derived(suggestion?.house ?? (place ? houseOf(place.data.name) : null));
+  const showCard = $derived(!!place && place.data.lat === null && !dismissed.has(place.id));
+  const pending = $derived(suggestions.length);
   const coords = $derived(parseCoords(coordsText));
   const coordsBad = $derived(coordsText.trim() !== "" && coords === null);
   const ownVariants = $derived(
@@ -102,12 +130,24 @@
     return (e as UiError)?.message ?? String(e);
   }
 
+  /** „Sloupnice 303“, „Sloupnice č.p. 303“ → „303“ (jinak null). */
+  function houseOf(name: string): string | null {
+    const m = /^(.*\p{L}.*?)[\s,]+(?:(?:č\.?\s*p\.?|č\.?\s*ev\.?|č\.)\s*)?(\d+(?:\/\d+)?\p{L}?)$/iu.exec(name.trim());
+    return m ? m[2] : null;
+  }
+
+  async function loadSuggestions() {
+    suggestions = await invoke<CoordinateProposal[]>("place_coord_proposals", { place: null }).catch(() => []);
+  }
+
   async function reload() {
     try {
       [places, variants] = await Promise.all([
         invoke<PlaceInfo[]>("places_overview"),
         invoke<number[][]>("place_variants"),
       ]);
+      // návrhy obcí se dopočítají vedle, okno na ně nečeká
+      loadSuggestions();
       if (current !== null && !byId.has(current)) current = null;
       const focus = untrack(() => focusName);
       const first = current === null && focus ? places.find((p) => p.data.name === focus) : undefined;
@@ -125,12 +165,19 @@
   async function select(id: number | null) {
     current = id;
     hits = null;
+    searching = false;
+    showAll = false;
+    choice = 0;
+    nest = true;
+    addresses = null;
+    addressChoice = 0;
     error = "";
     mergeChecked = new Set();
     mergeName = "";
     const p = id === null ? null : byId.get(id);
     form = p ? structuredClone($state.snapshot(p.data)) : empty();
     parentName = p?.data.parent != null ? (byId.get(p.data.parent)?.data.name ?? "") : "";
+    parentOrig = parentName;
     coordsText = p ? formatCoords(p.data.lat, p.data.lon) : "";
     uses = id === null ? [] : await invoke<PlaceUse[]>("place_uses", { place: id }).catch(() => []);
   }
@@ -143,6 +190,7 @@
       app.applyEdited(edited);
       places = edited.value;
       variants = await invoke<number[][]>("place_variants");
+      await loadSuggestions();
       app.notify(done);
       return true;
     } catch (e) {
@@ -151,11 +199,45 @@
     }
   }
 
-  async function save() {
-    if (current === null) return;
+  /** Název nadřazeného místa, jak byl při výběru místa (pro poznání změny). */
+  let parentOrig = "";
+
+  /** Liší se formulář od uloženého místa? */
+  function dirty(): boolean {
+    if (!place) return false;
+    const d = place.data;
+    const names = (n: PlaceData["names"]) => JSON.stringify(n.filter((x) => x.name.trim()));
+    return (
+      form.name.trim() !== d.name ||
+      form.kind !== d.kind ||
+      form.note.trim() !== d.note ||
+      parentName.trim() !== parentOrig ||
+      coordsText.trim() !== formatCoords(d.lat, d.lon) ||
+      names($state.snapshot(form.names)) !== names(d.names)
+    );
+  }
+
+  /** Uloží rozepsaný detail místa (při zavření okna, přepnutí místa a před jinou akcí). */
+  async function flush(): Promise<boolean> {
+    return !dirty() || (await save(false));
+  }
+
+  async function close() {
+    if (await flush()) onclose();
+  }
+
+  async function choose(id: number) {
+    if (id === current) return;
+    if (!(await flush())) return;
+    lastDone = "";
+    await select(id);
+  }
+
+  async function save(reselect = true): Promise<boolean> {
+    if (current === null) return true;
     if (coordsBad) {
       error = tx().coordsBad;
-      return;
+      return false;
     }
     let parent: number | null = null;
     const pname = parentName.trim();
@@ -163,7 +245,7 @@
       const found = places.find((p) => p.data.name === pname);
       if (found) parent = found.id;
       else {
-        if (!(await run("place_add", { data: { ...empty(), name: pname } }, tx().saved))) return;
+        if (!(await run("place_add", { data: { ...empty(), name: pname } }, tx().saved))) return false;
         parent = places.find((p) => p.data.name === pname)?.id ?? null;
       }
     }
@@ -175,10 +257,13 @@
       names: form.names.filter((n) => n.name.trim()),
     };
     const id = current;
-    if (await run("place_update", { id, data }, tx().saved)) select(id);
+    if (!(await run("place_update", { id, data }, tx().saved))) return false;
+    if (reselect) await select(id);
+    return true;
   }
 
   async function addPlace() {
+    if (!(await flush())) return;
     const base = tx().newPlaceName;
     let name = base;
     for (let i = 2; places.some((p) => p.data.name === name); i++) name = `${base} ${i}`;
@@ -191,7 +276,7 @@
   }
 
   async function merge() {
-    if (current === null) return;
+    if (current === null || !(await flush())) return;
     const others = [...mergeChecked];
     if (mergeExtra) others.push(mergeExtra.id);
     const id = current;
@@ -215,29 +300,80 @@
     return Number.isFinite(n) ? n : null;
   }
 
-  async function findCoords() {
-    const parents = place?.parents ?? [];
-    hits = await invoke<GazetteerHit[]>("place_lookup", { query: [form.name, ...parents].join(", ") }).catch(() => []);
+  /** Ruční hledání obce v seznamu obcí („Ne, jiná obec…“). */
+  async function startSearch() {
+    searching = true;
+    searchText = suggestion?.base_name ?? place?.data.name.replace(/[\s,]+(?:č\.?\s*p\.?\s*)?\d+\p{L}?$/iu, "") ?? "";
+    await findCoords();
   }
 
-  function useHit(hit: GazetteerHit) {
-    coordsText = formatCoords(hit.lat, hit.lon);
-    if (!form.kind) form.kind = hit.kind;
-    const known = new Set([form.name, ...form.names.map((n) => n.name)]);
-    for (const n of hit.names) if (!known.has(n.name)) form.names.push({ ...n });
-    if (hit.name !== form.name && !known.has(hit.name)) form.names.push({ name: hit.name, lang: "", from_year: null, to_year: null });
-    hits = null;
+  async function findCoords() {
+    choice = 0;
+    showAll = false;
+    hits = await invoke<GazetteerHit[]>("place_lookup", { query: searchText }).catch(() => []);
   }
 
   function hitArea(hit: GazetteerHit) {
     return [hit.district, hit.region, hit.country].filter(Boolean).join(", ");
   }
 
-  async function openProposals() {
+  /** Doplnění pro místo: obec ze seznamu obcí, případně přesná adresa; dům pod obec. */
+  function item(id: number, hasHouse: boolean, hit: GazetteerHit, nestIt: boolean, exact?: AddressHit): CoordinateItem {
+    const p = byId.get(id);
+    const under = hasHouse && nestIt && p?.data.parent == null && p?.data.name !== hit.name;
+    return {
+      place: id,
+      lat: exact?.lat ?? hit.lat,
+      lon: exact?.lon ?? hit.lon,
+      kind: hasHouse ? "address" : hit.kind,
+      municipality: under ? { name: hit.name, lat: hit.lat, lon: hit.lon, kind: hit.kind } : null,
+    };
+  }
+
+  /** Potvrzení v kartě: uloží se hned (jde vrátit tlačítkem Zpět). */
+  async function confirm(exact?: AddressHit) {
+    if (current === null || !place || !(await flush())) return;
+    const hit = cardHits[choice];
+    if (!hit && !exact) return;
+    const id = current;
+    const name = place.data.name;
+    const items = [
+      hit
+        ? item(id, house !== null, hit, nest, exact)
+        : { place: id, lat: exact!.lat, lon: exact!.lon, kind: "address", municipality: null },
+    ];
+    if (await run("place_set_coords", { items }, tx().coordsAdded)) {
+      lastDone = tx().done(name, exact ? exact.label : `${hit!.name} (${hitArea(hit!)})`);
+      select(id);
+    }
+  }
+
+  async function findAddress() {
+    if (!place) return;
+    addressBusy = true;
     error = "";
     try {
-      proposals = await invoke<CoordinateProposal[]>("place_coord_proposals");
+      addresses = await invoke<AddressHit[]>("place_lookup_address", { query: place.data.name });
+      addressChoice = 0;
+    } catch (e) {
+      error = errorText(e);
+    } finally {
+      addressBusy = false;
+    }
+  }
+
+  function dismiss() {
+    if (current === null) return;
+    dismissed = new Set([...dismissed, current]);
+  }
+
+  async function openProposals() {
+    if (!proposals && !(await flush())) return;
+    error = "";
+    try {
+      proposals = await invoke<CoordinateProposal[]>("place_coord_proposals", { place: null });
       accepted = new Set(proposals.filter((p) => !p.ambiguous).map((p) => p.place));
+      picked = new Map();
     } catch (e) {
       error = errorText(e);
     }
@@ -250,10 +386,34 @@
     accepted = s;
   }
 
+  function toggleGroup(ids: number[], on: boolean) {
+    const s = new Set(accepted);
+    for (const id of ids) {
+      if (on) s.add(id);
+      else s.delete(id);
+    }
+    accepted = s;
+  }
+
+  function pick(id: number, index: number) {
+    picked = new Map(picked).set(id, index);
+    accepted = new Set([...accepted, id]);
+  }
+
+  function chosenHit(p: CoordinateProposal) {
+    return p.ambiguous ? (p.options[picked.get(p.place) ?? 0] ?? p.hit) : p.hit;
+  }
+
+  const sure = $derived((proposals ?? []).filter((p) => !p.ambiguous));
+  const unsure = $derived((proposals ?? []).filter((p) => p.ambiguous));
+  const notFound = $derived(
+    proposals ? places.filter((p) => p.data.lat === null && !proposals!.some((x) => x.place === p.id)) : [],
+  );
+
   async function applyProposals() {
     const items = (proposals ?? [])
       .filter((p) => accepted.has(p.place))
-      .map((p) => [p.place, p.hit.lat, p.hit.lon, p.hit.kind]);
+      .map((p) => item(p.place, p.house !== null, chosenHit(p), nestAll));
     if (items.length && (await run("place_set_coords", { items }, tx().coordsAdded))) {
       await openProposals();
       select(current);
@@ -269,13 +429,14 @@
     );
   }
 
-  function goTo(id: number) {
+  async function goTo(id: number) {
+    if (!(await flush())) return;
     onclose();
     app.go(id);
   }
 </script>
 
-<Modal title={tx().title} {onclose} wide>
+<Modal title={tx().title} onclose={close} wide>
   <div class="layout">
     <section class="list">
       <input type="search" placeholder={tx().filter} bind:value={query} aria-label={tx().filter} />
@@ -289,18 +450,28 @@
               class:variant={onlyVariants && variants.some((g) => g[0] === p.id)}
               role="option"
               aria-selected={p.id === current}
-              onclick={() => select(p.id)}
+              onclick={() => choose(p.id)}
             >
+              <span
+                class="dot"
+                class:has={p.data.lat !== null}
+                class:wait={p.data.lat === null && suggestionOf.has(p.id)}
+                title={p.data.lat !== null ? tx().hasCoords : suggestionOf.has(p.id) ? tx().waiting : tx().notFound}
+              ></span>
               <span class="name">{p.data.name}</span>
-              {#if p.data.lat !== null}<span class="pin" title={tx().hasCoords}>⌖</span>{/if}
               <span class="n" title={tx().usesTitle}>{p.events}×</span>
             </button>
           </li>
         {/each}
       </ul>
       <div class="count">{tx().count(shown.length)}</div>
+      <div class="legend">
+        <span><i class="dot has"></i>{tx().legendHas}</span>
+        <span><i class="dot wait"></i>{tx().waiting}</span>
+        <span><i class="dot"></i>{tx().notFound}</span>
+      </div>
+      <button class:primary={pending > 0} title={tx().fillCoordsTitle} onclick={openProposals}>{tx().fillCoords(pending)}</button>
       <button onclick={addPlace}>{tx().newPlace}</button>
-      <button title={tx().fillCoordsTitle} onclick={openProposals}>{tx().fillCoords}</button>
     </section>
 
     <section class="detail">
@@ -310,20 +481,53 @@
         {#if proposals.length}
           <p class="hint">{tx().proposalsHint}</p>
           <table class="proposals">
+            <thead>
+              <tr><th></th><th>{tx().colPlace}</th><th>{tx().colTown}</th></tr>
+            </thead>
             <tbody>
-              {#each proposals as p (p.place)}
-                <tr class:unsure={p.ambiguous}>
+              {#if sure.length}
+                <tr class="group">
+                  <td><input type="checkbox" checked={sure.every((p) => accepted.has(p.place))} aria-label={tx().groupSure(sure.length)}
+                    onchange={(e) => toggleGroup(sure.map((p) => p.place), e.currentTarget.checked)} /></td>
+                  <td colspan="2">{tx().groupSure(sure.length)}</td>
+                </tr>
+              {/if}
+              {#each sure as p (p.place)}
+                <tr>
                   <td><input type="checkbox" checked={accepted.has(p.place)} onchange={() => toggleProposal(p.place)} aria-label={p.place_name} /></td>
                   <td>{p.place_name} <span class="n">{p.events}×</span></td>
                   <td>
-                    {p.hit.name} <span class="sub">{hitArea(p.hit)}</span>
-                    {#if p.ambiguous}<span class="sub warn">({tx().ambiguous})</span>{/if}
+                    {p.hit.name} <span class="sub">{p.hit.district || p.hit.region}</span>
+                    {#if p.house}<span class="tag" title={tx().houseTagTitle}>{tx().houseTag}</span>{/if}
                   </td>
                 </tr>
               {/each}
+              {#if unsure.length}
+                <tr class="group"><td></td><td colspan="2">{tx().groupUnsure(unsure.length)}</td></tr>
+              {/if}
+              {#each unsure as p (p.place)}
+                <tr>
+                  <td><input type="checkbox" checked={accepted.has(p.place)} onchange={() => toggleProposal(p.place)} aria-label={p.place_name} /></td>
+                  <td>{p.place_name} <span class="n">{p.events}×</span></td>
+                  <td>
+                    <select aria-label={tx().colTown} value={picked.get(p.place) ?? 0} onchange={(e) => pick(p.place, +e.currentTarget.value)}>
+                      {#each p.options as o, i}<option value={i}>{o.name} · {o.district || o.region}</option>{/each}
+                    </select>
+                    {#if p.house}<span class="tag" title={tx().houseTagTitle}>{tx().houseTag}</span>{/if}
+                  </td>
+                </tr>
+              {/each}
+              {#if notFound.length}
+                <tr class="group"><td></td><td colspan="2">{tx().groupNotFound(notFound.length)}</td></tr>
+                <tr><td></td><td colspan="2" class="sub">{notFound.slice(0, 30).map((p) => p.data.name).join(", ")}{notFound.length > 30 ? " …" : ""}</td></tr>
+              {/if}
             </tbody>
           </table>
-          <button class="primary" disabled={accepted.size === 0} onclick={applyProposals}>{tx().applyCoords(accepted.size)}</button>
+          <div class="row end">
+            <label class="check"><input type="checkbox" bind:checked={nestAll} /> {tx().nestAll}</label>
+            <span class="spacer"></span>
+            <button class="primary" disabled={accepted.size === 0} onclick={applyProposals}>{tx().applyCoords(accepted.size)}</button>
+          </div>
         {:else}
           <p class="hint">{tx().proposalsNone}</p>
         {/if}
@@ -331,6 +535,84 @@
       {:else if !place}
         <p class="hint">{tx().nothingSelected}</p>
       {:else}
+        <h2 class="title">{place.data.name}</h2>
+        <div class="sub">{tx().usedCount(place.events, place.persons)}{#if place.parents.length} · {place.parents.join(" › ")}{/if}</div>
+        {#if lastDone}<p class="done">✔ {lastDone}</p>{/if}
+
+        {#if showCard}
+          <div class="card" role="group" aria-label={tx().whereTitle}>
+            <h4>{tx().whereTitle}</h4>
+            {#if searching}
+              <div class="row">
+                <input type="search" bind:value={searchText} aria-label={tx().searchTown} placeholder={tx().searchTown}
+                  onkeydown={(e) => e.key === "Enter" && findCoords()} />
+                <button onclick={findCoords}>{tx().find}</button>
+              </div>
+            {/if}
+            {#if cardHits.length === 1 && !searching}
+              <p class="question">
+                {tx().isIt(cardHits[0].name)}
+                <span class="sub">{hitArea(cardHits[0])}{#if house}{" · "}{tx().houseSplit(house)}{/if}</span>
+              </p>
+            {:else if cardHits.length > 1}
+              {#if !searching}<p class="question">{tx().manyTowns(suggestion?.base_name ?? place.data.name)}</p>{/if}
+              <div class="options" role="radiogroup">
+                {#each cardHits.slice(0, showAll ? cardHits.length : 5) as hit, i}
+                  <label>
+                    <input type="radio" name="town" checked={choice === i} onchange={() => (choice = i)} />
+                    <b>{hit.name}</b> <span class="sub">· {hitArea(hit)}{#if i === 0 && suggestion?.nearest && !searching}{" – "}{tx().nearest}{/if}</span>
+                  </label>
+                {/each}
+                {#if !showAll && cardHits.length > 5}
+                  <button class="link" onclick={() => (showAll = true)}>{tx().more(cardHits.length - 5)}</button>
+                {/if}
+              </div>
+            {:else if searching && hits}
+              <p class="sub">{tx().noHits}</p>
+            {:else if !searching}
+              <p class="question">{tx().notInList}</p>
+            {/if}
+            <div class="row actions">
+              {#if cardHits.length}
+                <button class="primary" onclick={() => confirm()}>
+                  {cardHits.length === 1 && !searching ? tx().yesItIs(cardHits[0].name) : tx().useChosen}
+                </button>
+              {/if}
+              {#if !searching}<button onclick={startSearch}>{cardHits.length ? tx().otherTown : tx().searchTown}</button>{/if}
+              <button title={tx().mapy} onclick={openMapy}>mapy.com</button>
+              <button class="quiet" onclick={dismiss}>{tx().leave}</button>
+            </div>
+            {#if house && place.data.parent === null && cardHits.length}
+              <label class="check">
+                <input type="checkbox" bind:checked={nest} />
+                {tx().nest(place.data.name, cardHits[choice]?.name ?? "")}
+              </label>
+            {/if}
+            <div class="online">
+              {#if addresses}
+                {#if addresses.length}
+                  <div class="options" role="radiogroup">
+                    {#each addresses as a, i}
+                      <label><input type="radio" name="address" checked={addressChoice === i} onchange={() => (addressChoice = i)} /> {a.label}</label>
+                    {/each}
+                  </div>
+                  <button class="primary" onclick={() => confirm(addresses![addressChoice])}>{tx().useAddress}</button>
+                {:else}
+                  <span class="sub">{tx().noAddress}</span>
+                {/if}
+              {:else}
+                <button class="link" disabled={addressBusy} onclick={findAddress}>
+                  🌐 {house ? tx().findHouse(house) : tx().findAddress}
+                </button>
+                <span class="sub">{tx().onlineNote(place.data.name)}</span>
+              {/if}
+            </div>
+            <p class="sub">{tx().source}</p>
+          </div>
+        {/if}
+
+        <details open>
+          <summary>{tx().details}</summary>
         <div class="grid">
           <label for="place-name">{tx().name}</label>
           <input id="place-name" bind:value={form.name} title={tx().nameHint} />
@@ -342,7 +624,6 @@
           <label for="place-parent">{tx().parent}</label>
           <div>
             <input id="place-parent" list="place-parents" bind:value={parentName} title={tx().parentHint} />
-            {#if place.parents.length}<div class="sub">{place.parents.join(" › ")}</div>{/if}
           </div>
           <label for="place-coords">{tx().coords}</label>
           <div>
@@ -354,31 +635,20 @@
                 title={tx().coordsHint}
                 class:bad={coordsBad}
               />
-              <button title={tx().findTitle} onclick={findCoords}>{tx().find}</button>
               <button title={tx().mapy} onclick={openMapy}>mapy.com</button>
             </div>
             <div class="sub">{coordsBad ? tx().coordsBad : tx().coordsHint}</div>
-            {#if hits}
-              {#if hits.length}
-                <ul class="hits">
-                  {#each hits as hit}
-                    <li><button class="link" onclick={() => useHit(hit)}>{hit.name}</button> <span class="sub">{hitArea(hit)}</span></li>
-                  {/each}
-                </ul>
-              {:else}
-                <div class="sub">{tx().noHits}</div>
-              {/if}
-              <div class="sub">{tx().source}</div>
-            {/if}
           </div>
           <label for="place-note">{tx().note}</label>
           <textarea id="place-note" rows="2" bind:value={form.note}></textarea>
         </div>
+        </details>
         <datalist id="place-parents">
           {#each places as p (p.id)}{#if p.id !== current}<option value={p.data.name}></option>{/if}{/each}
         </datalist>
 
-        <h3>{tx().names}</h3>
+        <details open={form.names.length > 0}>
+        <summary>{tx().names} <span class="n">{form.names.length || ""}</span></summary>
         <p class="hint">{tx().namesHint}</p>
         {#if form.names.length}
           <table class="names">
@@ -405,8 +675,10 @@
           </table>
         {/if}
         <button onclick={() => form.names.push({ name: "", lang: "", from_year: null, to_year: null })}>{tx().addName}</button>
+        </details>
 
-        <h3>{tx().variants}</h3>
+        <details open={ownVariants.length > 0}>
+        <summary>{tx().variants} <span class="n">{ownVariants.length || ""}</span></summary>
         {#if ownVariants.length}
           <p class="hint">{tx().variantsHint}</p>
           {#each ownVariants as id (id)}
@@ -427,8 +699,10 @@
             onclick={merge}
           >{tx().merge(mergeChecked.size + (mergeExtra ? 1 : 0))}</button>
         </div>
+        </details>
 
-        <h3>{tx().usedBy}</h3>
+        <details>
+        <summary>{tx().usedBy} <span class="n">{uses.length}</span></summary>
         {#if uses.length}
           <ul class="uses">
             {#each uses as u}
@@ -441,6 +715,7 @@
         {:else}
           <p class="hint">{tx().unused}</p>
         {/if}
+        </details>
       {/if}
     </section>
   </div>
@@ -450,17 +725,16 @@
       <button class="danger" disabled={place.events > 0} title={tx().deleteTitle} onclick={remove}>{tx().deletePlace}</button>
       <span class="spacer"></span>
     {/if}
-    <button onclick={onclose}>{t().common.close}</button>
-    {#if place}<button class="primary" onclick={save}>{t().common.save}</button>{/if}
+    <button class="primary" onclick={close}>{t().common.close}</button>
   {/snippet}
 </Modal>
 
 <style>
-  .layout { display: grid; grid-template-columns: 16rem 1fr; gap: 1rem; min-height: 26rem; }
+  .layout { display: grid; grid-template-columns: 16rem 1fr; gap: 1rem; height: min(36rem, calc(100vh - 12rem)); min-height: 22rem; }
   .list { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
   .list label { font-size: 0.85rem; color: var(--muted); }
   ul { list-style: none; margin: 0; padding: 0; }
-  .list ul { flex: 1; overflow-y: auto; max-height: 24rem; border: 1px solid var(--border); border-radius: 0.4rem; }
+  .list ul { flex: 1; overflow-y: auto; min-height: 4rem; border: 1px solid var(--border); border-radius: 0.4rem; }
   .list li button {
     display: flex; width: 100%; gap: 0.4rem; align-items: baseline; text-align: left;
     border: none; border-radius: 0; background: transparent; padding: 0.25rem 0.5rem;
@@ -469,8 +743,30 @@
   .list li button.variant { border-top: 1px solid var(--border); }
   .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .n, .sub, .count { color: var(--muted); font-size: 0.8rem; }
-  .pin { color: var(--muted); }
-  .detail { min-width: 0; }
+  .dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; flex: none; border: 1.5px solid var(--muted); box-sizing: border-box; align-self: center; display: inline-block; }
+  .dot.has { background: #3a9a4a; border-color: #3a9a4a; }
+  .dot.wait { background: #e29a1f; border-color: #e29a1f; }
+  .legend { display: flex; flex-wrap: wrap; gap: 0.2rem 0.7rem; font-size: 0.75rem; color: var(--muted); }
+  .legend span { display: flex; gap: 0.3rem; align-items: center; }
+  h2.title { margin: 0; font-size: 1.25rem; }
+  .card { border: 2px solid #e29a1f; background: color-mix(in srgb, #e29a1f 9%, var(--bg, #fff)); border-radius: 0.6rem; padding: 0.7rem 0.9rem; margin: 0.8rem 0; display: flex; flex-direction: column; gap: 0.45rem; }
+  .card h4 { margin: 0; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: #a86a00; }
+  .question { margin: 0; font-size: 1.02rem; display: flex; flex-direction: column; gap: 0.15rem; }
+  .options label { display: block; padding: 0.1rem 0; }
+  .actions { flex-wrap: wrap; }
+  .quiet { margin-left: auto; }
+  .online { border-top: 1px dashed color-mix(in srgb, #e29a1f 50%, transparent); padding-top: 0.45rem; display: flex; flex-direction: column; gap: 0.3rem; align-items: flex-start; }
+  .done { margin: 0.5rem 0; padding: 0.4rem 0.7rem; border: 1.5px solid #3a9a4a; border-radius: 0.5rem; background: color-mix(in srgb, #3a9a4a 8%, var(--bg, #fff)); }
+  details { border-top: 1px solid var(--border); padding: 0.45rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: 0.95rem; }
+  details[open] > summary { margin-bottom: 0.4rem; }
+  .tag { font-size: 0.72rem; background: var(--accent-soft, #e6eef7); border-radius: 0.6rem; padding: 0.05rem 0.45rem; white-space: nowrap; }
+  tr.group td { font-weight: 600; background: var(--accent-soft, rgb(0 0 0 / 0.04)); }
+  table.proposals th { text-align: left; font-weight: normal; color: var(--muted); font-size: 0.8rem; }
+  table.proposals select { max-width: 16rem; }
+  table.proposals td:nth-child(2) { width: 40%; }
+  .row.end { align-items: center; }
+  .detail { min-width: 0; overflow-y: auto; padding-right: 0.3rem; }
   .grid { display: grid; grid-template-columns: auto 1fr; gap: 0.4rem 0.75rem; align-items: start; }
   .grid > label { padding-top: 0.3rem; color: var(--muted); font-size: 0.9rem; }
   .grid input, .grid select, .grid textarea { width: 100%; box-sizing: border-box; }
@@ -492,11 +788,7 @@
   .danger:not(:disabled) { color: var(--danger); }
   .row { display: flex; gap: 0.4rem; }
   .row input { flex: 1; }
-  .hits { margin: 0.3rem 0; }
-  .hits li { padding: 0.1rem 0; }
   table.proposals { border-collapse: collapse; margin: 0.4rem 0; width: 100%; }
   table.proposals td { padding: 0.15rem 0.4rem 0.15rem 0; vertical-align: baseline; font-size: 0.9rem; }
-  tr.unsure td { color: var(--muted); }
-  .warn { color: #b45309; }
   .error { color: var(--danger); }
 </style>

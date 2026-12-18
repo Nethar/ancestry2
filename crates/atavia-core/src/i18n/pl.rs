@@ -1284,6 +1284,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Szerokość geograficzna musi wynosić od −90 do 90, a długość od −180 do 180.",
     ),
     (
+        "places.address_failed",
+        "Nie udało się połączyć z rejestrem adresów ČÚZK. Czy masz połączenie z internetem?",
+    ),
+    (
         "import.union_with_self",
         "Związek osoby nr {number} z nią samą został pominięty.",
     ),

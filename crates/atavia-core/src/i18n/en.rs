@@ -109,6 +109,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "places.bad_coords",
         "Latitude must be between −90 and 90 and longitude between −180 and 180.",
     ),
+    (
+        "places.address_failed",
+        "Could not reach the ČÚZK address register. Are you connected to the internet?",
+    ),
     ("history.change_ident", "change person ID"),
     ("history.reorder_partners", "reorder partners"),
     ("history.edit_union", "edit relationship"),

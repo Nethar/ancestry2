@@ -1299,6 +1299,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "A latitude tem de estar entre −90 e 90 e a longitude entre −180 e 180.",
     ),
     (
+        "places.address_failed",
+        "Não foi possível contactar o registo de endereços ČÚZK. Está ligado à internet?",
+    ),
+    (
         "import.union_with_self",
         "A união da pessoa n.º {number} consigo própria foi ignorada.",
     ),

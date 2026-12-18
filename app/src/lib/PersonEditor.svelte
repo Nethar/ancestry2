@@ -132,7 +132,8 @@
     <label title={sexLocked ? sexLock : undefined}><input type="radio" bind:group={data.sex} value="Male" disabled={frozen || (sexLocked && original !== "Male")} /> {t().editor.male}</label>
     <label title={sexLocked ? sexLock : undefined}><input type="radio" bind:group={data.sex} value="Female" disabled={frozen || (sexLocked && original !== "Female")} /> {t().editor.female}</label>
     <label title={sexLocked ? sexLock : undefined}><input type="radio" bind:group={data.sex} value={null} disabled={frozen || sexLocked} /> {t().editor.unknownSex}</label>
-    {#if sexLocked}<span class="lock-note" title={sexLock}>🔒</span>{/if}
+    <!-- pohlaví nejde změnit kvůli partnerovi nebo dětem; ne zámek osoby, proto ⓘ místo zámku -->
+    {#if sexLocked}<span class="lock-note" title={sexLock}>ⓘ</span>{/if}
     <span class="spacer"></span>
     <label title={hasDeath || longAgo ? t().editor.livingDead : undefined}><input type="checkbox" bind:checked={data.living} disabled={frozen || hasDeath || longAgo} /> {t().editor.living}</label>
     {#if !compact}<label><input type="checkbox" bind:checked={data.locked} /> {t().editor.locked}</label>{/if}
@@ -253,5 +254,5 @@
   .icon { border: none; background: transparent; color: var(--muted); padding: 0.2rem 0.4rem; }
   .link { border: none; background: transparent; color: var(--accent); padding: 0 0.5rem; font-size: 0.85rem; }
   .rename { font-size: 0.8rem; padding: 0 0.2rem; }
-  .lock-note { font-size: 0.85rem; cursor: help; }
+  .lock-note { font-size: 0.95rem; color: var(--muted); cursor: help; }
 </style>
