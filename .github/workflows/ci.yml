@@ -1,9 +1,11 @@
 name: CI
 
 on:
+  # Větve s PR testuje pull_request; push jen na main (jinak by u PR běželo CI dvakrát).
   push:
-    branches: ["**"]
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -42,11 +44,6 @@ jobs:
           npm run build
       - name: Stejné číslo verze ve všech souborech
         run: node .github/scripts/version.mjs
-      - name: PR zvyšuje číslo verze
-        if: github.event_name == 'pull_request'
-        run: |
-          git fetch --depth=1 origin "${{ github.base_ref }}"
-          node .github/scripts/version.mjs --newer-than FETCH_HEAD
       - name: Skripty workflow
         run: node --test ".github/scripts/*.test.mjs"
       - name: Ikony odpovídají zdrojům v assets/logo

@@ -46,13 +46,13 @@ Na programu pracuje souběžně víc větví. Aby se nepotkávaly, platí:
   squash merge. Konflikt ve sdíleném souboru se řeší ve prospěch obou změn, nikdy
   zahozením cizí.
 - **Číslo verze** má tvar `2.x.y`: `2` navazuje na Ancestry 2 (dřívější název), `x` se zvyšuje jen při velkých změnách
-  (zatím `0`), `y` roste s každým PR a s novým `x` začíná znovu od `0`. Každý PR spustí
-  `node .github/scripts/version.mjs bump` (zvýší `y` ve všech souborech najednou:
-  `Cargo.toml`, `Cargo.lock`, `app/package.json`, `app/package-lock.json`, `tauri.conf.json`);
-  nové `x` se nastaví `node .github/scripts/version.mjs 2.1.0`. Ručně čísla verzí neupravovat.
-  CI ověří, že všude souhlasí a že je vyšší než v `main`. Když po `git merge origin/main`
-  vznikne konflikt ve verzi (jiný PR mezitím zvýšil totéž číslo), vezme se verze z `main`
-  a znovu se spustí `bump`. Testovací verze, web i program ukazují stejné číslo.
+  (zatím `0`), `y` roste s každým spojeným PR a s novým `x` začíná znovu od `0`. `y` zvyšuje
+  automat po spojení do `main` (job `version` v `nightly.yml`, commit „Verze …“), **PR číslo
+  verze nemění**, takže se kvůli verzi nemusí znovu začleňovat `main`. Verze je ve všech souborech
+  najednou (`Cargo.toml`, `Cargo.lock`, `app/package.json`, `app/package-lock.json`,
+  `tauri.conf.json`); nové `x` se nastaví v PR `node .github/scripts/version.mjs 2.1.0`.
+  Ručně čísla verzí neupravovat. CI ověří, že všude souhlasí. Testovací verze, web i program
+  ukazují stejné číslo.
 - **Web a seznam funkcí** (`site/`, sekce „Co je nového“, seznam změn po verzích `site/zmeny.html`) upravuje jen správce `main`;
   PR jen v popisu uvede, co přibylo pro uživatele.
 
