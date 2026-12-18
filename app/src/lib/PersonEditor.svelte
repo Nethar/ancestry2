@@ -22,6 +22,7 @@
     check,
     sexLock = null,
     onedited,
+    lockFreezes = false,
   }: {
     data: PersonData;
     customLabels?: string[];
@@ -32,13 +33,15 @@
     sexLock?: string | null;
     /** Úprava celého rodokmenu z formuláře (názvy vlastních údajů). */
     onedited?: (edited: Edited<unknown>) => void;
+    /** Zaškrtnutí Uzamčeno zamkne údaje hned (karta ukládá každou změnu zvlášť). */
+    lockFreezes?: boolean;
   } = $props();
   let naming = $state<number | null | false>(false);
   const original = data.sex;
   const sexLocked = $derived(!!sexLock && original !== null);
   /** Uzamčená osoba: údaje jdou měnit až po zrušení zaškrtnutí Uzamčeno (jako v Ancestry 1). */
   const wasLocked = data.locked;
-  const frozen = $derived(wasLocked && data.locked);
+  const frozen = $derived((wasLocked || lockFreezes) && data.locked);
 
   let warnings = $state<Warning[]>([]);
   let checkTimer: ReturnType<typeof setTimeout> | undefined;
@@ -123,7 +126,7 @@
       {#each general as w}<li>⚠ {w.message}</li>{/each}
     </ul>
   {/if}
-  {#if frozen}<p class="locked-note">🔒 {t().editor.lockedNote}</p>{/if}
+  {#if frozen && !lockFreezes}<p class="locked-note">🔒 {t().editor.lockedNote}</p>{/if}
   <fieldset class="row sex">
     <legend>{t().editor.sex}</legend>
     <label title={sexLocked ? sexLock : undefined}><input type="radio" bind:group={data.sex} value="Male" disabled={frozen || (sexLocked && original !== "Male")} /> {t().editor.male}</label>
@@ -135,7 +138,7 @@
     {#if !compact}<label><input type="checkbox" bind:checked={data.locked} /> {t().editor.locked}</label>{/if}
   </fieldset>
 
-  <fieldset class="body" disabled={frozen}>
+  <fieldset class="body" disabled={frozen} title={frozen ? t().editor.lockedNote : undefined}>
   <section>
     {#each data.names as n, i (i)}
       <div class="name-head">

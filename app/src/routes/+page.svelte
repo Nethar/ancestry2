@@ -309,12 +309,14 @@
   const kin = $derived(kinOf(card));
 
   async function showPerson(id: number | null) {
+    // obnovení téže osoby po úpravě kartu neposouvá, nahoru se jde jen při přechodu na jinou
+    const other = id !== card?.person.id;
     selected = id;
     card = id === null ? null : await invoke<PersonCard | null>("person_card", { id }).catch((e) => {
       error = (e as UiError).message ?? String(e);
       return null;
     });
-    document.querySelector(".detail")?.scrollTo({ top: 0 });
+    if (other) document.querySelector(".detail")?.scrollTo({ top: 0 });
   }
 
   /** Přejde na osobu a zapíše ji do historie. */

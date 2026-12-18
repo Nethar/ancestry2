@@ -131,7 +131,7 @@
   <div class="status" aria-live="polite">
     {#if status === "saving"}{tx().saving}{:else if status === "saved"}✓ {tx().saved}{/if}
   </div>
-  <PersonEditor bind:data {customLabels} {check} {sexLock} onedited={(e) => onchanged(e)} />
+  <PersonEditor bind:data {customLabels} {check} {sexLock} lockFreezes onedited={(e) => onchanged(e)} />
 </div>
 
 <style>
