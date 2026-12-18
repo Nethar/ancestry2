@@ -203,6 +203,17 @@ before(async () => {
     60000,
     "okno programu se nenačetlo",
   );
+  // Testy počítají s češtinou. Jazyk zvolený v předchozím souboru testů se při ukončení
+  // programu nemusí stihnout zapsat zpět (zápis localStorage se při SIGKILL ztratí).
+  const lang = await driver.executeScript("return localStorage.getItem('language')");
+  if (lang && lang !== "cs") {
+    await driver.executeScript("localStorage.setItem('language', 'cs')");
+    await driver.navigate().refresh();
+    await driver.wait(
+      () => driver.executeScript("return document.readyState === 'complete' && !!document.querySelector('button')").catch(() => false),
+      60000,
+    );
+  }
   await driver.executeScript(
     `localStorage.setItem("cardEditInline", arguments[0] ? "1" : "0");
      window.dispatchEvent(new StorageEvent("storage", { key: "cardEditInline" }));`,
