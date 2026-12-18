@@ -15,6 +15,7 @@ import {
   el,
   Key,
   settled,
+  until,
   useApp,
 } from "./helpers.mjs";
 
@@ -162,7 +163,8 @@ test(
             `//*[@role='menu']//*[@role='menuitem'][normalize-space(.)=${JSON.stringify(label)}]`,
           ),
         );
-        // okno funkce se načte (výpočty nad celým rodokmenem)
+        // okno funkce se otevře a načte (výpočty nad celým rodokmenem); dřív pevně 1,5 s
+        await driver.wait(until.elementLocated(By.css("[aria-modal]")), 1500).catch(() => {});
         await settled();
         found.push(...(await problems(`${menu} → ${label}`)));
         await closeAll();

@@ -120,14 +120,16 @@ async function waitPort(open, timeout) {
   }
 }
 
-/** Okno se ustálilo: obsah se přestal měnit (načtení a výpočty doběhly), nejvýš `timeout` ms. */
+/** Okno se ustálilo: obsah se přes půl sekundy nezměnil (načtení a výpočty doběhly), nejvýš `timeout` ms. */
 export async function settled(timeout = 3000) {
   let previous = null;
+  let same = 0;
   for (const end = Date.now() + timeout; Date.now() < end; ) {
     const current = await driver.executeScript(
       "return document.body.innerText.length + ':' + document.getElementsByTagName('*').length",
     );
-    if (current === previous) return;
+    same = current === previous ? same + 1 : 0;
+    if (same >= 2) return;
     previous = current;
     await new Promise((r) => setTimeout(r, 250));
   }
