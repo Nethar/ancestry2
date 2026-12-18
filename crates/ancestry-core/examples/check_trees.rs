@@ -21,7 +21,7 @@ fn files(dir: &Path, out: &mut Vec<PathBuf>) {
         if p.is_dir() {
             files(&p, out);
         } else if p.extension().and_then(|x| x.to_str()).is_some_and(|x| {
-            ["rodz", "rodx", "rod", "ancestry"].contains(&x.to_lowercase().as_str())
+            ["rodz", "rodx", "rod", "ancestry", "atavia"].contains(&x.to_lowercase().as_str())
         }) {
             out.push(p);
         }
