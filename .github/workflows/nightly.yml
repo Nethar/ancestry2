@@ -19,8 +19,46 @@ permissions:
   contents: write
 
 jobs:
+  version:
+    # Číslo verze zvyšuje automat po každém spojení PR (PR samy verzi nemění, takže
+    # se kvůli ní nemusí znovu začleňovat main a znovu testovat). Commit „Verze …“
+    # pushnutý s GITHUB_TOKEN další workflow nespouští.
+    name: Zvýšit číslo verze
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.bump.outputs.sha }}
+      version: ${{ steps.bump.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - id: bump
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            git fetch --depth=1 origin main
+            git reset --hard FETCH_HEAD
+            # opakovaný běh bez nových změn: poslední commit už verzi zvýšil
+            if [ "$(git log -1 --format=%an)" = "github-actions[bot]" ] && git log -1 --format=%s | grep -q '^Verze '; then
+              break
+            fi
+            node .github/scripts/version.mjs bump
+            git commit -qam "Verze $(node .github/scripts/version.mjs)"
+            # mezitím mohl přibýt další commit v main: pak znovu od jeho stavu
+            if git push origin HEAD:main; then break; fi
+            if [ "$attempt" = 5 ]; then exit 1; fi
+            sleep $((attempt * 5))
+          done
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "version=$(node .github/scripts/version.mjs)" >> "$GITHUB_OUTPUT"
+
   build:
     name: Build ${{ matrix.name }}
+    needs: version
     strategy:
       fail-fast: false
       matrix:
@@ -44,6 +82,8 @@ jobs:
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.version.outputs.sha }}
       - name: Systémové knihovny pro Tauri (Linux)
         if: matrix.platform == 'ubuntu-22.04'
         run: |
@@ -61,7 +101,7 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
       - name: Číslo verze
-        # Verze se bere beze změny ze souborů (každý PR ji zvyšuje), takže aplikace,
+        # Verze ze souborů (zvýšená v jobu version), takže aplikace,
         # web i názvy instalaček ukazují totéž číslo jako vývojová verze.
         run: node .github/scripts/version.mjs
       - name: Uvolnit názvy souborů ve vydání
@@ -98,10 +138,10 @@ jobs:
         with:
           projectPath: app
           tagName: nightly
-          releaseCommitish: ${{ github.sha }}
+          releaseCommitish: ${{ needs.version.outputs.sha }}
           releaseName: "Testovací verze (vývojová)"
           releaseBody: |
-            Automaticky sestavená vývojová verze z posledního stavu větve main (${{ github.sha }}).
+            Automaticky sestavená vývojová verze z posledního stavu větve main (${{ needs.version.outputs.sha }}).
             Není podepsaná: Windows může zobrazit upozornění SmartScreen („Další informace“ → „Přesto spustit“),
             macOS hlášku o neověřeném vývojáři (pravým tlačítkem → Otevřít).
           releaseDraft: false
@@ -113,10 +153,15 @@ jobs:
 
   finish:
     name: Dokončit testovací verzi
-    needs: build
+    needs: [version, build]
     runs-on: ubuntu-latest
+    env:
+      # stav main se zvýšenou verzí, ze kterého jsou sestavené soubory
+      BUILD_SHA: ${{ needs.version.outputs.sha }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.version.outputs.sha }}
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -137,14 +182,14 @@ jobs:
             done
           # poznámky: co přibylo od předchozí testovací verze (podle popisů PR)
           previous="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/nightly" --jq .object.sha 2>/dev/null || true)"
-          news="$(GITHUB_TOKEN="$GH_TOKEN" node .github/scripts/release-notes.mjs "$previous" "$GITHUB_SHA")"
-          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/nightly" -f sha="$GITHUB_SHA" -F force=true
+          news="$(GITHUB_TOKEN="$GH_TOKEN" node .github/scripts/release-notes.mjs "$previous" "$BUILD_SHA")"
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/nightly" -f sha="$BUILD_SHA" -F force=true
           gh release edit nightly --repo "$GITHUB_REPOSITORY" --notes "Testovací verze $version
 
           Co je nového:
           $news
 
-          Sestaveno automaticky z větve main ($GITHUB_SHA). Instalační soubory nejsou podepsané:
+          Sestaveno automaticky z větve main ($BUILD_SHA). Instalační soubory nejsou podepsané:
           Windows může zobrazit upozornění SmartScreen („Další informace“ → „Přesto spustit“),
           macOS hlášku o neověřeném vývojáři (pravým tlačítkem → Otevřít)."
       - name: latest.json
