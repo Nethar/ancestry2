@@ -1,10 +1,10 @@
-// Zavření rodokmenu (tlačítko Zavřít, Ctrl+W, Alt+X) vrátí úvodní obrazovku a volba
+// Zavření rodokmenu (Soubor › Zavřít, Ctrl+W, Alt+X) vrátí úvodní obrazovku a volba
 // „Po spuštění otevřít poslední rodokmen“ je i v Nastavení. Data jsou syntetická.
 import { after, test } from "node:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { assert, By, byText, click, containing, driver, el, gone, inModal, Key, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, inModal, Key, useApp, menu } from "./helpers.mjs";
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-close-"));
 const legacy = path.join(dir, "zavirany.rodx");
@@ -65,9 +65,9 @@ test("Zavřít vrátí úvodní obrazovku a volba je i v Nastavení", async () =
   await driver.navigate().refresh();
   await el(containing("Karel Zavřený", "h1"));
 
-  await click(byText("Zavřít", "button"));
+  await menu("Soubor", "Zavřít");
   await start();
-  await gone(byText("Zavřít", "button"));
+  await gone(containing("Karel Zavřený", "h1"));
   const auto = await el(By.xpath("//label[contains(., 'Po spuštění otevřít poslední rodokmen')]/input"));
   assert.ok(await auto.isSelected());
 

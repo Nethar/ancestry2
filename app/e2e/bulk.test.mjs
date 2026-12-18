@@ -23,7 +23,7 @@ test("hromadné mazání a Zpět", async () => {
 
 test("nový rodokmen z vybraných osob", async () => {
   await click(containing("Testovací Josef", "button"));
-  await openTool("Nový rodokmen z vybraných osob…", "Import ▾");
+  await openTool("Nový rodokmen z vybraných osob…", "Soubor");
   await el(containing("Vybráno: 1 z 2"));
   await (await inModal(byText("Vytvořit nový rodokmen (1)", "button"))).click();
   // otevřený rodokmen není uložený: potvrzení přímo v okně

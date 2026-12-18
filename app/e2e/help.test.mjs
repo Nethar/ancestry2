@@ -1,6 +1,6 @@
-// Nápověda (F1 podle otevřeného okna) a Tip dne v nabídce Nástroje.
+// Nápověda (F1 podle otevřeného okna) a Tip dne v nabídce Nápověda.
 import { test } from "node:test";
-import { assert, byText, click, containing, driver, el, gone, inModal, newTreeWithPerson, By, Key, useApp } from "./helpers.mjs";
+import { assert, byText, click, containing, driver, el, gone, inModal, newTreeWithPerson, By, Key, useApp, menu } from "./helpers.mjs";
 
 useApp();
 
@@ -29,13 +29,11 @@ test("F1 otevře nápovědu k aktuálnímu oknu a Tip dne jde vypnout", async ()
   await (await inModal(By.css('button[aria-label="Zavřít"]'))).click();
   await gone(By.css("[aria-modal]"));
 
-  await click(byText("Nástroje ▾", "button"));
-  await click(byText("Nápověda (F1)", "button"));
+  await menu("Nápověda", "Nápověda (F1)");
   assert.deepEqual(await opened(), [HELP]);
 
   // Tip dne: listování a vypnutí při spuštění
-  await click(byText("Nástroje ▾", "button"));
-  await click(byText("Tip dne…", "button"));
+  await menu("Nápověda", "Tip dne…");
   const counter = await el(containing("Tip ", "p"));
   const first = await counter.getText();
   await (await inModal(byText("Další tip →", "button"))).click();
@@ -59,5 +57,5 @@ test("F1 najde kapitolu nápovědy i v jiném jazyce", async () => {
   // náhled jazyka se Zrušit vrátí, další soubory testů začínají česky
   await (await inModal(byText("Cancel", "button"))).click();
   await gone(By.css("[aria-modal]"));
-  await el(byText("Nástroje ▾", "button"));
+  await el(byText("Soubor", "button"));
 });

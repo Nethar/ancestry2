@@ -1,6 +1,6 @@
 // Mapa: místa se souřadnicemi, osoby u místa, místa bez souřadnic. Data jsou syntetická.
 import { test } from "node:test";
-import { assert, By, byText, click, containing, driver, el, gone, inModal, modal, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, inModal, modal, useApp, newTree } from "./helpers.mjs";
 import { closeModal, openTool } from "./search-data.mjs";
 
 useApp();
@@ -20,7 +20,7 @@ async function addResidence(place, from) {
 }
 
 test("rodokmen s bydlišti", async () => {
-  await click(byText("Nový", "button"));
+  await newTree();
   await modal();
   await (await inModal(By.css('input[placeholder="Jméno"]'))).sendKeys("Marie");
   await (await inModal(By.css('input[placeholder="Příjmení"]'))).sendKeys("Mapová");
@@ -65,5 +65,23 @@ test("místa se souřadnicemi a stěhování", async () => {
   );
   await el(containing("Zlín", "h3"));
   await el(containing("Marie Mapová", "button"));
+  await closeModal();
+});
+
+test("posuvník roku", async () => {
+  await openTool("Mapa…");
+  await el(containing("2 místa na mapě"));
+  // rok 1960: Marie už bydlela v Olomouci, do Zlína se ještě nepřestěhovala
+  await driver.executeScript(`
+    const r = document.querySelector('input[aria-label="Rok"]');
+    r.value = "1960";
+    r.dispatchEvent(new Event("input", { bubbles: true }));
+  `);
+  await driver.wait(async () => (await (await el(By.css('[data-testid="map-year"]'))).getText()) === "1960", 5000);
+  await driver.wait(async () => (await driver.findElements(By.css(".map circle.place"))).length === 1, 5000);
+  assert.equal((await driver.findElements(By.css(".map line.path"))).length, 0);
+  // vypnutím posuvníku se vrátí všechna místa
+  await (await inModal(By.xpath('.//label[contains(., "do roku")]/input'))).click();
+  await driver.wait(async () => (await driver.findElements(By.css(".map circle.place"))).length === 2, 5000);
   await closeModal();
 });

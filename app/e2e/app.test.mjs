@@ -3,27 +3,12 @@
 // strom, shrnutí, nastavení a klávesy F9–F12. Vše se syntetickými daty.
 // Testy samostatných funkcí jsou ve vlastních souborech e2e/<funkce>.test.mjs.
 import { test } from "node:test";
-import {
-  assert,
-  By,
-  byText,
-  click,
-  clickSvg,
-  containing,
-  driver,
-  el,
-  gone,
-  inModal,
-  Key,
-  modal,
-  type,
-  useApp,
-} from "./helpers.mjs";
+import { assert, By, byText, click, clickSvg, containing, driver, el, gone, inModal, Key, modal, type, useApp, menu, newTree } from "./helpers.mjs";
 
 useApp();
 
 test("nový rodokmen, osoby a příbuzní", async () => {
-  await click(byText("Nový", "button"));
+  await newTree();
   // nový rodokmen hned nabídne první osobu
   await modal();
   await (await inModal(By.css('input[placeholder="Jméno"]'))).sendKeys("Jan");
@@ -159,7 +144,7 @@ test("příbuzní a vztah mezi osobami", async () => {
 });
 
 test("historie změn", async () => {
-  await click(byText("Historie", "button"));
+  await menu("Rodokmen", "Historie změn…");
   await el(containing("Přidání osoby Jan Testovací"));
   await (await inModal(containing("Stav při otevření", "button"))).click();
   await el(containing("z 0 osob"));

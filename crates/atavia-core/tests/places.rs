@@ -240,6 +240,26 @@ fn uses_list_persons_and_unions() {
     assert_eq!(uses[0].person, a);
     assert_eq!(uses[0].kind, "birth");
     assert_eq!(uses[0].name, "Jan Místný");
+    assert_eq!(uses[0].place, "");
+
+    // dům v obci: u obce se ukáže i s názvem domu
+    let b = s
+        .create_person(&person(
+            "Petr",
+            vec![event("residence", "Kolín čp. 12", "1920")],
+        ))
+        .unwrap();
+    let places = s.places_overview().unwrap();
+    let kolin = place(&places, "Kolín").id;
+    let house = place(&places, "Kolín čp. 12");
+    let mut data = house.data.clone();
+    data.parent = Some(kolin);
+    s.update_place(house.id, &data).unwrap();
+    let uses = s.place_uses(kolin).unwrap();
+    assert_eq!(uses.len(), 2);
+    let petr = uses.iter().find(|u| u.person == b).unwrap();
+    assert_eq!(petr.place, "Kolín čp. 12");
+    assert_eq!(s.place_uses(house.id).unwrap().len(), 1);
 }
 
 #[test]
