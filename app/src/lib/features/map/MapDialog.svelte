@@ -27,11 +27,30 @@
   let person = $state<number | null>(null);
   let error = $state("");
   let fitKey = $state(0);
+  // posuvník roku: jen události do zvoleného roku, přehrávání po letech
+  let byYear = $state(false);
+  let year = $state(0);
+  let playing = $state(false);
+  let timer: ReturnType<typeof setInterval> | null = null;
+
+  const years = $derived.by(() => {
+    const ys = (data?.places ?? []).flatMap((p) => p.events.map((e) => e.year)).filter((y): y is number => y !== null);
+    return ys.length ? { min: Math.min(...ys), max: Math.max(...ys) } : null;
+  });
+
+  /** Místa s událostmi do zvoleného roku (bez posuvníku všechna). */
+  const shownPlaces = $derived.by(() => {
+    const all = data?.places ?? [];
+    if (!byYear) return all;
+    return all
+      .map((p) => ({ ...p, events: p.events.filter((e) => e.year !== null && e.year <= year) }))
+      .filter((p) => p.events.length > 0);
+  });
 
   invoke<{ id: number; name: string }[]>("list_groups").then((g) => (groups = g)).catch(() => {});
 
   const points = $derived<MapPoint[]>(
-    (data?.places ?? []).map((p) => ({
+    shownPlaces.map((p) => ({
       id: p.id,
       name: p.name,
       lat: p.lat,
@@ -40,10 +59,47 @@
       inherited: p.inherited,
     })),
   );
-  const paths = $derived(
-    showPaths ? (data?.paths ?? []).map((p) => ({ ...p, highlight: p.person === person })) : [],
-  );
-  const place = $derived(data?.places.find((p) => p.id === selected) ?? null);
+  const paths = $derived.by(() => {
+    if (!showPaths) return [];
+    let list = data?.paths ?? [];
+    if (byYear) {
+      // u každé osoby jen místa, kde už do zvoleného roku něco proběhlo
+      const reached = new Set(shownPlaces.flatMap((p) => p.events.map((e) => `${e.person}:${p.id}`)));
+      list = list
+        .map((p) => ({ ...p, places: p.places.filter((id) => reached.has(`${p.person}:${id}`)) }))
+        .filter((p) => p.places.length > 1);
+    }
+    return list.map((p) => ({ ...p, highlight: p.person === person }));
+  });
+  const place = $derived(shownPlaces.find((p) => p.id === selected) ?? null);
+
+  function setByYear(v: boolean) {
+    byYear = v;
+    if (v && years && (year < years.min || year > years.max)) year = years.max;
+    if (!v) stop();
+  }
+
+  function stop() {
+    playing = false;
+    if (timer) clearInterval(timer);
+    timer = null;
+  }
+
+  function play() {
+    if (!years) return;
+    if (playing) return stop();
+    byYear = true;
+    if (year >= years.max || year < years.min) year = years.min;
+    playing = true;
+    // celé období zhruba za 15 s, nejvýš o rok za krok
+    const stepYears = Math.max(1, Math.round((years.max - years.min) / 150));
+    timer = setInterval(() => {
+      if (!years || year >= years.max) return stop();
+      year = Math.min(years.max, year + stepYears);
+    }, 100);
+  }
+
+  $effect(() => stop);
   const missingCount = $derived((data?.missing ?? []).reduce((n, m) => n + m[1], 0));
 
   async function persons(): Promise<number[] | null> {
@@ -117,6 +173,22 @@
       <label class="check"><input type="checkbox" checked={kinds.has(k)} onchange={() => toggleKind(k)} /> {tx().kinds[k]}</label>
     {/each}
     <label class="check" title={tx().pathsTitle}><input type="checkbox" bind:checked={showPaths} /> {tx().paths}</label>
+    {#if years}
+      <span class="years" title={tx().yearTitle}>
+        <label class="check"><input type="checkbox" checked={byYear} onchange={(e) => setByYear(e.currentTarget.checked)} /> {tx().year}</label>
+        <input
+          type="range"
+          min={years.min}
+          max={years.max}
+          bind:value={year}
+          oninput={() => (byYear = true)}
+          aria-label={tx().yearLabel}
+          disabled={!byYear && !playing}
+        />
+        <strong class="year" data-testid="map-year">{byYear ? year : ""}</strong>
+        <button onclick={play} title={playing ? tx().stop : tx().play} aria-label={playing ? tx().stop : tx().play}>{playing ? "■" : "▶"}</button>
+      </span>
+    {/if}
     <label class="check" title={tx().onlineTitle}>
       <input type="checkbox" checked={online} onchange={(e) => setOnline(e.currentTarget.checked)} /> {tx().online}
     </label>
@@ -144,7 +216,7 @@
           {/each}
         </ul>
       {:else if data}
-        <p>{tx().summary(data.places.length, data.paths.length)}</p>
+        <p>{tx().summary(shownPlaces.length, byYear ? paths.length : data.paths.length)}</p>
         {#if data.places.length === 0}<p class="hint">{tx().empty}</p>{/if}
         {#if data.missing.length}
           <p class="hint">{tx().missing(missingCount)}</p>
@@ -169,6 +241,9 @@
 <style>
   .controls { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; align-items: center; margin-bottom: 0.6rem; font-size: 0.9rem; }
   .check { color: var(--muted); }
+  .years { display: inline-flex; gap: 0.35rem; align-items: center; }
+  .years input[type="range"] { width: 10rem; }
+  .year { min-width: 2.6rem; font-variant-numeric: tabular-nums; }
   .body { display: grid; grid-template-columns: 1fr 15rem; gap: 0.75rem; height: min(60vh, 34rem); }
   .mapbox { min-width: 0; min-height: 0; }
   aside { overflow-y: auto; font-size: 0.9rem; }

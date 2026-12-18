@@ -20,6 +20,8 @@ concurrency:
 
 permissions:
   contents: write
+  # spuštění workflow Web po zápisu seznamu změn
+  actions: write
 
 jobs:
   version:
@@ -199,3 +201,29 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node .github/scripts/latest-json.mjs nightly
+      - name: Seznam změn na webu
+        # Řádky z oddílu „Připravuje se“ v site/zmeny.html, které byly v sestaveném stavu,
+        # přesune pod číslo právě vydané verze. Push s GITHUB_TOKEN workflow Web nespustí,
+        # proto se spustí ručně. Chyba vydání nezastaví.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version="$(node -p 'require("./app/src-tauri/tauri.conf.json").version')"
+          cp site/zmeny.html "$RUNNER_TEMP/zmeny-sestaveno.html"
+          cp .github/scripts/changelog.mjs "$RUNNER_TEMP/changelog.mjs"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            git fetch --depth=1 origin main
+            git reset --hard FETCH_HEAD
+            node "$RUNNER_TEMP/changelog.mjs" release "$version" "$RUNNER_TEMP/zmeny-sestaveno.html" site/zmeny.html
+            if git diff --quiet; then exit 0; fi
+            git commit -qam "Seznam změn: verze $version"
+            if git push origin HEAD:main; then
+              gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+              exit 0
+            fi
+            sleep $((attempt * 5))
+          done
+          exit 1
