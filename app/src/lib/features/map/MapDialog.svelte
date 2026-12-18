@@ -10,6 +10,7 @@
   import type { UiError } from "$lib/types";
   import type { FeatureProps } from "../types";
   import MapView from "./MapView.svelte";
+  import PlacesDialog from "../places/PlacesDialog.svelte";
   import { KIND_GROUPS, type MapData, type MapPoint } from "./types";
 
   let { app, onclose }: FeatureProps = $props();
@@ -26,6 +27,8 @@
   let selected = $state<number | null>(null);
   let person = $state<number | null>(null);
   let error = $state("");
+  /** Otevřená Správa míst nad mapou (případně rovnou s daným místem). */
+  let manage = $state<{ name: string | null } | null>(null);
   let fitKey = $state(0);
   // posuvník roku: jen události do zvoleného roku, přehrávání po letech
   let byYear = $state(false);
@@ -219,10 +222,20 @@
         <p>{tx().summary(shownPlaces.length, byYear ? paths.length : data.paths.length)}</p>
         {#if data.places.length === 0}<p class="hint">{tx().empty}</p>{/if}
         {#if data.missing.length}
-          <p class="hint">{tx().missing(missingCount)}</p>
+          <p class="hint">
+            {tx().missing(missingCount)}
+            <button class="link" onclick={() => (manage = { name: null })}>{tx().missingFix}</button>
+          </p>
           <ul class="missing">
-            {#each data.missing.slice(0, 30) as [name, n]}<li>{name} <span class="sub">{n}×</span></li>{/each}
+            {#each data.missing.slice(0, 30) as [name, n]}
+              <li>
+                <button class="link" title={tx().missingItem} onclick={() => (manage = { name })}>{name}</button>
+                <span class="sub">{n}×</span>
+              </li>
+            {/each}
           </ul>
+        {:else if data.places.length === 0}
+          <button class="link hint" onclick={() => (manage = { name: null })}>{tx().missingFix}</button>
         {/if}
         <p class="hint">{tx().help}</p>
       {/if}
@@ -237,6 +250,10 @@
     <button onclick={onclose}>{t().common.close}</button>
   {/snippet}
 </Modal>
+
+{#if manage}
+  <PlacesDialog {app} focusName={manage.name} onlyMissing onclose={() => (manage = null)} />
+{/if}
 
 <style>
   .controls { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; align-items: center; margin-bottom: 0.6rem; font-size: 0.9rem; }
