@@ -5,6 +5,7 @@
   import Modal from "./Modal.svelte";
   import TreeBox from "./TreeBox.svelte";
   import {
+    autoWidths,
     boxSize,
     DEFAULT_BOX,
     fillLine,
@@ -23,9 +24,17 @@
   let {
     style,
     title,
+    allowAuto = false,
     onapply,
     onclose,
-  }: { style: BoxStyle; title?: string; onapply: (s: BoxStyle) => void; onclose: () => void } = $props();
+  }: {
+    style: BoxStyle;
+    title?: string;
+    /** Nabídnout proměnnou šířku boxů (jen záložka Strom). */
+    allowAuto?: boolean;
+    onapply: (s: BoxStyle) => void;
+    onclose: () => void;
+  } = $props();
 
   // svelte-ignore state_referenced_locally
   let draft = $state<BoxStyle>(localizeStyle(normalizeStyle(structuredClone($state.snapshot(style)))));
@@ -96,6 +105,10 @@
   const preview = $derived.by(() => {
     const person = { id: 0, name: "Jan Novák", sex: "Male" as const, living: false, birth: "12.3.1901", death: "5.11.1975", portrait: null };
     const size = boxSize(draft);
+    if (allowAuto && draft.auto) {
+      const w = autoWidths([person], { people: new Map([[0, sample]]), unions: new Map() }, draft)?.get(0);
+      if (w) size.boxW = w;
+    }
     const node: NodeBox = {
       key: "preview",
       person,
@@ -106,7 +119,7 @@
       hasChildren: false,
       parentsShown: false,
       childrenShown: false,
-      lines: personLines(person, sample, draft),
+      lines: personLines(person, sample, draft, size.boxW),
     };
     const wedding = draft.wedding
       .filter((l) => l.trim())
@@ -149,7 +162,10 @@
       </fieldset>
 
       <div class="row">
-        <label class="check"><input type="checkbox" bind:checked={draft.wide} /> {t().boxStyle.wide}</label>
+        <label class="check"><input type="checkbox" bind:checked={draft.wide} disabled={allowAuto && draft.auto} /> {t().boxStyle.wide}</label>
+        {#if allowAuto}
+          <label class="check" title={t().boxStyle.autoTitle}><input type="checkbox" bind:checked={draft.auto} /> {t().boxStyle.auto}</label>
+        {/if}
         <span class="muted">{t().boxStyle.portrait}</span>
         <label class="check"><input type="radio" bind:group={draft.photo} value="color" /> {t().boxStyle.color}</label>
         <label class="check"><input type="radio" bind:group={draft.photo} value="gray" /> {t().boxStyle.gray}</label>
