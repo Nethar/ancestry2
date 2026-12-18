@@ -1,4 +1,4 @@
-// Typy exportu tabulky (odpovídají ancestry_core::web::table).
+// Typy exportu tabulky (odpovídají atavia_core::web::table).
 import type { Selection } from "../web-export/types";
 
 export interface ColumnInfo {

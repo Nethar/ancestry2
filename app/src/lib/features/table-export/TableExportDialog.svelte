@@ -13,7 +13,7 @@
 
   let { app, onclose }: FeatureProps = $props();
 
-  const KEY = "ancestry.tableExport";
+  const KEY = "atavia.tableExport";
   const settings = $state<TableSettings>(
     loadSettings<TableSettings>(KEY, {
       columns: null,
