@@ -313,12 +313,17 @@ fn is_blank(e: &EventData) -> bool {
 }
 
 fn write_person(conn: &Connection, id: PersonId, data: &PersonData) -> Result<(), StoreError> {
+    // Osoba s vyplněným úmrtím nebo pohřbem nežije, i kdyby bylo zaškrtnuté „žijící“.
+    let dead = data
+        .events
+        .iter()
+        .any(|e| matches!(e.kind.as_str(), "death" | "burial") && !is_blank(e));
     conn.execute(
         "UPDATE person SET sex = ?2, living = ?3, locked = ?4, changed_at = ?5 WHERE id = ?1",
         params![
             id,
             data.sex.unwrap_or(Sex::Unknown).code(),
-            data.living,
+            data.living && !dead,
             data.locked,
             now_iso()
         ],
