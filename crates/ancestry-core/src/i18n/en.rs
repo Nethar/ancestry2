@@ -25,6 +25,12 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     ("edit.ident_taken", "Another person already has this ID."),
     ("edit.no_person", "The person does not exist."),
+    (
+        "edit.locked",
+        "{name} is locked. Unlock the person to change their details or relationships.",
+    ),
+    ("history.lock_person", "lock person"),
+    ("history.unlock_person", "unlock person"),
     ("edit.no_family", "The family does not exist."),
     // ── history steps ──
     ("history.add_person", "add person"),

@@ -170,6 +170,7 @@ export const cs = {
   /** Karta osoby (pravá část okna). */
   card: {
     deleteQuestion: (name: string) => `Opravdu smazat osobu ${name}? Krok jde vrátit tlačítkem Zpět.`,
+    deleteLockedQuestion: (name: string) => `Osoba ${name} je uzamčená. Přesto ji smazat? Krok jde vrátit tlačítkem Zpět.`,
     deleteTitle: "Smazat osobu",
     /** Tlačítko v potvrzení mazání. */
     deleteOk: "Smazat",
@@ -207,6 +208,7 @@ export const cs = {
     living: "žije",
     /** Štítek u osoby uzamčené proti hromadným úpravám. */
     locked: "uzamčeno",
+    lockedTitle: "Osoba je uzamčená. Odemknete ji v úpravách osoby.",
     edit: "Upravit",
     summary: "Shrnutí",
     summaryTitle: "Shrnutí osoby jako text k uložení nebo tisku",
@@ -267,6 +269,7 @@ export const cs = {
     living: "žijící",
     /** Zaškrtávátko: osoba je chráněná před hromadnými úpravami. */
     locked: "uzamčeno",
+    lockedNote: "Osoba je uzamčená, její údaje nejde měnit. Pro úpravy zrušte zaškrtnutí Uzamčeno.",
     /** Druhy jmen osoby. */
     namePrimary: "Jméno",
     nameBirth: "Rodné jméno",

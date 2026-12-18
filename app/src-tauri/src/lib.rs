@@ -585,6 +585,11 @@ fn update_person(id: i64, data: PersonData, state: State<AppState>) -> Result<Ed
 }
 
 #[tauri::command]
+fn set_locked(id: i64, locked: bool, state: State<AppState>) -> Result<Edited<()>, UiError> {
+    mutate(&state, |s| s.set_locked(id, locked))
+}
+
+#[tauri::command]
 fn delete_person(id: i64, state: State<AppState>) -> Result<Edited<()>, UiError> {
     mutate(&state, |s| s.delete_person(id))
 }
@@ -960,6 +965,7 @@ pub fn run() {
             new_tree,
             create_person,
             update_person,
+            set_locked,
             delete_person,
             add_relative,
             remove_child,

@@ -131,6 +131,7 @@ const messages: Translation = {
   },
   card: {
     deleteQuestion: (name) => `Eliminar mesmo a pessoa ${name}? Este passo pode ser anulado com o botão Anular.`,
+    deleteLockedQuestion: (name) => `A ficha de ${name} está bloqueada. Eliminar mesmo assim? Este passo pode ser anulado com o botão Anular.`,
     deleteTitle: "Eliminar pessoa",
     deleteOk: "Eliminar",
     keep: "Manter",
@@ -160,6 +161,7 @@ const messages: Translation = {
     portrait: "Retrato",
     living: "vivo",
     locked: "bloqueado",
+    lockedTitle: "Esta pessoa está bloqueada. Desbloqueie-a em Editar.",
     edit: "Editar",
     summary: "Resumo",
     summaryTitle: "Resumo da pessoa como texto para guardar ou imprimir",
@@ -209,6 +211,7 @@ const messages: Translation = {
     unknownSex: "desconhecido",
     living: "vivo",
     locked: "bloqueado",
+    lockedNote: "Esta pessoa está bloqueada e os dados não podem ser alterados. Desmarque Bloqueado para editar.",
     namePrimary: "Nome",
     nameBirth: "Nome de nascimento",
     nameMarried: "Nome de casado(a)",

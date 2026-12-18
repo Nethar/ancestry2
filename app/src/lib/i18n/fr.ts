@@ -134,6 +134,7 @@ const messages: Translation = {
   },
   card: {
     deleteQuestion: (name) => `Supprimer vraiment ${name} ? Vous pourrez revenir en arrière avec le bouton Annuler.`,
+    deleteLockedQuestion: (name) => `La fiche de ${name} est verrouillée. La supprimer quand même ? Vous pourrez revenir en arrière avec le bouton Annuler.`,
     deleteTitle: "Supprimer la personne",
     deleteOk: "Supprimer",
     keep: "Conserver",
@@ -163,6 +164,7 @@ const messages: Translation = {
     portrait: "Portrait",
     living: "vivant",
     locked: "verrouillé",
+    lockedTitle: "Cette fiche est verrouillée. Déverrouillez-la dans Modifier.",
     edit: "Modifier",
     summary: "Résumé",
     summaryTitle: "Résumé de la personne sous forme de texte à enregistrer ou imprimer",
@@ -212,6 +214,7 @@ const messages: Translation = {
     unknownSex: "inconnu",
     living: "vivant",
     locked: "verrouillé",
+    lockedNote: "Cette fiche est verrouillée, ses données ne peuvent pas être modifiées. Décochez « Verrouillé » pour la modifier.",
     namePrimary: "Nom",
     nameBirth: "Nom de naissance",
     nameMarried: "Nom d’usage",

@@ -88,6 +88,9 @@
   const mine = $derived(people.find((x) => x.id === card.person.id));
   const filledPct = $derived(mine?.filled ?? null);
   let identEdit = $state<string | null>(null);
+  /** Uzamčená osoba (jako v Ancestry 1): vazby a ID nejde měnit, dokud se v úpravách neodemkne. */
+  const locked = $derived(card.locked);
+  const lockTitle = $derived(card.locked ? t().card.lockedTitle : undefined);
   async function saveIdent() {
     if (identEdit === null) return;
     if (await run("set_identifier", { person: p.id, ident: identEdit })) identEdit = null;
@@ -120,7 +123,8 @@
   }
 
   async function deletePerson() {
-    const ok = await ask(t().card.deleteQuestion(p.name || t().common.noName), {
+    const name = p.name || t().common.noName;
+    const ok = await ask(card.locked ? t().card.deleteLockedQuestion(name) : t().card.deleteQuestion(name), {
       title: t().card.deleteTitle,
       kind: "warning",
       okLabel: t().card.deleteOk,
@@ -223,8 +227,8 @@
   <section class="parents">
     {#if card.parents.length === 0}
       <div class="pair">
-        <button class="placeholder add" onclick={() => startAdd("parent", t().card.addFather, "Male", familySurname())}>+ {t().card.addFather}</button>
-        <button class="placeholder add" onclick={() => startAdd("parent", t().card.addMother, "Female", familySurname())}>+ {t().card.addMother}</button>
+        <button class="placeholder add" disabled={locked} title={lockTitle} onclick={() => startAdd("parent", t().card.addFather, "Male", familySurname())}>+ {t().card.addFather}</button>
+        <button class="placeholder add" disabled={locked} title={lockTitle} onclick={() => startAdd("parent", t().card.addMother, "Female", familySurname())}>+ {t().card.addMother}</button>
       </div>
     {/if}
     {#each card.parents as fam (fam.family_id)}
@@ -239,11 +243,11 @@
               {onselect}
               note={t().card.father}
               large
-              onremove={() => run("remove_partner", { family: fam.family_id, person: fam.father!.id })}
+              onremove={locked ? undefined : () => run("remove_partner", { family: fam.family_id, person: fam.father!.id })}
               removeTitle={t().card.unlinkFather}
             />
           {:else}
-            <button class="placeholder add" onclick={() => startAdd("parent", t().card.addFather, "Male", familySurname())}>+ {t().card.addFather}</button>
+            <button class="placeholder add" disabled={locked} title={lockTitle} onclick={() => startAdd("parent", t().card.addFather, "Male", familySurname())}>+ {t().card.addFather}</button>
           {/if}
           {#if fam.mother}
             <PersonChip
@@ -251,11 +255,11 @@
               {onselect}
               note={t().card.mother}
               large
-              onremove={() => run("remove_partner", { family: fam.family_id, person: fam.mother!.id })}
+              onremove={locked ? undefined : () => run("remove_partner", { family: fam.family_id, person: fam.mother!.id })}
               removeTitle={t().card.unlinkMother}
             />
           {:else}
-            <button class="placeholder add" onclick={() => startAdd("parent", t().card.addMother, "Female", familySurname())}>+ {t().card.addMother}</button>
+            <button class="placeholder add" disabled={locked} title={lockTitle} onclick={() => startAdd("parent", t().card.addMother, "Female", familySurname())}>+ {t().card.addMother}</button>
           {/if}
         </div>
         {#if fam.siblings.length}
@@ -336,11 +340,11 @@
       <div class="union">
         <div class="label">
           {card.unions.length > 1 ? `${i + 1}. ` : ""}{unionLabel(u.kind)}
-          <button class="link" onclick={() => (editingUnion = u)}>{t().card.editUnion}</button>
+          <button class="link" disabled={locked} title={lockTitle} onclick={() => (editingUnion = u)}>{t().card.editUnion}</button>
           <button class="link" onclick={() => (summary = { title: t().card.unionSummaryDialog, family: u.family_id, file: t().card.unionFile(p.name, u.partner?.name ?? null) })}>{t().card.unionSummary}</button>
           {#if card.unions.length > 1}
-            <button class="link order" disabled={i === 0} title={t().card.moveUp} onclick={() => run("move_union", { person: p.id, family: u.family_id, delta: -1 })}>▲</button>
-            <button class="link order" disabled={i === card.unions.length - 1} title={t().card.moveDown} onclick={() => run("move_union", { person: p.id, family: u.family_id, delta: 1 })}>▼</button>
+            <button class="link order" disabled={locked || i === 0} title={lockTitle ?? t().card.moveUp} onclick={() => run("move_union", { person: p.id, family: u.family_id, delta: -1 })}>▲</button>
+            <button class="link order" disabled={locked || i === card.unions.length - 1} title={lockTitle ?? t().card.moveDown} onclick={() => run("move_union", { person: p.id, family: u.family_id, delta: 1 })}>▼</button>
           {/if}
         </div>
         {#if u.partner}
@@ -348,7 +352,7 @@
             person={u.partner}
             {onselect}
             large
-            onremove={() => run("remove_partner", { family: u.family_id, person: u.partner!.id })}
+            onremove={locked ? undefined : () => run("remove_partner", { family: u.family_id, person: u.partner!.id })}
             removeTitle={t().card.unlinkPartner}
           />
         {:else}
@@ -361,7 +365,7 @@
             <PersonChip
               person={c}
               {onselect}
-              onremove={() => run("remove_child", { family: u.family_id, child: c.id })}
+              onremove={locked ? undefined : () => run("remove_child", { family: u.family_id, child: c.id })}
               removeTitle={t().card.unlinkChild}
             />
           {/each}
@@ -419,7 +423,7 @@
   <PersonMedia {card} {people} {onchanged} {onerror} {onselect} />
 
   <p class="muted small">
-    {t().card.id(String(mine?.ident ?? card.person.id))} <button class="link" onclick={() => (identEdit = mine?.ident ?? "")}>{t().card.changeId}</button>{#if filledPct !== null}{t().card.filled(filledPct)}{/if}.
+    {t().card.id(String(mine?.ident ?? card.person.id))} <button class="link" disabled={locked} title={lockTitle} onclick={() => (identEdit = mine?.ident ?? "")}>{t().card.changeId}</button>{#if filledPct !== null}{t().card.filled(filledPct)}{/if}.
     {#if card.created_at || card.changed_at}
       {#if card.created_at}{t().card.created(new Date(card.created_at).toLocaleString(locale()))}{/if}
       {#if card.changed_at}{t().card.changed(new Date(card.changed_at).toLocaleString(locale()))}{/if}

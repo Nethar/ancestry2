@@ -18,6 +18,12 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("edit.not_parent", "Zvolený rodič není rodičem této osoby."),
     ("edit.ident_taken", "Tento identifikátor už má jiná osoba."),
     ("edit.no_person", "Osoba neexistuje."),
+    (
+        "edit.locked",
+        "Osoba {name} je uzamčená. Její údaje a vazby lze změnit až po odemčení.",
+    ),
+    ("history.lock_person", "uzamčení osoby"),
+    ("history.unlock_person", "odemčení osoby"),
     ("edit.no_family", "Rodina neexistuje."),
     // ── kroky historie (Zpět/Znovu, Historie změn); za krok se připojí jméno osoby ──
     ("history.add_person", "přidání osoby"),

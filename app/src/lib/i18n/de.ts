@@ -133,6 +133,7 @@ const messages: Translation = {
   },
   card: {
     deleteQuestion: (name) => `Person ${name} wirklich löschen? Der Schritt lässt sich mit „Rückgängig“ zurücknehmen.`,
+    deleteLockedQuestion: (name) => `${name} ist gesperrt. Trotzdem löschen? Der Schritt lässt sich mit „Rückgängig“ zurücknehmen.`,
     deleteTitle: "Person löschen",
     deleteOk: "Löschen",
     keep: "Behalten",
@@ -162,6 +163,7 @@ const messages: Translation = {
     portrait: "Porträt",
     living: "lebt",
     locked: "gesperrt",
+    lockedTitle: "Die Person ist gesperrt. Entsperren lässt sie sich unter „Bearbeiten“.",
     edit: "Bearbeiten",
     summary: "Zusammenfassung",
     summaryTitle: "Zusammenfassung der Person als Text zum Speichern oder Drucken",
@@ -211,6 +213,7 @@ const messages: Translation = {
     unknownSex: "unbekannt",
     living: "lebend",
     locked: "gesperrt",
+    lockedNote: "Die Person ist gesperrt, ihre Daten lassen sich nicht ändern. Zum Bearbeiten „Gesperrt“ abwählen.",
     namePrimary: "Name",
     nameBirth: "Geburtsname",
     nameMarried: "Ehename",

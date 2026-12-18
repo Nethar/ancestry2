@@ -130,6 +130,7 @@ const messages: Translation = {
   },
   card: {
     deleteQuestion: (name) => `Naozaj vymazať osobu ${name}? Krok sa dá vrátiť tlačidlom Späť.`,
+    deleteLockedQuestion: (name) => `Osoba ${name} je uzamknutá. Napriek tomu ju vymazať? Krok sa dá vrátiť tlačidlom Späť.`,
     deleteTitle: "Vymazať osobu",
     deleteOk: "Vymazať",
     keep: "Ponechať",
@@ -159,6 +160,7 @@ const messages: Translation = {
     portrait: "Portrét",
     living: "žije",
     locked: "uzamknuté",
+    lockedTitle: "Osoba je uzamknutá. Odomknete ju v úpravách osoby.",
     edit: "Upraviť",
     summary: "Zhrnutie",
     summaryTitle: "Zhrnutie osoby ako text na uloženie alebo tlač",
@@ -208,6 +210,7 @@ const messages: Translation = {
     unknownSex: "neznáme",
     living: "žijúci",
     locked: "uzamknuté",
+    lockedNote: "Osoba je uzamknutá, jej údaje nemožno meniť. Na úpravy zrušte začiarknutie Uzamknuté.",
     namePrimary: "Meno",
     nameBirth: "Rodné meno",
     nameMarried: "Meno po sobáši",
