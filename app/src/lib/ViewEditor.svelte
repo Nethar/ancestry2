@@ -564,7 +564,14 @@
   /** Místo plochy, kde uživatel otevřel místní nabídku (levý horní roh nového boxu). */
   function boxAt(clientX: number, clientY: number): [number, number] {
     const [x, y] = toView(clientX, clientY);
-    return [x - BOX_W / 2, y - BOX_H / 2];
+    // u okraje plochy se box posune dovnitř, aby byl celý vidět (jinak by ho
+    // reveal přesunul doprostřed, daleko od místa kliknutí)
+    const rect = svg!.getBoundingClientRect();
+    const margin = 24;
+    const [minX, minY] = toView(rect.left + margin, rect.top + margin);
+    const [maxX, maxY] = toView(rect.right - margin, rect.bottom - margin);
+    const clamp = (v: number, lo: number, hi: number) => (hi < lo ? v : Math.min(Math.max(v, lo), hi));
+    return [clamp(x - BOX_W / 2, minX, maxX - BOX_W), clamp(y - BOX_H / 2, minY, maxY - BOX_H)];
   }
 
   // přidání osoby: na místo, kde byla otevřena místní nabídka, jinak doprostřed
