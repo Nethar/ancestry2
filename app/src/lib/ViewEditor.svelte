@@ -1,10 +1,10 @@
 <script lang="ts">
+  import { announceDeleted } from "$lib/deleted.svelte";
   import { t } from "$lib/i18n";
   // Uložená zobrazení stromů (jako „zobrazení“ v Ancestry 1): volná plocha,
   // na které si uživatel sám rozmístí osoby, přidá komentáře a obarví boxy.
   // Spojnice mezi osobami se kreslí samy podle vazeb v rodokmenu.
   import { invoke } from "@tauri-apps/api/core";
-  import { ask } from "@tauri-apps/plugin-dialog";
   import Modal from "./Modal.svelte";
   import PersonPicker from "./PersonPicker.svelte";
   import PrintDialog from "./PrintDialog.svelte";
@@ -196,17 +196,13 @@
 
   async function deleteView() {
     if (current === null) return;
-    const ok = await ask(t().views.deleteQuestion(name), {
-      title: t().views.deleteTitle,
-      kind: "warning",
-      okLabel: t().views.delete,
-      cancelLabel: t().common.cancel,
-    });
-    if (!ok) return;
     try {
       const id = current;
+      const deleted = name;
       current = null;
-      onchanged((await invoke<Edited<null>>("delete_view", { id })) as Edited<unknown>);
+      const edited = await invoke<Edited<null>>("delete_view", { id });
+      onchanged(edited as Edited<unknown>);
+      announceDeleted(deleted, edited);
     } catch (e) {
       fail(e);
     }

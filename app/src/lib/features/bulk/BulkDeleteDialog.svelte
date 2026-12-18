@@ -8,7 +8,7 @@
   import type { Edited } from "$lib/types";
   import type { FeatureProps } from "../types";
   import { errorText } from "../search/api";
-  import ConfirmButton from "../groups/ConfirmButton.svelte";
+  import { announceDeleted } from "$lib/deleted.svelte";
   import PeopleSelection from "./PeopleSelection.svelte";
 
   let { app, onclose }: FeatureProps = $props();
@@ -22,7 +22,7 @@
     try {
       const edited = await invoke<Edited<number>>("delete_persons", { ids: [...selected] });
       app.applyEdited(edited as Edited<unknown>);
-      app.notify(tx().deleted(edited.value));
+      announceDeleted(tx().deleted(edited.value), edited, true);
       onclose();
     } catch (e) {
       error = errorText(e);
@@ -35,16 +35,11 @@
   {#if error}<p class="error">{error}</p>{/if}
   {#snippet footer()}
     <button onclick={onclose}>{t().common.close}</button>
-    <ConfirmButton
-      label={tx().deleteSelected(selected.size)}
-      question={tx().deleteQuestion(selected.size)}
-      yes={tx().delete}
-      disabled={!selected.size}
-      onconfirm={remove}
-    />
+    <button class="danger" disabled={!selected.size} onclick={remove}>{tx().deleteSelected(selected.size)}</button>
   {/snippet}
 </Modal>
 
 <style>
   .error { color: var(--danger); }
+  .danger:not(:disabled) { color: var(--danger); }
 </style>

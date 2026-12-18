@@ -27,6 +27,7 @@
   import { surnamePrefill } from "./features/surname-rules/rules";
   import { cardToData, newPersonData } from "./edit";
   import { personMenu } from "./personMenu.svelte";
+  import { announceDeleted } from "./deleted.svelte";
   import { tick } from "svelte";
   import {
     attributeLabel,
@@ -165,15 +166,25 @@
 
   async function deletePerson() {
     const name = p.name || t().common.noName;
-    const ok = await ask(card.locked ? t().card.deleteLockedQuestion(name) : t().card.deleteQuestion(name), {
-      title: t().card.deleteTitle,
-      kind: "warning",
-      okLabel: t().card.deleteOk,
-      cancelLabel: t().card.keep,
-    });
-    if (!ok) return;
+    // uzamčenou osobu chrání potvrzení; jinak se smaže hned a vrátí se tlačítkem Zpět v oznámení
+    if (card.locked) {
+      const ok = await ask(t().card.deleteLockedQuestion(name), {
+        title: t().card.deleteTitle,
+        kind: "warning",
+        okLabel: t().card.deleteOk,
+        cancelLabel: t().card.keep,
+      });
+      if (!ok) return;
+    }
     const next = card.parents[0]?.father?.id ?? card.parents[0]?.mother?.id ?? card.unions[0]?.partner?.id;
-    if (await run("delete_person", { id: p.id }, () => next)) editing = null;
+    try {
+      const edited = await invoke<Edited<unknown>>("delete_person", { id: p.id });
+      editing = null;
+      onchanged(edited, next);
+      announceDeleted(name, edited);
+    } catch (e) {
+      onerror((e as UiError).message ?? String(e));
+    }
   }
 
   function startAdd(relative: Relative, title: string, sex: Sex | null, surname = "") {

@@ -7,6 +7,7 @@
   import Modal from "$lib/Modal.svelte";
   import { eventLabel } from "$lib/labels";
   import type { Edited, UiError } from "$lib/types";
+  import { announceDeleted } from "$lib/deleted.svelte";
   import ConfirmButton from "../groups/ConfirmButton.svelte";
   import type { FeatureProps } from "../types";
   import SourceForm from "./SourceForm.svelte";
@@ -55,11 +56,13 @@
     if (id !== null) invoke<SourceUse[]>("source_uses", { id }).then((u) => (uses = u)).catch(() => {});
   });
 
-  async function run<T>(cmd: string, args: Record<string, unknown>): Promise<T | undefined> {
+  /** `deleted`: co se mazáním ztratí (ukáže se v oznámení s tlačítkem Zpět). */
+  async function run<T>(cmd: string, args: Record<string, unknown>, deleted?: string): Promise<T | undefined> {
     error = "";
     try {
       const edited = await invoke<Edited<T>>(cmd, args);
       app.applyEdited(edited);
+      if (deleted) announceDeleted(deleted, edited);
       await reloadSources();
       return edited.value;
     } catch (e) {
@@ -119,7 +122,7 @@
   }
 
   async function remove(s: SourceInfo) {
-    await run("source_delete", { id: s.id });
+    await run("source_delete", { id: s.id }, sourceLabel(s));
     if (!error) selectedId = null;
   }
 
@@ -185,7 +188,7 @@
         </dl>
         <div class="actions">
           <button onclick={() => startEdit(selected)}>{tx().edit}</button>
-          <ConfirmButton label={tx().delete} question={tx().deleteQuestion(selected.citations)} onconfirm={() => remove(selected)} />
+          <button onclick={() => remove(selected)}>{tx().delete}</button>
         </div>
         {#if sourcesState.list.length > 1}
           <div class="merge">

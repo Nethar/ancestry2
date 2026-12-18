@@ -19,7 +19,7 @@
     type GroupFill,
     type GroupInfo,
   } from "../search/api";
-  import ConfirmButton from "./ConfirmButton.svelte";
+  import { announceDeleted } from "$lib/deleted.svelte";
   import { listFilter } from "./state.svelte";
 
   let { app, onclose }: FeatureProps = $props();
@@ -54,12 +54,14 @@
   reload();
 
   /** Provede úpravu v jádře, promítne ji do okna a obnoví seznamy. */
-  async function run<T>(cmd: string, args: Record<string, unknown>): Promise<T | undefined> {
+  /** `deleted`: co se mazáním ztratí (ukáže se v oznámení s tlačítkem Zpět). */
+  async function run<T>(cmd: string, args: Record<string, unknown>, deleted?: string): Promise<T | undefined> {
     error = "";
     info = "";
     try {
       const edited = await invoke<Edited<T>>(cmd, args);
       app.applyEdited(edited as Edited<unknown>);
+      if (deleted) announceDeleted(deleted, edited);
       await reload();
       return edited.value;
     } catch (e) {
@@ -182,8 +184,8 @@
             <span class="spacer"></span>
             <button onclick={() => ((naming = "rename"), (nameInput = group.name))}>{tx().rename}</button>
             <button onclick={() => ((naming = "copy"), (nameInput = tx().copyName(group.name)))}>{tx().copy}</button>
-            <ConfirmButton label={tx().clear} question={tx().clearQuestion} disabled={!group.members} onconfirm={() => run("clear_group", { id: group.id })} />
-            <ConfirmButton label={tx().delete} question={tx().deleteQuestion} onconfirm={() => run("delete_group", { id: group.id })} />
+            <button disabled={!group.members} onclick={() => run("clear_group", { id: group.id }, tx().membersOf(group.name))}>{tx().clear}</button>
+            <button onclick={() => run("delete_group", { id: group.id }, group.name)}>{tx().delete}</button>
           </div>
         {/if}
 

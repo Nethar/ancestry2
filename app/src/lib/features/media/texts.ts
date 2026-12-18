@@ -147,6 +147,8 @@ export const tx = localized({
     deleteUnusedAsk: (n: number) =>
       `Smazat ${n} ${pluralCs(n, "fotku nebo soubor", "fotky a soubory", "fotek a souborů")}, ${pluralCs(n, "který", "které", "které")} nemá žádná osoba? Krok jde vrátit tlačítkem Zpět.`,
     deleteUnusedTitle: "Smazat nepoužívané",
+    /** Po smazání nepoužívaných: „Smazáno: 3 fotky a soubory“. */
+    filesN: (n: number) => `${n} ${pluralCs(n, "fotka nebo soubor", "fotky a soubory", "fotek a souborů")}`,
   },
   sk: {
     menu: "Fotky a súbory",
@@ -269,6 +271,7 @@ export const tx = localized({
     deleteUnusedAsk: (n: number) =>
       `Zmazať ${n} ${pluralCs(n, "fotku alebo súbor", "fotky a súbory", "fotiek a súborov")}, ${pluralCs(n, "ktorý", "ktoré", "ktoré")} nemá žiadna osoba? Krok sa dá vrátiť tlačidlom Späť.`,
     deleteUnusedTitle: "Zmazať nepoužívané",
+    filesN: (n: number) => `${n} ${pluralCs(n, "fotka alebo súbor", "fotky a súbory", "fotiek a súborov")}`,
   },
   en: {
     menu: "Photos and files",
@@ -391,6 +394,7 @@ export const tx = localized({
     deleteUnusedAsk: (n: number) =>
       `Delete ${n} ${n === 1 ? "photo or file that is" : "photos and files that are"} not attached to anyone? You can undo this with Undo.`,
     deleteUnusedTitle: "Delete unused",
+    filesN: (n: number) => `${n} ${n === 1 ? "photo or file" : "photos and files"}`,
   },
   de: {
     menu: "Fotos und Dateien",
