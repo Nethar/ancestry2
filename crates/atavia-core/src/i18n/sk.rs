@@ -1142,6 +1142,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Osoba číslo {number} bola v súbore uvedená ako svoj vlastný rodič; táto väzba bola vynechaná.",
     ),
     ("import.view_name", "Zobrazenie {n}"),
+    (
+        "import.coords_conflict",
+        "Miesto {place} má v súbore pri rôznych udalostiach rôzne súradnice; ponechané sú prvé ({lat}, {lon}).",
+    ),
     ("legacy.missing_file", "Chýba súbor {path} ({name})."),
     ("legacy.missing_portrait", "Chýba portrét {path}."),
     (

@@ -90,6 +90,7 @@ fn read_media(l: &mut Lines, kind: LegacyMediaKind, tree: &mut LegacyTree) {
             file_type,
             linked_path: link,
             data: None,
+            archive_path: None,
         });
     }
 }
@@ -107,6 +108,7 @@ fn period(l: &mut Lines) -> LegacyPeriod {
         from: l.value(),
         to: l.value(),
         primary: false,
+        coords: None,
     }
 }
 

@@ -1220,6 +1220,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     // název uloženého zobrazení stromu, které nemělo jméno
     ("import.view_name", "Zobrazení {n}"),
+    (
+        "import.coords_conflict",
+        "Místo {place} má v souboru u různých událostí různé souřadnice; ponechány jsou první ({lat}, {lon}).",
+    ),
     ("legacy.missing_file", "Chybí soubor {path} ({name})."),
     ("legacy.missing_portrait", "Chybí portrét {path}."),
     (
