@@ -282,19 +282,16 @@
   {#if card.father_unknown}
     <div class="placeholder father-unknown">
       <span>{t().card.fatherUnknown}</span>
-      {#if !locked}
-        <span class="links">
-          <button class="link" onclick={() => startAdd("parent", t().card.addFather, "Male", familySurname())}>{t().card.addFatherShort}</button>
-          <button class="link" onclick={() => run("set_father_unknown", { person: p.id, unknown: false })}>{t().card.fatherUnknownCancel}</button>
-        </span>
-      {/if}
+      <!-- u uzamčené osoby zůstanou odkazy vidět, jen neaktivní, aby karta neposkočila -->
+      <span class="links">
+        <button class="link" disabled={locked} title={lockTitle} onclick={() => startAdd("parent", t().card.addFather, "Male", familySurname())}>{t().card.addFatherShort}</button>
+        <button class="link" disabled={locked} title={lockTitle} onclick={() => run("set_father_unknown", { person: p.id, unknown: false })}>{t().card.fatherUnknownCancel}</button>
+      </span>
     </div>
   {:else}
     <div class="father-slot">
       <button class="placeholder add" disabled={locked} title={lockTitle} onclick={() => startAdd("parent", t().card.addFather, "Male", familySurname())}>+ {t().card.addFather}</button>
-      {#if !locked}
-        <button class="link small" title={t().card.fatherUnknownTitle} onclick={() => run("set_father_unknown", { person: p.id, unknown: true })}>{t().card.markFatherUnknown}</button>
-      {/if}
+      <button class="link small" disabled={locked} title={lockTitle ?? t().card.fatherUnknownTitle} onclick={() => run("set_father_unknown", { person: p.id, unknown: true })}>{t().card.markFatherUnknown}</button>
     </div>
   {/if}
 {/snippet}
@@ -364,11 +361,11 @@
       </div>
     {/each}
     <div class="actions">
-      <button class="link" onclick={() => startAdd("sibling", t().card.addSibling, null, familySurname())}>+ {t().card.addSibling}</button>
+      <button class="link" disabled={locked} title={lockTitle} onclick={() => startAdd("sibling", t().card.addSibling, null, familySurname())}>+ {t().card.addSibling}</button>
       {#if card.parents[0]?.father && card.parents[0]?.mother}
         {@const fam = card.parents[0]}
-        <button class="link" title={t().card.addHalfPaternalTitle} onclick={() => startAdd({ half_sibling: { parent: fam.father!.id } }, t().card.addHalfPaternalDialog, null, familySurname())}>{t().card.addHalfPaternal}</button>
-        <button class="link" title={t().card.addHalfMaternalTitle} onclick={() => startAdd({ half_sibling: { parent: fam.mother!.id } }, t().card.addHalfMaternalDialog, null, "")}>{t().card.addHalfMaternal}</button>
+        <button class="link" disabled={locked} title={lockTitle ?? t().card.addHalfPaternalTitle} onclick={() => startAdd({ half_sibling: { parent: fam.father!.id } }, t().card.addHalfPaternalDialog, null, familySurname())}>{t().card.addHalfPaternal}</button>
+        <button class="link" disabled={locked} title={lockTitle ?? t().card.addHalfMaternalTitle} onclick={() => startAdd({ half_sibling: { parent: fam.mother!.id } }, t().card.addHalfMaternalDialog, null, "")}>{t().card.addHalfMaternal}</button>
       {/if}
     </div>
   </section>
@@ -390,6 +387,8 @@
         {#if p.living}<span class="flag">{t().card.living}</span>{/if}
         {#if card.locked}<span class="flag">{t().card.locked}</span>{/if}
         {#each card.groups as g}<span class="flag group">{g}</span>{/each}
+        <!-- bez štítků drží řádek místo, aby karta neposkočila po zaškrtnutí žije / uzamčeno -->
+        {#if !p.living && !card.locked && !card.groups.length}<span class="flag" aria-hidden="true" style="visibility: hidden">·</span>{/if}
       </div>
     </div>
     <div class="edit">
@@ -600,7 +599,9 @@
     color: var(--muted); font-size: 0.85rem;
   }
   .add { cursor: pointer; background: transparent; text-align: left; font: inherit; font-size: 0.85rem; }
-  .add:hover { border-color: var(--accent); color: var(--accent); }
+  .add:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  /* uzamčená osoba: nabídky zůstanou na místě, jen zašedlé */
+  .add:disabled, .link:disabled { opacity: 0.45; cursor: default; }
   .small-add { padding: 0.35rem 0.6rem; }
   .actions { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin-top: 0.4rem; }
   .link {
