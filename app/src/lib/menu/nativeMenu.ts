@@ -28,7 +28,9 @@ const sep: PredefinedMenuItemOptions = { item: "Separator" };
 
 function convert(entry: MenuEntry): Item {
   if (entry.separator) return sep;
-  const text = entry.badge ? `${entry.label} (${entry.badge})` : entry.label;
+  // systémová nabídka neumí šedý text, doplněk (např. složka rodokmenu) jde za pomlčku
+  const label = entry.detail ? `${entry.label} — ${entry.detail}` : entry.label;
+  const text = entry.badge ? `${label} (${entry.badge})` : label;
   if (entry.submenu) return { text, enabled: !entry.disabled, items: entry.submenu.map(convert) };
   let action = entry.action;
   let enabled = !entry.disabled;
