@@ -107,13 +107,18 @@
   function down(e: PointerEvent) {
     if (e.button !== 0) return;
     drag = { x: e.clientX, y: e.clientY, moved: false };
-    (e.currentTarget as Element).setPointerCapture(e.pointerId);
   }
   function move(e: PointerEvent) {
     if (!drag) return;
     const dx = e.clientX - drag.x;
     const dy = e.clientY - drag.y;
-    if (Math.abs(dx) + Math.abs(dy) > 2) drag.moved = true;
+    if (!drag.moved && Math.abs(dx) + Math.abs(dy) > 2) {
+      drag.moved = true;
+      // Zachytit ukazatel až při tažení: zachycení hned při stisku by přesměrovalo
+      // klepnutí z bodu místa na celou mapu a místo by se nevybralo.
+      (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    }
+    if (!drag.moved) return;
     cx -= dx;
     cy -= dy;
     drag.x = e.clientX;
@@ -122,7 +127,7 @@
   function up(e: PointerEvent) {
     const wasClick = drag && !drag.moved;
     drag = null;
-    if (wasClick && (e.target as Element).tagName !== "circle") onselect(null);
+    if (wasClick && !(e.target as Element).closest("circle.place")) onselect(null);
   }
   let wheelAcc = 0;
   function wheel(e: WheelEvent) {

@@ -60,9 +60,8 @@ test("místa se souřadnicemi a stěhování", async () => {
   assert.equal((await driver.findElements(By.css(".map line.path"))).length, 1);
   // tile se nestahují, když je podklad vypnutý
   assert.equal((await driver.findElements(By.css(".map img.tile"))).length, 0);
-  await driver.executeScript(
-    "document.querySelector('.map circle[aria-label=\"Zlín\"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))",
-  );
+  // skutečné klepnutí myší (stisk a puštění), ne jen umělá událost click
+  await (await el(By.css('.map circle[aria-label="Zlín"]'))).click();
   await el(containing("Zlín", "h3"));
   await el(containing("Marie Mapová", "button"));
   await closeModal();
