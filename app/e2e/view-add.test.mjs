@@ -38,7 +38,8 @@ test("přidání osoby do zobrazení dvojklikem a na místo kliknutí", async ()
   await gone(By.css("[aria-modal]"));
   await el(byText("+ Komentář…", "button"));
 
-  const canvas = await el(By.css(".views svg"));
+  // plocha se po načtení přizpůsobí oknu; klik před tím by mířil jinam
+  const canvas = await el(By.css(".views svg[data-ready]"));
   const rect = await driver.executeScript("const r = document.querySelector('.views svg').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom];");
 
   // místní nabídka v levém horním rohu plochy (prázdné zobrazení): box se objeví tam
