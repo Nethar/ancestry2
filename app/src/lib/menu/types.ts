@@ -1,0 +1,39 @@
+// Položky horní lišty s nabídkami (Soubor, Rodokmen, Přehledy, Nápověda).
+
+/** Položka nabídky: příkaz, podnabídka, nebo oddělovač. */
+export type MenuEntry =
+  | { separator: true }
+  | {
+      separator?: false;
+      label: string;
+      /** Bublinová nápověda. */
+      title?: string;
+      /** Klávesová zkratka zobrazená vpravo (jen popis, obsluhuje ji hlavní okno). */
+      shortcut?: string;
+      disabled?: boolean;
+      /** Číslo u položky (např. počet upozornění). */
+      badge?: number;
+      /** Id funkce z registru (pro testy). */
+      feature?: string;
+      action?: () => void;
+      submenu?: MenuEntry[];
+    };
+
+/** Nabídka v liště. */
+export interface TopMenu {
+  id: string;
+  label: string;
+  badge?: number;
+  items: MenuEntry[];
+}
+
+/** Odstraní oddělovače na začátku, na konci a zdvojené. */
+export function tidy(items: MenuEntry[]): MenuEntry[] {
+  const out: MenuEntry[] = [];
+  for (const i of items) {
+    if (i.separator && (!out.length || out[out.length - 1].separator)) continue;
+    out.push(i);
+  }
+  while (out.length && out[out.length - 1].separator) out.pop();
+  return out;
+}

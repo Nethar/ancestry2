@@ -1187,6 +1187,8 @@ pub fn run() {
             features::places::place_lookup,
             features::places::place_coord_proposals,
             features::places::place_set_coords,
+            // ── Časová osa (features/timeline.rs) ──
+            features::timeline::timeline_data,
             // ── Video z rodokmenu (features/video.rs) ──
             features::video::video_data,
             features::video::video_save,

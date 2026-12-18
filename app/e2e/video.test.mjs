@@ -1,6 +1,19 @@
 // Video z rodokmenu (tlačítko na kartě osoby a nabídka Export).
 import { test } from "node:test";
-import { By, byText, click, containing, driver, el, gone, inModal, modal, newTreeWithPerson, useApp } from "./helpers.mjs";
+import {
+  By,
+  byText,
+  click,
+  containing,
+  driver,
+  el,
+  gone,
+  inModal,
+  menu,
+  modal,
+  newTreeWithPerson,
+  useApp,
+} from "./helpers.mjs";
 
 useApp();
 
@@ -9,24 +22,43 @@ test("video z karty osoby: koncepty, náhled a formát", async () => {
   await click(byText("Video", "button"));
   await modal();
   // nový rodokmen nemá předky ani místa: strom a mapa řeknou proč
-  await (await inModal(By.xpath(".//label[contains(., 'Rodokmen roste')]/input"))).click();
+  await (
+    await inModal(By.xpath(".//label[contains(., 'Rodokmen roste')]/input"))
+  ).click();
   await el(containing("Osoba nemá v rodokmenu žádné předky."));
-  await (await inModal(By.xpath(".//label[contains(., 'Cesta rodiny')]/input"))).click();
+  await (
+    await inModal(By.xpath(".//label[contains(., 'Cesta rodiny')]/input"))
+  ).click();
   await el(containing("nemají souřadnice"));
   // rodina v číslech jde vždy: náhled se kreslí
-  await (await inModal(By.xpath(".//label[contains(., 'Rodina v číslech')]/input"))).click();
+  await (
+    await inModal(By.xpath(".//label[contains(., 'Rodina v číslech')]/input"))
+  ).click();
   const canvas = await el(By.css("[aria-modal] canvas"));
-  // náhled na výšku (9:16)
+  const select = await inModal(
+    By.xpath(".//label[contains(., 'Formát')]/select"),
+  );
+  // formát se pamatuje mezi spuštěními, proto se nastaví výslovně
+  const format = (value) =>
+    driver.executeScript(
+      "arguments[0].value = arguments[1]; arguments[0].dispatchEvent(new Event('change', { bubbles: true }));",
+      select,
+      value,
+    );
+  const ratio = async () =>
+    (await canvas.getAttribute("height")) /
+    (await canvas.getAttribute("width"));
+  // na výšku (9:16)
+  await format("916");
   await driver.wait(
-    async () => (await canvas.getAttribute("height")) / (await canvas.getAttribute("width")) > 1.5,
+    async () => (await ratio()) > 1.5,
     10000,
     "náhled se nevykreslil na výšku",
   );
   // na šířku
-  const select = await inModal(By.xpath(".//label[contains(., 'Formát')]/select"));
-  await select.sendKeys("Na šířku 16:9");
+  await format("169");
   await driver.wait(
-    async () => (await canvas.getAttribute("width")) / (await canvas.getAttribute("height")) > 1.5,
+    async () => (await ratio()) < 0.66,
     10000,
     "náhled se nepřepnul na šířku",
   );
@@ -34,8 +66,7 @@ test("video z karty osoby: koncepty, náhled a formát", async () => {
   await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
 
-  await click(byText("Export ▾", "button"));
-  await click(byText("Video z rodokmenu…", "button"));
+  await menu("Soubor", "Exportovat", "Video z rodokmenu…");
   await modal();
   await el(By.css("[aria-modal] canvas"));
   await (await inModal(byText("Zavřít", "button"))).click();

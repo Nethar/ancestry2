@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Okno z nabídky Nástroje: názvy vlastních údajů otevřeného rodokmenu.
+  // Okno z nabídky Rodokmen: názvy vlastních údajů otevřeného rodokmenu.
   import type { FeatureProps } from "../types";
   import CustomLabelsDialog from "./CustomLabelsDialog.svelte";
 
