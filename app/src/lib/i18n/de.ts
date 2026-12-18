@@ -79,6 +79,7 @@ const messages: Translation = {
     count: (shown, total) => `${shown} von ${total} ${total === 1 ? "Person" : "Personen"}`,
     sortTitle: "Sortierung der Liste",
     sortName: "nach Name",
+    sortBirthName: "nach Geburtsnamen",
     sortBirth: "nach Geburt",
     sortId: "nach ID",
     sortFilled: "nach Vollständigkeit",

@@ -80,6 +80,7 @@ const messages: Translation = {
     count: (shown, total) => `${shown} de ${total} ${pessoas(total)}`,
     sortTitle: "Ordenação da lista",
     sortName: "por nome",
+    sortBirthName: "por apelido de nascimento",
     sortBirth: "por nascimento",
     sortId: "por ID",
     sortFilled: "por preenchimento",

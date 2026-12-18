@@ -106,6 +106,7 @@ export const cs = {
     count: (shown: number, total: number) => `${shown} z ${total} osob`,
     sortTitle: "Řazení seznamu",
     sortName: "podle jména",
+    sortBirthName: "podle rodného příjmení",
     sortBirth: "podle narození",
     sortId: "podle ID",
     sortFilled: "podle vyplnění",
