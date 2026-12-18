@@ -503,7 +503,13 @@ impl Store {
         // nové rodiče připojované osoby (u dítěte a sourozence)
         let new_parents: Vec<PersonRef> = match relative {
             Relative::Parent => {
-                parent_child(&life_from_ref(&o), &life_from_ref(&a), &who(&o), o.sex, &mut out);
+                parent_child(
+                    &life_from_ref(&o),
+                    &life_from_ref(&a),
+                    &who(&o),
+                    o.sex,
+                    &mut out,
+                );
                 if anchor == other || crate::edit::is_ancestor(conn, anchor, other)? {
                     out.push(tr!("edit.cycle"));
                 }
@@ -513,7 +519,11 @@ impl Store {
                 let (la, lo) = (life_from_ref(&a), life_from_ref(&o));
                 for (dead, born, r) in [(&la, &lo, &a), (&lo, &la, &o)] {
                     if surely_before(dead.death, born.birth, 0) {
-                        out.push(trs!("check.partner_died_before", Some(r.sex), name = name(r)));
+                        out.push(trs!(
+                            "check.partner_died_before",
+                            Some(r.sex),
+                            name = name(r)
+                        ));
                     }
                 }
                 Vec::new()
@@ -534,7 +544,11 @@ impl Store {
                 }
                 let mut ps = vec![a.clone()];
                 if let Some(f) = family {
-                    ps.extend(self.family_partners(f)?.into_iter().filter(|p| p.id != anchor));
+                    ps.extend(
+                        self.family_partners(f)?
+                            .into_iter()
+                            .filter(|p| p.id != anchor),
+                    );
                 }
                 ps
             }
@@ -555,8 +569,8 @@ impl Store {
             Relative::HalfSibling { parent } => self.person_ref(parent)?.into_iter().collect(),
         };
         let child = life_from_ref(&o);
-        let mut cycle = matches!(relative, Relative::Sibling)
-            && crate::edit::is_ancestor(conn, other, anchor)?;
+        let mut cycle =
+            matches!(relative, Relative::Sibling) && crate::edit::is_ancestor(conn, other, anchor)?;
         for p in &new_parents {
             parent_child(&life_from_ref(p), &child, &who(p), p.sex, &mut out);
             if p.id == other || crate::edit::is_ancestor(conn, other, p.id)? {

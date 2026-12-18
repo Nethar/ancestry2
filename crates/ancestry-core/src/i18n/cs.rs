@@ -8,16 +8,34 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("edit.own_parent", "Osoba nemůže být svým vlastním rodičem."),
     ("edit.both_parents", "Osoba už má oba rodiče."),
     ("edit.link_self", "Osobu nelze připojit k sobě samé."),
-    ("edit.cycle", "Zacyklení rodokmenu: osoba by se stala svým vlastním předkem."),
+    (
+        "edit.cycle",
+        "Zacyklení rodokmenu: osoba by se stala svým vlastním předkem.",
+    ),
     ("edit.already_child", "Osoba už je dítětem v tomto svazku."),
     ("edit.union_full", "Svazek už má oba partnery."),
-    ("edit.not_partners_child", "Dítě nepatří žádnému z partnerů svazku."),
+    (
+        "edit.not_partners_child",
+        "Dítě nepatří žádnému z partnerů svazku.",
+    ),
     ("history.change_partner", "změna partnera"),
     ("history.assign_children", "přiřazení dětí partnera"),
-    ("check.reassign_child", "Dítě má jako rodiče zapsanou osobu {name}; připojením se přeřadí k této osobě."),
-    ("check.partner_died_before@m", "{name} zemřel dřív, než se druhý partner narodil."),
-    ("check.partner_died_before@f", "{name} zemřela dřív, než se druhý partner narodil."),
-    ("check.partner_died_before", "{name} zemřel(a) dřív, než se druhý partner narodil."),
+    (
+        "check.reassign_child",
+        "Dítě má jako rodiče zapsanou osobu {name}; připojením se přeřadí k této osobě.",
+    ),
+    (
+        "check.partner_died_before@m",
+        "{name} zemřel dřív, než se druhý partner narodil.",
+    ),
+    (
+        "check.partner_died_before@f",
+        "{name} zemřela dřív, než se druhý partner narodil.",
+    ),
+    (
+        "check.partner_died_before",
+        "{name} zemřel(a) dřív, než se druhý partner narodil.",
+    ),
     ("edit.union_exists", "Tito partneři už spolu svazek mají."),
     ("edit.family_not_person", "Rodina nepatří k této osobě."),
     (

@@ -6,16 +6,40 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("edit.own_parent", "A person cannot be their own parent."),
     ("edit.both_parents", "This person already has both parents."),
     ("edit.link_self", "A person cannot be linked to themselves."),
-    ("edit.cycle", "This would create a loop in the tree: the person would become their own ancestor."),
-    ("edit.already_child", "The person is already a child in this union."),
+    (
+        "edit.cycle",
+        "This would create a loop in the tree: the person would become their own ancestor.",
+    ),
+    (
+        "edit.already_child",
+        "The person is already a child in this union.",
+    ),
     ("edit.union_full", "The union already has both partners."),
-    ("edit.not_partners_child", "The child does not belong to either partner of the union."),
+    (
+        "edit.not_partners_child",
+        "The child does not belong to either partner of the union.",
+    ),
     ("history.change_partner", "change of partner"),
-    ("history.assign_children", "assigning the partner's children"),
-    ("check.reassign_child", "The child has {name} recorded as a parent; linking will move the child to this person."),
-    ("check.partner_died_before@m", "{name} died before the other partner was born."),
-    ("check.partner_died_before@f", "{name} died before the other partner was born."),
-    ("check.partner_died_before", "{name} died before the other partner was born."),
+    (
+        "history.assign_children",
+        "assigning the partner's children",
+    ),
+    (
+        "check.reassign_child",
+        "The child has {name} recorded as a parent; linking will move the child to this person.",
+    ),
+    (
+        "check.partner_died_before@m",
+        "{name} died before the other partner was born.",
+    ),
+    (
+        "check.partner_died_before@f",
+        "{name} died before the other partner was born.",
+    ),
+    (
+        "check.partner_died_before",
+        "{name} died before the other partner was born.",
+    ),
     (
         "edit.union_exists",
         "These partners already have a relationship.",

@@ -1043,7 +1043,12 @@ impl Store {
                             match keep {
                                 Some(k) => match find_union(c, anchor, k)? {
                                     Some(u) => u,
-                                    None => create_family(c, Some(anchor), Some(k), UnionKind::Partners)?,
+                                    None => create_family(
+                                        c,
+                                        Some(anchor),
+                                        Some(k),
+                                        UnionKind::Partners,
+                                    )?,
                                 },
                                 None => single_parent_family(c, anchor)?,
                             }
