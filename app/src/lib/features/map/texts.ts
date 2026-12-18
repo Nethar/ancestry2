@@ -40,7 +40,7 @@ export const tx = localized({
     summary: (places: number, paths: number) =>
       `${places} ${pluralCs(places, "místo", "místa", "míst")} na mapě` +
       (paths ? `, ${paths} ${pluralCs(paths, "osoba se stěhovala", "osoby se stěhovaly", "osob se stěhovalo")}` : ""),
-    empty: "Žádné místo zatím nemá souřadnice. Doplníte je v Nástroje → Správa míst.",
+    empty: "Žádné místo zatím nemá souřadnice. Doplníte je v nabídce Rodokmen → Správa míst.",
     missing: (n: number) =>
       `${n} ${pluralCs(n, "událost je", "události jsou", "událostí je")} v místech bez souřadnic (doplníte je ve Správě míst):`,
     help: "Klepnutím na místo zobrazíte osoby a události.",
@@ -78,7 +78,7 @@ export const tx = localized({
     summary: (places: number, paths: number) =>
       `${places} ${pluralCs(places, "miesto", "miesta", "miest")} na mape` +
       (paths ? `, ${paths} ${pluralCs(paths, "osoba sa sťahovala", "osoby sa sťahovali", "osôb sa sťahovalo")}` : ""),
-    empty: "Žiadne miesto zatiaľ nemá súradnice. Doplníte ich v Nástroje → Správa miest.",
+    empty: "Žiadne miesto zatiaľ nemá súradnice. Doplníte ich v ponuke Rodokmeň → Správa miest.",
     missing: (n: number) =>
       `${n} ${pluralCs(n, "udalosť je", "udalosti sú", "udalostí je")} v miestach bez súradníc (doplníte ich v Správe miest):`,
     help: "Kliknutím na miesto zobrazíte osoby a udalosti.",
@@ -115,7 +115,7 @@ export const tx = localized({
     summary: (places: number, paths: number) =>
       `${places} ${places === 1 ? "place" : "places"} on the map` +
       (paths ? `, ${paths} ${paths === 1 ? "person moved" : "people moved"}` : ""),
-    empty: "No place has coordinates yet. Add them in Tools → Place manager.",
+    empty: "No place has coordinates yet. Add them in Tree → Place manager.",
     missing: (n: number) =>
       `${n} ${n === 1 ? "event is" : "events are"} in places without coordinates (add them in the Place manager):`,
     help: "Click a place to see its people and events.",
@@ -152,7 +152,7 @@ export const tx = localized({
     summary: (places: number, paths: number) =>
       `${places} ${places === 1 ? "Ort" : "Orte"} auf der Karte` +
       (paths ? `, ${paths} ${paths === 1 ? "Person zog um" : "Personen zogen um"}` : ""),
-    empty: "Noch kein Ort hat Koordinaten. Sie lassen sich unter Extras → Ortsverwaltung ergänzen.",
+    empty: "Noch kein Ort hat Koordinaten. Sie lassen sich unter Stammbaum → Ortsverwaltung ergänzen.",
     missing: (n: number) =>
       `${n} ${n === 1 ? "Ereignis liegt" : "Ereignisse liegen"} an Orten ohne Koordinaten (in der Ortsverwaltung ergänzen):`,
     help: "Klicken Sie auf einen Ort, um Personen und Ereignisse zu sehen.",
@@ -189,7 +189,7 @@ export const tx = localized({
     summary: (places: number, paths: number) =>
       `${places} ${places === 1 ? "lieu" : "lieux"} sur la carte` +
       (paths ? `, ${paths} ${paths === 1 ? "personne a migré" : "personnes ont migré"}` : ""),
-    empty: "Aucun lieu n’a encore de coordonnées. Ajoutez-les dans Outils → Gestion des lieux.",
+    empty: "Aucun lieu n’a encore de coordonnées. Ajoutez-les dans Arbre → Gestion des lieux.",
     missing: (n: number) =>
       `${n} ${n === 1 ? "événement se trouve" : "événements se trouvent"} dans des lieux sans coordonnées (à compléter dans la Gestion des lieux) :`,
     help: "Cliquez sur un lieu pour voir ses personnes et événements.",
@@ -226,7 +226,7 @@ export const tx = localized({
     summary: (places: number, paths: number) =>
       `${places} ${pluralPl(places, "miejsce", "miejsca", "miejsc")} na mapie` +
       (paths ? `, ${paths} ${pluralPl(paths, "osoba się przeprowadzała", "osoby się przeprowadzały", "osób się przeprowadzało")}` : ""),
-    empty: "Żadne miejsce nie ma jeszcze współrzędnych. Uzupełnisz je w Narzędzia → Zarządzanie miejscami.",
+    empty: "Żadne miejsce nie ma jeszcze współrzędnych. Uzupełnisz je w menu Drzewo → Zarządzanie miejscami.",
     missing: (n: number) =>
       `${n} ${pluralPl(n, "zdarzenie jest", "zdarzenia są", "zdarzeń jest")} w miejscach bez współrzędnych (uzupełnij w Zarządzaniu miejscami):`,
     help: "Kliknij miejsce, aby zobaczyć osoby i zdarzenia.",
@@ -263,7 +263,7 @@ export const tx = localized({
     summary: (places: number, paths: number) =>
       `${places} ${places === 1 ? "local" : "locais"} no mapa` +
       (paths ? `, ${paths} ${paths === 1 ? "pessoa mudou de residência" : "pessoas mudaram de residência"}` : ""),
-    empty: "Nenhum local tem ainda coordenadas. Pode acrescentá-las em Ferramentas → Gestão de locais.",
+    empty: "Nenhum local tem ainda coordenadas. Pode acrescentá-las em Árvore → Gestão de locais.",
     missing: (n: number) =>
       `${n} ${n === 1 ? "acontecimento está" : "acontecimentos estão"} em locais sem coordenadas (complete-as na Gestão de locais):`,
     help: "Clique num local para ver as pessoas e os acontecimentos.",

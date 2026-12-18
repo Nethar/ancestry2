@@ -11,19 +11,7 @@ import {
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import {
-  assert,
-  By,
-  byText,
-  click,
-  containing,
-  driver,
-  el,
-  gone,
-  inModal,
-  modal,
-  useApp,
-} from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, inModal, modal, useApp, menu, newTree } from "./helpers.mjs";
 
 useApp();
 
@@ -74,7 +62,7 @@ const closeModal = async (label = "Zavřít") => {
 };
 
 test("nový rodokmen s dvěma osobami", async () => {
-  await click(byText("Nový", "button"));
+  await newTree();
   await modal();
   await (
     await inModalWait(By.css('input[placeholder="Jméno"]'))
@@ -174,8 +162,7 @@ test("portrét z fotky v rodokmenu", async () => {
 test("správce souborů: odkazovaný soubor chybí a přepojí se", async () => {
   const linked = path.join(dir, "matrika.pdf");
   writeFileSync(linked, "%PDF-1.4 syntetický");
-  await click(byText("Nástroje ▾", "button"));
-  await click(byText("Fotky a soubory", "button"));
+  await menu("Rodokmen", "Fotky a soubory");
   await el(containing("Svatba, 1920", "td"));
 
   await pick([linked]);
@@ -188,8 +175,7 @@ test("správce souborů: odkazovaný soubor chybí a přepojí se", async () => 
   const moved = path.join(dir, "matrika-presunuta.pdf");
   renameSync(linked, moved);
   await closeModal();
-  await click(byText("Nástroje ▾", "button"));
-  await click(byText("Fotky a soubory", "button"));
+  await menu("Rodokmen", "Fotky a soubory");
   await clickIn(inside(containing("Chybějící soubory", "button")));
   await clickIn(inside(containing("matrika", "td")));
   await el(containing("Soubor chybí:"));
