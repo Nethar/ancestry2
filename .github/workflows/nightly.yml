@@ -28,15 +28,19 @@ jobs:
           - name: macOS (Apple Silicon)
             platform: macos-latest
             args: --target aarch64-apple-darwin
+            assets: '_aarch64\.(dmg|app\.tar\.gz(\.sig)?)$'
           - name: macOS (Intel)
             platform: macos-latest
             args: --target x86_64-apple-darwin
+            assets: '_x64\.(dmg|app\.tar\.gz(\.sig)?)$'
           - name: Linux
             platform: ubuntu-22.04
             args: ""
+            assets: '\.(deb|rpm|AppImage)(\.sig)?$'
           - name: Windows
             platform: windows-latest
             args: ""
+            assets: '(\.msi|-setup\.exe)(\.sig)?$'
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v5
@@ -60,6 +64,25 @@ jobs:
         # Verze se bere beze změny ze souborů (každý PR ji zvyšuje), takže aplikace,
         # web i názvy instalaček ukazují totéž číslo jako vývojová verze.
         run: node .github/scripts/version.mjs
+      - name: Uvolnit názvy souborů ve vydání
+        # GitHub odmítne nahrát soubor, jehož název už ve vydání je. Smaže proto soubory této
+        # platformy se stejnou verzí (opakované sestavení) a soubory pro updater macOS,
+        # které číslo verze v názvu nemají (Ancestry.2_x64.app.tar.gz).
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ASSETS: ${{ matrix.assets }}
+        run: |
+          version="$(node -p 'require("./app/src-tauri/tauri.conf.json").version')"
+          gh release view nightly --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || exit 0
+          gh release view nightly --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null |
+            { grep -E "$ASSETS" || true; } |
+            while read -r name; do
+              if [[ $name == *[_-]${version}[_-]* || ! $name =~ [0-9]+\.[0-9]+\.[0-9]+ ]]; then
+                echo "Mažu $name"
+                gh release delete-asset nightly "$name" --repo "$GITHUB_REPOSITORY" --yes
+              fi
+            done
       - name: Závislosti frontendu
         working-directory: app
         run: npm ci
