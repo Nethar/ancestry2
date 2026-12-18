@@ -15,6 +15,8 @@ import {
   el,
   menu,
   Key,
+  settled,
+  until,
   useApp,
 } from "./helpers.mjs";
 
@@ -175,8 +177,9 @@ test(
     assert.ok(paths.length > 20, `málo položek v nabídkách: ${paths.length}`);
     for (const path of paths) {
       await menu(...path);
-      // okno funkce se načte (výpočty nad celým rodokmenem)
-      await new Promise((r) => setTimeout(r, 1500));
+      // okno funkce se otevře a načte (výpočty nad celým rodokmenem)
+      await driver.wait(until.elementLocated(By.css("[aria-modal]")), 1500).catch(() => {});
+      await settled();
       const where = path.join(" › ");
       found.push(...(await problems(where)));
       await closeAll();
@@ -191,13 +194,13 @@ test(
         continue;
       }
       await buttons[0].click();
-      await new Promise((r) => setTimeout(r, 1000));
+      await settled();
       found.push(...(await problems(`strom ${kind}`)));
       for (const dirLabel of ["Na šířku", "Na výšku"]) {
         const b = await driver.findElements(byText(dirLabel, "button"));
         if (b.length) {
           await b[0].click();
-          await new Promise((r) => setTimeout(r, 500));
+          await settled();
           found.push(...(await problems(`strom ${kind} ${dirLabel}`)));
         }
       }
@@ -213,7 +216,7 @@ test(
         By.xpath("//label[contains(., 'Generace předků')]//input"),
       );
       await input.sendKeys(Key.chord(Key.CONTROL, "a"), Key.BACK_SPACE, value);
-      await new Promise((r) => setTimeout(r, 800));
+      await settled();
       found.push(...(await problems(`generace předků „${value}“`)));
     }
 
