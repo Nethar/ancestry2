@@ -31,6 +31,8 @@ export interface PlaceUse {
   name: string;
   kind: string;
   date: string;
+  /** Podřazené místo, kde se událost stala (prázdné u místa samotného). */
+  place: string;
 }
 
 /** Druhy míst v pořadí nabídky (kódy z jádra). */

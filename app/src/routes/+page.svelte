@@ -34,7 +34,7 @@
   import { fileName, forgetFile, openLastOnStart, recentFiles, rememberFile, setOpenLastOnStart } from "$lib/recent";
   import { applyPeopleDelta, newPersonData } from "$lib/edit";
   import { lifespan } from "$lib/labels";
-  import { preferredLanguage, setLanguage, t } from "$lib/i18n";
+  import { locale, preferredLanguage, setLanguage, t } from "$lib/i18n";
   import { compareIdent } from "$lib/features/other-settings/prefs.svelte";
   import type {
     AppInfo,
@@ -247,7 +247,7 @@
 
 
   // Řazení a sloupce seznamu osob (jako v Ancestry 1), pamatují se.
-  type SortBy = "name" | "birth" | "id" | "filled";
+  type SortBy = "name" | "birthName" | "birth" | "id" | "filled";
   const listPrefs = (() => {
     try {
       return JSON.parse(localStorage.getItem("list") ?? "{}");
@@ -281,6 +281,15 @@
     if (listFilter.ids) list = list.filter((p) => listFilter.ids!.has(p.id));
     if (sortBy === "id") {
       list.sort((a, b) => compareIdent(a.ident, b.ident));
+    } else if (sortBy === "birthName") {
+      // podle rodného příjmení jako v Ancestry 1 („Zobrazovat rodné příjmení“)
+      const coll = new Intl.Collator(locale(), { sensitivity: "base", numeric: true });
+      list.sort(
+        (a, b) =>
+          coll.compare(a.birth_surname || a.surname, b.birth_surname || b.surname) ||
+          coll.compare(a.given, b.given) ||
+          (a.birth_sort ?? Number.MAX_SAFE_INTEGER) - (b.birth_sort ?? Number.MAX_SAFE_INTEGER),
+      );
     } else if (sortBy !== "name") {
       const key = (p: PersonSummary): number =>
         sortBy === "id" ? p.id : sortBy === "filled" ? p.filled : (p.birth_sort ?? Number.MAX_SAFE_INTEGER);
@@ -623,6 +632,7 @@
           <span class="spacer"></span>
           <select bind:value={sortBy} title={t().list.sortTitle}>
             <option value="name">{t().list.sortName}</option>
+            <option value="birthName">{t().list.sortBirthName}</option>
             <option value="birth">{t().list.sortBirth}</option>
             <option value="id">{t().list.sortId}</option>
             <option value="filled">{t().list.sortFilled}</option>
@@ -644,7 +654,11 @@
               <button data-id={p.id} class:active={p.id === selected} style={kinStyle(kin, p.id)} title={kinTitle(kin, p.id)} onclick={() => { showInfo = false; go(p.id); }} use:personDrag={p.id}>
                 <span class="sex {p.sex}"></span>
                 <span class="name">
-                  {fullName(p)}{#if showBirthSurname && p.birth_surname && p.surname && p.birth_surname !== p.surname}{" "}<span class="muted small">{t().list.born} {p.birth_surname}</span>{/if}
+                  {#if sortBy === "birthName" && p.birth_surname && p.surname && p.birth_surname !== p.surname}
+                    {[p.birth_surname, p.given].filter(Boolean).join(" ")}{" "}<span class="muted small">({p.surname})</span>
+                  {:else}
+                    {fullName(p)}{#if showBirthSurname && p.birth_surname && p.surname && p.birth_surname !== p.surname}{" "}<span class="muted small">{t().list.born} {p.birth_surname}</span>{/if}
+                  {/if}
                 </span>
                 {#if showId}<span class="muted small id">{p.ident}</span>{/if}
                 {#if showFilled}<span class="filled small" class:low={p.filled < 50} title={t().list.filledTitle(p.filled)}>{p.filled} %</span>{/if}
