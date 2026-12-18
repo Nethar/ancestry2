@@ -321,8 +321,8 @@ export const cs = {
     lockedNote: "Osoba je uzamčená, její údaje nejde měnit. Pro úpravy zrušte zaškrtnutí Uzamčeno.",
     /** Druhy jmen osoby. */
     namePrimary: "Jméno",
-    nameBirth: "Rodné jméno",
-    nameMarried: "Jméno po sňatku",
+    nameBirth: "Rodné příjmení",
+    nameMarried: "Příjmení po sňatku",
     nameNickname: "Přezdívka",
     removeName: "Odebrat jméno",
     /** Titul před jménem (Ing., MUDr.). */
