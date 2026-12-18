@@ -5,6 +5,7 @@
   // sloučení variant téhož místa a mazání nepoužitých míst. Každá změna je krok
   // historie, jde tedy vrátit tlačítkem Zpět.
   import { invoke } from "@tauri-apps/api/core";
+  import { tick, untrack } from "svelte";
   import Modal from "$lib/Modal.svelte";
   import { eventLabel } from "$lib/labels";
   import type { Edited, UiError } from "$lib/types";
@@ -22,7 +23,17 @@
     type PlaceUse,
   } from "./types";
 
-  let { app, onclose }: FeatureProps = $props();
+  let {
+    app,
+    onclose,
+    focusName = null,
+    onlyMissing = false,
+  }: FeatureProps & {
+    /** Otevře rovnou místo tohoto jména (z mapy: místo bez souřadnic). */
+    focusName?: string | null;
+    /** Seznam hned zúžený na místa bez souřadnic. */
+    onlyMissing?: boolean;
+  } = $props();
 
   /** Nejvýš tolik míst se vykreslí v seznamu (zbytek najde hledání). */
   const LIST_LIMIT = 400;
@@ -32,7 +43,7 @@
   let current = $state<number | null>(null);
   let query = $state("");
   let onlyVariants = $state(false);
-  let noCoords = $state(false);
+  let noCoords = $state(untrack(() => onlyMissing));
   let error = $state("");
 
   // formulář vybraného místa
@@ -98,7 +109,13 @@
         invoke<number[][]>("place_variants"),
       ]);
       if (current !== null && !byId.has(current)) current = null;
-      select(current ?? places[0]?.id ?? null);
+      const focus = untrack(() => focusName);
+      const first = current === null && focus ? places.find((p) => p.data.name === focus) : undefined;
+      await select(current ?? first?.id ?? places[0]?.id ?? null);
+      if (first) {
+        await tick();
+        document.querySelector(".list button.active")?.scrollIntoView({ block: "nearest" });
+      }
     } catch (e) {
       error = errorText(e);
     }
