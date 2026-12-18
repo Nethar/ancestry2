@@ -472,6 +472,8 @@ fn media_response(app: &tauri::AppHandle, path: &str) -> Response<Vec<u8>> {
     Response::builder()
         .header("Content-Type", mime_type(&file_type))
         .header("Cache-Control", "no-store")
+        // obrázky smí kreslit i plátno videa (bez CORS by ho „zašpinily“)
+        .header("Access-Control-Allow-Origin", "*")
         .body(data)
         .expect("odpověď")
 }
@@ -1196,6 +1198,13 @@ pub fn run() {
             features::places::place_lookup,
             features::places::place_coord_proposals,
             features::places::place_set_coords,
+            // ── Video z rodokmenu (features/video.rs) ──
+            features::video::video_data,
+            features::video::video_save,
+            features::video::video_ffmpeg_available,
+            features::video::video_ffmpeg_start,
+            features::video::video_ffmpeg_frame,
+            features::video::video_ffmpeg_finish,
             // ── konec funkcí ──
         ])
         .build(context())

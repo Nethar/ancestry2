@@ -1,0 +1,120 @@
+// Typy videa z rodokmenu (odpovídají ancestry_core::video) a volby okna.
+
+export type Sex = "Male" | "Female" | "Unknown";
+export type LivingMode = "first_name" | "hide" | "show";
+export type Concept = "tree" | "life" | "journey" | "facts";
+export type Format = "916" | "45" | "11" | "169";
+
+export interface VideoPerson {
+  id: number;
+  name: string;
+  sex: Sex;
+  birth: number | null;
+  death: number | null;
+  hidden: boolean;
+  portrait: number | null;
+}
+
+export interface LifeItem {
+  year: number;
+  kind: string;
+  text: string;
+  detail: string;
+}
+
+export interface LifePhoto {
+  id: number;
+  year: number | null;
+}
+
+export interface JourneyStop {
+  year: number;
+  person: number;
+  name: string;
+  kind: string;
+  place: string;
+  lat: number;
+  lon: number;
+  from: number | null;
+}
+
+export interface NamedNumber {
+  name: string;
+  value: number;
+}
+
+export interface TreeFacts {
+  people: number;
+  generations: number;
+  families: number;
+  places: number;
+  surnames: number;
+  earliest: NamedNumber | null;
+  male_name: NamedNumber | null;
+  female_name: NamedNumber | null;
+  longest: NamedNumber | null;
+  most_children: NamedNumber | null;
+}
+
+export interface VideoData {
+  person: VideoPerson;
+  ancestors: (VideoPerson | null)[][];
+  ancestor_count: number;
+  life: LifeItem[];
+  photos: LifePhoto[];
+  journey: JourneyStop[];
+  facts: TreeFacts;
+}
+
+export const CONCEPTS: Concept[] = ["tree", "life", "journey", "facts"];
+export const FORMATS: Format[] = ["916", "45", "11", "169"];
+export const LIVING_MODES: LivingMode[] = ["first_name", "hide", "show"];
+
+/** Rozměry videa v pixelech. */
+export const SIZES: Record<Format, [number, number]> = {
+  "916": [1080, 1920],
+  "45": [1080, 1350],
+  "11": [1080, 1080],
+  "169": [1920, 1080],
+};
+
+export const FPS = 30;
+
+export interface VideoOptions {
+  concept: Concept;
+  format: Format;
+  generations: number;
+  living: LivingMode;
+  signature: boolean;
+}
+
+const KEY = "ancestry.video";
+
+export function loadOptions(): VideoOptions {
+  const d: VideoOptions = { concept: "tree", format: "916", generations: 5, living: "first_name", signature: true };
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) ?? "{}");
+    return {
+      concept: CONCEPTS.includes(s.concept) ? s.concept : d.concept,
+      format: FORMATS.includes(s.format) ? s.format : d.format,
+      generations: Number.isInteger(s.generations) && s.generations >= 1 && s.generations <= 8 ? s.generations : d.generations,
+      living: LIVING_MODES.includes(s.living) ? s.living : d.living,
+      signature: typeof s.signature === "boolean" ? s.signature : d.signature,
+    };
+  } catch {
+    return d;
+  }
+}
+
+export function storeOptions(o: VideoOptions) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(o));
+  } catch {
+    // nastavení okna není důležité
+  }
+}
+
+/** Název souboru bez znaků, které systémy nesnesou. */
+export function safeFileName(s: string): string {
+  return s.replace(/[\\/:*?"<>|]+/g, "_").trim() || "video";
+}
