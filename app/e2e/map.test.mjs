@@ -1,6 +1,6 @@
 // Mapa: místa se souřadnicemi, osoby u místa, místa bez souřadnic. Data jsou syntetická.
 import { test } from "node:test";
-import { assert, By, byText, click, containing, driver, el, gone, inModal, modal, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, inModal, modal, useApp, newTree } from "./helpers.mjs";
 import { closeModal, openTool } from "./search-data.mjs";
 
 useApp();
@@ -20,7 +20,7 @@ async function addResidence(place, from) {
 }
 
 test("rodokmen s bydlišti", async () => {
-  await click(byText("Nový", "button"));
+  await newTree();
   await modal();
   await (await inModal(By.css('input[placeholder="Jméno"]'))).sendKeys("Marie");
   await (await inModal(By.css('input[placeholder="Příjmení"]'))).sendKeys("Mapová");
