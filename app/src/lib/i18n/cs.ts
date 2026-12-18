@@ -313,6 +313,7 @@ export const cs = {
     unknownSex: "neznámé",
     /** Zaškrtávátko: osoba žije. */
     living: "žijící",
+    livingDead: "Osoba s vyplněným úmrtím nebo pohřbem, případně narozená před víc lety, než je nejvyšší věk, nežije.",
     /** Zaškrtávátko: osoba je chráněná před hromadnými úpravami. */
     locked: "uzamčeno",
     lockedNote: "Osoba je uzamčená, její údaje nejde měnit. Pro úpravy zrušte zaškrtnutí Uzamčeno.",
