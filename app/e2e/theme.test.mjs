@@ -62,3 +62,22 @@ test("motiv se vybírá v Nastavení, Zrušit ho vrátí a Uložit zapamatuje", 
   await el(byText("Nový rodokmen", "button"));
   assert.equal(await current(), "default");
 });
+
+test("náhledy motivů v Nastavení vypadají stejně, ať je zvolený kterýkoli motiv", async () => {
+  const looks = () =>
+    driver.executeScript(`return [...document.querySelectorAll('[data-theme-option]')].map((b) => {
+      const s = getComputedStyle(b), n = getComputedStyle(b.querySelector('.name'));
+      return [s.backgroundColor, s.fontSize, n.fontFamily, getComputedStyle(b.querySelector('.box')).borderLeftColor].join('|');
+    }).join(' / ')`);
+  await openSettings();
+  let first;
+  for (const theme of ["default", "kronika", "citelny"]) {
+    await pick(theme);
+    assert.equal(await current(), theme);
+    const now = await looks();
+    if (first === undefined) first = now;
+    else assert.equal(now, first, `náhledy se změnily po výběru motivu ${theme}`);
+  }
+  await (await inModal(byText("Zrušit", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+});

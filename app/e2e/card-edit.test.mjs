@@ -50,3 +50,23 @@ test("rozepsaná změna se uloží i při přechodu na jinou osobu", async () =>
   await el(containing("Josef Testovacíová", "h1"));
 });
 
+
+test("zaškrtnutí Uzamčeno na kartě hned zamkne údaje, bez chybové hlášky", async () => {
+  // malé okno, aby karta rolovala; zamknutí nesmí posunout obsah
+  await driver.manage().window().setRect({ width: 1000, height: 500 });
+  const lock = await el(By.xpath(`${editor}//label[normalize-space(.)='uzamčeno']/input`));
+  await driver.executeScript("arguments[0].scrollIntoView({block:'center'})", lock);
+  await driver.sleep(300);
+  const top = () => driver.executeScript("return arguments[0].getBoundingClientRect().top", lock);
+  const before = await top();
+  await lock.click();
+  await el(By.xpath("//span[contains(@class,'flag') and normalize-space(.)='uzamčeno']"));
+  await driver.sleep(600);
+  assert.ok(Math.abs((await top()) - before) < 2, `zamknutí posunulo kartu o ${(await top()) - before} px`);
+  const given = await el(By.xpath(`${editor}//input[@placeholder='Jméno']`));
+  assert.equal(await given.isEnabled(), false, "jméno uzamčené osoby nejde psát");
+  assert.equal((await driver.findElements(By.css(".error, [role=alert]"))).length, 0, "žádná chyba");
+  // odemknutí údaje zase povolí
+  await click(By.xpath(`${editor}//label[normalize-space(.)='uzamčeno']/input`));
+  await driver.wait(async () => given.isEnabled(), 5000, "po odemknutí jde jméno psát");
+});
