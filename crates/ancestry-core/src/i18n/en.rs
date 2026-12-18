@@ -1062,6 +1062,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Person no. {number} was listed as their own parent; this link was left out.",
     ),
     ("import.view_name", "View {n}"),
+    (
+        "import.coords_conflict",
+        "Place {place} has different coordinates for different events in the file; the first ones were kept ({lat}, {lon}).",
+    ),
     ("legacy.missing_file", "File {path} ({name}) is missing."),
     ("legacy.missing_portrait", "Portrait {path} is missing."),
     (
