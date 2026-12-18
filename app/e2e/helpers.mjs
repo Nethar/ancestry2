@@ -115,7 +115,11 @@ function killApp() {
 }
 
 /** Spustí aplikaci před testy souboru a na konci ji zavře. */
-export function useApp() {
+/**
+ * Spustí aplikaci pro testy souboru. `inlineCard`: údaje osoby se upravují přímo
+ * na kartě (výchozí v programu); starší testy upravují osobu tlačítkem Upravit v okně.
+ */
+export function useApp({ inlineCard = false } = {}) {
 before(async () => {
   assert.ok(existsSync(exe), `chybí sestavená aplikace ${exe} (npm run e2e:build)`);
   // zbytek předchozího běhu by převzal spuštění (program běží jen v jednom okně)
@@ -158,6 +162,11 @@ before(async () => {
         .catch(() => false),
     60000,
     "okno programu se nenačetlo",
+  );
+  await driver.executeScript(
+    `localStorage.setItem("cardEditInline", arguments[0] ? "1" : "0");
+     window.dispatchEvent(new StorageEvent("storage", { key: "cardEditInline" }));`,
+    inlineCard,
   );
 }, { timeout: 300000 });
 

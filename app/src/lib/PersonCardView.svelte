@@ -46,6 +46,8 @@
     Warning,
   } from "./types";
   import { featuresIn } from "./features/registry";
+  import CardEditor from "./features/card-edit/CardEditor.svelte";
+  import { inlineCardEditing } from "./features/card-edit/prefs.svelte";
   import type { Feature } from "./features/types";
 
   let {
@@ -71,6 +73,8 @@
   } = $props();
 
   let kinTab = $state<"kin" | "relation" | null>(null);
+  /** Údaje osoby se upravují přímo na kartě (jako v Ancestry 1), viz features/card-edit. */
+  const inline = $derived(inlineCardEditing());
 
   // Otevřené dialogy
   let editing = $state<PersonData | null>(null);
@@ -367,7 +371,11 @@
       </div>
     </div>
     <div class="edit">
-      <button onclick={openEditor}>{t().card.edit}</button>
+      {#if inline}
+        <button class="danger" onclick={deletePerson}>{t().card.deletePerson}</button>
+      {:else}
+        <button onclick={openEditor}>{t().card.edit}</button>
+      {/if}
       <button onclick={() => (summary = { title: t().card.personSummary, family: null, file: p.name })} title={t().card.summaryTitle}>{t().card.summary}</button>
       <button onclick={() => (kinTab = "kin")} title={t().card.kinTitle}>{t().card.kin}</button>
       {#each featuresIn("person", true) as f (f.id)}
@@ -376,7 +384,13 @@
     </div>
   </section>
 
-  {#if card.events.length}
+  {#if inline}
+    <section>
+      {#key p.id}
+        <CardEditor {card} {customLabels} check={checkFor(p.id, null)} sexLock={card.unions.length ? t().card.sexLocked : null} {onchanged} {onerror} />
+      {/key}
+    </section>
+  {:else if card.events.length}
     <section>
       <h2>{t().card.events}</h2>
       {@render events(card.events)}
@@ -438,7 +452,7 @@
     </div>
   </section>
 
-  {#if card.attributes.length}
+  {#if card.attributes.length && !inline}
     <section>
       <h2>{t().card.otherDetails}</h2>
       <dl class="events">
@@ -454,21 +468,21 @@
     </section>
   {/if}
 
-  {#if notes.length}
+  {#if notes.length && !inline}
     <section>
       <h2 class="with-action">{t().card.notes} <SaveTextButton text={notes.map((n) => n.text).join("\n\n")} name={t().card.notesFile(card.person.name)} {onerror} /></h2>
       {#each notes as n}<p class="note">{n.text}</p>{/each}
     </section>
   {/if}
 
-  {#if registry.length}
+  {#if registry.length && !inline}
     <section>
       <h2 class="with-action">{t().card.registry} <SaveTextButton text={registry.map((n) => n.text).join("\n\n")} name={t().card.registryFile(card.person.name)} {onerror} /></h2>
       {#each registry as n}<p class="note">{n.text}</p>{/each}
     </section>
   {/if}
 
-  {#if card.citations?.length}
+  {#if card.citations?.length && !inline}
     <section>
       <h2>{sourcesTx().sources}</h2>
       <CardCitations citations={card.citations} {onerror} />
