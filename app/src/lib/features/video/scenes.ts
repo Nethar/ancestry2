@@ -143,7 +143,7 @@ function wrap(g: G, s: string, size: number, weight: number, family: string, wid
 }
 
 function intro(g: G, w: number, h: number, u: number, t: number, title: string, sub: string) {
-  const a = clamp(t / 0.4) * clamp((2.8 - t) / 0.5);
+  const a = clamp(t / 0.4) * clamp((2.5 - t) / 0.5);
   if (a <= 0) return;
   const lines = wrap(g, title, 6.4 * u, 700, SERIF, w * 0.86);
   lines.forEach((l, i) => text(g, l, w / 2, h * 0.1 + i * 7.4 * u, 6.4 * u, { f: SERIF, w: 700, a }));
@@ -541,7 +541,7 @@ async function journeyScene(i: SceneInput): Promise<Scene> {
   const tileSize = tiles.length ? 256 * 2 ** (z - Math.max(2, Math.min(12, Math.floor(z)))) : 0;
 
   const slot = clamp(15 / stops.length, 0.9, 2.2);
-  const t0 = 2.4;
+  const t0 = 2.7;
   const D = t0 + stops.length * slot + 4.4;
   const progress = (t: number) => (t - t0) / slot; // index zastávky (desetinný)
   const firstYear = stops[0].year;
@@ -668,11 +668,11 @@ async function journeyScene(i: SceneInput): Promise<Scene> {
       if (tiles.length) text(g, "© OpenStreetMap", box.x + box.w - 1.5 * u, box.y + box.h - 2 * u, 1.6 * u, { c: C.mute, al: "right", w: 400 });
 
       // letopočet a popisek
-      if (t > 2.4) {
+      if (t > 2.6) {
         const k = clamp(Math.floor(x), 0, stops.length - 1);
         const prev = stops[Math.max(0, k - 1)].year;
         const yr = Math.round(lerp(prev, stops[k].year, x >= 0 ? ease((x - k) / 0.35) : 0));
-        text(g, String(x < 0 ? firstYear : yr), W / 2, land ? H * 0.07 : H * 0.12, 8 * u, { f: SERIF, w: 700, c: C.acc, a: (t - 2.4) / 0.4 });
+        text(g, String(x < 0 ? firstYear : yr), W / 2, land ? H * 0.07 : H * 0.12, 8 * u, { f: SERIF, w: 700, c: C.acc, a: (t - 2.6) / 0.4 });
         if (x >= 0) {
           const s = stops[k];
           const by = land ? H * 0.92 : H * 0.83;
@@ -714,7 +714,7 @@ async function factsScene(i: SceneInput): Promise<Scene> {
   // nejvýš sedm karet: video má být krátké
   cards.length = Math.min(cards.length, 7);
   const per = 2.3;
-  const t0 = 2.4;
+  const t0 = 2.6;
   const D = t0 + cards.length * per + 3.6;
   const R = Math.min(W, H) * 0.3;
   return {
