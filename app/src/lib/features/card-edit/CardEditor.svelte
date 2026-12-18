@@ -49,7 +49,21 @@
   let busy = false;
   let again = false;
 
-  const json = () => JSON.stringify($state.snapshot(data));
+  const filled = (s: string | undefined) => !!s?.trim();
+  /** Údaje bez prázdných řádků, které uživatel teprve přidal (příčina, svědek, další jméno,
+   *  nová událost …). Takový řádek se neukládá, dokud se nevyplní; jinak by ho jádro zahodilo
+   *  a znovu načtená karta by ho hned po kliknutí smazala. */
+  function compact(d: PersonData): PersonData {
+    return {
+      ...d,
+      names: d.names.filter((n, i) => i === 0 || [n.given, n.surname, n.prefix_title, n.suffix_title].some(filled)),
+      attributes: d.attributes.filter((a) => filled(a.value)),
+      events: d.events
+        .map((e) => ({ ...e, details: e.details.filter((x) => filled(x.value) || x.person) }))
+        .filter((e) => e.id !== null || filled(e.date) || filled(e.place) || filled(e.description) || e.details.length || e.citations?.length),
+    };
+  }
+  const json = () => JSON.stringify(compact($state.snapshot(data) as PersonData));
   const dirty = () => saved !== null && json() !== saved;
 
   /** Výchozí stav až po prvním vykreslení, kdy formulář doplní odvozené údaje (žijící …). */
