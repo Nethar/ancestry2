@@ -3,7 +3,7 @@
 use quick_xml::events::Event;
 use quick_xml::{Reader, XmlVersion};
 
-use super::ncestry;
+use super::extended;
 use super::text::clean;
 use super::{
     LegacyError, LegacyGeneral, LegacyGroup, LegacyLineShape, LegacyMedia, LegacyMediaKind,
@@ -172,7 +172,7 @@ fn period(node: &Node) -> LegacyPeriod {
         from: node.s("From"),
         to: node.s("To"),
         primary: node.attr_bool("Primary"),
-        coords: ncestry::coords_of(node),
+        coords: extended::coords_of(node),
     }
 }
 
@@ -214,7 +214,7 @@ fn person(node: &Node) -> Option<LegacyPerson> {
         first_name: node.s("FirstName"),
         last_name: node.s("LastName"),
         birth_name: node.s("BirthName"),
-        male: !ncestry::is_female(&node.s("Gender")),
+        male: !extended::is_female(&node.s("Gender")),
         prefix: node.s("Prefix"),
         suffix: node.s("Suffix"),
         locked: node.b("Locked"),
@@ -256,15 +256,15 @@ fn person(node: &Node) -> Option<LegacyPerson> {
         documents: numbers("Documents", "DocumentNumber"),
         files: numbers("Files", "FileNumber"),
         birth_coords: birth
-            .and_then(ncestry::coords_of)
-            .or_else(|| ncestry::coords_in(node, &["BirthGPS", "GPS"])),
+            .and_then(extended::coords_of)
+            .or_else(|| extended::coords_in(node, &["BirthGPS", "GPS"])),
         death_coords: death
-            .and_then(ncestry::coords_of)
-            .or_else(|| ncestry::coords_in(node, &["DeathGPS"])),
+            .and_then(extended::coords_of)
+            .or_else(|| extended::coords_in(node, &["DeathGPS"])),
         burial_coords: death
-            .and_then(|d| ncestry::coords_in(d, &["BurialGPS"]))
-            .or_else(|| ncestry::coords_in(node, &["BurialGPS"])),
-        portrait_path: ncestry::portrait_path(node),
+            .and_then(|d| extended::coords_in(d, &["BurialGPS"]))
+            .or_else(|| extended::coords_in(node, &["BurialGPS"])),
+        portrait_path: extended::portrait_path(node),
     })
 }
 
@@ -305,7 +305,7 @@ pub(super) fn parse(xml: &str) -> Result<(LegacyTree, Vec<i64>), LegacyError> {
             active_person: g.i("ActivePerson"),
         };
     }
-    let mut ncestry_links = Vec::new();
+    let mut extended_links = Vec::new();
     for (list, item, kind) in [
         ("Photos", "Photo", LegacyMediaKind::Photo),
         ("Documents", "Document", LegacyMediaKind::Document),
@@ -314,7 +314,7 @@ pub(super) fn parse(xml: &str) -> Result<(LegacyTree, Vec<i64>), LegacyError> {
         if let Some(l) = root.child(list) {
             tree.media
                 .extend(l.children(item).filter_map(|n| media(n, kind)));
-            ncestry_links.extend(ncestry::media(&mut tree, l.children(item), kind));
+            extended_links.extend(extended::media(&mut tree, l.children(item), kind));
         }
     }
     if let Some(groups) = root.child("Groups") {
@@ -347,7 +347,7 @@ pub(super) fn parse(xml: &str) -> Result<(LegacyTree, Vec<i64>), LegacyError> {
             }
         }
     }
-    ncestry::link_media(&mut tree, ncestry_links);
+    extended::link_media(&mut tree, extended_links);
     if let Some(ps) = root.child("Partnerships") {
         for p in ps.children("Partnership") {
             let (Some(partner1), Some(partner2)) = (p.i("Partner1"), p.i("Partner2")) else {
@@ -365,9 +365,9 @@ pub(super) fn parse(xml: &str) -> Result<(LegacyTree, Vec<i64>), LegacyError> {
                 priest: p.s("Priest"),
                 witnesses: p.s("Witnesses"),
                 divorce_date: p.s("DivorceDate"),
-                wedding_coords: ncestry::coords_in(p, &["WeddingGPS", "GPS"]),
+                wedding_coords: extended::coords_in(p, &["WeddingGPS", "GPS"]),
             });
-            ncestry::partnership_kind(p, tree.partnerships.last_mut().expect("právě přidaný"));
+            extended::partnership_kind(p, tree.partnerships.last_mut().expect("právě přidaný"));
         }
     }
     if let Some(trees) = root.child("Trees") {

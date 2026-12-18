@@ -18,7 +18,8 @@ export interface TablePreview {
   total: number;
 }
 
-export type TableFormat = "xlsx" | "csv";
+/** Formát souboru; „txt“ je text oddělený tabulátory jako v Ancestry 1 (jádro ho zapisuje jako CSV). */
+export type TableFormat = "xlsx" | "csv" | "txt";
 export type Delimiter = "semicolon" | "comma" | "tab" | "space";
 
 /** Nastavení, které si okno pamatuje. */
