@@ -1,6 +1,6 @@
 //! Místa: Správa míst (údaje, další názvy, sloučení variant, mazání) a mapa.
 
-use ancestry_core::places::{PlaceData, PlaceInfo, PlaceUse};
+use atavia_core::places::{PlaceData, PlaceInfo, PlaceUse};
 use tauri::State;
 
 use crate::{AppState, Edited, UiError, mutate, read_tree};
@@ -75,15 +75,15 @@ pub(crate) fn place_delete(
 
 /// Hledání v přibaleném seznamu obcí ČR a SR (souřadnice bez internetu).
 #[tauri::command]
-pub(crate) fn place_lookup(query: String) -> Vec<ancestry_core::places::gazetteer::GazetteerHit> {
-    ancestry_core::places::gazetteer::lookup(&query, 12)
+pub(crate) fn place_lookup(query: String) -> Vec<atavia_core::places::gazetteer::GazetteerHit> {
+    atavia_core::places::gazetteer::lookup(&query, 12)
 }
 
 /// Návrhy souřadnic pro místa bez souřadnic.
 #[tauri::command]
 pub(crate) fn place_coord_proposals(
     state: State<AppState>,
-) -> Result<Vec<ancestry_core::places::gazetteer::CoordinateProposal>, UiError> {
+) -> Result<Vec<atavia_core::places::gazetteer::CoordinateProposal>, UiError> {
     read_tree(&state, |s| s.coordinate_proposals())
 }
 
@@ -105,7 +105,7 @@ pub(crate) fn map_data(
     persons: Option<Vec<i64>>,
     kinds: Option<Vec<String>>,
     state: State<AppState>,
-) -> Result<ancestry_core::places::MapData, UiError> {
+) -> Result<atavia_core::places::MapData, UiError> {
     read_tree(&state, |s| s.map_data(persons.as_deref(), kinds.as_deref()))
 }
 
@@ -207,7 +207,7 @@ async fn download_tile(z: u8, x: u32, y: u32) -> Option<Vec<u8>> {
             }
             reqwest::Client::builder()
                 .user_agent(concat!(
-                    "Ancestry/",
+                    "Atavia/",
                     env!("CARGO_PKG_VERSION"),
                     " (genealogy desktop app; +https://github.com/nethar/atavia)"
                 ))

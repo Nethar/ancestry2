@@ -1,4 +1,4 @@
-//! Video z rodokmenu (jádro: `ancestry_core::video`). Snímky kreslí a kóduje okno
+//! Video z rodokmenu (jádro: `atavia_core::video`). Snímky kreslí a kóduje okno
 //! programu (WebCodecs); sem přijde hotové MP4 k uložení. Kde prohlížeč kódovat
 //! neumí (část Linuxů), pošle okno snímky jako JPEG a video složí `ffmpeg`.
 
@@ -7,8 +7,8 @@ use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
 
-use ancestry_core::calendar::Ymd;
-use ancestry_core::video::{VideoData, VideoOptions};
+use atavia_core::calendar::Ymd;
+use atavia_core::video::{VideoData, VideoOptions};
 use tauri::State;
 use tauri::ipc::{InvokeBody, Request};
 
@@ -25,7 +25,7 @@ pub fn video_data(
 }
 
 fn save_failed(detail: impl std::fmt::Display) -> UiError {
-    ui_error(ancestry_core::tr!("app.save_failed", detail = detail))
+    ui_error(atavia_core::tr!("app.save_failed", detail = detail))
 }
 
 /// Cesta z hlavičky `path` (v okně zakódovaná přes encodeURIComponent).
@@ -68,8 +68,7 @@ fn body<'a>(request: &'a Request<'a>) -> Result<&'a [u8], UiError> {
 #[tauri::command]
 pub fn video_save(request: Request<'_>) -> Result<(), UiError> {
     let path = header_path(&request)?;
-    ancestry_core::safety::write_bytes_atomic(Path::new(&path), body(&request)?)
-        .map_err(save_failed)
+    atavia_core::safety::write_bytes_atomic(Path::new(&path), body(&request)?).map_err(save_failed)
 }
 
 static FFMPEG: Mutex<Option<Child>> = Mutex::new(None);

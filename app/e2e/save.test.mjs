@@ -1,4 +1,4 @@
-// Ukládání: rodokmen z Ancestry 1 (.rodx) se uloží jako .ancestry, úpravy se ukládají
+// Ukládání: rodokmen z Ancestry 1 (.rodx) se uloží jako .atavia, úpravy se ukládají
 // průběžně a po znovuotevření zůstanou; Uložit jako do téhož souboru nic nepokazí.
 // Data jsou syntetická.
 import { test } from "node:test";
@@ -22,9 +22,9 @@ import {
 useApp();
 
 const inside = (locator) => By.xpath("." + locator.value);
-const dir = mkdtempSync(path.join(os.tmpdir(), "ancestry-e2e-save-"));
+const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-save-"));
 const legacy = path.join(dir, "stary.rodx");
-const saved = path.join(dir, "Nový rodokmen.ancestry");
+const saved = path.join(dir, "Nový rodokmen.atavia");
 
 writeFileSync(
   legacy,
@@ -57,7 +57,7 @@ async function reopen(file, name) {
 }
 
 test("chybějící naposledy otevřený soubor se nezaloží jako prázdný rodokmen", async () => {
-  const missing = path.join(dir, "presunuty.ancestry");
+  const missing = path.join(dir, "presunuty.atavia");
   await reopen(missing, "Přesunutý");
   await el(containing("Otevřete rodokmen"));
   await new Promise((r) => setTimeout(r, 1000));

@@ -16,5 +16,6 @@ pub mod sources;
 pub mod support;
 pub mod system;
 pub mod trees;
+pub mod updates;
 pub mod video;
 pub mod web;

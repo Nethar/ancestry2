@@ -1,6 +1,6 @@
 //! Podpořte Atavii: údaje pro dobrovolný příspěvek (QR platba).
 
-use ancestry_core::support::{self, Currency, Payment};
+use atavia_core::support::{self, Currency, Payment};
 
 /// Platba na účet autora v korunách nebo eurech s volitelnou částkou.
 #[tauri::command]

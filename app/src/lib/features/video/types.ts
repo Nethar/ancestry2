@@ -1,4 +1,4 @@
-// Typy videa z rodokmenu (odpovídají ancestry_core::video) a volby okna.
+// Typy videa z rodokmenu (odpovídají atavia_core::video) a volby okna.
 
 export type Sex = "Male" | "Female" | "Unknown";
 export type LivingMode = "first_name" | "hide" | "show";
@@ -88,7 +88,7 @@ export interface VideoOptions {
   signature: boolean;
 }
 
-const KEY = "ancestry.video";
+const KEY = "atavia.video";
 
 export function loadOptions(): VideoOptions {
   const d: VideoOptions = { concept: "tree", format: "916", generations: 5, living: "first_name", signature: true };
