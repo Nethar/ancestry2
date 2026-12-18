@@ -12,7 +12,9 @@ use serde::{Deserialize, Serialize};
 use crate::store::{Store, StoreError};
 
 pub mod gazetteer;
+pub(crate) mod gedcom;
 pub mod map;
+pub(crate) mod merge;
 pub use map::{MapData, MapEvent, MapPath, MapPlace};
 
 /// Rozšíření tabulky míst (verze schématu 5). Volá se při založení nového

@@ -45,14 +45,24 @@ pub enum TextField {
 }
 
 impl TextField {
-    /// Dotaz vracející dvojice (osoba, text) pro dané pole.
-    fn sql(self) -> String {
+    /// Dotaz vracející dvojice (osoba, text) pro dané pole. Při `wide` se u míst
+    /// hledá i v jiných názvech místa a v názvech nadřazených míst.
+    fn sql(self, wide: bool) -> String {
+        let sql = self.base_sql(if wide { "wide" } else { "place" });
+        if wide && sql.contains("wide pl") {
+            format!("{WIDE_PLACES} {sql}")
+        } else {
+            sql
+        }
+    }
+
+    fn base_sql(self, place: &str) -> String {
         // Události rodiny (sňatek) patří oběma partnerům.
         const PARTNERS: &str = "(SELECT id, partner1 AS pid FROM family WHERE partner1 IS NOT NULL
              UNION ALL SELECT id, partner2 FROM family WHERE partner2 IS NOT NULL)";
         let event_place = |kind: &str| {
             format!(
-                "SELECT e.person_id, pl.name FROM event e JOIN place pl ON pl.id = e.place_id
+                "SELECT e.person_id, pl.name FROM event e JOIN {place} pl ON pl.id = e.place_id
                  WHERE e.kind = '{kind}' AND e.person_id IS NOT NULL"
             )
         };
@@ -71,7 +81,7 @@ impl TextField {
         let description = |kind: &str| {
             format!(
                 "SELECT e.person_id, trim(e.description || ' ' || coalesce(pl.name, ''))
-                 FROM event e LEFT JOIN place pl ON pl.id = e.place_id
+                 FROM event e LEFT JOIN {place} pl ON pl.id = e.place_id
                  WHERE e.kind = '{kind}' AND e.person_id IS NOT NULL"
             )
         };
@@ -100,7 +110,7 @@ impl TextField {
             TextField::BurialPlace => event_place("burial"),
             TextField::DeathCause => person_detail("cause"),
             TextField::MarriagePlace => format!(
-                "SELECT p.pid, pl.name FROM event e JOIN place pl ON pl.id = e.place_id
+                "SELECT p.pid, pl.name FROM event e JOIN {place} pl ON pl.id = e.place_id
                  JOIN {PARTNERS} p ON p.id = e.family_id WHERE e.kind = 'marriage'"
             ),
             TextField::Officiant => family_detail("officiant"),
@@ -121,11 +131,33 @@ impl TextField {
     }
 }
 
+/// Místa s rozšířeným názvem pro hledání: „Brno (Brünn, Morava, Česko)“ – vlastní
+/// název, jiné a historické názvy a názvy všech nadřazených míst (i jejich jiné názvy).
+const WIDE_PLACES: &str = "WITH RECURSIVE
+    up(start, id, depth) AS (
+        SELECT id, id, 0 FROM place
+        UNION SELECT up.start, p.parent, up.depth + 1 FROM up JOIN place p ON p.id = up.id
+              WHERE p.parent IS NOT NULL AND up.depth < 50),
+    alias(start, n, depth) AS (
+        SELECT up.start, pl.name, up.depth FROM up JOIN place pl ON pl.id = up.id
+              WHERE up.depth > 0
+        UNION ALL SELECT up.start, pn.name, up.depth FROM up
+              JOIN place_name pn ON pn.place_id = up.id),
+    wide(id, name) AS (
+        SELECT p.id, p.name || coalesce(' (' || (SELECT group_concat(n, ', ') FROM
+            (SELECT a.n FROM alias a WHERE a.start = p.id AND a.n <> p.name
+             AND trim(a.n) <> '' GROUP BY a.n ORDER BY min(a.depth), a.n)) || ')', '')
+        FROM place p)";
+
 /// Hledání slov. Osoba vyhovuje, když každé slovo najde v některém ze zvolených polí.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TextQuery {
     pub text: String,
     pub fields: Vec<TextField>,
+    /// U míst hledat i v jiných (historických, cizojazyčných) názvech a v nadřazených
+    /// místech, takže „Morava“ najde i narozené v Brně.
+    #[serde(default)]
+    pub place_hierarchy: bool,
 }
 
 /// Datum, podle kterého se hledá.
@@ -268,7 +300,7 @@ impl Store {
         // pro každou osobu: která slova se našla a ve kterých údajích
         let mut found: HashMap<PersonId, (Vec<bool>, Vec<HitMatch>)> = HashMap::new();
         for field in fields {
-            for (id, value) in self.field_rows(&field.sql())? {
+            for (id, value) in self.field_rows(&field.sql(query.place_hierarchy))? {
                 let folded = fold(&value);
                 let hits: Vec<usize> = words
                     .iter()

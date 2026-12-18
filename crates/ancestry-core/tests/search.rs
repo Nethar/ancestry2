@@ -150,6 +150,7 @@ fn text_search_in_chosen_fields_ignores_diacritics() {
         f.s.search_text(&TextQuery {
             text: text.into(),
             fields: fields.to_vec(),
+            place_hierarchy: false,
         })
         .unwrap()
     };
@@ -182,9 +183,69 @@ fn text_search_in_chosen_fields_ignores_diacritics() {
         f.s.search_text(&TextQuery {
             text: "  ".into(),
             fields: vec![TextField::Given],
+            place_hierarchy: false,
         })
         .is_err()
     );
+}
+
+#[test]
+fn place_search_can_include_parent_places_and_other_names() {
+    use ancestry_core::places::{PlaceData, PlaceName};
+    let mut f = family();
+    let places = f.s.places_overview().unwrap();
+    let id = |name: &str| places.iter().find(|p| p.data.name == name).unwrap().id;
+    let morava =
+        f.s.add_place(&PlaceData {
+            name: "Morava".into(),
+            kind: "region".into(),
+            ..Default::default()
+        })
+        .unwrap();
+    let mut brno = places
+        .iter()
+        .find(|p| p.data.name == "Brno")
+        .unwrap()
+        .data
+        .clone();
+    brno.parent = Some(morava);
+    brno.names.push(PlaceName {
+        name: "Brünn".into(),
+        lang: "de".into(),
+        ..Default::default()
+    });
+    f.s.update_place(id("Brno"), &brno).unwrap();
+    fn q(s: &Store, text: &str, wide: bool) -> ancestry_core::search::SearchResult {
+        s.search_text(&TextQuery {
+            text: text.into(),
+            fields: vec![TextField::BirthPlace],
+            place_hierarchy: wide,
+        })
+        .unwrap()
+    }
+    // bez volby jen podle vlastního názvu místa
+    assert!(q(&f.s, "morava", false).hits.is_empty());
+    assert!(q(&f.s, "brunn", false).hits.is_empty());
+    // s volbou najde i narozené v podřízeném místě a podle jiného názvu
+    let r = q(&f.s, "morava", true);
+    assert_eq!(ids(&r), [f.petr, f.eva, f.karel]);
+    assert_eq!(r.hits[0].matches[0].value, "Brno (Brünn, Morava)");
+    assert_eq!(ids(&q(&f.s, "brunn", true)), [f.petr, f.eva, f.karel]);
+    // jiný název nadřazeného místa platí i pro podřízená místa
+    let mut m = PlaceData {
+        name: "Morava".into(),
+        kind: "region".into(),
+        ..Default::default()
+    };
+    m.names.push(PlaceName {
+        name: "Moravia".into(),
+        lang: "en".into(),
+        ..Default::default()
+    });
+    f.s.update_place(morava, &m).unwrap();
+    assert_eq!(ids(&q(&f.s, "moravia", true)), [f.petr, f.eva, f.karel]);
+    // ostatní místa se nemění
+    assert_eq!(ids(&q(&f.s, "trebic", true)), [f.jan]);
 }
 
 #[test]
