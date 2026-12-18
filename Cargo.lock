@@ -45,45 +45,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "ancestry-core"
-version = "2.0.103"
-dependencies = [
- "encoding_rs",
- "krilla",
- "krilla-svg",
- "qrcode",
- "quick-xml",
- "resvg",
- "rusqlite",
- "serde",
- "serde_json",
- "sha2",
- "thiserror 2.0.21",
- "unicode-normalization",
- "usvg",
- "zip",
-]
-
-[[package]]
-name = "ancestry2"
-version = "2.0.103"
-dependencies = [
- "ancestry-core",
- "reqwest",
- "rustls",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
- "tauri-plugin-opener",
- "tauri-plugin-process",
- "tauri-plugin-single-instance",
- "tauri-plugin-updater",
- "tauri-plugin-window-state",
-]
-
-[[package]]
 name = "android_system_properties"
 version = "0.1.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -239,6 +200,45 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "atavia"
+version = "2.0.105"
+dependencies = [
+ "atavia-core",
+ "reqwest",
+ "rustls",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tauri-plugin-opener",
+ "tauri-plugin-process",
+ "tauri-plugin-single-instance",
+ "tauri-plugin-updater",
+ "tauri-plugin-window-state",
+]
+
+[[package]]
+name = "atavia-core"
+version = "2.0.105"
+dependencies = [
+ "encoding_rs",
+ "krilla",
+ "krilla-svg",
+ "qrcode",
+ "quick-xml",
+ "resvg",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror 2.0.21",
+ "unicode-normalization",
+ "usvg",
+ "zip",
 ]
 
 [[package]]

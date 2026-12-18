@@ -56,4 +56,4 @@ jobs:
         run: cargo test --workspace
       - name: Pomalé testy na velkých rodokmenech (jen main)
         if: github.ref == 'refs/heads/main'
-        run: cargo test -p ancestry-core --test generated -- --ignored
+        run: cargo test -p atavia-core --test generated -- --ignored

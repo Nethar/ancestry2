@@ -21,7 +21,7 @@ import {
 
 useApp();
 
-const dir = mkdtempSync(path.join(os.tmpdir(), "ancestry-e2e-smoke-"));
+const dir = mkdtempSync(path.join(os.tmpdir(), "atavia-e2e-smoke-"));
 const file = path.join(dir, "generovany.rodx");
 
 /** Rodokmen o čtyřech generacích: každý pár má tři děti, děti si berou partnery zvenku. */

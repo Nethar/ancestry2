@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 import { Builder, By, Capabilities, Key, until } from "selenium-webdriver";
 
 const root = path.resolve(import.meta.dirname, "../..");
-export const exe = path.join(root, "target", "debug", process.platform === "win32" ? "ancestry2.exe" : "ancestry2");
+export const exe = path.join(root, "target", "debug", process.platform === "win32" ? "atavia.exe" : "atavia");
 const driverBin = path.join(os.homedir(), ".cargo", "bin", process.platform === "win32" ? "tauri-driver.exe" : "tauri-driver");
 
 let driverProc;
@@ -160,11 +160,11 @@ before(async () => {
   const args = process.env.NATIVE_DRIVER ? ["--native-driver", process.env.NATIVE_DRIVER] : [];
   // Na Linuxu vlastní skupina procesů: na konci se ukončí i aplikace, která by
   // jinak mohla zůstat viset a držet výstup testů otevřený (běh by se nezastavil).
-  // ANCESTRY_E2E: program nevyskakuje s oknem Tip dne při spuštění.
+  // ATAVIA_E2E: program nevyskakuje s oknem Tip dne při spuštění.
   driverProc = spawn(process.env.TAURI_DRIVER ?? driverBin, args, {
     stdio: ["ignore", "inherit", "inherit"],
     detached: process.platform !== "win32",
-    env: { ...process.env, ANCESTRY_E2E: "1" },
+    env: { ...process.env, ATAVIA_E2E: "1" },
   });
   // místo pevného čekání: tauri-driver je připravený, jakmile přijímá spojení
   await waitPort(true, 10000);

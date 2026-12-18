@@ -10,14 +10,14 @@ základu.
 ## Technologie
 
 - **Tauri 2**: nativní aplikace pro všechny tři systémy z jednoho kódu.
-- **Rust** (`crates/ancestry-core`): datový model, soubor `.atavia` (SQLite; dřívější `.ancestry` je týž formát),
+- **Rust** (`crates/atavia-core`): datový model, soubor `.atavia` (SQLite; dřívější `.ancestry` je týž formát),
   importy a exporty, generování PDF. Nezávislé na uživatelském rozhraní.
 - **Svelte + TypeScript** (`app/`): uživatelské rozhraní.
 
 ## Struktura
 
 ```
-crates/ancestry-core/   jádro (knihovna v Rustu) a jeho testy
+crates/atavia-core/   jádro (knihovna v Rustu) a jeho testy
 app/                    uživatelské rozhraní (SvelteKit)
 app/src-tauri/          desktopová aplikace (Tauri), propojuje UI s jádrem
 .github/workflows/      CI (testy při každém pushi), testovací verze (build po každé

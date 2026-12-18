@@ -1,16 +1,18 @@
 # Pokyny pro práci v repozitáři
 
-- Atavia 2 (dříve Ancestry 2) je kompletní remake programu Ancestry 1.0. Návrh a plán po etapách je
+- Atavia 2 je kompletní remake programu Ancestry 1.0. Návrh a plán po etapách je
   v návrhovém dokumentu projektu; starý program je v repozitáři `nethar/ancestry`
   (adresář `Ancestry`), slouží jen jako zdroj funkcí a formátu souborů.
 - Repozitář je veřejný. Nikdy necommitovat testovací rodokmeny (`.rod`, `.rodz`,
-  `.rodx`, `.ged`, `.ancestry`) ani jiná osobní data. Testy používají jen
+  `.rodx`, `.ged`, `.atavia`, `.ancestry`) ani jiná osobní data. Testy používají jen
   syntetická data vytvořená v kódu.
 - Texty pro uživatele a komentáře česky, identifikátory v kódu anglicky.
-- Jádro (`crates/ancestry-core`) nesmí záviset na Tauri ani UI.
-- Vnitřní názvy z doby Ancestry 2 zůstávají záměrně: crate `ancestry-core`, identifikátor
-  `cz.nethar.ancestry` (podle něj se hledá nastavení a funguje aktualizace). Soubory
-  `.ancestry` jsou týž formát jako `.atavia` a musí se dál otevírat.
+- Jádro (`crates/atavia-core`) nesmí záviset na Tauri ani UI.
+- Program se dřív jmenoval Ancestry 2. Ve jménech souborů, cest, klíčů a identifikátorů se
+  používá jen `atavia` (identifikátor `cz.nethar.atavia`). Starý název zůstává jen tam, kde jde
+  o Ancestry 1 a jeho formáty, a u přípony `.ancestry`, která je týž formát jako `.atavia`
+  a musí se dál otevírat. Převod ze starého identifikátoru (`src-tauri/src/rename.rs`,
+  `app/src/lib/renameBridge.ts`) je dočasný.
 - Před commitem: `cargo fmt --all`, `cargo clippy --workspace --all-targets -- -D warnings`,
   `cargo test --workspace`, v `app/`: `npm run check`.
 
@@ -20,7 +22,7 @@ Na programu pracuje souběžně víc větví. Aby se nepotkávaly, platí:
 
 - **Jedna funkce = vlastní soubory.** Každý blok má svůj adresář a sdílené soubory
   mění jen minimálně:
-  - jádro: `crates/ancestry-core/src/<blok>/` (moduly `gedcom`, `web`, `calendar`,
+  - jádro: `crates/atavia-core/src/<blok>/` (moduly `gedcom`, `web`, `calendar`,
     `search`, `media` jsou už zapsané v `lib.rs`; další podmoduly patří do adresáře bloku),
   - příkazy Tauri: `app/src-tauri/src/features/<blok>.rs`; příkazy se zapisují do
     `generate_handler!` v `lib.rs` **jen do vyhrazeného místa svého bloku**,
@@ -43,7 +45,7 @@ Na programu pracuje souběžně víc větví. Aby se nepotkávaly, platí:
   (`git merge origin/main`, ne rebase sdílených větví) a nechat projít CI. Spojuje se
   squash merge. Konflikt ve sdíleném souboru se řeší ve prospěch obou změn, nikdy
   zahozením cizí.
-- **Číslo verze** má tvar `2.x.y`: `2` navazuje na Ancestry 2, `x` se zvyšuje jen při velkých změnách
+- **Číslo verze** má tvar `2.x.y`: `2` navazuje na Ancestry 2 (dřívější název), `x` se zvyšuje jen při velkých změnách
   (zatím `0`), `y` roste s každým spojeným PR a s novým `x` začíná znovu od `0`. `y` zvyšuje
   automat po spojení do `main` (job `version` v `nightly.yml`, commit „Verze …“), **PR číslo
   verze nemění**, takže se kvůli verzi nemusí znovu začleňovat `main`. Verze je ve všech souborech
@@ -70,15 +72,15 @@ Program je v jazycích cs, sk, en, de, pl, fr, pt (`app/src/lib/i18n`). Zdrojem 
   (biřmování = confirmation, oddávající = officiant …). U víceznačných klíčů
   napsat do `cs.ts` komentář, kde se text zobrazuje.
 - **Texty z jádra** (hlášky, kroky historie, shrnutí, PDF, exporty) jsou v
-  `crates/ancestry-core/src/i18n/cs.rs` jako dvojice `("oblast.klíč", "šablona {parametr}")`,
+  `crates/atavia-core/src/i18n/cs.rs` jako dvojice `("oblast.klíč", "šablona {parametr}")`,
   ostatní jazyky ve stejně stavěných `sk.rs`, `en.rs` … (chybějící klíč se vezme z češtiny).
   V kódu `tr!("klíč", parametr = hodnota)`, s množným číslem `trn!("klíč", n)`
   (tvary `klíč#one`, `#few`, `#many`, `#other`), podle pohlaví `trs!("klíč", Some(sex))`
   (tvary `klíč@m`, `@f`, `@u`). Jazyk jádru nastavuje rozhraní (`set_language`).
   Test `keys_exist` hlídá, že každý použitý klíč je v `cs.rs`. Příkazy v `app/src-tauri`
-  berou hlášky také odtud (`ancestry_core::tr!`).
+  berou hlášky také odtud (`atavia_core::tr!`).
 - Názvy příbuzenských vztahů se netvoří z katalogu, ale pravidly jazyka v
-  `crates/ancestry-core/src/kin/<jazyk>.rs` (`cs.rs`, `sk.rs`, `en.rs`, `de.rs`, `fr.rs`, `pl.rs`, `pt.rs`; jazyky bez vlastního souboru zatím `en.rs`);
+  `crates/atavia-core/src/kin/<jazyk>.rs` (`cs.rs`, `sk.rs`, `en.rs`, `de.rs`, `fr.rs`, `pl.rs`, `pt.rs`; jazyky bez vlastního souboru zatím `en.rs`);
   nový jazyk přidá soubor a větev v `kin/mod.rs`.
 - Lidové názvy výročí svatby (`wedding.N`) se berou jen z vlastního jazyka (bez
   náhrady češtinou); jazyk uvede jen ta výročí, která jeho tradice zná.
