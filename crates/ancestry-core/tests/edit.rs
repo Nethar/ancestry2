@@ -595,3 +595,94 @@ fn identifiers_are_unique_and_editable() {
     s.undo().unwrap();
     assert_eq!(ident(&s, a), "N-1");
 }
+
+/// Uzamčená osoba (jako v Ancestry 1): údaje a vazby nelze měnit, dokud se neodemkne.
+#[test]
+fn locked_person_is_protected() {
+    let mut s = Store::in_memory().unwrap();
+    let jan = s
+        .create_person(&person("Jan", "Zamčený", Sex::Male, "1890"))
+        .unwrap();
+    let marie = s
+        .add_relative(
+            jan,
+            Relative::Partner,
+            &RelativeSource::New(person("Marie", "Zamčená", Sex::Female, "1895")),
+        )
+        .unwrap();
+    let family = s.person_card(jan).unwrap().unwrap().unions[0].family_id;
+    let petr = s
+        .add_relative(
+            jan,
+            Relative::Child {
+                family: Some(family),
+            },
+            &RelativeSource::New(person("Petr", "Zamčený", Sex::Male, "1920")),
+        )
+        .unwrap();
+
+    s.set_locked(jan, true).unwrap();
+    assert!(s.is_locked(jan).unwrap());
+    assert!(s.person_card(jan).unwrap().unwrap().locked);
+    assert!(s.history_state().undo.unwrap().contains("Jan Zamčený"));
+
+    // úprava údajů odmítnuta, hláška jmenuje osobu
+    let mut data = person("Johann", "Zamčený", Sex::Male, "1890");
+    data.locked = true;
+    let e = s.update_person(jan, &data).unwrap_err().to_string();
+    assert!(e.contains("Jan Zamčený") && e.contains("uzamčen"), "{e}");
+    // vazby uzamčené osoby
+    assert!(s.remove_child(family, petr).is_err());
+    assert!(s.remove_partner(family, marie).is_err());
+    assert!(s.update_family(family, UnionKind::Partners, &[]).is_err());
+    assert!(s.move_union(jan, family, 1).is_err());
+    assert!(s.set_identifier(jan, "X1").is_err());
+    assert!(
+        s.add_relative(
+            jan,
+            Relative::Parent,
+            &RelativeSource::New(person("Otec", "Zamčený", Sex::Male, "1860"))
+        )
+        .is_err()
+    );
+    // uzamčenou osobu nelze připojit jako dítě (změnili by se jí rodiče)
+    let anna = s
+        .create_person(&person("Anna", "Volná", Sex::Female, "1900"))
+        .unwrap();
+    s.set_locked(anna, true).unwrap();
+    assert!(
+        s.add_relative(
+            jan,
+            Relative::Child {
+                family: Some(family)
+            },
+            &RelativeSource::Existing(anna)
+        )
+        .is_err()
+    );
+    // nové dítě nebo partnera přidat jde, stejně jako u Ancestry 1
+    s.add_relative(
+        jan,
+        Relative::Child {
+            family: Some(family),
+        },
+        &RelativeSource::New(person("Karel", "Zamčený", Sex::Male, "1925")),
+    )
+    .unwrap();
+    // ostatní osoby se upravují normálně
+    s.update_person(petr, &person("Petr", "Zamčený", Sex::Male, "1921"))
+        .unwrap();
+
+    // odemčení přes formulář je dovolené, pak jdou úpravy
+    let mut unlocked = person("Jan", "Zamčený", Sex::Male, "1890");
+    unlocked.locked = false;
+    s.update_person(jan, &unlocked).unwrap();
+    assert!(!s.is_locked(jan).unwrap());
+    s.set_identifier(jan, "X1").unwrap();
+    // zámek jde vrátit přes Zpět
+    s.undo().unwrap();
+    s.undo().unwrap();
+    assert!(s.is_locked(jan).unwrap());
+    // smazat uzamčenou osobu jádro dovolí (rozhraní se zeptá)
+    s.delete_person(jan).unwrap();
+}

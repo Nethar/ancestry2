@@ -36,6 +36,12 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Ce numéro est déjà attribué à une autre personne.",
     ),
     ("edit.no_person", "La personne n’existe pas."),
+    (
+        "edit.locked",
+        "La fiche de {name} est verrouillée. Déverrouillez-la pour modifier ses données ou ses liens.",
+    ),
+    ("history.lock_person", "verrouillage de"),
+    ("history.unlock_person", "déverrouillage de"),
     ("edit.no_family", "La famille n’existe pas."),
     ("history.add_person", "ajout de la personne"),
     ("history.edit_person", "modification de"),

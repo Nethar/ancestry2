@@ -779,8 +779,58 @@ impl Store {
         self.edit(&label, |c| insert_person(c, data))
     }
 
+    /// Je osoba uzamčená? Uzamčené osobě (jako v Ancestry 1) nelze měnit údaje
+    /// ani vazby na rodiče a partnery, dokud se neodemkne; smazat ji lze.
+    pub fn is_locked(&self, id: PersonId) -> Result<bool, StoreError> {
+        Ok(self
+            .conn
+            .query_row("SELECT locked FROM person WHERE id = ?1", [id], |r| {
+                r.get(0)
+            })
+            .optional()?
+            .unwrap_or(false))
+    }
+
+    /// Chyba, pokud je některá z osob uzamčená.
+    fn ensure_unlocked(&self, ids: &[PersonId]) -> Result<(), StoreError> {
+        for &id in ids {
+            if self.is_locked(id)? {
+                return Err(err(tr!("edit.locked", name = self.stored_name(id))));
+            }
+        }
+        Ok(())
+    }
+
+    /// Partneři svazku (pro kontrolu zámku před úpravou svazku).
+    fn union_partner_ids(&self, family: FamilyId) -> Result<Vec<PersonId>, StoreError> {
+        let (p1, p2) = partners(&self.conn, family)?;
+        Ok(p1.into_iter().chain(p2).collect())
+    }
+
+    /// Uzamkne nebo odemkne osobu.
+    pub fn set_locked(&mut self, id: PersonId, locked: bool) -> Result<(), StoreError> {
+        let step = if locked {
+            tr!("history.lock_person")
+        } else {
+            tr!("history.unlock_person")
+        };
+        let label = with_name(&step, &self.stored_name(id));
+        self.edit(&label, |c| {
+            sex_of(c, id)?;
+            c.execute(
+                "UPDATE person SET locked = ?2 WHERE id = ?1",
+                params![id, locked],
+            )?;
+            Ok(())
+        })
+    }
+
     /// Uloží údaje osoby z formuláře (jména, události, další údaje, poznámky).
+    /// Uzamčenou osobu lze takto jen odemknout (s `data.locked == false`).
     pub fn update_person(&mut self, id: PersonId, data: &PersonData) -> Result<(), StoreError> {
+        if data.locked {
+            self.ensure_unlocked(&[id])?;
+        }
         let label = with_name(&tr!("history.edit_person"), &data_name(data));
         self.edit(&label, |c| {
             sex_of(c, id)?;
@@ -818,6 +868,21 @@ impl Store {
             RelativeSource::Existing(id) => self.stored_name(*id),
             RelativeSource::New(data) => data_name(data),
         };
+        // uzamčené osobě nelze měnit rodiče; připojené existující osobě také ne
+        let changes_parents_of_anchor = match relative {
+            Relative::Parent => true,
+            Relative::Sibling => birth_family(&self.conn, anchor)?.is_none(),
+            _ => false,
+        };
+        if changes_parents_of_anchor {
+            self.ensure_unlocked(&[anchor])?;
+        }
+        if let (RelativeSource::Existing(other), false) = (
+            source,
+            matches!(relative, Relative::Parent | Relative::Partner),
+        ) {
+            self.ensure_unlocked(&[*other])?;
+        }
         let anchor_name = self.stored_name(anchor);
         let label = with_name(&label, &name);
         let label = if anchor_name.is_empty() {
@@ -926,6 +991,9 @@ impl Store {
 
     /// Zruší vazbu dítěte na rodinu (osoba zůstane v rodokmenu).
     pub fn remove_child(&mut self, family: FamilyId, child: PersonId) -> Result<(), StoreError> {
+        let mut ids = self.union_partner_ids(family)?;
+        ids.push(child);
+        self.ensure_unlocked(&ids)?;
         self.edit(&tr!("history.remove_child"), |c| {
             c.execute(
                 "DELETE FROM family_child WHERE family_id = ?1 AND person_id = ?2",
@@ -937,6 +1005,9 @@ impl Store {
 
     /// Odebere osobu z rodiny jako partnera či rodiče (osoba zůstane v rodokmenu).
     pub fn remove_partner(&mut self, family: FamilyId, person: PersonId) -> Result<(), StoreError> {
+        let mut ids = self.union_partner_ids(family)?;
+        ids.push(person);
+        self.ensure_unlocked(&ids)?;
         self.edit(&tr!("history.remove_link"), |c| {
             drop_childless_unions(c, person, Some(family))?;
             c.execute(
@@ -954,6 +1025,7 @@ impl Store {
     /// Změní identifikátor osoby (ID z Ancestry 1); musí být v rodokmenu jedinečný.
     /// Prázdný text vrátí výchozí identifikátor (číslo osoby).
     pub fn set_identifier(&mut self, person: PersonId, ident: &str) -> Result<(), StoreError> {
+        self.ensure_unlocked(&[person])?;
         let ident = ident.trim();
         let label = with_name(&tr!("history.change_ident"), &self.stored_name(person));
         self.edit(&label, |c| {
@@ -988,6 +1060,7 @@ impl Store {
         family: FamilyId,
         delta: i64,
     ) -> Result<(), StoreError> {
+        self.ensure_unlocked(&[person])?;
         self.edit(&tr!("history.reorder_partners"), |c| {
             let mut ids: Vec<FamilyId> = c
                 .prepare(
@@ -1023,6 +1096,8 @@ impl Store {
         kind: UnionKind,
         events: &[EventData],
     ) -> Result<(), StoreError> {
+        let ids = self.union_partner_ids(family)?;
+        self.ensure_unlocked(&ids)?;
         self.edit(&tr!("history.edit_union"), |c| {
             partners(c, family)?;
             c.execute(

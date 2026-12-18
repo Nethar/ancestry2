@@ -36,6 +36,12 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Diese Kennung hat bereits eine andere Person.",
     ),
     ("edit.no_person", "Die Person existiert nicht."),
+    (
+        "edit.locked",
+        "{name} ist gesperrt. Daten und Beziehungen lassen sich erst nach dem Entsperren ändern.",
+    ),
+    ("history.lock_person", "Sperren von"),
+    ("history.unlock_person", "Entsperren von"),
     ("edit.no_family", "Die Familie existiert nicht."),
     ("history.add_person", "Neue Person"),
     ("history.edit_person", "Bearbeitung von"),

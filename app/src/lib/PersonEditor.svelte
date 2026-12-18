@@ -34,6 +34,9 @@
   let naming = $state<number | null | false>(false);
   const original = data.sex;
   const sexLocked = $derived(!!sexLock && original !== null);
+  /** Uzamčená osoba: údaje jdou měnit až po zrušení zaškrtnutí Uzamčeno (jako v Ancestry 1). */
+  const wasLocked = data.locked;
+  const frozen = $derived(wasLocked && data.locked);
 
   let warnings = $state<Warning[]>([]);
   let checkTimer: ReturnType<typeof setTimeout> | undefined;
@@ -104,17 +107,19 @@
       {#each general as w}<li>⚠ {w.message}</li>{/each}
     </ul>
   {/if}
+  {#if frozen}<p class="locked-note">🔒 {t().editor.lockedNote}</p>{/if}
   <fieldset class="row sex">
     <legend>{t().editor.sex}</legend>
-    <label title={sexLocked ? sexLock : undefined}><input type="radio" bind:group={data.sex} value="Male" disabled={sexLocked && original !== "Male"} /> {t().editor.male}</label>
-    <label title={sexLocked ? sexLock : undefined}><input type="radio" bind:group={data.sex} value="Female" disabled={sexLocked && original !== "Female"} /> {t().editor.female}</label>
-    <label title={sexLocked ? sexLock : undefined}><input type="radio" bind:group={data.sex} value={null} disabled={sexLocked} /> {t().editor.unknownSex}</label>
+    <label title={sexLocked ? sexLock : undefined}><input type="radio" bind:group={data.sex} value="Male" disabled={frozen || (sexLocked && original !== "Male")} /> {t().editor.male}</label>
+    <label title={sexLocked ? sexLock : undefined}><input type="radio" bind:group={data.sex} value="Female" disabled={frozen || (sexLocked && original !== "Female")} /> {t().editor.female}</label>
+    <label title={sexLocked ? sexLock : undefined}><input type="radio" bind:group={data.sex} value={null} disabled={frozen || sexLocked} /> {t().editor.unknownSex}</label>
     {#if sexLocked}<span class="lock-note" title={sexLock}>🔒</span>{/if}
     <span class="spacer"></span>
-    <label><input type="checkbox" bind:checked={data.living} /> {t().editor.living}</label>
+    <label><input type="checkbox" bind:checked={data.living} disabled={frozen} /> {t().editor.living}</label>
     {#if !compact}<label><input type="checkbox" bind:checked={data.locked} /> {t().editor.locked}</label>{/if}
   </fieldset>
 
+  <fieldset class="body" disabled={frozen}>
   <section>
     {#each data.names as n, i (i)}
       <div class="name-head">
@@ -195,6 +200,7 @@
       <div class="citations"><CitationsEditor bind:citations={data.citations} /></div>
     </section>
   {/if}
+  </fieldset>
 </div>
 
 {#if naming !== false && onedited}
@@ -207,7 +213,13 @@
     background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-border);
   }
   .form { display: flex; flex-direction: column; gap: 1rem; }
-  fieldset { border: none; padding: 0; margin: 0; }
+  fieldset { border: none; padding: 0; margin: 0; min-width: 0; }
+  .body { display: flex; flex-direction: column; gap: 1rem; }
+  .body:disabled { opacity: 0.6; }
+  .locked-note {
+    margin: 0; padding: 0.5rem 0.75rem; border-radius: 0.4rem; font-size: 0.85rem;
+    background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-border);
+  }
   .citations { display: flex; flex-direction: column; gap: 0.3rem; }
   legend { float: left; margin-right: 0.75rem; color: var(--muted); }
   .row { display: flex; gap: 0.9rem; align-items: center; flex-wrap: wrap; }
