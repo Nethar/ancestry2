@@ -1,8 +1,8 @@
 // Jedno číslo verze ve všech souborech (Cargo.toml, Cargo.lock, app/package.json,
 // app/package-lock.json, tauri.conf.json).
 // node .github/scripts/version.mjs                  vypíše verzi a ověří, že všude souhlasí
-// node .github/scripts/version.mjs bump             zvýší poslední číslo (2.0.0-alpha.2 → 2.0.0-alpha.3)
-// node .github/scripts/version.mjs 2.0.0-alpha.2    nastaví novou verzi všude
+// node .github/scripts/version.mjs bump             zvýší poslední číslo (2.0.4 → 2.0.5)
+// node .github/scripts/version.mjs 2.1.0            nastaví novou verzi všude
 // node .github/scripts/version.mjs --newer-than origin/main
 //                                                   ověří, že verze je vyšší než ve zadané revizi (CI u PR)
 import { execFileSync } from "node:child_process";
@@ -53,7 +53,7 @@ function single(v) {
 function set(next) {
   // Tauri (MSI) i updater chtějí semver; předběžná verze jen jako -alpha.N, -beta.N, -rc.N
   if (!semverRe.test(next)) {
-    console.error(`Neplatná verze ${next}; použijte např. 2.0.0-alpha.2 nebo 2.0.0`);
+    console.error(`Neplatná verze ${next}; použijte např. 2.0.5 nebo 2.1.0`);
     process.exit(1);
   }
   writeFile(paths.cargo, readFile(paths.cargo).replace(cargoRe, `$1${next}$3`));
@@ -69,7 +69,7 @@ function set(next) {
   console.log(`Verze nastavena na ${next}.`);
 }
 
-/** 2.0.0-alpha.2 → 2.0.0-alpha.3, 2.0.0 → 2.0.1 */
+/** 2.0.4 → 2.0.5 (u předběžné verze 2.1.0-beta.1 → 2.1.0-beta.2) */
 function bumped(version) {
   return version.replace(/(\d+)$/, (n) => String(Number(n) + 1));
 }

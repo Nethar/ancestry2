@@ -1,7 +1,7 @@
 name: Vydání
 
 # Plný build pro Windows, macOS a Linux při tagu verze (např. v2.0.0)
-# nebo ručně. Verze s pomlčkou (2.0.0-beta.1) se vydají jako předběžné.
+# nebo ručně. Verze s pomlčkou (2.1.0-beta.1) se vydají jako předběžné.
 on:
   push:
     tags: ["v*"]
