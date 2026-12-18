@@ -35,6 +35,11 @@ Na programu pracuje souběžně víc větví. Aby se nepotkávaly, platí:
     `showTree`, `notify` …). Typy a popisky funkce patří do její složky,
   - testy ovládání: vlastní soubor `app/e2e/<funkce>.test.mjs` (vzor `about.test.mjs`,
     pomůcky v `helpers.mjs`).
+- **Nabídky**: lišta v okně (`menu/MenuBar.svelte`, Windows a Linux) a systémová lišta na Macu
+  (`menu/nativeMenu.ts`) se staví ze stejných dat (`menu/layout.ts`, `MenuEntry` v `menu/types.ts`).
+  Položky, texty a jejich pořadí se mění jen v `layout.ts`, nikdy jen v jedné z lišt. Nový údaj
+  v `MenuEntry` se doplní do `FIELDS` v `nativeMenu.ts` (jinak neprojde `npm run check`), a mění-li
+  text položky, i do `plainText`. Shodu obou lišt hlídá test `e2e/menu-sync.test.mjs`.
 - **Úpravy rodokmenu** jdou vždy přes `Store::edit(popis, |conn| …)`, aby fungovalo
   Zpět/Znovu a historie změn; popis kroku česky a se jménem osoby. V Tauri přes `mutate`.
 - **Změny schématu databáze** (`store.rs`, `SCHEMA_VERSION`) a sdílených souborů

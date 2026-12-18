@@ -25,6 +25,18 @@ export type MenuEntry =
       submenu?: MenuEntry[];
     };
 
+/** Položka nabídky kromě oddělovače. */
+export type MenuItem = Exclude<MenuEntry, { separator: true }>;
+
+/**
+ * Text položky jedním řetězcem, pro místa, která neumí šedý doplněk ani odznak
+ * (systémová lišta na Macu, test shody obou lišt): „Název — doplněk (3)“.
+ */
+export function plainText(e: { label: string; detail?: string; badge?: number }): string {
+  const label = e.detail ? `${e.label} — ${e.detail}` : e.label;
+  return e.badge ? `${label} (${e.badge})` : label;
+}
+
 /** Nabídka v liště. */
 export interface TopMenu {
   id: string;
