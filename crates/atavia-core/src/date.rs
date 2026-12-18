@@ -1,0 +1,559 @@
+//! Genealogické datum: může být neúplné (jen rok), přibližné nebo rozmezí.
+//! Pokrývá varianty ze staré verze (před, po, okolo, mezi, odhad, vypočteno,
+//! text) a odpovídá datům v GEDCOM 7.
+
+use serde::{Deserialize, Serialize};
+
+/// Jednoduché datum, ve kterém může chybět den nebo měsíc.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct PartialDate {
+    pub year: i32,
+    pub month: Option<u8>,
+    pub day: Option<u8>,
+}
+
+impl PartialDate {
+    pub fn year(year: i32) -> Self {
+        Self {
+            year,
+            month: None,
+            day: None,
+        }
+    }
+
+    pub fn ymd(year: i32, month: u8, day: u8) -> Self {
+        Self {
+            year,
+            month: Some(month),
+            day: Some(day),
+        }
+    }
+
+    /// Hodnota pro řazení: chybějící měsíc/den se bere jako začátek.
+    pub fn sort_key(&self) -> i64 {
+        self.year as i64 * 10_000
+            + self.month.unwrap_or(0) as i64 * 100
+            + self.day.unwrap_or(0) as i64
+    }
+}
+
+/// Upřesnění data.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum DateQualifier {
+    Exact,
+    About,
+    Estimated,
+    Calculated,
+    Before,
+    After,
+}
+
+/// Datum události.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum GenDate {
+    /// Jedno datum s upřesněním.
+    Single {
+        date: PartialDate,
+        qualifier: DateQualifier,
+    },
+    /// Mezi dvěma daty (GEDCOM `BET … AND …`).
+    Between { from: PartialDate, to: PartialDate },
+    /// Období od–do (GEDCOM `FROM … TO …`), např. bydliště.
+    Period {
+        from: Option<PartialDate>,
+        to: Option<PartialDate>,
+    },
+    /// Volný text, který nejde rozumně převést.
+    Text(String),
+}
+
+impl GenDate {
+    pub fn exact(date: PartialDate) -> Self {
+        GenDate::Single {
+            date,
+            qualifier: DateQualifier::Exact,
+        }
+    }
+
+    /// Klíč pro chronologické řazení (`None` u čistého textu).
+    pub fn sort_key(&self) -> Option<i64> {
+        match self {
+            GenDate::Single { date, .. } => Some(date.sort_key()),
+            GenDate::Between { from, .. } => Some(from.sort_key()),
+            GenDate::Period { from, to } => from.or(*to).map(|d| d.sort_key()),
+            GenDate::Text(_) => None,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn partial_dates_sort_chronologically() {
+        let a = GenDate::exact(PartialDate::year(1890));
+        let b = GenDate::exact(PartialDate::ymd(1890, 3, 12));
+        let c = GenDate::Between {
+            from: PartialDate::year(1891),
+            to: PartialDate::year(1893),
+        };
+        assert!(a.sort_key() < b.sort_key());
+        assert!(b.sort_key() < c.sort_key());
+        assert_eq!(GenDate::Text("za Rakouska".into()).sort_key(), None);
+    }
+}
+
+/// Odstraní diakritiku z písmen jazyků programu (pro porovnávání klíčových slov).
+fn fold(s: &str) -> String {
+    s.chars()
+        .map(|c| match c {
+            'á' | 'ä' | 'à' | 'â' | 'ã' | 'ą' => 'a',
+            'č' | 'ç' | 'ć' => 'c',
+            'ď' => 'd',
+            'é' | 'ě' | 'è' | 'ê' | 'ë' | 'ę' => 'e',
+            'í' | 'î' | 'ï' => 'i',
+            'ľ' | 'ĺ' | 'ł' => 'l',
+            'ň' | 'ń' => 'n',
+            'ó' | 'ô' | 'ö' | 'õ' => 'o',
+            'ř' | 'ŕ' => 'r',
+            'š' | 'ś' => 's',
+            'ť' => 't',
+            'ú' | 'ů' | 'ü' | 'û' | 'ù' => 'u',
+            'ý' => 'y',
+            'ž' | 'ź' | 'ż' => 'z',
+            c => c,
+        })
+        .collect()
+}
+
+/// Rozebere datum typu `26.6.1917`, `?.6.1917`, `6.1917`, `1917`, `r. 1712`.
+/// Toleruje chyby ze staré verze (`12.3..1890`, `3.4 .1890`, `12.3:1890`).
+fn parse_simple(s: &str) -> Option<PartialDate> {
+    let s = s.trim();
+    let s = s.strip_prefix("r.").unwrap_or(s).trim();
+    let s = s.strip_prefix("roku").unwrap_or(s).trim();
+    let parts: Vec<&str> = s
+        .split(|c: char| c == '.' || c == ':' || c == '/' || c.is_whitespace())
+        .filter(|p| !p.is_empty())
+        .collect();
+    if parts.is_empty() || parts.len() > 3 {
+        return None;
+    }
+    let num = |p: &str| -> Option<Option<u32>> {
+        if p.chars().all(|c| c == '?') {
+            Some(None)
+        } else {
+            p.parse::<u32>().ok().map(Some)
+        }
+    };
+    let year = parts.last()?.parse::<i32>().ok()?;
+    if !(1..=9999).contains(&year) {
+        return None;
+    }
+    let mut date = PartialDate::year(year);
+    match parts.len() {
+        2 => date.month = num(parts[0])?.map(|m| m as u8),
+        3 => {
+            date.day = num(parts[0])?.map(|d| d as u8);
+            date.month = num(parts[1])?.map(|m| m as u8);
+        }
+        _ => {}
+    }
+    if date.month.is_some_and(|m| !(1..=12).contains(&m))
+        || date.day.is_some_and(|d| !(1..=31).contains(&d))
+    {
+        return None;
+    }
+    if date.month.is_none() {
+        date.day = None;
+    }
+    Some(date)
+}
+
+impl GenDate {
+    /// Převede datum zapsané v Ancestry 1 (česky i ve tvaru GEDCOM).
+    /// Vrátí `None` pro prázdný text nebo samotný otazník.
+    pub fn parse_legacy(text: &str) -> Option<GenDate> {
+        let raw = text.trim();
+        if raw.is_empty() || raw.chars().all(|c| c == '?') {
+            return None;
+        }
+        let folded = fold(&raw.to_lowercase());
+        let words: Vec<&str> = folded.split_whitespace().collect();
+
+        // mezi X a Y / BET X AND Y (i slovensky, německy, polsky, francouzsky, portugalsky)
+        if matches!(
+            words.first(),
+            Some(&("mezi" | "bet" | "between" | "medzi" | "zwischen" | "miedzy" | "entre"))
+        ) {
+            let rest = words[1..].join(" ");
+            for sep in [" a ", " and ", " und ", " et ", " e "] {
+                if let Some((a, b)) = rest.split_once(sep)
+                    && let (Some(from), Some(to)) = (parse_simple(a), parse_simple(b))
+                {
+                    return Some(GenDate::Between { from, to });
+                }
+            }
+            return Some(GenDate::Text(raw.to_string()));
+        }
+        // od X do Y / FROM X TO Y (von X bis Y, de X à Y, de X até Y)
+        if matches!(words.first(), Some(&("od" | "from" | "von" | "de"))) {
+            let rest = words[1..].join(" ");
+            for sep in [" do ", " to ", " bis ", " a ", " ate "] {
+                if let Some((a, b)) = rest.split_once(sep) {
+                    return Some(GenDate::Period {
+                        from: parse_simple(a),
+                        to: parse_simple(b),
+                    });
+                }
+            }
+            if let Some(from) = parse_simple(&rest) {
+                return Some(GenDate::Period {
+                    from: Some(from),
+                    to: None,
+                });
+            }
+        }
+        // do Y / TO Y (bis Y, jusqu'à Y, até Y)
+        if matches!(
+            words.first(),
+            Some(&("do" | "to" | "bis" | "jusqu'a" | "jusqu’a" | "jusqu'au" | "jusqu'en" | "ate"))
+        ) && let Some(to) = parse_simple(&words[1..].join(" "))
+        {
+            return Some(GenDate::Period {
+                from: None,
+                to: Some(to),
+            });
+        }
+        // X – Y (tak období zapisuje import ze staré verze)
+        for sep in [" – ", " - ", " — "] {
+            if let Some((a, b)) = folded.split_once(sep)
+                && let (Some(from), Some(to)) = (parse_simple(a), parse_simple(b))
+            {
+                return Some(GenDate::Period {
+                    from: Some(from),
+                    to: Some(to),
+                });
+            }
+        }
+
+        // „odvozeno 12.3.1890 (z textu matriky)“: datum odvozené z textu (GEDCOM `INT`)
+        // se počítá jako přesné, vysvětlení v závorce se pro řazení vynechá
+        if matches!(
+            words.first(),
+            Some(
+                &("odvozeno"
+                    | "odvodene"
+                    | "int"
+                    | "interpreted"
+                    | "abgeleitet"
+                    | "wywodzone"
+                    | "retirado"
+                    | "interprete"
+                    | "interpretado")
+            )
+        ) {
+            let rest = words[1..].join(" ");
+            let date = rest.split('(').next().unwrap_or_default();
+            return Some(match parse_simple(date) {
+                Some(date) => GenDate::exact(date),
+                None => GenDate::Text(raw.to_string()),
+            });
+        }
+
+        // Upřesnění data v jazycích programu (cs, sk, en/GEDCOM, de, pl, fr, pt).
+        let qualifier = match words.first() {
+            Some(&("pred" | "bef" | "before" | "vor" | "przed" | "avant" | "antes")) => {
+                Some(DateQualifier::Before)
+            }
+            Some(&("po" | "aft" | "after" | "nach" | "apres" | "depois")) => {
+                Some(DateQualifier::After)
+            }
+            Some(
+                &("okolo" | "asi" | "cca" | "cca." | "kolem" | "priblizne" | "abt" | "about"
+                | "um" | "etwa" | "ca" | "ca." | "ok." | "vers" | "env." | "environ" | "cerca"
+                | "c."),
+            ) => Some(DateQualifier::About),
+            Some(
+                &("odhadem" | "odhadom" | "est" | "estimated" | "geschatzt" | "estime"
+                | "estimado" | "szacunkowo"),
+            ) => Some(DateQualifier::Estimated),
+            Some(
+                &("spocteno" | "vypocteno" | "vypocitane" | "cal" | "calculated" | "berechnet"
+                | "calcule" | "calculado" | "obliczono" | "wyliczono"),
+            ) => Some(DateQualifier::Calculated),
+            _ => None,
+        };
+        let (qualifier, rest) = match qualifier {
+            // „antes de 1890“, „cerca de 1890“ (portugalsky)
+            Some(q) if words.get(1) == Some(&"de") => (q, words[2..].join(" ")),
+            Some(q) => (q, words[1..].join(" ")),
+            None => (DateQualifier::Exact, words.join(" ")),
+        };
+        // „1890 ?“ = nejisté datum
+        let (rest, uncertain) = match rest.strip_suffix('?') {
+            Some(r) if !r.trim().is_empty() && !r.trim_end().ends_with('.') => {
+                (r.trim().to_string(), true)
+            }
+            _ => (rest, false),
+        };
+        match parse_simple(&rest) {
+            Some(date) => {
+                let qualifier = if uncertain && qualifier == DateQualifier::Exact {
+                    DateQualifier::About
+                } else {
+                    qualifier
+                };
+                Some(GenDate::Single { date, qualifier })
+            }
+            None => Some(GenDate::Text(raw.to_string())),
+        }
+    }
+}
+
+#[cfg(test)]
+mod legacy_tests {
+    use super::*;
+
+    #[test]
+    fn interpreted_dates_are_exact() {
+        for text in [
+            "odvozeno 12.3.1890 (z matriky)",
+            "odvodené 12.3.1890",
+            "INT 12.3.1890 (text)",
+            "abgeleitet 12.3.1890",
+        ] {
+            assert_eq!(
+                single(text),
+                (PartialDate::ymd(1890, 3, 12), DateQualifier::Exact),
+                "{text}"
+            );
+        }
+        assert!(matches!(
+            GenDate::parse_legacy("odvozeno z matriky"),
+            Some(GenDate::Text(_))
+        ));
+    }
+
+    fn single(text: &str) -> (PartialDate, DateQualifier) {
+        match GenDate::parse_legacy(text) {
+            Some(GenDate::Single { date, qualifier }) => (date, qualifier),
+            other => panic!("{text:?} -> {other:?}"),
+        }
+    }
+
+    /// Upřesnění dat zapsaná v jiných jazycích programu se poznají stejně jako česká.
+    #[test]
+    fn parses_qualifiers_in_other_languages() {
+        for (text, q) in [
+            ("um 1890", DateQualifier::About),
+            ("ca. 1890", DateQualifier::About),
+            ("vers 1890", DateQualifier::About),
+            ("około 1890", DateQualifier::About),
+            ("cerca de 1890", DateQualifier::About),
+            ("vor 1890", DateQualifier::Before),
+            ("avant 1890", DateQualifier::Before),
+            ("przed 1890", DateQualifier::Before),
+            ("antes de 1890", DateQualifier::Before),
+            ("nach 1890", DateQualifier::After),
+            ("après 1890", DateQualifier::After),
+            ("depois de 1890", DateQualifier::After),
+            ("geschätzt 1890", DateQualifier::Estimated),
+            ("estimé 1890", DateQualifier::Estimated),
+            ("berechnet 1890", DateQualifier::Calculated),
+            ("odhadom 1890", DateQualifier::Estimated),
+            ("estimated 1890", DateQualifier::Estimated),
+            ("vypočítané 1890", DateQualifier::Calculated),
+            ("calculated 1890", DateQualifier::Calculated),
+            ("szacunkowo 1890", DateQualifier::Estimated),
+            ("obliczono 1890", DateQualifier::Calculated),
+            ("estimado 1890", DateQualifier::Estimated),
+            ("calculado 1890", DateQualifier::Calculated),
+        ] {
+            assert_eq!(single(text), (PartialDate::year(1890), q), "{text}");
+        }
+        let between = GenDate::Between {
+            from: PartialDate::year(1850),
+            to: PartialDate::year(1860),
+        };
+        for text in [
+            "zwischen 1850 und 1860",
+            "entre 1850 et 1860",
+            "entre 1850 e 1860",
+            "między 1850 a 1860",
+            "medzi 1850 a 1860",
+        ] {
+            assert_eq!(GenDate::parse_legacy(text), Some(between.clone()), "{text}");
+        }
+        let period = GenDate::Period {
+            from: Some(PartialDate::year(1850)),
+            to: Some(PartialDate::year(1860)),
+        };
+        for text in [
+            "von 1850 bis 1860",
+            "de 1850 à 1860",
+            "de 1850 a 1860",
+            "de 1850 até 1860",
+            "od 1850 do 1860",
+        ] {
+            assert_eq!(GenDate::parse_legacy(text), Some(period.clone()), "{text}");
+        }
+        for text in ["bis 1860", "jusqu'à 1860", "jusqu’à 1860", "até 1860"] {
+            assert_eq!(
+                GenDate::parse_legacy(text),
+                Some(GenDate::Period {
+                    from: None,
+                    to: Some(PartialDate::year(1860))
+                }),
+                "{text}"
+            );
+        }
+    }
+
+    /// Slova, kterými program v každém jazyce zapisuje upřesnění data (`gdate.*`),
+    /// musí jít přečíst zpět.
+    #[test]
+    fn reads_back_dates_written_in_every_language() {
+        use crate::i18n::{Lang, lookup_in};
+        let fill = |key: &str, lang: Lang| {
+            lookup_in(lang, &[key])
+                .replace("{date}", "1890")
+                .replace("{from}", "1850")
+                .replace("{to}", "1860")
+        };
+        for lang in Lang::ALL {
+            for (key, q) in [
+                ("gdate.about", DateQualifier::About),
+                ("gdate.estimated", DateQualifier::Estimated),
+                ("gdate.calculated", DateQualifier::Calculated),
+                ("gdate.before", DateQualifier::Before),
+                ("gdate.after", DateQualifier::After),
+            ] {
+                let text = fill(key, lang);
+                assert_eq!(
+                    single(&text),
+                    (PartialDate::year(1890), q),
+                    "{lang:?} {text}"
+                );
+            }
+            let text = fill("gdate.between", lang);
+            assert_eq!(
+                GenDate::parse_legacy(&text),
+                Some(GenDate::Between {
+                    from: PartialDate::year(1850),
+                    to: PartialDate::year(1860)
+                }),
+                "{lang:?} {text}"
+            );
+            let text = fill("gdate.from", lang);
+            assert_eq!(
+                GenDate::parse_legacy(&text),
+                Some(GenDate::Period {
+                    from: Some(PartialDate::year(1890)),
+                    to: None
+                }),
+                "{lang:?} {text}"
+            );
+            let text = fill("gdate.to", lang);
+            assert_eq!(
+                GenDate::parse_legacy(&text),
+                Some(GenDate::Period {
+                    from: None,
+                    to: Some(PartialDate::year(1890))
+                }),
+                "{lang:?} {text}"
+            );
+        }
+    }
+
+    #[test]
+    fn parses_old_formats() {
+        assert_eq!(
+            single("26.6.1917"),
+            (PartialDate::ymd(1917, 6, 26), DateQualifier::Exact)
+        );
+        assert_eq!(single("1917").0, PartialDate::year(1917));
+        assert_eq!(
+            single("?.6.1917").0,
+            PartialDate {
+                year: 1917,
+                month: Some(6),
+                day: None
+            }
+        );
+        assert_eq!(
+            single("6.1917").0,
+            PartialDate {
+                year: 1917,
+                month: Some(6),
+                day: None
+            }
+        );
+        assert_eq!(
+            single("okolo 1850"),
+            (PartialDate::year(1850), DateQualifier::About)
+        );
+        assert_eq!(
+            single(" před r.1712"),
+            (PartialDate::year(1712), DateQualifier::Before)
+        );
+        assert_eq!(single("pred r.1712").1, DateQualifier::Before);
+        assert_eq!(single("12.3..1890").0, PartialDate::ymd(1890, 3, 12));
+        assert_eq!(single("3.4 .1890").0, PartialDate::ymd(1890, 4, 3));
+        assert_eq!(single("12.3:1890").0, PartialDate::ymd(1890, 3, 12));
+        assert_eq!(
+            single("1890 ?"),
+            (PartialDate::year(1890), DateQualifier::About)
+        );
+        assert_eq!(single("ABT 1850").1, DateQualifier::About);
+        assert_eq!(single("about 1850").1, DateQualifier::About);
+        assert_eq!(single("približne 1850").1, DateQualifier::About);
+        assert_eq!(single("before 1850").1, DateQualifier::Before);
+    }
+
+    #[test]
+    fn parses_ranges_and_text() {
+        for text in ["medzi 1850 a 1860", "between 1850 and 1860"] {
+            assert_eq!(
+                GenDate::parse_legacy(text),
+                Some(GenDate::Between {
+                    from: PartialDate::year(1850),
+                    to: PartialDate::year(1860)
+                }),
+                "{text}"
+            );
+        }
+        assert_eq!(
+            GenDate::parse_legacy("mezi 1850 a 1860"),
+            Some(GenDate::Between {
+                from: PartialDate::year(1850),
+                to: PartialDate::year(1860)
+            })
+        );
+        assert_eq!(
+            GenDate::parse_legacy("do 1980"),
+            Some(GenDate::Period {
+                from: None,
+                to: Some(PartialDate::year(1980))
+            })
+        );
+        assert_eq!(
+            GenDate::parse_legacy("1970 – 3.1980"),
+            Some(GenDate::Period {
+                from: Some(PartialDate::year(1970)),
+                to: Some(PartialDate {
+                    year: 1980,
+                    month: Some(3),
+                    day: None
+                })
+            })
+        );
+        assert_eq!(GenDate::parse_legacy("?"), None);
+        assert_eq!(GenDate::parse_legacy(""), None);
+        assert_eq!(
+            GenDate::parse_legacy("za Rakouska"),
+            Some(GenDate::Text("za Rakouska".into()))
+        );
+    }
+}

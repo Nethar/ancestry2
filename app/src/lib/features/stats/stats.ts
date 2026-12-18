@@ -1,4 +1,4 @@
-// Typy statistiky rodokmenu a četností jmen (ancestry_core::calendar::stats, names).
+// Typy statistiky rodokmenu a četností jmen (atavia_core::calendar::stats, names).
 import { locale } from "$lib/i18n";
 import { months, weekdays, type Block } from "../anniversaries/calendar";
 import { tx } from "./texts";

@@ -9,7 +9,7 @@
     <glob pattern="*.atavia"/>
     <glob pattern="*.ancestry"/>
   </mime-type>
-  <mime-type type="application/x-ancestry-legacy">
+  <mime-type type="application/x-atavia-legacy">
     <comment>Ancestry 1 family tree</comment>
     <comment xml:lang="cs">Rodokmen z Ancestry 1</comment>
     <comment xml:lang="sk">Rodokmeň z Ancestry 1</comment>

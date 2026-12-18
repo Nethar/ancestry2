@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Atavia 2",
   "version": "2.0.105",
-  "identifier": "cz.nethar.ancestry",
+  "identifier": "cz.nethar.atavia",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -86,7 +86,7 @@
         "name": "Rodokmen Ancestry 1",
         "description": "Rodokmen z Ancestry 1",
         "role": "Editor",
-        "mimeType": "application/x-ancestry-legacy",
+        "mimeType": "application/x-atavia-legacy",
         "rank": "Default"
       }
     ],
@@ -118,8 +118,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEVDNTFCN0Y3OUMzQjEzNzIKUldSeUV6dWM5N2RSN0lTSGMvTU9qYWNXYUgzYllHYy93TnRPU1Vlcyt1aE5kM2VUeEZQVW5qeHcK",
       "endpoints": [
-        "https://github.com/nethar/atavia/releases/download/nightly/latest.json",
-        "https://github.com/nethar/ancestry2/releases/download/nightly/latest.json"
+        "https://github.com/nethar/atavia/releases/download/nightly/latest.json"
       ],
       "windows": {
         "installMode": "passive"

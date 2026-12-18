@@ -1,4 +1,5 @@
 mod features;
+mod rename;
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -7,9 +8,9 @@ use std::sync::{Mutex, OnceLock};
 /// Handle aplikace pro zálohy z míst, kam se nepředává.
 static APP: OnceLock<tauri::AppHandle> = OnceLock::new();
 
-use ancestry_core::legacy::LegacyError;
-use ancestry_core::render::{PdfOptions, RenderError, svg_to_pdf, svg_to_png};
-use ancestry_core::{
+use atavia_core::legacy::LegacyError;
+use atavia_core::render::{PdfOptions, RenderError, svg_to_pdf, svg_to_png};
+use atavia_core::{
     EventData, HistoryState, ImportError, ImportReport, PersonCard, PersonData, PersonSummary,
     Relative, RelativeSource, Store, Suggestions, TreeGraph, TreeOptions, TreeStats, UnionKind,
     Warning,
@@ -39,21 +40,6 @@ pub(crate) struct OpenTree {
 const BACKUP_EVERY: std::time::Duration = std::time::Duration::from_secs(15 * 60);
 const BACKUPS_RECENT: usize = 10;
 const BACKUPS_DAILY: usize = 30;
-
-/// Dočasný most pro přejmenování (Ancestry 2 → Atavia 2): uloží nastavení z localStorage
-/// do složky dat budoucího identifikátoru `cz.nethar.atavia`, odkud ho nová verze načte.
-#[tauri::command]
-fn rename_bridge_save(app: tauri::AppHandle, json: String) -> Result<(), String> {
-    let dir = app
-        .path()
-        .data_dir()
-        .map_err(|e| e.to_string())?
-        .join("cz.nethar.atavia");
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let tmp = dir.join("nastaveni-z-ancestry.json.tmp");
-    std::fs::write(&tmp, json).map_err(|e| e.to_string())?;
-    std::fs::rename(&tmp, dir.join("nastaveni-z-ancestry.json")).map_err(|e| e.to_string())
-}
 
 fn backups_root(app: &tauri::AppHandle) -> Option<PathBuf> {
     app.path().app_data_dir().ok().map(|d| d.join("Zálohy"))
@@ -99,7 +85,7 @@ fn maybe_backup(app: &tauri::AppHandle, tree: &mut OpenTree, force: bool) {
     let password = tree.store.password().map(str::to_string);
     // záloha se čte ze souboru vlastním spojením, takže program mezitím dál pracuje
     std::thread::spawn(move || {
-        let result = ancestry_core::safety::Backups::new(&root, &path).create_from_file(
+        let result = atavia_core::safety::Backups::new(&root, &path).create_from_file(
             &path,
             password.as_deref(),
             BACKUPS_RECENT,
@@ -122,7 +108,7 @@ struct AppInfo {
 /// Jazyk textů, které vytváří jádro (hlášky, historie, shrnutí, PDF, export).
 #[tauri::command]
 fn set_language(lang: String) {
-    ancestry_core::i18n::set_language(ancestry_core::i18n::Lang::from_code(&lang));
+    atavia_core::i18n::set_language(atavia_core::i18n::Lang::from_code(&lang));
 }
 
 /// Základní informace o programu pro okno „O programu“.
@@ -131,8 +117,8 @@ fn app_info(app: tauri::AppHandle) -> AppInfo {
     AppInfo {
         // Verze z tauri.conf.json (testovací buildy mají číslo buildu navíc).
         app_version: app.package_info().version.to_string(),
-        core_version: ancestry_core::VERSION,
-        file_extension: ancestry_core::FILE_EXTENSION,
+        core_version: atavia_core::VERSION,
+        file_extension: atavia_core::FILE_EXTENSION,
     }
 }
 
@@ -148,8 +134,8 @@ impl From<ImportError> for UiError {
         let code = match &e {
             ImportError::Legacy(LegacyError::PasswordRequired) => "password_required",
             ImportError::Legacy(LegacyError::WrongPassword) => "wrong_password",
-            ImportError::Store(ancestry_core::StoreError::PasswordRequired) => "password_required",
-            ImportError::Store(ancestry_core::StoreError::WrongPassword) => "wrong_password",
+            ImportError::Store(atavia_core::StoreError::PasswordRequired) => "password_required",
+            ImportError::Store(atavia_core::StoreError::WrongPassword) => "wrong_password",
             _ => "error",
         };
         UiError {
@@ -159,13 +145,13 @@ impl From<ImportError> for UiError {
     }
 }
 
-impl From<ancestry_core::StoreError> for UiError {
-    fn from(e: ancestry_core::StoreError) -> Self {
+impl From<atavia_core::StoreError> for UiError {
+    fn from(e: atavia_core::StoreError) -> Self {
         UiError {
             code: match e {
-                ancestry_core::StoreError::Damaged(_) => "damaged",
-                ancestry_core::StoreError::PasswordRequired => "password_required",
-                ancestry_core::StoreError::WrongPassword => "wrong_password",
+                atavia_core::StoreError::Damaged(_) => "damaged",
+                atavia_core::StoreError::PasswordRequired => "password_required",
+                atavia_core::StoreError::WrongPassword => "wrong_password",
                 _ => "error",
             },
             message: e.to_string(),
@@ -205,7 +191,7 @@ pub(crate) fn overview(
         name: store
             .meta("name")?
             .or(file_name)
-            .unwrap_or_else(|| ancestry_core::tr!("app.untitled")),
+            .unwrap_or_else(|| atavia_core::tr!("app.untitled")),
         path: tree.path.as_ref().map(|p| p.to_string_lossy().into_owned()),
         unsaved_import: tree.path.is_none(),
         stats: store.stats()?,
@@ -233,12 +219,12 @@ fn open_tree(
     if !path.is_file() {
         return Err(UiError {
             code: "not_found",
-            message: ancestry_core::tr!("app.file_missing", path = path.display()),
+            message: atavia_core::tr!("app.file_missing", path = path.display()),
         });
     }
     let is_new = path
         .extension()
-        .is_some_and(|e| ancestry_core::is_tree_extension(&e.to_string_lossy()));
+        .is_some_and(|e| atavia_core::is_tree_extension(&e.to_string_lossy()));
     let (tree, report) = if is_new {
         (
             OpenTree {
@@ -250,7 +236,7 @@ fn open_tree(
             None,
         )
     } else {
-        let (mut store, report) = ancestry_core::import_legacy_file(&path, password.as_deref())?;
+        let (mut store, report) = atavia_core::import_legacy_file(&path, password.as_deref())?;
         // rodokmen chráněný heslem v Ancestry 1 zůstane chráněný i po uložení
         if let Some(pw) = password.as_deref().filter(|p| !p.is_empty()) {
             store.set_password(None, Some(pw))?;
@@ -275,9 +261,9 @@ fn open_tree(
 
 /// Zálohy rodokmenu (od nejnovější).
 #[tauri::command]
-fn list_backups(path: String, app: tauri::AppHandle) -> Vec<ancestry_core::safety::BackupInfo> {
+fn list_backups(path: String, app: tauri::AppHandle) -> Vec<atavia_core::safety::BackupInfo> {
     backups_root(&app)
-        .map(|root| ancestry_core::safety::Backups::new(&root, Path::new(&path)).list())
+        .map(|root| atavia_core::safety::Backups::new(&root, Path::new(&path)).list())
         .unwrap_or_default()
 }
 
@@ -299,7 +285,7 @@ fn restore_backup(
     }
     let password = password.as_deref().filter(|p| !p.is_empty());
     wait_for_backup();
-    ancestry_core::safety::Backups::new(&root, &target).restore(
+    atavia_core::safety::Backups::new(&root, &target).restore(
         Path::new(&backup),
         &target,
         password,
@@ -319,7 +305,7 @@ fn restore_backup(
 #[tauri::command]
 fn open_backups_folder(path: String, app: tauri::AppHandle) -> Result<(), UiError> {
     let root = backups_root(&app).ok_or_else(no_tree)?;
-    let dir = ancestry_core::safety::Backups::new(&root, Path::new(&path))
+    let dir = atavia_core::safety::Backups::new(&root, Path::new(&path))
         .dir()
         .to_path_buf();
     std::fs::create_dir_all(&dir).map_err(|e| UiError {
@@ -351,7 +337,7 @@ fn save_tree_as(
 ) -> Result<TreeOverview, UiError> {
     let mut path = PathBuf::from(path);
     if path.extension().is_none() {
-        path.set_extension(ancestry_core::FILE_EXTENSION);
+        path.set_extension(atavia_core::FILE_EXTENSION);
     }
     let mut guard = state.tree.lock().expect("zámek stavu");
     let current = guard.as_mut().ok_or_else(no_tree)?;
@@ -410,10 +396,10 @@ fn summary_text(
 /// Uloží text do souboru (shrnutí, výpisy).
 #[tauri::command]
 fn save_text(path: String, text: String) -> Result<(), UiError> {
-    ancestry_core::safety::write_bytes_atomic(Path::new(&path), text.as_bytes()).map_err(|e| {
+    atavia_core::safety::write_bytes_atomic(Path::new(&path), text.as_bytes()).map_err(|e| {
         UiError {
             code: "error",
-            message: ancestry_core::tr!("app.save_failed", detail = e),
+            message: atavia_core::tr!("app.save_failed", detail = e),
         }
     })
 }
@@ -483,7 +469,7 @@ pub(crate) struct Edited<T> {
     /// Celý seznam osob, nebo `None`, když stačí změny v `people_delta`.
     people: Option<Vec<PersonSummary>>,
     /// Jen změněné a smazané osoby (u velkých rodokmenů řádově rychlejší).
-    people_delta: Option<ancestry_core::changes::PeopleDelta>,
+    people_delta: Option<atavia_core::changes::PeopleDelta>,
     stats: TreeStats,
     history: HistoryState,
     /// `None` = seznam míst se nezměnil.
@@ -495,13 +481,13 @@ pub(crate) struct Edited<T> {
 }
 
 pub(crate) fn no_tree() -> UiError {
-    ui_error(ancestry_core::tr!("app.no_tree"))
+    ui_error(atavia_core::tr!("app.no_tree"))
 }
 
 /// Provede úpravu otevřeného rodokmenu.
 pub(crate) fn mutate<T>(
     state: &State<AppState>,
-    f: impl FnOnce(&mut Store) -> Result<T, ancestry_core::StoreError>,
+    f: impl FnOnce(&mut Store) -> Result<T, atavia_core::StoreError>,
 ) -> Result<Edited<T>, UiError> {
     let mut guard = state.tree.lock().expect("zámek stavu");
     let tree = guard.as_mut().ok_or_else(no_tree)?;
@@ -551,7 +537,7 @@ pub(crate) fn mutate<T>(
 /// Přečte údaje z otevřeného rodokmenu (bez úprav).
 pub(crate) fn read_tree<T>(
     state: &State<AppState>,
-    f: impl FnOnce(&Store) -> Result<T, ancestry_core::StoreError>,
+    f: impl FnOnce(&Store) -> Result<T, atavia_core::StoreError>,
 ) -> Result<T, UiError> {
     let guard = state.tree.lock().expect("zámek stavu");
     let tree = guard.as_ref().ok_or_else(no_tree)?;
@@ -716,9 +702,9 @@ fn tree_graph(
 #[tauri::command]
 fn kin(
     person: i64,
-    kind: ancestry_core::kin::Kin,
+    kind: atavia_core::kin::Kin,
     state: State<AppState>,
-) -> Result<Vec<ancestry_core::PersonRef>, UiError> {
+) -> Result<Vec<atavia_core::PersonRef>, UiError> {
     let guard = state.tree.lock().expect("zámek stavu");
     let tree = guard.as_ref().ok_or_else(no_tree)?;
     Ok(tree.store.kin(person, kind)?)
@@ -730,7 +716,7 @@ fn relationship(
     from: i64,
     to: i64,
     state: State<AppState>,
-) -> Result<Option<ancestry_core::kin::Relationship>, UiError> {
+) -> Result<Option<atavia_core::kin::Relationship>, UiError> {
     let guard = state.tree.lock().expect("zámek stavu");
     let tree = guard.as_ref().ok_or_else(no_tree)?;
     Ok(tree.store.relationship(from, to)?)
@@ -738,7 +724,7 @@ fn relationship(
 
 /// Seznam uložených zobrazení stromů.
 #[tauri::command]
-fn list_views(state: State<AppState>) -> Result<Vec<ancestry_core::views::ViewInfo>, UiError> {
+fn list_views(state: State<AppState>) -> Result<Vec<atavia_core::views::ViewInfo>, UiError> {
     read_tree(&state, |s| s.views())
 }
 
@@ -746,7 +732,7 @@ fn list_views(state: State<AppState>) -> Result<Vec<ancestry_core::views::ViewIn
 fn get_view(
     id: i64,
     state: State<AppState>,
-) -> Result<Option<ancestry_core::views::SavedView>, UiError> {
+) -> Result<Option<atavia_core::views::SavedView>, UiError> {
     let guard = state.tree.lock().expect("zámek stavu");
     let tree = guard.as_ref().ok_or_else(no_tree)?;
     Ok(tree.store.view(id)?)
@@ -768,13 +754,13 @@ fn rename_view(id: i64, name: String, state: State<AppState>) -> Result<Edited<(
 }
 
 #[tauri::command]
-fn tree_info(state: State<AppState>) -> Result<ancestry_core::TreeInfo, UiError> {
+fn tree_info(state: State<AppState>) -> Result<atavia_core::TreeInfo, UiError> {
     read_tree(&state, |s| s.tree_info())
 }
 
 #[tauri::command]
 fn set_tree_info(
-    info: ancestry_core::TreeInfo,
+    info: atavia_core::TreeInfo,
     state: State<AppState>,
 ) -> Result<Edited<()>, UiError> {
     mutate(&state, |s| s.set_tree_info(&info))
@@ -860,9 +846,9 @@ async fn export_svg(
     state: State<'_, AppState>,
 ) -> Result<(), UiError> {
     let data = render(&svg, format, &options, png_scale, &state)?;
-    ancestry_core::safety::write_bytes_atomic(Path::new(&path), &data).map_err(|e| UiError {
+    atavia_core::safety::write_bytes_atomic(Path::new(&path), &data).map_err(|e| UiError {
         code: "error",
-        message: ancestry_core::tr!("app.save_failed", detail = e),
+        message: atavia_core::tr!("app.save_failed", detail = e),
     })
 }
 
@@ -877,7 +863,7 @@ async fn print_svg(
     let data = render(&svg, ExportFormat::Pdf, &options, 1.0, &state)?;
     let io = |e: std::io::Error| UiError {
         code: "error",
-        message: ancestry_core::tr!("app.print_failed", detail = e),
+        message: atavia_core::tr!("app.print_failed", detail = e),
     };
     let dir = std::env::temp_dir().join("atavia-tisk");
     std::fs::create_dir_all(&dir).map_err(io)?;
@@ -903,7 +889,7 @@ async fn print_svg(
         .open_path(path.to_string_lossy(), None::<&str>)
         .map_err(|e| UiError {
             code: "error",
-            message: ancestry_core::tr!("app.pdf_open_failed", detail = e),
+            message: atavia_core::tr!("app.pdf_open_failed", detail = e),
         })
 }
 
@@ -958,7 +944,7 @@ fn redo(state: State<AppState>) -> Result<Edited<Option<String>>, UiError> {
 
 /// Celá historie úprav (panel Historie změn).
 #[tauri::command]
-fn history_list(state: State<AppState>) -> Result<ancestry_core::HistoryList, UiError> {
+fn history_list(state: State<AppState>) -> Result<atavia_core::HistoryList, UiError> {
     let guard = state.tree.lock().expect("zámek stavu");
     let tree = guard.as_ref().ok_or_else(no_tree)?;
     Ok(tree.store.history_list())
@@ -1011,6 +997,7 @@ pub fn run() {
         .manage(AppState::default())
         .setup(|app| {
             let _ = APP.set(app.handle().clone());
+            rename::migrate_files(app.handle());
             features::system::setup(app.handle());
             features::system::show_window_when_ready(app.handle());
             Ok(())
@@ -1037,7 +1024,7 @@ pub fn run() {
         .register_asynchronous_uri_scheme_protocol("maptile", features::places::tile_protocol)
         .invoke_handler(tauri::generate_handler![
             app_info,
-            rename_bridge_save,
+            rename::rename_bridge_take,
             set_language,
             open_tree,
             save_tree_as,
