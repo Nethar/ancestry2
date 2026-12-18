@@ -7,8 +7,11 @@
   import Modal from "$lib/Modal.svelte";
   import type { AppInfo } from "$lib/types";
   import type { FeatureProps } from "../types";
+  import SupportDialog from "../support/SupportDialog.svelte";
+  import { tx as supportTx } from "../support/texts";
 
-  let { onclose }: FeatureProps = $props();
+  let { app, onclose }: FeatureProps = $props();
+  let supporting = $state(false);
   let info = $state<AppInfo | null>(null);
   invoke<AppInfo>("app_info").then((i) => (info = i)).catch(() => null);
 
@@ -29,9 +32,11 @@
     </div>
   </div>
   {#snippet footer()}
+    <button onclick={() => (supporting = true)}>{supportTx().menu}</button>
     <button class="primary" onclick={onclose}>{t().common.close}</button>
   {/snippet}
 </Modal>
+{#if supporting}<SupportDialog {app} onclose={() => (supporting = false)} />{/if}
 
 <style>
   .about { display: flex; gap: 1rem; align-items: flex-start; }
