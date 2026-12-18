@@ -85,6 +85,15 @@
   const sumDays = (obj, days) => Object.entries(obj).filter(([d]) => d > since(days)).reduce((s, [, n]) => s + n, 0);
   const downloadsByDay = {};
   for (const v of versions) for (const [d, n] of Object.entries(v.daily)) downloadsByDay[d] = (downloadsByDay[d] ?? 0) + n;
+  /** Stažení verze za posledních 24 hodin: rozdíl proti poslednímu zápisu před 24 hodinami
+   *  (bez něj proti počtu při zapnutí sběru, který nemá den, stejně jako u počtů po dnech). */
+  const cutoff = Date.now() - DAY;
+  const last24 = (v) => {
+    const before = v.series.filter(([t]) => Date.parse(t) <= cutoff).at(-1);
+    const base = before ? before[1] : v.before ?? 0;
+    return Math.max(0, v.total - base);
+  };
+  const downloads24 = versions.reduce((s, v) => s + last24(v), 0);
   const tiles = document.getElementById("tiles");
   const tile = (value, label) => {
     const t = html("div", undefined, tiles, { className: "tile" });
@@ -92,6 +101,7 @@
     html("span", label, t);
   };
   if (newest[0]) tile(num(newest[0].total), `stažení nejnovější verze ${newest[0].version}`);
+  tile(num(downloads24), "stažení za posledních 24 hodin");
   tile(num(sumDays(downloadsByDay, 7)), "stažení za posledních 7 dní");
   tile(num(Math.round(sumDays(stats.checks, 7) / 7)), "spuštění programu denně (průměr 7 dní)");
 
@@ -145,74 +155,46 @@
   barChart("checks", days, (d) => stats.checks[d] ?? 0, () => []);
   barChart("hourly", days, (d) => hourly[d] ?? 0, () => []);
 
-  // --- křivky přechodu na novou verzi ---
+  // --- stažení po verzích (vodorovné sloupce, nejnovější nahoře) ---
   {
-    const box = document.getElementById("uptake");
-    const COLORS = ["var(--s1)", "var(--s2)", "var(--s3)"];
-    const shown = newest.slice(0, 12).reverse(); // starší dřív, barevné kreslit navrch
-    const curves = shown.map((v) => {
-      const released = Date.parse(v.released);
-      const pts = [[0, 0], ...v.series.map(([t, c]) => [(Date.parse(t) - released) / DAY, c])].filter(([x]) => x >= 0);
-      return { v, pts, color: COLORS[newest.indexOf(v)] ?? "var(--older)", recent: newest.indexOf(v) < 3 };
-    });
-    const maxX = Math.max(7, Math.min(30, Math.ceil(Math.max(0, ...curves.flatMap((c) => c.pts.map(([x]) => x))))));
+    const box = document.getElementById("perVersion");
+    const SHOW = 20;
+    const shown = newest.slice(0, SHOW);
+    const rest = newest.slice(SHOW);
+    const rows = shown.map((v, i) => ({ label: `${v.version}`, total: v.total, day: last24(v), v, recent: i < 3 }));
+    if (rest.length)
+      rows.push({ label: `starší (${rest.length})`, total: rest.reduce((s, v) => s + v.total, 0), day: rest.reduce((s, v) => s + last24(v), 0) });
     const legend = html("div", undefined, box, { className: "legend" });
-    for (const c of [...curves].reverse().filter((c) => c.recent)) {
+    for (const [color, label] of [["var(--s1)", "tři nejnovější verze"], ["var(--older)", "starší verze"], ["var(--s2)", "z toho za posledních 24 hodin"]]) {
       const item = html("span", undefined, legend);
-      html("i", undefined, item).style.background = c.color;
-      item.append(`verze ${c.v.version}`);
+      html("i", undefined, item).style.background = color;
+      item.append(label);
     }
-    if (curves.some((c) => !c.recent)) {
-      const item = html("span", undefined, legend);
-      html("i", undefined, item).style.background = "var(--older)";
-      item.append("starší verze");
-    }
-    const W = 900, H = 280, L = 44, R = 70, T = 10, B = 30;
+    const ROW = 26, L = 110, R = 120, T = 4, W = 900;
+    const H = T + rows.length * ROW + 22;
     const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" }, box);
-    const { max, step } = niceScale(Math.max(1, ...curves.flatMap((c) => c.pts.map(([, y]) => y))));
-    const x = (d) => L + (W - L - R) * Math.min(d, maxX) / maxX;
-    const y = (v) => T + (H - T - B) * (1 - v / max);
+    const { max, step } = niceScale(Math.max(1, ...rows.map((r) => r.total)));
+    const x = (v) => L + (W - L - R) * (v / max);
+    const bottom = T + rows.length * ROW;
     for (let v = 0; v <= max; v += step) {
-      el("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "var(--grid)" }, svg);
-      text(svg, L - 6, y(v) + 4, num(v), { "text-anchor": "end" });
+      el("line", { x1: x(v), x2: x(v), y1: T, y2: bottom, stroke: "var(--grid)" }, svg);
+      text(svg, x(v), bottom + 16, num(v), { "text-anchor": "middle" });
     }
-    const xStep = maxX <= 10 ? 1 : maxX <= 20 ? 2 : 5;
-    for (let d = 0; d <= maxX; d += xStep) text(svg, x(d), H - 12, `${d}`, { "text-anchor": "middle" });
-    text(svg, W - R, H - 12, "dní", { "text-anchor": "start", dx: 8 });
-    for (const c of curves) {
-      // schodovitě: počet platí až do dalšího zápisu
-      let d = "";
-      c.pts.forEach(([px, py], i) => {
-        d += i ? ` H${x(px)} V${y(py)}` : `M${x(px)},${y(py)}`;
-      });
-      const age = Math.min(maxX, (Date.now() - Date.parse(c.v.released)) / DAY);
-      const lastPt = c.pts.at(-1);
-      if (age > lastPt[0]) d += ` H${x(age)}`;
-      el("path", { d, fill: "none", stroke: c.color, "stroke-width": c.recent ? 2 : 1.5, "stroke-linejoin": "round" }, svg);
-      if (c.recent) {
-        el("circle", { cx: x(age), cy: y(lastPt[1]), r: 4, fill: c.color, stroke: "var(--panel)", "stroke-width": 2 }, svg);
-        text(svg, x(age) + 8, y(lastPt[1]) + 4, c.v.version, { class: "label" });
-      }
-    }
-    // najetí myší: počty všech zobrazených verzí v daném dni od vydání
     const tip = tooltip(box);
-    const guide = el("line", { y1: T, y2: H - B, stroke: "var(--muted)", "stroke-dasharray": "3 3", visibility: "hidden" }, svg);
-    const hit = el("rect", { x: L, y: T, width: W - L - R, height: H - T - B, fill: "transparent" }, svg);
-    hit.addEventListener("mousemove", (e) => {
-      const r = svg.getBoundingClientRect();
-      const day = Math.max(0, Math.min(maxX, ((e.clientX - r.left) * (W / r.width) - L) / (W - L - R) * maxX));
-      guide.setAttribute("x1", x(day));
-      guide.setAttribute("x2", x(day));
-      guide.setAttribute("visibility", "visible");
-      const rows = [...curves].reverse()
-        .filter((c) => (Date.now() - Date.parse(c.v.released)) / DAY >= day)
-        .slice(0, 6)
-        .map((c) => [`${c.v.version}: ${num(c.pts.filter(([px]) => px <= day).at(-1)?.[1] ?? 0)}`, c.recent ? c.color : null]);
-      tip.show(e, [[`${day.toFixed(1).replace(".", ",")} dne od vydání`], ...rows]);
-    });
-    hit.addEventListener("mouseleave", () => {
-      tip.hide();
-      guide.setAttribute("visibility", "hidden");
+    rows.forEach((r, i) => {
+      const y0 = T + i * ROW;
+      const bh = ROW - 8;
+      text(svg, L - 10, y0 + ROW / 2 + 4, r.label, { "text-anchor": "end", class: r.recent ? "label" : "" });
+      if (r.total > 0) el("rect", { x: L, y: y0 + 4, width: Math.max(2, x(r.total) - L), height: bh, rx: 3, fill: r.recent ? "var(--s1)" : "var(--older)" }, svg);
+      if (r.day > 0) el("rect", { x: L, y: y0 + 4 + bh - 5, width: Math.max(2, x(r.day) - L), height: 5, rx: 2, fill: "var(--s2)" }, svg);
+      const note = r.day > 0 ? `${num(r.total)}  (+${num(r.day)} za 24 h)` : num(r.total);
+      text(svg, x(r.total) + 8, y0 + ROW / 2 + 4, note, { class: "label" });
+      const hit = el("rect", { x: 0, y: y0, width: W, height: ROW, fill: "transparent" }, svg);
+      const lines = r.v
+        ? [[`verze ${r.v.version}`], [`vydána ${timeFmt.format(new Date(r.v.released))}`], [`stažení celkem: ${num(r.total)}`], [`za posledních 24 hodin: ${num(r.day)}`]]
+        : [[r.label], [`stažení celkem: ${num(r.total)}`], [`za posledních 24 hodin: ${num(r.day)}`]];
+      hit.addEventListener("mousemove", (e) => tip.show(e, lines));
+      hit.addEventListener("mouseleave", () => tip.hide());
     });
   }
 
