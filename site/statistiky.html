@@ -66,6 +66,15 @@
     </section>
 
     <section>
+      <h2>Hodiny práce s programem po dnech</h2>
+      <p class="lead">Od verze s hodinovou kontrolou se program během práce ptá na novou verzi každou hodinu,
+        a to jiným dotazem než při spuštění, takže spuštění výše to nezkresluje. Počet hodinových dotazů
+        přibližně odpovídá počtu hodin, kdy měl někdo program otevřený (první hodina každého spuštění
+        se nepočítá).</p>
+      <div class="chart" id="hourly"></div>
+    </section>
+
+    <section>
       <h2>Jak rychle lidé přejdou na novou verzi</h2>
       <p class="lead">Kolik stažení měla verze za daný počet dní od vydání. Barevně tři nejnovější verze, šedě starší.</p>
       <div class="chart" id="uptake"></div>
@@ -85,6 +94,6 @@
     </section>
   </main>
 
-  <script src="statistiky.js?v=1"></script>
+  <script src="statistiky.js?v=2"></script>
 </body>
 </html>

@@ -57,14 +57,18 @@ if (process.env.DRY_RUN) {
   console.log(json);
   process.exit(0);
 }
-for (const old of release.assets.filter((a) => a.name === "latest.json")) {
-  await api(`/releases/assets/${old.id}`, { method: "DELETE" });
-}
+// Totéž ještě jako latest-hourly.json: na ten se program ptá každou hodinu během práce,
+// takže počet stažení latest.json dál odpovídá počtu spuštění (statistiky stahování).
 const upload = release.upload_url.replace(/\{.*\}$/, "");
-const res = await fetch(`${upload}?name=latest.json`, {
-  method: "POST",
-  headers: { ...headers, "Content-Type": "application/json" },
-  body: json,
-});
-if (!res.ok) throw new Error(`Nahrání latest.json: ${res.status} ${await res.text()}`);
+for (const name of ["latest.json", "latest-hourly.json"]) {
+  for (const old of release.assets.filter((a) => a.name === name)) {
+    await api(`/releases/assets/${old.id}`, { method: "DELETE" });
+  }
+  const res = await fetch(`${upload}?name=${name}`, {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: json,
+  });
+  if (!res.ok) throw new Error(`Nahrání ${name}: ${res.status} ${await res.text()}`);
+}
 console.log(json);

@@ -12,6 +12,7 @@ test("verze a druh podle názvu souboru", () => {
   assert.equal(kindOf("Ancestry.2_aarch64.app.tar.gz"), "macUpdate");
   assert.equal(kindOf("Ancestry.2_2.0.95_amd64.AppImage"), "linux");
   assert.equal(kindOf("latest.json"), "check");
+  assert.equal(kindOf("latest-hourly.json"), "hourly");
 });
 
 test("přírůstky po dnech, znovu nahraný soubor a stav před prvním snímkem", () => {
@@ -20,7 +21,7 @@ test("přírůstky po dnech, znovu nahraný soubor a stav před prvním snímkem
     // pořadí na vstupu nehraje roli
     { t: "2026-12-19T10:00:00Z", assets: [exe(1, 7), exe(2, 4, "2.0.2", "2026-12-19T09:00:00Z")] },
     { t: "2026-12-18T10:00:00Z", assets: [exe(1, 3), { r: "nightly", id: 9, n: "latest.json", v: "2.0.1", a: "2026-12-18T08:00:00Z", c: 50 }] },
-    { t: "2026-12-18T20:00:00Z", assets: [exe(1, 5), { r: "nightly", id: 9, n: "latest.json", v: "2.0.1", a: "2026-12-18T08:00:00Z", c: 80 }] },
+    { t: "2026-12-18T20:00:00Z", assets: [exe(1, 5), { r: "nightly", id: 9, n: "latest.json", v: "2.0.1", a: "2026-12-18T08:00:00Z", c: 80 }, { r: "nightly", id: 10, n: "latest-hourly.json", v: "2.0.1", a: "2026-12-18T15:00:00Z", c: 12 }] },
     // soubor 2.0.2 smazán a nahrán znovu (nové id), počítá od nuly
     { t: "2026-12-20T10:00:00Z", assets: [exe(3, 1, "2.0.2", "2026-12-20T09:00:00Z")] },
   ]);
@@ -34,4 +35,6 @@ test("přírůstky po dnech, znovu nahraný soubor a stav před prvním snímkem
   assert.deepEqual(v2.daily, { "2026-12-19": 4, "2026-12-20": 1 });
   assert.equal(v2.released, "2026-12-19T09:00:00Z");
   assert.deepEqual(stats.checks, { "2026-12-18": 30 });
+  // hodinové kontroly se nepočítají do spuštění; soubor nahraný po prvním snímku počítá celý
+  assert.deepEqual(stats.hourly, { "2026-12-18": 12 });
 });

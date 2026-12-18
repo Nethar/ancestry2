@@ -40,9 +40,10 @@ export function versionOf(name) {
   return name.match(/[_-](\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?)[_-]/)?.[1] ?? null;
 }
 
-/** Druh souboru: instalačka podle systému, aktualizace macOS, kontrola aktualizací, nebo nic. */
+/** Druh souboru: instalačka podle systému, aktualizace macOS, kontrola při spuštění, hodinová kontrola, nebo nic. */
 export function kindOf(name) {
-  if (name === "latest.json") return "check";
+  if (name === "latest.json") return "check"; // při spuštění = počet spuštění
+  if (name === "latest-hourly.json") return "hourly"; // každou hodinu běhu ≈ hodiny práce
   if (/\.sig$/.test(name)) return null; // podpisy stahuje jen sestavení latest.json
   if (/\.app\.tar\.gz$/.test(name)) return "macUpdate";
   if (/\.(dmg)$/.test(name)) return "macos";
@@ -147,6 +148,7 @@ export function aggregate(snapshots) {
   const last = new Map(); // id → počet
   const versions = new Map();
   const checks = {};
+  const hourly = {};
   const version = (v) => {
     if (!versions.has(v))
       versions.set(v, {
@@ -172,8 +174,9 @@ export function aggregate(snapshots) {
       last.set(a.id, a.c);
       const delta = prev === undefined ? a.c : Math.max(0, a.c - prev);
       const fromBefore = prev === undefined && a.a < start;
-      if (kind === "check") {
-        if (!fromBefore && delta) checks[dayOf(s.t)] = (checks[dayOf(s.t)] ?? 0) + delta;
+      if (kind === "check" || kind === "hourly") {
+        const perDay = kind === "check" ? checks : hourly;
+        if (!fromBefore && delta) perDay[dayOf(s.t)] = (perDay[dayOf(s.t)] ?? 0) + delta;
         continue;
       }
       if (!a.v) continue;
@@ -192,7 +195,7 @@ export function aggregate(snapshots) {
     }
   }
   const list = [...versions.values()].sort((x, y) => x.released.localeCompare(y.released));
-  return { updated: new Date().toISOString(), start, snapshots: snapshots.length, versions: list, checks };
+  return { updated: new Date().toISOString(), start, snapshots: snapshots.length, versions: list, checks, hourly };
 }
 
 function build(dir) {
