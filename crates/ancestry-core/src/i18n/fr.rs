@@ -15,7 +15,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Une personne ne peut pas être reliée à elle-même.",
     ),
     ("history.father_unknown", "modification « père inconnu »"),
-    ("edit.has_father", "Un père est déjà indiqué pour cette personne."),
+    (
+        "edit.has_father",
+        "Un père est déjà indiqué pour cette personne.",
+    ),
     (
         "edit.cycle",
         "Cela créerait une boucle dans l’arbre : la personne deviendrait son propre ancêtre.",

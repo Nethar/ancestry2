@@ -225,21 +225,38 @@ fn partners_children_can_be_assigned_to_the_union() {
 
 #[test]
 fn father_unknown_is_kept_until_a_father_is_added() {
-    use ancestry_core::gedcom::{GedcomExportOptions, GedcomImportOptions, MediaSource, parse::parse};
+    use ancestry_core::gedcom::{
+        GedcomExportOptions, GedcomImportOptions, MediaSource, parse::parse,
+    };
     let mut s = Store::in_memory().unwrap();
-    let matka = s.create_person(&person("Matka", Sex::Female, "1870", "")).unwrap();
-    let dite = new(&mut s, matka, Relative::Child { family: None }, person("Dítě", Sex::Male, "1900", ""));
+    let matka = s
+        .create_person(&person("Matka", Sex::Female, "1870", ""))
+        .unwrap();
+    let dite = new(
+        &mut s,
+        matka,
+        Relative::Child { family: None },
+        person("Dítě", Sex::Male, "1900", ""),
+    );
     s.set_father_unknown(dite, true).unwrap();
     assert!(s.person_card(dite).unwrap().unwrap().father_unknown);
     let summary = s.person_summary_text(dite).unwrap().unwrap();
     assert!(summary.contains("otec neznámý"), "{summary}");
 
     // přes GEDCOM se údaj přenese
-    let text = s.export_gedcom(&GedcomExportOptions::default()).unwrap().text;
+    let text = s
+        .export_gedcom(&GedcomExportOptions::default())
+        .unwrap()
+        .text;
     assert!(text.contains("1 _FATHER_UNKNOWN Y"));
     let mut copy = Store::in_memory().unwrap();
-    copy.import_gedcom(&parse(text.as_bytes()), "x", MediaSource::None, &GedcomImportOptions::default())
-        .unwrap();
+    copy.import_gedcom(
+        &parse(text.as_bytes()),
+        "x",
+        MediaSource::None,
+        &GedcomImportOptions::default(),
+    )
+    .unwrap();
     let id = copy
         .person_summaries()
         .unwrap()
@@ -250,7 +267,12 @@ fn father_unknown_is_kept_until_a_father_is_added() {
     assert!(copy.person_card(id).unwrap().unwrap().father_unknown);
 
     // s doplněným otcem údaj zmizí; otce mající osobě ho nastavit nejde
-    new(&mut s, dite, Relative::Parent, person("Otec", Sex::Male, "1865", ""));
+    new(
+        &mut s,
+        dite,
+        Relative::Parent,
+        person("Otec", Sex::Male, "1865", ""),
+    );
     assert!(!s.person_card(dite).unwrap().unwrap().father_unknown);
     assert!(s.set_father_unknown(dite, true).is_err());
 }
@@ -263,13 +285,16 @@ fn version_5_file_gets_father_unknown() {
     let path = dir.join("v5.ancestry");
     let id = {
         let mut s = Store::open(&path).unwrap();
-        let id = s.create_person(&person("Jan", Sex::Male, "1900", "")).unwrap();
+        let id = s
+            .create_person(&person("Jan", Sex::Male, "1900", ""))
+            .unwrap();
         s.save_as(&path).unwrap();
         id
     };
     {
         let conn = rusqlite::Connection::open(&path).unwrap();
-        conn.execute_batch("ALTER TABLE person DROP COLUMN father_unknown").unwrap();
+        conn.execute_batch("ALTER TABLE person DROP COLUMN father_unknown")
+            .unwrap();
         conn.pragma_update(None, "user_version", 5).unwrap();
     }
     let mut s = Store::open(&path).unwrap();

@@ -1264,7 +1264,11 @@ impl Store {
 
     /// Zapíše, že otec osoby je neznámý (v Ancestry 1 volba „otec neznámý“), nebo to zruší.
     /// Osobě, která otce zapsaného má, nejde nastavit.
-    pub fn set_father_unknown(&mut self, person: PersonId, unknown: bool) -> Result<(), StoreError> {
+    pub fn set_father_unknown(
+        &mut self,
+        person: PersonId,
+        unknown: bool,
+    ) -> Result<(), StoreError> {
         self.ensure_unlocked(&[person])?;
         let label = with_name(&tr!("history.father_unknown"), &self.stored_name(person));
         self.edit(&label, |c| {

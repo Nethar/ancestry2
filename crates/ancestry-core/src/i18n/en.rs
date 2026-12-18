@@ -7,7 +7,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("edit.both_parents", "This person already has both parents."),
     ("edit.link_self", "A person cannot be linked to themselves."),
     ("history.father_unknown", "change of father unknown"),
-    ("edit.has_father", "The person already has a father recorded."),
+    (
+        "edit.has_father",
+        "The person already has a father recorded.",
+    ),
     (
         "edit.cycle",
         "This would create a loop in the tree: the person would become their own ancestor.",

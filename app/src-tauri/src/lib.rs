@@ -627,7 +627,11 @@ fn set_partner(
 
 /// Zapíše nebo zruší „otec neznámý“.
 #[tauri::command]
-fn set_father_unknown(person: i64, unknown: bool, state: State<AppState>) -> Result<Edited<()>, UiError> {
+fn set_father_unknown(
+    person: i64,
+    unknown: bool,
+    state: State<AppState>,
+) -> Result<Edited<()>, UiError> {
     mutate(&state, |s| s.set_father_unknown(person, unknown))
 }
 

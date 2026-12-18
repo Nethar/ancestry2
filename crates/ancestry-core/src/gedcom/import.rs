@@ -788,7 +788,10 @@ impl Store {
             };
             let locked = rec.value_of("RESN").to_lowercase().contains("locked");
             // rozšíření Ancestry: otec neznámý (ne jen nevyplněný)
-            let father_unknown = rec.value_of("_FATHER_UNKNOWN").trim().eq_ignore_ascii_case("Y");
+            let father_unknown = rec
+                .value_of("_FATHER_UNKNOWN")
+                .trim()
+                .eq_ignore_ascii_case("Y");
             let dead = ["DEAT", "BURI", "CREM"]
                 .iter()
                 .any(|t| rec.child(t).is_some());
