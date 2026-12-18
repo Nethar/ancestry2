@@ -20,7 +20,7 @@ test("údaje osoby se upravují přímo na kartě a ukládají samy", async () =
 
   // datum úmrtí do připraveného řádku: osoba už nežije
   const death = await el(
-    By.xpath(`${editor}//div[contains(@class,'event')][.//span[normalize-space(.)='Úmrtí']]//input[contains(@class,'date')]`),
+    By.xpath(`${editor}//div[contains(concat(' ',@class,' '),' event ')][.//span[normalize-space(.)='Úmrtí']]//input[contains(@class,'date')]`),
   );
   await death.sendKeys("5.11.1975", Key.TAB);
   await gone(By.xpath("//span[contains(@class,'flag') and normalize-space(.)='žije']"));
@@ -29,8 +29,24 @@ test("údaje osoby se upravují přímo na kartě a ukládají samy", async () =
   await click(By.css('button[title^="Zpět:"]'));
   await el(By.xpath("//span[contains(@class,'flag') and normalize-space(.)='žije']"));
   const again = await el(
-    By.xpath(`${editor}//div[contains(@class,'event')][.//span[normalize-space(.)='Úmrtí']]//input[contains(@class,'date')]`),
+    By.xpath(`${editor}//div[contains(concat(' ',@class,' '),' event ')][.//span[normalize-space(.)='Úmrtí']]//input[contains(@class,'date')]`),
   );
   await driver.wait(async () => (await again.getAttribute("value")) === "", 5000, "datum úmrtí se po Zpět nevymazalo");
   await el(containing("Josef Testovací", "h1"));
 });
+
+test("rozepsaná změna se uloží i při přechodu na jinou osobu", async () => {
+  // druhá osoba přes tlačítko + Osoba v seznamu
+  await click(byText("+ Přidat otce", "button"));
+  await (await el(By.css('[aria-modal] input[placeholder="Jméno"]'))).sendKeys("Karel");
+  await click(By.xpath("//*[@aria-modal]//button[normalize-space(.)='Přidat']"));
+  await gone(By.css("[aria-modal]"));
+  const surname = await el(By.xpath(`${editor}//input[@placeholder='Příjmení']`));
+  await surname.sendKeys(Key.END, "ová");
+  // bez opuštění políčka rovnou na otce
+  await click(By.xpath("//button[contains(@class,'chip')][contains(normalize-space(.), 'Karel')]"));
+  await el(containing("Karel", "h1"));
+  await click(By.xpath("//button[contains(normalize-space(.), 'Testovacíová')]"));
+  await el(containing("Josef Testovacíová", "h1"));
+});
+

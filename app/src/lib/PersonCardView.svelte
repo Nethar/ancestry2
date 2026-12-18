@@ -371,16 +371,13 @@
       </div>
     </div>
     <div class="edit">
-      {#if inline}
-        <button class="danger" onclick={deletePerson}>{t().card.deletePerson}</button>
-      {:else}
-        <button onclick={openEditor}>{t().card.edit}</button>
-      {/if}
+      {#if !inline}<button class="main" onclick={openEditor}>{t().card.edit}</button>{/if}
       <button onclick={() => (summary = { title: t().card.personSummary, family: null, file: p.name })} title={t().card.summaryTitle}>{t().card.summary}</button>
       <button onclick={() => (kinTab = "kin")} title={t().card.kinTitle}>{t().card.kin}</button>
       {#each featuresIn("person", true) as f (f.id)}
         <button onclick={() => onfeature?.(f)} title={f.title}>{f.label}</button>
       {/each}
+      {#if inline}<button class="danger" onclick={deletePerson}>{t().card.deletePerson}</button>{/if}
     </div>
   </section>
 
@@ -617,7 +614,7 @@
   .flag.group { background: color-mix(in srgb, var(--accent) 16%, transparent); }
   .edit { display: flex; flex-wrap: wrap; gap: 0.4rem; align-self: end; }
   .edit button { white-space: nowrap; font-size: 0.9rem; background: var(--panel-2); }
-  .edit button:first-child { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .edit button.main { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
   .events { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; margin: 0.25rem 0; }
   dt { color: var(--muted); }
   dd { margin: 0; }
