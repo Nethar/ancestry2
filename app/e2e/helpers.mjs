@@ -3,6 +3,7 @@
 // takže testy jednotlivých funkcí jsou nezávislé a nepotkávají se v jednom souboru.
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
+import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { before, after } from "node:test";
@@ -99,6 +100,41 @@ export async function gone(locator, timeout = 10000) {
   }, timeout);
 }
 
+/** Přijímá tauri-driver spojení na portu 4444? */
+function portOpen() {
+  return new Promise((resolve) => {
+    const socket = net.connect(4444, "127.0.0.1");
+    socket.once("connect", () => {
+      socket.destroy();
+      resolve(true);
+    });
+    socket.once("error", () => resolve(false));
+  });
+}
+
+/** Čeká, dokud port tauri-driveru nebude v požadovaném stavu (nejvýš `timeout` ms). */
+async function waitPort(open, timeout) {
+  for (const end = Date.now() + timeout; Date.now() < end; ) {
+    if ((await portOpen()) === open) return;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+}
+
+/** Okno se ustálilo: obsah se přes půl sekundy nezměnil (načtení a výpočty doběhly), nejvýš `timeout` ms. */
+export async function settled(timeout = 3000) {
+  let previous = null;
+  let same = 0;
+  for (const end = Date.now() + timeout; Date.now() < end; ) {
+    const current = await driver.executeScript(
+      "return document.body.innerText.length + ':' + document.getElementsByTagName('*').length",
+    );
+    same = current === previous ? same + 1 : 0;
+    if (same >= 2) return;
+    previous = current;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+}
+
 /** Běží ještě sestavená aplikace (z předchozího souboru testů)? */
 function running() {
   if (process.platform === "win32") {
@@ -134,7 +170,8 @@ before(async () => {
     detached: process.platform !== "win32",
     env: { ...process.env, ATAVIA_E2E: "1" },
   });
-  await new Promise((r) => setTimeout(r, 1500));
+  // místo pevného čekání: tauri-driver je připravený, jakmile přijímá spojení
+  await waitPort(true, 10000);
   const caps = new Capabilities();
   caps.set("tauri:options", { application: exe });
   caps.setBrowserName("wry");
@@ -180,7 +217,7 @@ after(async () => {
     }
   } else driverProc?.kill();
   // tauri-driver potřebuje chvíli na uvolnění portu pro další soubor
-  await new Promise((r) => setTimeout(r, 1000));
+  await waitPort(false, 3000);
   // Program běží jen v jednom okně: kdyby předchozí instance ještě doběhla,
   // další spuštění by se jen předalo jí a test by čekal na okno. Počká se na její konec.
   // Na Windows jinak WebView2 nové instance hned skončí („target frame detached“).
