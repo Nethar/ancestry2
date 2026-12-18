@@ -40,6 +40,21 @@ const BACKUP_EVERY: std::time::Duration = std::time::Duration::from_secs(15 * 60
 const BACKUPS_RECENT: usize = 10;
 const BACKUPS_DAILY: usize = 30;
 
+/// Dočasný most pro přejmenování (Ancestry 2 → Atavia 2): uloží nastavení z localStorage
+/// do složky dat budoucího identifikátoru `cz.nethar.atavia`, odkud ho nová verze načte.
+#[tauri::command]
+fn rename_bridge_save(app: tauri::AppHandle, json: String) -> Result<(), String> {
+    let dir = app
+        .path()
+        .data_dir()
+        .map_err(|e| e.to_string())?
+        .join("cz.nethar.atavia");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let tmp = dir.join("nastaveni-z-ancestry.json.tmp");
+    std::fs::write(&tmp, json).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, dir.join("nastaveni-z-ancestry.json")).map_err(|e| e.to_string())
+}
+
 fn backups_root(app: &tauri::AppHandle) -> Option<PathBuf> {
     app.path().app_data_dir().ok().map(|d| d.join("Zálohy"))
 }
@@ -1022,6 +1037,7 @@ pub fn run() {
         .register_asynchronous_uri_scheme_protocol("maptile", features::places::tile_protocol)
         .invoke_handler(tauri::generate_handler![
             app_info,
+            rename_bridge_save,
             set_language,
             open_tree,
             save_tree_as,

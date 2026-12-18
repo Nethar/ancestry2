@@ -11,6 +11,7 @@
   import Modal from "$lib/Modal.svelte";
   import Icon from "$lib/Icon.svelte";
   import "$lib/theme.css";
+  import "$lib/renameBridge";
   import PersonCardView from "$lib/PersonCardView.svelte";
   import PersonEditor from "$lib/PersonEditor.svelte";
   import SettingsDialog from "$lib/SettingsDialog.svelte";

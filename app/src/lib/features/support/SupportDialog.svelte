@@ -21,7 +21,7 @@
   }
 
   // adresa poskládaná až tady, aby ji nesbíraly roboty z kódu na webu
-  const email = ["ancestry", "nethar.cz"].join("@");
+  const email = ["atavia", "nethar.cz"].join("@");
   const WEB = "https://atavia.nethar.cz/stazeni.html#testovani";
   /** Nabízené částky; null = částku zadá dárce v bance. */
   const AMOUNTS: Record<Currency, (number | null)[]> = {
