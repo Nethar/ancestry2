@@ -82,7 +82,9 @@
       filters: [
         ext === "xlsx"
           ? { name: tx().xlsxFilter, extensions: ["xlsx"] }
-          : { name: tx().csvFilter, extensions: ["csv"] },
+          : ext === "txt"
+            ? { name: tx().txtFilter, extensions: ["txt"] }
+            : { name: tx().csvFilter, extensions: ["csv"] },
       ],
     });
     if (!path) return;
@@ -90,8 +92,9 @@
     try {
       const count = await invoke<number>("table_export_save", {
         options: options(),
-        format: ext,
-        delimiter: settings.delimiter,
+        // TXT jako v Ancestry 1: text s údaji oddělenými tabulátory
+        format: ext === "txt" ? "csv" : ext,
+        delimiter: ext === "txt" ? "tab" : settings.delimiter,
         sheetName: app.tree?.name ?? tx().sheet,
         path,
       });
@@ -131,6 +134,7 @@
           <select bind:value={settings.format}>
             <option value="xlsx">Excel (XLSX)</option>
             <option value="csv">CSV</option>
+            <option value="txt">{tx().txtOption}</option>
           </select>
         </label>
         {#if settings.format === "csv"}
