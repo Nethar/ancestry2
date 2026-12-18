@@ -1,4 +1,4 @@
-//! Soubory `.rodz` z neoficiálního programu Ncestry Portable (syntetická data).
+//! Soubory `.rodz` v rozšířeném formátu (syntetická data).
 //!
 //! Ncestry ukládá stejný soubor jako Ancestry 1, ale přidává souřadnice GPS,
 //! vlastní tvar fotek a dokumentů, portrét v `<PhotoFile>`, pohlaví slovy
@@ -61,10 +61,10 @@ fn write_rodz(path: &std::path::Path) {
 }
 
 #[test]
-fn imports_ncestry_extensions() {
-    let dir = std::env::temp_dir().join(format!("atavia-ncestry-{}", std::process::id()));
+fn imports_extended_rodz() {
+    let dir = std::env::temp_dir().join(format!("atavia-extended-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("ncestry.rodz");
+    let path = dir.join("extended.rodz");
     write_rodz(&path);
     let (store, report) = import_legacy_file(&path, None).unwrap();
     assert_eq!(report.people, 3);
@@ -96,7 +96,7 @@ fn imports_ncestry_extensions() {
         report.warnings
     );
 
-    // fotky a dokumenty ve tvaru Ncestry
+    // fotky a dokumenty v rozšířeném tvaru
     let photo = jan.media.iter().find(|m| m.kind == "document").unwrap();
     assert_eq!(photo.title, "Křestní list");
     assert!(photo.has_data);
