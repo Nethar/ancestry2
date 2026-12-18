@@ -67,3 +67,21 @@ test("místa se souřadnicemi a stěhování", async () => {
   await el(containing("Marie Mapová", "button"));
   await closeModal();
 });
+
+test("posuvník roku", async () => {
+  await openTool("Mapa…");
+  await el(containing("2 místa na mapě"));
+  // rok 1960: Marie už bydlela v Olomouci, do Zlína se ještě nepřestěhovala
+  await driver.executeScript(`
+    const r = document.querySelector('input[aria-label="Rok"]');
+    r.value = "1960";
+    r.dispatchEvent(new Event("input", { bubbles: true }));
+  `);
+  await driver.wait(async () => (await (await el(By.css('[data-testid="map-year"]'))).getText()) === "1960", 5000);
+  await driver.wait(async () => (await driver.findElements(By.css(".map circle.place"))).length === 1, 5000);
+  assert.equal((await driver.findElements(By.css(".map line.path"))).length, 0);
+  // vypnutím posuvníku se vrátí všechna místa
+  await (await inModal(By.xpath('.//label[contains(., "do roku")]/input'))).click();
+  await driver.wait(async () => (await driver.findElements(By.css(".map circle.place"))).length === 2, 5000);
+  await closeModal();
+});
