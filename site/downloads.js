@@ -18,7 +18,7 @@
   const box = document.getElementById("downloads");
   const info = document.getElementById("release-info");
   if (!box) return;
-  const releasesPage = "https://github.com/nethar/ancestry2/releases";
+  const releasesPage = "https://github.com/nethar/atavia/releases";
 
   const KINDS = [
     { os: "Windows", test: /-setup\.exe$/i, label: "Instalátor pro Windows 10 a 11 (64bit)" },
@@ -38,7 +38,7 @@
 
   let releases;
   try {
-    const res = await fetch("https://api.github.com/repos/nethar/ancestry2/releases?per_page=20");
+    const res = await fetch("https://api.github.com/repos/nethar/atavia/releases?per_page=20");
     if (!res.ok) throw new Error(res.status);
     releases = await res.json();
   } catch {

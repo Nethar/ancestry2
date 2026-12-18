@@ -347,7 +347,7 @@ impl Store {
                 out.raw(
                     2,
                     "TAG",
-                    &format!("{tag} https://ancestry.nethar.cz/gedcom/{tag}"),
+                    &format!("{tag} https://atavia.nethar.cz/gedcom/{tag}"),
                 );
             }
         }

@@ -4,7 +4,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { toCzech } from "$lib/i18n";
 import { helpAnchors } from "./texts";
 
-export const HELP_URL = "https://ancestry.nethar.cz/napoveda.html";
+export const HELP_URL = "https://atavia.nethar.cz/napoveda.html";
 
 /** Kapitola nápovědy k otevřenému oknu, záložce nebo úvodní obrazovce. */
 export function helpAnchor(doc: Document = document): string {
