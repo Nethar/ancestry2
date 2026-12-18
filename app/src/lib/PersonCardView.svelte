@@ -18,6 +18,10 @@
   import CardCitations from "./features/sources/CardCitations.svelte";
   import CardRoles from "./features/sources/CardRoles.svelte";
   import { tx as sourcesTx } from "./features/sources/texts";
+  import { tx as placesTx } from "./features/places/texts";
+  import { mapyUrl } from "./features/places/mapy";
+  import type { PlaceInfo } from "./features/places/types";
+  import { linkify } from "./linkify";
   import RelativeDialog from "./RelativeDialog.svelte";
   import AssignChildrenDialog from "./AssignChildrenDialog.svelte";
   import { surnamePrefill } from "./features/surname-rules/rules";
@@ -221,6 +225,19 @@
     return [day ? `${e.date} (${day})` : e.date, e.place, e.description].filter(Boolean).join(", ");
   }
 
+  /** Otevře místo události na mapy.com (podle souřadnic ze Správy míst, jinak podle názvu). */
+  async function openPlaceMap(name: string) {
+    const places = await invoke<PlaceInfo[]>("places_overview").catch(() => [] as PlaceInfo[]);
+    const p = places.find((x) => x.data.name === name);
+    const url = mapyUrl(p ? { name, lat: p.data.lat, lon: p.data.lon, parents: p.parents } : { name, lat: null, lon: null });
+    openUrl(url).catch((err) => onerror(String(err)));
+  }
+
+  function openLink(e: MouseEvent, url: string) {
+    e.preventDefault();
+    openUrl(url).catch((err) => onerror(String(err)));
+  }
+
   function nameKind(kind: string): string {
     switch (kind) {
       case "Birth":
@@ -235,12 +252,17 @@
   }
 </script>
 
+{#snippet linked(text: string)}
+  {#each linkify(text) as part}{#if part.url}<a href={part.url} onclick={(ev) => openLink(ev, part.url!)} title={part.url}>{part.text}</a>{:else}{part.text}{/if}{/each}
+{/snippet}
+
 {#snippet events(list: CardEvent[])}
   <dl class="events">
     {#each list as e (e.id)}
       <dt>{eventLabel(e.kind)}</dt>
       <dd>
         {eventLine(e) || "—"}
+        {#if e.place}<button class="pin" title={placesTx().mapy} aria-label={placesTx().mapy} onclick={() => openPlaceMap(e.place)}><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></button>{/if}
         {#if e.primary && list.filter((x) => x.kind === e.kind).length > 1}<span class="main-tag">{t().card.primary}</span>{/if}
         {#each e.details as d}
           <span class="detail">{detailLabel(d.kind)}: {#if d.person}<button class="link" onclick={() => onselect(d.person!)}>{d.value}</button>{:else}{d.value}{/if}</span>
@@ -457,14 +479,14 @@
   {#if notes.length}
     <section>
       <h2 class="with-action">{t().card.notes} <SaveTextButton text={notes.map((n) => n.text).join("\n\n")} name={t().card.notesFile(card.person.name)} {onerror} /></h2>
-      {#each notes as n}<p class="note">{n.text}</p>{/each}
+      {#each notes as n}<p class="note">{@render linked(n.text)}</p>{/each}
     </section>
   {/if}
 
   {#if registry.length}
     <section>
       <h2 class="with-action">{t().card.registry} <SaveTextButton text={registry.map((n) => n.text).join("\n\n")} name={t().card.registryFile(card.person.name)} {onerror} /></h2>
-      {#each registry as n}<p class="note">{n.text}</p>{/each}
+      {#each registry as n}<p class="note">{@render linked(n.text)}</p>{/each}
     </section>
   {/if}
 
@@ -607,6 +629,12 @@
   .events { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; margin: 0.25rem 0; }
   dt { color: var(--muted); }
   dd { margin: 0; }
+  .pin {
+    border: none; background: transparent; padding: 0 0.15rem; cursor: pointer;
+    color: var(--muted, #888); vertical-align: -1px; opacity: 0.6;
+  }
+  .pin:hover { opacity: 1; color: inherit; }
+  .pin svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .detail { display: block; font-size: 0.85rem; color: var(--muted); }
   .union { padding: 0.5rem 0 0.75rem; border-bottom: 1px solid var(--border); }
   .union:last-child { border-bottom: none; }
