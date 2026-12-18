@@ -68,14 +68,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: macOS (Apple Silicon)
+          # Apple Silicon i Intel v jednom jobu po sobě: vydání nečeká ve frontě
+          # na druhý runner macOS (těch je pro účet nejméně a bývá na ně fronta).
+          - name: macOS
             platform: macos-latest
             args: --target aarch64-apple-darwin
-            assets: '_aarch64\.(dmg|app\.tar\.gz(\.sig)?)$'
-          - name: macOS (Intel)
-            platform: macos-latest
-            args: --target x86_64-apple-darwin
-            assets: '_x64\.(dmg|app\.tar\.gz(\.sig)?)$'
+            assets: '_(aarch64|x64)\.(dmg|app\.tar\.gz(\.sig)?)$'
           - name: Linux
             platform: ubuntu-22.04
             args: ""
@@ -152,6 +150,29 @@ jobs:
           releaseDraft: false
           prerelease: true
           args: ${{ matrix.args }}
+          # latest.json sestaví až job „updater“ po všech sestaveních
+          includeUpdaterJson: false
+          retryAttempts: 3
+      - name: Sestavení pro macOS (Intel)
+        if: startsWith(matrix.platform, 'macos')
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # podpis aktualizací (klíč z `tauri signer generate`)
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          projectPath: app
+          tagName: nightly
+          releaseCommitish: ${{ needs.version.outputs.sha }}
+          releaseName: "Testovací verze (vývojová)"
+          releaseBody: |
+            Automaticky sestavená vývojová verze z posledního stavu větve main (${{ needs.version.outputs.sha }}).
+            Není podepsaná: Windows může zobrazit upozornění SmartScreen („Další informace“ → „Přesto spustit“),
+            macOS hlášku o neověřeném vývojáři (pravým tlačítkem → Otevřít).
+          releaseDraft: false
+          prerelease: true
+          args: --target x86_64-apple-darwin
           # latest.json sestaví až job „updater“ po všech sestaveních
           includeUpdaterJson: false
           retryAttempts: 3
