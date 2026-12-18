@@ -82,7 +82,7 @@
       preset ??
       (await open({
         multiple: false,
-        filters: [{ name: tx().fileFilter, extensions: ["ancestry", "rodz", "rodx", "rod"] }],
+        filters: [{ name: tx().fileFilter, extensions: ["atavia", "ancestry", "rodz", "rodx", "rod"] }],
       }));
     if (typeof result === "string") {
       path = result;

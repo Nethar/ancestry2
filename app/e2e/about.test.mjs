@@ -14,15 +14,15 @@ test("O programu z nabídky Nástroje", async () => {
   await gone(By.css("[aria-modal]"));
 });
 
-test("z okna O programu jde otevřít Podpořte Ancestry", async () => {
+test("z okna O programu jde otevřít Podpořte Atavii", async () => {
   await click(byText("Nástroje ▾", "button"));
   await click(byText("O programu", "button"));
-  await click(byText("Podpořte Ancestry", "button"));
-  await el(containing("Líbí se vám program Ancestry?"));
+  await click(byText("Podpořte Atavii", "button"));
+  await el(containing("Líbí se vám program Atavia?"));
   // okno podpory leží nad oknem O programu: zavře se poslední Zavřít, pak to druhé
   const closes = await driver.findElements(byText("Zavřít", "button"));
   await closes[closes.length - 1].click();
-  await gone(containing("Líbí se vám program Ancestry?"));
+  await gone(containing("Líbí se vám program Atavia?"));
   await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
 });

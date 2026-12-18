@@ -1,4 +1,4 @@
-// Nástroje → Podpořte Ancestry a Zkontrolovat aktualizace.
+// Nástroje → Podpořte Atavii a Zkontrolovat aktualizace.
 import { test } from "node:test";
 import {
   By,
@@ -15,10 +15,10 @@ import {
 
 useApp();
 
-test("Podpořte Ancestry", async () => {
+test("Podpořte Atavii", async () => {
   await click(byText("Nástroje ▾", "button"));
-  await click(byText("Podpořte Ancestry", "button"));
-  await el(containing("Líbí se vám program Ancestry?"));
+  await click(byText("Podpořte Atavii", "button"));
+  await el(containing("Líbí se vám program Atavia?"));
   await el(containing("bez nároku na protiplnění"));
   // QR platba a číslo účtu napsané i přímo (pro platbu bez QR kódu a ze zahraničí)
   await el(By.css("img[alt='QR kód pro platbu']"));
@@ -41,7 +41,7 @@ test("po třech měsících se okno připomene samo, pak zase až za tři měsí
     `localStorage.setItem("support.reminder", JSON.stringify({ first: Date.now() - ${100 * day} }))`,
   );
   await driver.navigate().refresh();
-  await el(containing("Líbí se vám program Ancestry?"), 20000);
+  await el(containing("Líbí se vám program Atavia?"), 20000);
   const state = await driver.executeScript(`return JSON.parse(localStorage.getItem("support.reminder"))`);
   assert.ok(Date.now() - state.last < day, "datum posledního připomenutí se uložilo");
   await (await inModal(byText("Zavřít", "button"))).click();

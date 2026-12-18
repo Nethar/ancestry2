@@ -141,7 +141,7 @@ pub fn svg_to_pdf(
     doc.set_metadata(
         krilla::metadata::Metadata::new()
             .title(options.title.clone())
-            .creator("Ancestry 2".to_owned()),
+            .creator("Atavia 2".to_owned()),
     );
 
     match options.layout {
@@ -266,7 +266,7 @@ pub fn svgs_to_pdf(
     doc.set_metadata(
         krilla::metadata::Metadata::new()
             .title(title.to_owned())
-            .creator("Ancestry 2".to_owned()),
+            .creator("Atavia 2".to_owned()),
     );
     for svg in pages {
         let tree = parse_svg(svg, images)?;

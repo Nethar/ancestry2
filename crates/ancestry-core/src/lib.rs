@@ -1,4 +1,4 @@
-//! Jádro programu Ancestry 2.
+//! Jádro programu Atavia 2.
 //!
 //! Neví nic o uživatelském rozhraní. Obsahuje datový model rodokmenu,
 //! práci se souborem `.ancestry` (SQLite) a později importy a exporty
@@ -59,7 +59,15 @@ pub use tree::{
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Přípona nového formátu souboru.
-pub const FILE_EXTENSION: &str = "ancestry";
+pub const FILE_EXTENSION: &str = "atavia";
+
+/// Přípona stejného formátu z doby, kdy se program jmenoval Ancestry 2. Otevírá se stejně.
+pub const OLD_FILE_EXTENSION: &str = "ancestry";
+
+/// Je to přípona rodokmenu v novém formátu (`.atavia`, dřív `.ancestry`)?
+pub fn is_tree_extension(ext: &str) -> bool {
+    ext.eq_ignore_ascii_case(FILE_EXTENSION) || ext.eq_ignore_ascii_case(OLD_FILE_EXTENSION)
+}
 
 /// Převede starý rodokmen (`.rod`, `.rodz`, `.rodx`) do nového rodokmenu v paměti.
 pub fn import_legacy_file(

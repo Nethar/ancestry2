@@ -188,7 +188,7 @@ pub async fn web_export_preview(
     state: State<'_, AppState>,
 ) -> Result<(), UiError> {
     let site = read_tree(&state, |s| web::generate(s, &options))?;
-    let dir = std::env::temp_dir().join("ancestry2-nahled-webu");
+    let dir = std::env::temp_dir().join("atavia-nahled-webu");
     let _ = std::fs::remove_dir_all(&dir);
     site.write_dir(&dir)
         .map_err(|e| ui_error(ancestry_core::tr!("app.preview_failed", detail = e)))?;

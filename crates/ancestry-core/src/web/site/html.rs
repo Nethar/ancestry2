@@ -274,7 +274,7 @@ pub(crate) fn page(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="generator" content="Ancestry 2">
+<meta name="generator" content="Atavia 2">
 <title>{full_title}</title>
 <link rel="stylesheet" href="assets/style.css">
 <script src="assets/data.js" defer></script>
@@ -310,7 +310,7 @@ pub(crate) fn page(
         state = tr!("web.state_as_of", date = h(&options.date_text)),
         made_with = tr!(
             "web.made_with",
-            program = r#"<a href="https://ancestry.nethar.cz/">Ancestry 2</a>"#
+            program = r#"<a href="https://ancestry.nethar.cz/">Atavia 2</a>"#
         ),
         print = h(&tr!("web.print")),
     )

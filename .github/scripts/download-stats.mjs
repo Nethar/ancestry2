@@ -35,7 +35,7 @@ async function api(path, init = {}) {
 const post = (path, body, method = "POST") =>
   api(path, { method, body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
 
-/** Číslo verze v názvu souboru (Ancestry.2_2.0.95_x64-setup.exe, Ancestry.2-2.0.95-1.x86_64.rpm). */
+/** Číslo verze v názvu souboru (Atavia.2_2.0.95_x64-setup.exe, Atavia.2-2.0.95-1.x86_64.rpm). */
 export function versionOf(name) {
   return name.match(/[_-](\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?)[_-]/)?.[1] ?? null;
 }

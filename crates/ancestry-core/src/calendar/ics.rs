@@ -66,7 +66,7 @@ impl Store {
         let mut lines: Vec<String> = vec![
             "BEGIN:VCALENDAR".into(),
             "VERSION:2.0".into(),
-            "PRODID:-//Ancestry 2//Vyroci//CS".into(),
+            "PRODID:-//Atavia 2//Vyroci//CS".into(),
             "CALSCALE:GREGORIAN".into(),
             "METHOD:PUBLISH".into(),
             format!("X-WR-CALNAME:{}", escape(&options.name)),

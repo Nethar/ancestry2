@@ -23,7 +23,7 @@
   <div class="about">
     <img src="/favicon.svg" alt="" width="56" height="56" />
     <div>
-      <h3>Ancestry 2</h3>
+      <h3>Atavia 2</h3>
       <p class="muted small">{tx().version(info?.app_version ?? "…")}</p>
       <p>{tx().about}</p>
       <p class="small">{tx().license}</p>

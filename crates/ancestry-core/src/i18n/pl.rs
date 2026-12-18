@@ -1052,7 +1052,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "gedcom.skipped",
-        "Niektóre dane nie mają odpowiednika w Ancestry i nie zostały przejęte: {list}.",
+        "Niektóre dane nie mają odpowiednika w programie Atavia i nie zostały przejęte: {list}.",
     ),
     ("gedcom.no_file_in_zip", "W pakiecie nie ma pliku GEDCOM."),
     (
@@ -1145,7 +1145,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "error.too_new",
         "plik ma nowszą wersję formatu ({version}), niż obsługuje ten program ({supported})",
     ),
-    ("error.not_ancestry", "plik nie jest drzewem Ancestry"),
+    (
+        "error.not_ancestry",
+        "plik nie jest drzewem programu Atavia",
+    ),
     ("error.file", "błąd pliku: {detail}"),
     ("error.damaged", "plik drzewa jest uszkodzony ({detail})"),
     ("error.password_required", "drzewo jest chronione hasłem"),

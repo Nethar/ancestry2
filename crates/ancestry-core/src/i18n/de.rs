@@ -1072,7 +1072,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "gedcom.skipped",
-        "Einige Angaben haben in Ancestry keine Entsprechung und wurden nicht übernommen: {list}.",
+        "Einige Angaben haben in Atavia keine Entsprechung und wurden nicht übernommen: {list}.",
     ),
     (
         "gedcom.no_file_in_zip",
@@ -1161,10 +1161,7 @@ pub const TEXTS: &[(&str, &str)] = &[
         "error.too_new",
         "die Datei hat eine neuere Formatversion ({version}), als dieses Programm unterstützt ({supported})",
     ),
-    (
-        "error.not_ancestry",
-        "die Datei ist kein Ancestry-Stammbaum",
-    ),
+    ("error.not_ancestry", "die Datei ist kein Atavia-Stammbaum"),
     ("error.file", "Dateifehler: {detail}"),
     (
         "error.damaged",

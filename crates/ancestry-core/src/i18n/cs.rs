@@ -531,7 +531,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("form.notes", "Poznámky"),
     // záhlaví další stránky
     ("form.continued", "{title} (pokračování)"),
-    // v patičce za „Ancestry 2“
+    // v patičce za „Atavia 2“
     ("form.filled", " · vyplněno {percent} % důležitých údajů"),
     // v patičce
     ("form.page", " · strana {page} z {total}"),
@@ -827,7 +827,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("web.search_person", "Hledat osobu"),
     // patička: k jakému dni je web vytvořen
     ("web.state_as_of", "Stav k {date}"),
-    // patička; {program} je odkaz na Ancestry 2
+    // patička; {program} je odkaz na Atavia 2
     ("web.made_with", "Vytvořeno programem {program}"),
     ("web.print", "Vytisknout"),
     // ── export webu: statistika ──
@@ -1142,7 +1142,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "gedcom.skipped",
-        "Některé údaje nemají v Ancestry obdobu a nebyly převzaty: {list}.",
+        "Některé údaje nemají v programu Atavia obdobu a nebyly převzaty: {list}.",
     ),
     ("gedcom.no_file_in_zip", "V balíčku není soubor GEDCOM."),
     (
@@ -1234,7 +1234,7 @@ pub const TEXTS: &[(&str, &str)] = &[
         "legacy.union_without_partners",
         "Partnerství bez partnerů bylo přeskočeno.",
     ),
-    // část názvu souboru: „Rodokmen před obnovením 2026-12-17 10-00-00.ancestry“
+    // část názvu souboru: „Rodokmen před obnovením 2026-12-17 10-00-00.atavia“
     ("backup.before_restore", "před obnovením"),
     (
         "backup.media_missing",
@@ -1260,7 +1260,7 @@ pub const TEXTS: &[(&str, &str)] = &[
         "error.too_new",
         "soubor má novější verzi formátu ({version}), než tento program umí ({supported})",
     ),
-    ("error.not_ancestry", "soubor není rodokmen Ancestry"),
+    ("error.not_ancestry", "soubor není rodokmen programu Atavia"),
     ("error.file", "chyba souboru: {detail}"),
     ("error.damaged", "soubor rodokmenu je poškozený ({detail})"),
     ("error.password_required", "rodokmen je chráněný heslem"),

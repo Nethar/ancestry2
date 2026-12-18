@@ -1,4 +1,4 @@
-/* Vzhled webu z programu Ancestry 2. Barvy jsou v proměnných podle tématu (data-theme). */
+/* Vzhled webu z programu Atavia 2. Barvy jsou v proměnných podle tématu (data-theme). */
 :root {
   --bg: #f6f7f9; --panel: #fff; --text: #1d2330; --muted: #5f6b7a; --border: #dde2e8;
   --accent: #2f6fb3; --accent-text: #fff; --male: #2f6fb3; --female: #b3407a; --unknown: #7a7f87;

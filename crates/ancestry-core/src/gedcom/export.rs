@@ -351,8 +351,8 @@ impl Store {
                 );
             }
         }
-        out.raw(1, "SOUR", "ANCESTRY");
-        out.raw(2, "NAME", "Ancestry");
+        out.raw(1, "SOUR", "ATAVIA");
+        out.raw(2, "NAME", "Atavia");
         out.raw(2, "VERS", crate::VERSION);
         out.line(2, "CORP", "Martin \"Nethar\" Doležal");
         let (today, _) = gedcom_time(&crate::edit::now_iso()).unwrap_or_default();

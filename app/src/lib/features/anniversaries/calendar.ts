@@ -169,7 +169,7 @@ export interface PdfDocument {
 }
 
 function safeName(s: string): string {
-  return s.replace(/[\\/:*?"<>|]+/g, " ").trim() || "Ancestry";
+  return s.replace(/[\\/:*?"<>|]+/g, " ").trim() || "Atavia";
 }
 
 /** Uloží dokument jako PDF (zeptá se na soubor). */

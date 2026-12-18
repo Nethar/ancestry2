@@ -309,7 +309,7 @@ fn legacy_ink(c: Option<i64>) -> Option<String> {
 /// Data zobrazení ve formátu rozhraní ze zobrazení Ancestry 1.
 ///
 /// `related` jsou dvojice čísel osob, které spojuje přímá vazba (rodič – dítě, partneři):
-/// čáry mezi nimi kreslí Ancestry 2 sama, takže se z Ancestry 1 přebírají jen ostatní
+/// čáry mezi nimi kreslí Atavia 2 sama, takže se z Ancestry 1 přebírají jen ostatní
 /// (ručně přidané) čáry mezi boxy a komentáři. Čáry ke spojnicím a svatbám vytvářel
 /// Ancestry 1 sám při stavbě stromu a nahrazují je automatické spojnice.
 pub(crate) fn legacy_view_data(

@@ -610,9 +610,11 @@ impl Store {
             positions: HashMap::new(),
         };
         let year_now = current_year();
-        let from_ancestry = head
-            .and_then(|h| h.child("SOUR"))
-            .is_some_and(|s| s.value.trim().eq_ignore_ascii_case("ANCESTRY"));
+        let from_ancestry = head.and_then(|h| h.child("SOUR")).is_some_and(|s| {
+            // dřívější název programu (Ancestry) i současný
+            let sour = s.value.trim();
+            sour.eq_ignore_ascii_case("ATAVIA") || sour.eq_ignore_ascii_case("ANCESTRY")
+        });
 
         // Záznamy médií v pořadí souboru, aby zůstalo pořadí i nepřipojené soubory
         for rec in records.iter().filter(|r| r.tag == "OBJE") {

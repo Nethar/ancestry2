@@ -25,7 +25,7 @@ export const tx = localized({
   en: {
     menu: "About",
     menuTitle: "Version, author and licence",
-    title: "About Ancestry",
+    title: "About Atavia",
     version: (v: string) => `version ${v}`,
     about: "Family tree software by Martin “Nethar” Doležal.",
     license: "Free software under the GNU GPL, version 3 or later. The program is free of charge.",
@@ -43,7 +43,7 @@ export const tx = localized({
   fr: {
     menu: "À propos",
     menuTitle: "Version, auteur et licence",
-    title: "À propos d’Ancestry",
+    title: "À propos d’Atavia",
     version: (v) => `version ${v}`,
     about: "Logiciel de généalogie. Auteur : Martin « Nethar » Doležal.",
     license: "Logiciel libre sous licence GNU GPL version 3 ou ultérieure. Le programme est gratuit.",

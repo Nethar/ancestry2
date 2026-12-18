@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/ancestry-core", "app/src-tauri"]
 
 [workspace.package]
-version = "2.0.97"
+version = "2.0.98"
 edition = "2024"
 authors = ["Martin \"Nethar\" Doležal"]
 
@@ -23,7 +23,7 @@ unicode-normalization = "0.1"
 krilla = "0.8"
 krilla-svg = "0.8"
 usvg = { version = "0.47", default-features = false, features = ["text"] }
-# QR platba v okně Podpořte Ancestry
+# QR platba v okně Podpořte Atavii
 qrcode = { version = "0.15", default-features = false, features = ["std", "svg"] }
 resvg = { version = "0.47", default-features = false, features = ["text", "raster-images"] }
 

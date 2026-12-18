@@ -1,4 +1,4 @@
-//! Podpořte Ancestry: údaje pro dobrovolný příspěvek (QR platba).
+//! Podpořte Atavii: údaje pro dobrovolný příspěvek (QR platba).
 
 use ancestry_core::support::{self, Currency, Payment};
 

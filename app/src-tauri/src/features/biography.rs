@@ -51,7 +51,7 @@ pub async fn family_book_pdf(
         None => {
             let print =
                 |e: std::io::Error| ui_error(ancestry_core::tr!("app.print_failed", detail = e));
-            let dir = std::env::temp_dir().join("ancestry2-tisk");
+            let dir = std::env::temp_dir().join("atavia-tisk");
             std::fs::create_dir_all(&dir).map_err(print)?;
             let name: String = doc
                 .title

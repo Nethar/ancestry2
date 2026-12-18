@@ -67,7 +67,7 @@ jobs:
       - name: Uvolnit názvy souborů ve vydání
         # GitHub odmítne nahrát soubor, jehož název už ve vydání je. Smaže proto soubory této
         # platformy se stejnou verzí (opakované sestavení) a soubory pro updater macOS,
-        # které číslo verze v názvu nemají (Ancestry.2_x64.app.tar.gz).
+        # které číslo verze v názvu nemají (Atavia.2_x64.app.tar.gz).
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

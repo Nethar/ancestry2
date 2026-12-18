@@ -1071,7 +1071,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "gedcom.skipped",
-        "Niektoré údaje nemajú v Ancestry obdobu a neboli prevzaté: {list}.",
+        "Niektoré údaje nemajú v programe Atavia obdobu a neboli prevzaté: {list}.",
     ),
     ("gedcom.no_file_in_zip", "V balíčku nie je súbor GEDCOM."),
     (
@@ -1180,7 +1180,10 @@ pub const TEXTS: &[(&str, &str)] = &[
         "error.too_new",
         "súbor má novšiu verziu formátu ({version}), ako tento program vie ({supported})",
     ),
-    ("error.not_ancestry", "súbor nie je rodokmeň Ancestry"),
+    (
+        "error.not_ancestry",
+        "súbor nie je rodokmeň programu Atavia",
+    ),
     ("error.file", "chyba súboru: {detail}"),
     ("error.damaged", "súbor rodokmeňa je poškodený ({detail})"),
     ("error.password_required", "rodokmeň je chránený heslom"),

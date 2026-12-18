@@ -43,12 +43,12 @@ pub(crate) fn apply_key(conn: &Connection, password: &str) -> Result<(), StoreEr
     Ok(())
 }
 
-/// Ověří, že soubor je nepoškozený rodokmen Ancestry 2 bez hesla.
+/// Ověří, že soubor je nepoškozený rodokmen Atavia 2 bez hesla.
 pub fn verify_file(path: &Path) -> Result<(), StoreError> {
     verify_file_with(path, None)
 }
 
-/// Ověří, že soubor je nepoškozený rodokmen Ancestry 2; zašifrovaný se otevře heslem.
+/// Ověří, že soubor je nepoškozený rodokmen Atavia 2; zašifrovaný se otevře heslem.
 pub fn verify_file_with(path: &Path, password: Option<&str>) -> Result<(), StoreError> {
     let encrypted = is_encrypted(path);
     let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
@@ -355,9 +355,11 @@ impl Backups {
             .flatten()
             .filter_map(|e| {
                 let name = e.file_name().to_string_lossy().into_owned();
-                let rest = name
-                    .strip_prefix(&format!("{} ", self.stem))?
-                    .strip_suffix(".ancestry")?;
+                let rest = name.strip_prefix(&format!("{} ", self.stem))?;
+                // zálohy z doby, kdy se program jmenoval Ancestry 2, mají příponu .ancestry
+                let rest = rest
+                    .strip_suffix(".atavia")
+                    .or_else(|| rest.strip_suffix(".ancestry"))?;
                 // Název končí časem pořízení; text před ním (v jazyce programu) mají
                 // stavy odložené při obnovení. I ty jdou obnovit (vrátit obnovení zpět).
                 let split = rest.len().checked_sub(19)?;
@@ -400,7 +402,7 @@ impl Backups {
         let now = crate::edit::now_iso();
         // 2026-12-17T13:40:05Z → 2026-12-17 13-40-05
         let stamp = format!("{} {}", &now[..10], now[11..19].replace(':', "-"));
-        let path = self.dir.join(format!("{} {stamp}.ancestry", self.stem));
+        let path = self.dir.join(format!("{} {stamp}.atavia", self.stem));
         store.save_as(&path)?;
         self.rotate(recent, daily);
         Ok(path)
@@ -424,7 +426,7 @@ impl Backups {
         std::fs::create_dir_all(&self.dir)?;
         let now = crate::edit::now_iso();
         let stamp = format!("{} {}", &now[..10], now[11..19].replace(':', "-"));
-        let path = self.dir.join(format!("{} {stamp}.ancestry", self.stem));
+        let path = self.dir.join(format!("{} {stamp}.atavia", self.stem));
         let encrypted = is_encrypted(tree_path);
         if encrypted {
             let pw = password.ok_or(StoreError::PasswordRequired)?;
@@ -578,7 +580,11 @@ impl Backups {
         let mut used = std::collections::HashSet::new();
         for entry in std::fs::read_dir(&self.dir).into_iter().flatten().flatten() {
             let path = entry.path();
-            if path.extension().is_none_or(|e| e != "ancestry") || is_encrypted(&path) {
+            if !path
+                .extension()
+                .is_some_and(|e| crate::is_tree_extension(&e.to_string_lossy()))
+                || is_encrypted(&path)
+            {
                 continue;
             }
             let read = (|| -> Result<Vec<String>, StoreError> {
@@ -657,7 +663,7 @@ impl Backups {
             std::fs::create_dir_all(&self.dir)?;
             let now = crate::edit::now_iso();
             let aside = self.dir.join(format!(
-                "{} {} {} {}.ancestry",
+                "{} {} {} {}.atavia",
                 self.stem,
                 tr!("backup.before_restore"),
                 &now[..10],
@@ -689,7 +695,10 @@ impl Backups {
             .flatten()
             .flatten()
             .map(|e| e.path())
-            .filter(|p| p.extension().is_some_and(|e| e == "ancestry"))
+            .filter(|p| {
+                p.extension()
+                    .is_some_and(|e| crate::is_tree_extension(&e.to_string_lossy()))
+            })
             .collect();
         for path in entries {
             let encrypted = is_encrypted(&path);

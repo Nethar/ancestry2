@@ -61,7 +61,7 @@ const messages: Translation = {
     savedAsView: "Der Baum ist als Ansicht gespeichert. Die Kästchen lassen sich jetzt verschieben.",
     savedNotice: "Gespeichert. Jede weitere Änderung wird automatisch in der Datei gespeichert.",
     updateFailed: (e) => `Die Aktualisierung ist fehlgeschlagen: ${e}`,
-    filterTrees: "Ancestry-Stammbäume",
+    filterTrees: "Stammbäume",
     filterAll: "Alle Dateien",
     filterAncestry2: "Ancestry-2-Stammbaum",
     passwordProtected: "Der Stammbaum ist durch ein Passwort geschützt.",
@@ -119,7 +119,7 @@ const messages: Translation = {
     addFirst: "Erste Person hinzufügen",
   },
   start: {
-    intro: "Öffnen Sie einen Stammbaum. Das Programm liest auch Dateien der alten Ancestry-Version (.rodz, .rodx, .rod).",
+    intro: "Öffnen Sie einen Stammbaum. Das Programm öffnet auch Stammbäume aus früheren Versionen, als es noch Ancestry hieß (.ancestry, .rodz, .rodx, .rod).",
     openTree: "Stammbaum öffnen…",
     recent: "Zuletzt geöffnet",
     forget: "Aus der Liste entfernen",
