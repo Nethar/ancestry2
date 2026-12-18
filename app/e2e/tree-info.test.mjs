@@ -1,12 +1,12 @@
-// Údaje o rodokmenu na stránce O rodokmenu: úprava a vrácení přes Zpět.
+// Údaje o rodokmenu (Rodokmen › Údaje o rodokmenu): úprava a vrácení přes Zpět.
 import { test } from "node:test";
-import { By, byText, click, containing, el, gone, newTreeWithPerson, type, useApp } from "./helpers.mjs";
+import { By, byText, click, containing, el, gone, newTreeWithPerson, type, useApp, menu } from "./helpers.mjs";
 
 useApp();
 
 test("údaje o rodokmenu jdou upravit a vrátit", async () => {
   await newTreeWithPerson();
-  await click(byText("O rodokmenu", "button"));
+  await menu("Rodokmen", "Údaje o rodokmenu");
   await el(containing("Zatím nevyplněno"));
   await click(byText("Upravit", "button"));
   await type(By.xpath("//label[span='Autor']/input"), "Jan Testovací");
