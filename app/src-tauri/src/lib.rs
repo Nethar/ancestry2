@@ -939,8 +939,10 @@ pub fn run() {
         .setup(|app| {
             let _ = APP.set(app.handle().clone());
             features::system::setup(app.handle());
+            features::system::show_window_when_ready(app.handle());
             Ok(())
         })
+        .on_page_load(features::system::page_loaded)
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())

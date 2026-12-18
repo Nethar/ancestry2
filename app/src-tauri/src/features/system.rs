@@ -97,6 +97,44 @@ pub fn setup<R: Runtime>(app: &AppHandle<R>) {
     );
 }
 
+/// Okno se vytváří skryté (`visible: false`), aby při spuštění neblikla bílá plocha
+/// prázdného prohlížeče, než se načte stránka s barvou podle vzhledu systému.
+/// Ukáže se, jakmile je stránka načtená, nejpozději ale po několika sekundách.
+pub fn show_window_when_ready<R: Runtime>(app: &AppHandle<R>) {
+    if let Some(w) = app.get_webview_window("main") {
+        // pozadí okna podle vzhledu systému i pro případ, že se ukáže dřív
+        if w.theme().is_ok_and(|t| t == tauri::Theme::Dark) {
+            let _ = w.set_background_color(Some(tauri::window::Color(27, 29, 33, 255)));
+        }
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_secs(4));
+        if let Some(w) = app.get_webview_window("main") {
+            show(&w);
+        }
+    });
+}
+
+/// Stránka okna je načtená: okno se ukáže.
+pub fn page_loaded<R: Runtime>(
+    webview: &tauri::Webview<R>,
+    payload: &tauri::webview::PageLoadPayload<'_>,
+) {
+    if payload.event() == tauri::webview::PageLoadEvent::Finished
+        && let Some(w) = webview.app_handle().get_webview_window(webview.label())
+    {
+        show(&w);
+    }
+}
+
+fn show<R: Runtime>(w: &tauri::WebviewWindow<R>) {
+    if !w.is_visible().unwrap_or(true) {
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+}
+
 /// Události běžící aplikace: na macOS přichází otevření souboru zvlášť.
 pub fn on_run_event<R: Runtime>(app: &AppHandle<R>, event: &tauri::RunEvent) {
     #[cfg(any(target_os = "macos", target_os = "ios"))]
