@@ -80,7 +80,7 @@ impl Writer<'_> {
         Ok(Some(id))
     }
 
-    /// Doplní místu souřadnice, pokud je ještě nemá (soubory z programu Ncestry
+    /// Doplní místu souřadnice, pokud je ještě nemá (rozšířené soubory .rodz
     /// mají GPS u každé události). Rozpor s dříve zapsanými souřadnicemi
     /// jen ohlásí, platí první.
     pub(crate) fn place_coords(

@@ -508,6 +508,8 @@ const messages: Translation = {
     addLine: "+ Line",
     tokensHint: "Click a detail to insert it into the selected line. A line with no details filled in stays empty.",
     wide: "Wide boxes",
+    auto: "Variable width",
+    autoTitle: "Each box is as wide as its text, long names are not shortened",
     portrait: "Portrait:",
     color: "colour",
     gray: "black and white",
