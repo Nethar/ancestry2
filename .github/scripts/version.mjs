@@ -20,7 +20,8 @@ const paths = {
 const cargoRe = /(\[workspace\.package\][^[]*?\nversion\s*=\s*")([^"]+)(")/;
 // balíčky workspace v Cargo.lock nemají řádek „source“ (ten mají jen závislosti z registru)
 const workspaceMembers = ["ancestry-core", "ancestry2"];
-const lockRe = (name) => new RegExp(`(\\nname = "${name}"\\nversion = ")([^"]+)(")`);
+// \r?: na Windows převede checkout konce řádků na CRLF
+const lockRe = (name) => new RegExp(`(\\r?\\nname = "${name}"\\r?\\nversion = ")([^"]+)(")`);
 const semverRe = /^\d+\.\d+\.\d+(-(alpha|beta|rc)\.\d+)?$/;
 
 const readFile = (p) => readFileSync(new URL(p, root), "utf8");
