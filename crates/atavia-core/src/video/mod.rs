@@ -131,6 +131,8 @@ pub struct VideoData {
     pub life: Vec<LifeItem>,
     pub photos: Vec<LifePhoto>,
     pub journey: Vec<JourneyStop>,
+    /// Kolik míst událostí předků na cestě rodu nemá souřadnice (na mapě chybí).
+    pub journey_missing: usize,
     pub facts: TreeFacts,
 }
 
@@ -287,7 +289,7 @@ impl Store {
             .filter(|p| !p.hidden)
             .map(|p| p.id)
             .collect();
-        let journey = self.journey(&shown, &parents_of)?;
+        let (journey, journey_missing) = self.journey(&shown, &parents_of)?;
 
         let facts = self.tree_facts(today, mode)?;
         Ok(Some(VideoData {
@@ -297,6 +299,7 @@ impl Store {
             life,
             photos,
             journey,
+            journey_missing,
             facts,
         }))
     }
@@ -410,7 +413,7 @@ impl Store {
         &self,
         persons: &[PersonId],
         parents_of: &HashMap<PersonId, [Option<PersonId>; 2]>,
-    ) -> Result<Vec<JourneyStop>, StoreError> {
+    ) -> Result<(Vec<JourneyStop>, usize), StoreError> {
         let map = self.map_data(Some(persons), None)?;
         let mut stops: Vec<JourneyStop> = Vec::new();
         for place in &map.places {
@@ -463,7 +466,7 @@ impl Store {
                 from.filter(|&f| (stops[f].lat, stops[f].lon) != (stops[i].lat, stops[i].lon));
             last.insert(p, i);
         }
-        Ok(stops)
+        Ok((stops, map.missing.len()))
     }
 
     fn tree_facts(&self, today: Ymd, mode: LivingMode) -> Result<TreeFacts, StoreError> {
