@@ -56,17 +56,10 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: app/package-lock.json
-      - name: Číslo testovací verze (např. 2.0.0-alpha.1.57)
-        shell: bash
-        run: |
-          node -e '
-            const fs = require("fs");
-            const p = "app/src-tauri/tauri.conf.json";
-            const c = JSON.parse(fs.readFileSync(p, "utf8"));
-            c.version = `${c.version}.${process.env.GITHUB_RUN_NUMBER}`;
-            fs.writeFileSync(p, JSON.stringify(c, null, 2));
-            console.log(c.version);
-          '
+      - name: Číslo verze
+        # Verze se bere beze změny ze souborů (každý PR ji zvyšuje), takže aplikace,
+        # web i názvy instalaček ukazují totéž číslo jako vývojová verze.
+        run: node .github/scripts/version.mjs
       - name: Závislosti frontendu
         working-directory: app
         run: npm ci
@@ -105,7 +98,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          version="$(node -p 'require("./app/src-tauri/tauri.conf.json").version').${GITHUB_RUN_NUMBER}"
+          version="$(node -p 'require("./app/src-tauri/tauri.conf.json").version')"
           echo "Verze $version"
           gh release view nightly --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' |
             grep -E '[_-][0-9]+\.[0-9]+\.[0-9]+' | grep -vE "[_-]${version//./\\.}[_-]" |
