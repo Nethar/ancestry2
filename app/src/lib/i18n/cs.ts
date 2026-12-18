@@ -260,6 +260,17 @@ export const cs = {
     changeIdTitle: "Změna identifikátoru",
     idLabel: "Identifikátor (ID)",
     idHint: "Musí být v rodokmenu jedinečný. Prázdné pole vrátí výchozí číslo.",
+    fillPartner: "doplnit partnera",
+    changePartner: "Změnit partnera",
+    changePartnerShort: "změnit partnera",
+    changePartnerTitle: "Vyměnit partnera ve svazku; sňatek a děti zůstanou",
+    assignChildren: "přiřadit děti",
+    assignChildrenTitle: "Přiřadit do svazku děti, které má partner nebo tato osoba z jiného svazku",
+    assignChildrenDialog: "Přiřadit děti do svazku",
+    assignChildrenHint: "Zaškrtnuté děti budou mít za rodiče oba partnery tohoto svazku. Dítě, které má zapsaného jiného rodiče, se od něj přeřadí.",
+    noOtherChildren: "Partneři nemají žádné další děti, které by šlo do svazku přiřadit.",
+    otherParent: (name: string) => `rodič ${name}`,
+    assignChildrenOk: (n: number) => n ? `Přiřadit (${n})` : "Přiřadit",
   },
 
   /** Formulář osoby a svazku, přidání příbuzného. */

@@ -69,3 +69,73 @@ fn check_link_reports_impossible_dates() {
     let otec = s.create_person(&person("Otec", Sex::Male, "1870", "")).unwrap();
     assert!(s.check_link(dite, Relative::Parent, otec).unwrap().is_empty());
 }
+
+#[test]
+fn existing_child_with_parents_is_moved_and_keeps_mother() {
+    let mut s = Store::in_memory().unwrap();
+    let matka = s.create_person(&person("Matka", Sex::Female, "1870", "")).unwrap();
+    let dite = new(&mut s, matka, Relative::Child { family: None }, person("Dítě", Sex::Male, "1900", ""));
+    let omyl = new(&mut s, dite, Relative::Parent, person("Omyl", Sex::Male, "1865", ""));
+    let otec = s.create_person(&person("Otec", Sex::Male, "1868", "")).unwrap();
+
+    let w = s.check_link(otec, Relative::Child { family: None }, dite).unwrap();
+    assert!(w.iter().any(|w| w.contains("přeřadí")), "{w:?}");
+    s.add_relative(otec, Relative::Child { family: None }, &RelativeSource::Existing(dite))
+        .unwrap();
+    let card = s.person_card(dite).unwrap().unwrap();
+    assert_eq!(card.parents[0].father.as_ref().unwrap().id, otec);
+    assert_eq!(card.parents[0].mother.as_ref().unwrap().id, matka);
+    // původní otec zůstal v rodokmenu, s matkou už společné dítě nemá
+    let omyl_card = s.person_card(omyl).unwrap().unwrap();
+    assert!(omyl_card.unions.iter().all(|u| u.children.is_empty()));
+    s.undo().unwrap();
+    let card = s.person_card(dite).unwrap().unwrap();
+    assert_eq!(card.parents[0].father.as_ref().unwrap().id, omyl);
+}
+
+#[test]
+fn partner_can_be_filled_in_and_changed_keeping_children() {
+    let mut s = Store::in_memory().unwrap();
+    let matka = s.create_person(&person("Matka", Sex::Female, "1870", "")).unwrap();
+    let dite = new(&mut s, matka, Relative::Child { family: None }, person("Dítě", Sex::Male, "1900", ""));
+    let family = s.person_card(matka).unwrap().unwrap().unions[0].family_id;
+
+    let otec = s
+        .set_partner(family, None, &RelativeSource::New(person("Otec", Sex::Male, "1865", "")))
+        .unwrap();
+    let card = s.person_card(dite).unwrap().unwrap();
+    assert_eq!(card.parents[0].father.as_ref().unwrap().id, otec);
+
+    let jiny = s.create_person(&person("Jiný", Sex::Male, "1866", "")).unwrap();
+    s.set_partner(family, Some(otec), &RelativeSource::Existing(jiny)).unwrap();
+    let card = s.person_card(matka).unwrap().unwrap();
+    assert_eq!(card.unions.len(), 1);
+    assert_eq!(card.unions[0].partner.as_ref().unwrap().id, jiny);
+    assert_eq!(card.unions[0].children[0].id, dite);
+    // dítě jako partner vlastní matky by zacyklilo rodokmen
+    assert!(s.set_partner(family, Some(jiny), &RelativeSource::Existing(dite)).is_err());
+}
+
+#[test]
+fn partners_children_can_be_assigned_to_the_union() {
+    let mut s = Store::in_memory().unwrap();
+    let vdova = s.create_person(&person("Vdova", Sex::Female, "1870", "")).unwrap();
+    let dite = new(&mut s, vdova, Relative::Child { family: None }, person("Dítě", Sex::Male, "1895", ""));
+    let muz = new(&mut s, vdova, Relative::Partner, person("Muž", Sex::Male, "1868", ""));
+    let union = s
+        .person_card(vdova)
+        .unwrap()
+        .unwrap()
+        .unions
+        .iter()
+        .find(|u| u.partner.as_ref().map(|p| p.id) == Some(muz))
+        .unwrap()
+        .family_id;
+    s.assign_children(union, &[dite]).unwrap();
+    let card = s.person_card(dite).unwrap().unwrap();
+    assert_eq!(card.parents[0].father.as_ref().unwrap().id, muz);
+    assert_eq!(card.parents[0].mother.as_ref().unwrap().id, vdova);
+    // cizí dítě přiřadit nejde
+    let cizi = s.create_person(&person("Cizí", Sex::Male, "1900", "")).unwrap();
+    assert!(s.assign_children(union, &[cizi]).is_err());
+}

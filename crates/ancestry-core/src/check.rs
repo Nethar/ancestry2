@@ -519,6 +519,19 @@ impl Store {
                 Vec::new()
             }
             Relative::Child { family } => {
+                // dítě, které už má rodiče stejného pohlaví, se přeřadí (Ancestry 1 se ptala)
+                if let Some(card) = self.person_card(other)?
+                    && let Some(f) = card.parents.first()
+                {
+                    let replaced = match a.sex {
+                        Sex::Male => f.father.as_ref(),
+                        Sex::Female => f.mother.as_ref(),
+                        Sex::Unknown => None,
+                    };
+                    if let Some(r) = replaced.filter(|r| r.id != anchor) {
+                        out.push(tr!("check.reassign_child", name = name(r)));
+                    }
+                }
                 let mut ps = vec![a.clone()];
                 if let Some(f) = family {
                     ps.extend(self.family_partners(f)?.into_iter().filter(|p| p.id != anchor));

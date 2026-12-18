@@ -18,6 +18,7 @@
   import CardRoles from "./features/sources/CardRoles.svelte";
   import { tx as sourcesTx } from "./features/sources/texts";
   import RelativeDialog from "./RelativeDialog.svelte";
+  import AssignChildrenDialog from "./AssignChildrenDialog.svelte";
   import { surnamePrefill } from "./features/surname-rules/rules";
   import { cardToData, newPersonData } from "./edit";
   import {
@@ -81,7 +82,14 @@
     setTimeout(() => (editingStart = JSON.stringify($state.snapshot(editing))));
   }
   const editingDirty = () => !!editing && !!editingStart && JSON.stringify($state.snapshot(editing)) !== editingStart;
-  let adding = $state<{ relative: Relative; title: string; initial: PersonData } | null>(null);
+  let adding = $state<{
+    relative: Relative;
+    title: string;
+    initial: PersonData;
+    /** Doplnění nebo výměna partnera ve svazku místo nového svazku. */
+    union?: { family: number; old: number | null };
+  } | null>(null);
+  let assigning = $state<Union | null>(null);
   let editingUnion = $state<Union | null>(null);
   let summary = $state<{ title: string; family: number | null; file: string } | null>(null);
 
@@ -150,6 +158,13 @@
     adding = { relative, title, initial: newPersonData(sex, surnamePrefill(surname, sex, who)) };
   }
 
+  /** Doplnit partnera do svazku s neznámým partnerem, nebo ho vyměnit (Ancestry 1 „Změň partnera“). */
+  function startSetPartner(u: Union) {
+    const sex: Sex | null = p.sex === "Male" ? "Female" : p.sex === "Female" ? "Male" : null;
+    startAdd("partner", u.partner ? t().card.changePartner : t().card.fillPartner, sex, primary?.surname ?? "");
+    adding!.union = { family: u.family_id, old: u.partner?.id ?? null };
+  }
+
   /** Příjmení, se kterým se osoba narodila (rodné, jinak hlavní). */
   function ownBirthSurname(): string {
     return card.names.find((n) => n.kind === "Birth" && n.surname)?.surname ?? primary?.surname ?? "";
@@ -170,11 +185,13 @@
 
   async function saveRelative(source: RelativeSource) {
     if (!adding) return;
-    const ok = await run<number>(
-      "add_relative",
-      { anchor: p.id, relative: adding.relative, source },
-      () => undefined,
-    );
+    const ok = adding.union
+      ? await run<number>("set_partner", { family: adding.union.family, old: adding.union.old, source }, () => undefined)
+      : await run<number>(
+          "add_relative",
+          { anchor: p.id, relative: adding.relative, source },
+          () => undefined,
+        );
     if (ok) adding = null;
   }
 
@@ -351,6 +368,10 @@
           {card.unions.length > 1 ? `${i + 1}. ` : ""}{unionLabel(u.kind)}
           <button class="link" disabled={locked} title={lockTitle} onclick={() => (editingUnion = u)}>{t().card.editUnion}</button>
           <button class="link" onclick={() => (summary = { title: t().card.unionSummaryDialog, family: u.family_id, file: t().card.unionFile(p.name, u.partner?.name ?? null) })}>{t().card.unionSummary}</button>
+          {#if u.partner && !card.locked}
+            <button class="link" onclick={() => startSetPartner(u)} title={t().card.changePartnerTitle}>{t().card.changePartnerShort}</button>
+            <button class="link" onclick={() => (assigning = u)} title={t().card.assignChildrenTitle}>{t().card.assignChildren}</button>
+          {/if}
           {#if card.unions.length > 1}
             <button class="link order" disabled={locked || i === 0} title={lockTitle ?? t().card.moveUp} onclick={() => run("move_union", { person: p.id, family: u.family_id, delta: -1 })}>▲</button>
             <button class="link order" disabled={locked || i === card.unions.length - 1} title={lockTitle ?? t().card.moveDown} onclick={() => run("move_union", { person: p.id, family: u.family_id, delta: 1 })}>▼</button>
@@ -365,7 +386,10 @@
             removeTitle={t().card.unlinkPartner}
           />
         {:else}
-          <div class="placeholder">{t().card.unknownPartner}</div>
+          <div class="placeholder">
+            {t().card.unknownPartner}
+            {#if !card.locked}<button class="link" onclick={() => startSetPartner(u)}>{t().card.fillPartner}</button>{/if}
+          </div>
         {/if}
         {#if u.events.length}{@render events(u.events)}{/if}
         <div class="label">{t().card.children(u.children.length)}</div>
@@ -463,6 +487,17 @@
     checkLink={(other) => invoke<string[]>("check_link", { anchor: p.id, relative: adding!.relative, other })}
     onsave={saveRelative}
     onclose={() => (adding = null)}
+  />
+{/if}
+
+{#if assigning}
+  <AssignChildrenDialog
+    union={assigning}
+    person={p}
+    onassign={async (children) => {
+      if (await run("assign_children", { family: assigning!.family_id, children })) assigning = null;
+    }}
+    onclose={() => (assigning = null)}
   />
 {/if}
 

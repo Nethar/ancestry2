@@ -614,6 +614,27 @@ fn remove_partner(family: i64, person: i64, state: State<AppState>) -> Result<Ed
     mutate(&state, |s| s.remove_partner(family, person))
 }
 
+/// Doplní nebo vymění partnera ve svazku (sňatek a děti zůstanou).
+#[tauri::command]
+fn set_partner(
+    family: i64,
+    old: Option<i64>,
+    source: RelativeSource,
+    state: State<AppState>,
+) -> Result<Edited<i64>, UiError> {
+    mutate(&state, |s| s.set_partner(family, old, &source))
+}
+
+/// Přeřadí do svazku děti partnera z jiného svazku.
+#[tauri::command]
+fn assign_children(
+    family: i64,
+    children: Vec<i64>,
+    state: State<AppState>,
+) -> Result<Edited<()>, UiError> {
+    mutate(&state, |s| s.assign_children(family, &children))
+}
+
 #[tauri::command]
 fn set_identifier(
     person: i64,
@@ -983,6 +1004,8 @@ pub fn run() {
             add_relative,
             remove_child,
             remove_partner,
+            set_partner,
+            assign_children,
             update_family,
             move_union,
             list_backups,
