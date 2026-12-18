@@ -229,9 +229,29 @@ after(async () => {
 });
 }
 
+/**
+ * Vybere položku z horní lišty: menu("Soubor", "Exportovat", "GEDCOM…").
+ * První text je nabídka v liště, další položky (podnabídky) v ní.
+ */
+export async function menu(top, ...items) {
+  await click(
+    By.xpath(`//*[@role='menubar']//button[contains(@class,'top')][normalize-space(text()[1])=${JSON.stringify(top)}]`),
+  );
+  for (const label of items) {
+    await click(
+      By.xpath(
+        `//*[@role='menu']/button[@role='menuitem'][normalize-space(.//span[contains(@class,'label')])=${JSON.stringify(label)}]`,
+      ),
+    );
+  }
+}
+
+/** Nový rodokmen (Soubor › Nový rodokmen). */
+export const newTree = () => menu("Soubor", "Nový rodokmen");
+
 /** Nový rodokmen s osobou „Jan Testovací“ (pro testy, které potřebují data). */
 export async function newTreeWithPerson() {
-  await click(byText("Nový", "button"));
+  await newTree();
   await modal();
   await (await inModal(By.css('input[placeholder="Jméno"]'))).sendKeys("Jan");
   await (await inModal(By.css('input[placeholder="Příjmení"]'))).sendKeys("Testovací");

@@ -1,7 +1,7 @@
 // Správa míst: údaje místa, další názvy, sloučení variant a smazání nepoužitého místa.
 // Data jsou syntetická.
 import { test } from "node:test";
-import { assert, By, byText, click, containing, driver, el, gone, inModal, modal, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, inModal, modal, useApp, newTree } from "./helpers.mjs";
 import { closeModal, openTool } from "./search-data.mjs";
 
 useApp();
@@ -26,7 +26,7 @@ async function selectPlace(name) {
 }
 
 test("rodokmen se dvěma variantami místa", async () => {
-  await click(byText("Nový", "button"));
+  await newTree();
   await modal();
   await (await inModal(By.css('input[placeholder="Jméno"]'))).sendKeys("Jan");
   await (await inModal(By.css('input[placeholder="Příjmení"]'))).sendKeys("Místný");

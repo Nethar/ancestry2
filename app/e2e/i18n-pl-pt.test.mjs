@@ -15,15 +15,15 @@ const cancel = async (label) => {
 test("polština a portugalština v hlavním okně", async () => {
   await click(settingsButton);
   await pick("pl");
-  await el(byText("Otwórz…", "button"));
-  await el(byText("Narzędzia ▾", "button"));
+  await el(byText("Plik", "button"));
+  await el(byText("Zestawienia", "button"));
   await cancel("Anuluj");
-  await el(byText("Otevřít…", "button"));
+  await el(byText("Otevřít rodokmen…", "button"));
 
   await click(settingsButton);
   await pick("pt");
-  await el(byText("Abrir…", "button"));
-  await el(byText("Ferramentas ▾", "button"));
+  await el(byText("Ficheiro", "button"));
+  await el(byText("Relatórios", "button"));
   await cancel("Cancelar");
-  await el(byText("Otevřít…", "button"));
+  await el(byText("Otevřít rodokmen…", "button"));
 });

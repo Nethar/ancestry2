@@ -11,6 +11,8 @@
   import type { FeatureProps } from "../types";
   import { fold } from "../search/api";
   import { formatCoords, parseCoords } from "./coords";
+  import { mapyUrl } from "./mapy";
+  import { openUrl } from "@tauri-apps/plugin-opener";
   import {
     PLACE_KINDS,
     type CoordinateProposal,
@@ -241,6 +243,15 @@
     }
   }
 
+  function openMapy() {
+    if (!place) return;
+    const c = parseCoords(coordsText);
+    const [lat, lon] = c ? [c.lat, c.lon] : [null, null];
+    openUrl(mapyUrl({ name: form.name.trim() || place.data.name, lat, lon, parents: place.parents })).catch(
+      (e) => (error = String(e)),
+    );
+  }
+
   function goTo(id: number) {
     onclose();
     app.go(id);
@@ -327,6 +338,7 @@
                 class:bad={coordsBad}
               />
               <button title={tx().findTitle} onclick={findCoords}>{tx().find}</button>
+              <button title={tx().mapy} onclick={openMapy}>mapy.com</button>
             </div>
             <div class="sub">{coordsBad ? tx().coordsBad : tx().coordsHint}</div>
             {#if hits}
@@ -405,7 +417,7 @@
             {#each uses as u}
               <li>
                 <button class="link" onclick={() => goTo(u.person)}>{u.name || "?"}</button>
-                <span class="sub">{eventLabel(u.kind)}{u.date ? ` ${u.date}` : ""}</span>
+                <span class="sub">{eventLabel(u.kind)}{u.date ? ` ${u.date}` : ""}{u.place ? ` · ${u.place}` : ""}</span>
               </li>
             {/each}
           </ul>
