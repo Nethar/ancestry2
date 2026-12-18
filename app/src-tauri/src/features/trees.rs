@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use ancestry_core::forms::FormSelection;
+use atavia_core::forms::FormSelection;
 use tauri::State;
 use tauri_plugin_opener::OpenerExt;
 
@@ -14,7 +14,7 @@ pub fn family_tree(
     person: i64,
     family: Option<i64>,
     state: State<AppState>,
-) -> Result<Option<ancestry_core::FamilyTree>, UiError> {
+) -> Result<Option<atavia_core::FamilyTree>, UiError> {
     read_tree(&state, |s| s.family_tree(person, family))
 }
 
@@ -23,7 +23,7 @@ pub fn family_tree(
 pub fn box_details(
     ids: Vec<i64>,
     state: State<AppState>,
-) -> Result<Vec<ancestry_core::BoxDetails>, UiError> {
+) -> Result<Vec<atavia_core::BoxDetails>, UiError> {
     read_tree(&state, |s| s.box_details(&ids))
 }
 
@@ -32,7 +32,7 @@ pub fn box_details(
 pub fn union_details(
     ids: Vec<i64>,
     state: State<AppState>,
-) -> Result<Vec<ancestry_core::UnionDetails>, UiError> {
+) -> Result<Vec<atavia_core::UnionDetails>, UiError> {
     read_tree(&state, |s| s.union_details(&ids))
 }
 
@@ -56,24 +56,24 @@ pub async fn person_forms_pdf(
 ) -> Result<usize, UiError> {
     let pages = read_tree(&state, |s| s.person_forms(selection))?;
     if pages.is_empty() {
-        return Err(ui_error(ancestry_core::tr!("app.no_person_matches")));
+        return Err(ui_error(atavia_core::tr!("app.no_person_matches")));
     }
-    let title = ancestry_core::tr!("app.person_forms");
-    let pdf = ancestry_core::render::svgs_to_pdf(&pages, &title, &|_| None)
+    let title = atavia_core::tr!("app.person_forms");
+    let pdf = atavia_core::render::svgs_to_pdf(&pages, &title, &|_| None)
         .map_err(|e| ui_error(e.to_string()))?;
     match path {
-        Some(path) => ancestry_core::safety::write_bytes_atomic(Path::new(&path), &pdf)
-            .map_err(|e| ui_error(ancestry_core::tr!("app.save_failed", detail = e)))?,
+        Some(path) => atavia_core::safety::write_bytes_atomic(Path::new(&path), &pdf)
+            .map_err(|e| ui_error(atavia_core::tr!("app.save_failed", detail = e)))?,
         None => {
             let dir = std::env::temp_dir().join("atavia-tisk");
             std::fs::create_dir_all(&dir)
-                .map_err(|e| ui_error(ancestry_core::tr!("app.print_failed", detail = e)))?;
+                .map_err(|e| ui_error(atavia_core::tr!("app.print_failed", detail = e)))?;
             let file = dir.join(format!("{title}.pdf"));
             std::fs::write(&file, pdf)
-                .map_err(|e| ui_error(ancestry_core::tr!("app.print_failed", detail = e)))?;
+                .map_err(|e| ui_error(atavia_core::tr!("app.print_failed", detail = e)))?;
             app.opener()
                 .open_path(file.to_string_lossy(), None::<&str>)
-                .map_err(|e| ui_error(ancestry_core::tr!("app.pdf_open_failed", detail = e)))?;
+                .map_err(|e| ui_error(atavia_core::tr!("app.pdf_open_failed", detail = e)))?;
         }
     }
     Ok(pages.len())

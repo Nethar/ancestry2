@@ -1,8 +1,8 @@
 //! Rozšířené hledání, skupiny, hromadné úpravy a mazání, kontrola rodokmenu.
 
-use ancestry_core::check::TreeIssue;
-use ancestry_core::search::groups::FillReport;
-use ancestry_core::search::{
+use atavia_core::check::TreeIssue;
+use atavia_core::search::groups::FillReport;
+use atavia_core::search::{
     DateQuery, DuplicatePair, Expand, FillField, GroupFill, GroupId, GroupInfo, PersonMergePreview,
     SearchResult, TextQuery,
 };
@@ -142,10 +142,7 @@ pub(crate) fn extract_tree(ids: Vec<i64>, state: State<AppState>) -> Result<Tree
     let store = read_tree(&state, |s| {
         let name = s.meta("name")?.unwrap_or_else(|| "Rodokmen".into());
         let part = s.extract(&ids)?;
-        part.set_meta(
-            "name",
-            &ancestry_core::tr!("app.selection_name", name = name),
-        )?;
+        part.set_meta("name", &atavia_core::tr!("app.selection_name", name = name))?;
         let first = part.person_ids()?.first().copied();
         if let Some(first) = first {
             let active = s.meta("active_person")?.and_then(|a| a.parse::<i64>().ok());

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="32" height="32">
-  <!-- Ancestry 2: zjednodušená kresba pro 16–32 px (favicona, malé ikony) -->
+  <!-- Atavia 2: zjednodušená kresba pro 16–32 px (favicona, malé ikony) -->
   <rect x="4" y="4" width="92" height="92" rx="22" fill="#2f6fde"/>
   <path d="M50 26 L26 76 M50 26 L74 76 M38 58 H62" stroke="#fff" stroke-width="10" stroke-linecap="round" fill="none"/>
   <circle cx="50" cy="24" r="12" fill="#fff"/>

@@ -4,10 +4,10 @@
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use ancestry_core::calendar::anniversaries::AnniversaryScope;
-use ancestry_core::calendar::gregorian::{DateDifference, DateInfo};
-use ancestry_core::calendar::names::{FrequencyOptions, NameFrequencies};
-use ancestry_core::calendar::{
+use atavia_core::calendar::anniversaries::AnniversaryScope;
+use atavia_core::calendar::gregorian::{DateDifference, DateInfo};
+use atavia_core::calendar::names::{FrequencyOptions, NameFrequencies};
+use atavia_core::calendar::{
     Anniversary, AnniversaryFilter, IcsOptions, ListOrder, PdfDocument, PersonList, TreeStatistics,
     Ymd, add_span, difference, document_pdf,
 };
@@ -18,12 +18,12 @@ use crate::{AppState, UiError, read_tree, ui_error};
 
 fn valid(date: Ymd) -> Result<Ymd, UiError> {
     Ymd::new(date.year, date.month, date.day)
-        .ok_or_else(|| ui_error(ancestry_core::tr!("app.invalid_date")))
+        .ok_or_else(|| ui_error(atavia_core::tr!("app.invalid_date")))
 }
 
 fn write(path: &str, data: &[u8]) -> Result<(), UiError> {
-    ancestry_core::safety::write_bytes_atomic(Path::new(path), data)
-        .map_err(|e| ui_error(ancestry_core::tr!("app.save_failed", detail = e)))
+    atavia_core::safety::write_bytes_atomic(Path::new(path), data)
+        .map_err(|e| ui_error(atavia_core::tr!("app.save_failed", detail = e)))
 }
 
 /// Výročí ve zvolený den, měsíc nebo rok.
@@ -117,7 +117,7 @@ pub async fn calendar_save_pdf(doc: PdfDocument, path: String) -> Result<(), UiE
 #[tauri::command]
 pub async fn calendar_print_pdf(doc: PdfDocument, app: tauri::AppHandle) -> Result<(), UiError> {
     let data = document_pdf(&doc)?;
-    let io = |e: std::io::Error| ui_error(ancestry_core::tr!("app.print_failed", detail = e));
+    let io = |e: std::io::Error| ui_error(atavia_core::tr!("app.print_failed", detail = e));
     let dir = std::env::temp_dir().join("atavia-tisk");
     std::fs::create_dir_all(&dir).map_err(io)?;
     let name: String = doc
@@ -139,16 +139,12 @@ pub async fn calendar_print_pdf(doc: PdfDocument, app: tauri::AppHandle) -> Resu
     std::fs::write(&path, data).map_err(io)?;
     app.opener()
         .open_path(path.to_string_lossy(), None::<&str>)
-        .map_err(|e| ui_error(ancestry_core::tr!("app.pdf_open_failed", detail = e)))
+        .map_err(|e| ui_error(atavia_core::tr!("app.pdf_open_failed", detail = e)))
 }
 
 fn parse(text: &str) -> Result<Ymd, UiError> {
-    Ymd::parse(text).ok_or_else(|| {
-        ui_error(ancestry_core::tr!(
-            "app.incomplete_date",
-            text = text.trim()
-        ))
-    })
+    Ymd::parse(text)
+        .ok_or_else(|| ui_error(atavia_core::tr!("app.incomplete_date", text = text.trim())))
 }
 
 /// Kalkulačka dat: údaje o dni (den v týdnu …).
@@ -167,6 +163,6 @@ pub fn date_difference(from: String, to: String) -> Result<DateDifference, UiErr
 #[tauri::command]
 pub fn date_add(date: String, years: i64, months: i64, days: i64) -> Result<DateInfo, UiError> {
     let result = add_span(parse(&date)?, years, months, days)
-        .ok_or_else(|| ui_error(ancestry_core::tr!("app.out_of_calendar")))?;
+        .ok_or_else(|| ui_error(atavia_core::tr!("app.out_of_calendar")))?;
     Ok(DateInfo::of(result))
 }

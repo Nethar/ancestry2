@@ -429,7 +429,7 @@
     if (!tree) return;
     const path = await save({
       defaultPath: `${tree.name}.atavia`,
-      filters: [{ name: t().app.filterAncestry2, extensions: ["atavia"] }],
+      filters: [{ name: t().app.filterAtavia, extensions: ["atavia"] }],
     });
     if (!path) return;
     busy = true;
