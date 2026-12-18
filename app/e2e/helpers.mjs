@@ -177,15 +177,18 @@ before(async () => {
   caps.setBrowserName("wry");
   // Na Windows se relace občas nevytvoří („DevToolsActivePort file doesn't exist“),
   // typicky když je runner zrovna vytížený. Pak se zbylá instance ukončí a zkusí se to znovu.
+  // tauri-driver přijímá spojení dřív, než naběhne nativní WebDriver za ním; první požadavek
+  // pak skončí „socket hang up“ (ECONNRESET). Tehdy se jen chvíli počká a zkusí znovu.
   for (let attempt = 1; ; attempt++) {
     try {
       driver = await new Builder().withCapabilities(caps).usingServer("http://127.0.0.1:4444/").build();
       break;
     } catch (e) {
-      if (attempt >= 3 || e.name !== "SessionNotCreatedError") throw e;
+      const notReady = e.code === "ECONNRESET" || /ECONNRESET|socket hang up/.test(e.message);
+      if (attempt >= 5 || (!notReady && e.name !== "SessionNotCreatedError")) throw e;
       console.log(`relace se nevytvořila (${e.message}), pokus ${attempt + 1}`);
-      killApp();
-      await new Promise((r) => setTimeout(r, 2000));
+      if (!notReady) killApp();
+      await new Promise((r) => setTimeout(r, notReady ? 500 : 2000));
     }
   }
   // Relace může vzniknout dřív, než okno načte stránku programu (na Windows je pak
