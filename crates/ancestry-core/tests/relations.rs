@@ -309,3 +309,29 @@ fn version_5_file_gets_father_unknown() {
     assert_eq!(version, ancestry_core::store::SCHEMA_VERSION);
     std::fs::remove_dir_all(dir).ok();
 }
+
+#[test]
+fn card_lists_grandparents_and_grandchildren() {
+    let mut s = Store::in_memory().unwrap();
+    let ded = s
+        .create_person(&person("Děd", Sex::Male, "1850", ""))
+        .unwrap();
+    let otec = new(
+        &mut s,
+        ded,
+        Relative::Child { family: None },
+        person("Otec", Sex::Male, "1880", ""),
+    );
+    let syn = new(
+        &mut s,
+        otec,
+        Relative::Child { family: None },
+        person("Syn", Sex::Male, "1910", ""),
+    );
+    let card = s.person_card(syn).unwrap().unwrap();
+    assert_eq!(card.grandparents, vec![ded]);
+    assert!(card.grandchildren.is_empty());
+    let card = s.person_card(ded).unwrap().unwrap();
+    assert_eq!(card.grandchildren, vec![syn]);
+    assert!(card.grandparents.is_empty());
+}

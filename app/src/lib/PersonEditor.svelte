@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { enterNext } from "./enterNext";
   import { t } from "$lib/i18n";
   // Formulář úprav osoby: pohlaví, jména, události, další údaje a poznámky.
   import EventsEditor from "./EventsEditor.svelte";
@@ -10,6 +11,7 @@
   import CustomLabelsDialog from "./features/person-fields/CustomLabelsDialog.svelte";
   import { PERIOD_KINDS } from "./features/person-fields/periods";
   import { emptyName } from "./edit";
+  import { loadLimits } from "./features/check-limits/limits";
   import { ATTRIBUTE_KINDS, PERSON_EVENT_KINDS, attributeLabel } from "./labels";
   import type { Edited, Name, PersonData, Warning } from "./types";
 
@@ -90,18 +92,27 @@
   const hasDeath = $derived(
     data.events.some((e) => (e.kind === "death" || e.kind === "burial") && (e.date.trim() || e.place.trim())),
   );
-  // Narození před více než 110 lety znamená, že osoba už nežije.
+  // Narození před víc lety, než je nejvyšší věk v mezích kontrol, znamená, že osoba už nežije.
+  const maxAge = loadLimits().max_age;
   const longAgo = $derived.by(() => {
     const birth = data.events.find((e) => e.kind === "birth" || e.kind === "baptism");
     const year = Number(/\b(\d{4})\b/.exec(birth?.date ?? "")?.[1]);
-    return year > 0 && year < new Date().getFullYear() - 110;
+    return year > 0 && year < new Date().getFullYear() - maxAge;
   });
+
+  /** Příjmení na „-á“ (Nováková, Malá) je ženské: pohlaví se samo přepne jako v Ancestry 1. */
+  function surnameDone(n: Name) {
+    const s = n.surname.trim();
+    if (n.kind !== "Primary" || s.length < 2 || !s.endsWith("á") || data.sex === "Female") return;
+    if (frozen || sexLocked) return;
+    data.sex = "Female";
+  }
   $effect(() => {
     if (hasDeath || longAgo) data.living = false;
   });
 </script>
 
-<div class="form">
+<div class="form" use:enterNext>
   {#if general.length}
     <ul class="warnings">
       {#each general as w}<li>⚠ {w.message}</li>{/each}
@@ -129,7 +140,7 @@
       <div class="name">
         <input class="title" bind:value={n.prefix_title} placeholder={t().editor.prefixTitle} list="sg-prefix" />
         <input bind:value={n.given} placeholder={t().editor.given} list="sg-given" />
-        <input bind:value={n.surname} placeholder={t().editor.surname} list="sg-surname" />
+        <input bind:value={n.surname} placeholder={t().editor.surname} list="sg-surname" onchange={() => surnameDone(n)} />
         <input class="title" bind:value={n.suffix_title} placeholder={t().editor.suffixTitle} list="sg-suffix" />
       </div>
     {/each}

@@ -193,7 +193,10 @@ fn check_import(path: &std::path::Path, password: Option<&str>, media: usize) {
         data["comments"][0]["x"].as_f64().unwrap(),
     );
     let at = lines[0]["at"].as_f64().unwrap();
-    assert!(at > x1 && at < x2 + 176.0, "zlom mezi konci: {x1} {at} {x2}");
+    assert!(
+        at > x1 && at < x2 + 176.0,
+        "zlom mezi konci: {x1} {at} {x2}"
+    );
     let graph = s
         .view_graph(
             &boxes

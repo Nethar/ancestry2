@@ -163,6 +163,9 @@ export interface PersonCard {
   locked: boolean;
   /** Otec je neznámý (ne jen nevyplněný). */
   father_unknown: boolean;
+  /** Prarodiče a vnoučata (čísla osob). */
+  grandparents: number[];
+  grandchildren: number[];
   events: CardEvent[];
   attributes: Attribute[];
   notes: CardNote[];

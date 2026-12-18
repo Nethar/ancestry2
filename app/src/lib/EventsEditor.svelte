@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { enterNext } from "./enterNext";
+  import { weekdayOf } from "./weekday";
   import { t } from "$lib/i18n";
   // Seznam událostí ve formuláři: druh, datum, místo, popis a doplňující údaje.
   import { emptyEvent } from "./edit";
@@ -36,7 +38,7 @@
   const PERSON_DETAILS = ["godparent", "officiant", "witness", "witnesses"];
 </script>
 
-<div class="events">
+<div class="events" use:enterNext>
   {#each events as e, i (i)}
     {#if !exclude.includes(e.kind)}
     <div class="event">
@@ -47,6 +49,7 @@
           <input class="kind" bind:value={e.kind} placeholder={t().editor.eventKind} />
         {/if}
         <input class="date" class:bad={warnings.some((w) => w.event === i)} bind:value={e.date} placeholder={t().editor.datePlaceholder} />
+        <span class="weekday">{weekdayOf(e.date) ?? ""}</span>
         <button class="icon" title={t().editor.removeEvent} onclick={() => events.splice(i, 1)}>✕</button>
       </div>
       <div class="row indent">
@@ -99,4 +102,6 @@
   select { align-self: flex-start; }
   .warning { color: #9a6700; font-size: 0.85rem; }
   .bad { border-color: #d4a72c !important; }
+  .weekday { width: 4.5rem; flex: none; color: var(--muted); font-size: 0.8rem; }
+  .weekday:empty { display: none; }
 </style>

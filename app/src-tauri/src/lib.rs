@@ -996,6 +996,17 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        // okno se zobrazí, až je obsah připravený (show_window_when_ready), proto se
+        // viditelnost neukládá, jen velikost, poloha a maximalizace
+        .plugin(
+            tauri_plugin_window_state::Builder::new()
+                .with_state_flags(
+                    tauri_plugin_window_state::StateFlags::SIZE
+                        | tauri_plugin_window_state::StateFlags::POSITION
+                        | tauri_plugin_window_state::StateFlags::MAXIMIZED,
+                )
+                .build(),
+        )
         .register_uri_scheme_protocol("media", |ctx, request| {
             media_response(ctx.app_handle(), request.uri().path())
         })

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { weekdayOf } from "./weekday";
   import { locale, t } from "$lib/i18n";
   // Karta osoby: nahoře rodiče a sourozenci, uprostřed osoba a její údaje,
   // dole partneři a děti. Každý příbuzný je odkaz na svou kartu.
@@ -216,7 +217,8 @@
   const registry = $derived(card.notes.filter((n) => n.kind === "registry"));
 
   function eventLine(e: CardEvent): string {
-    return [e.date, e.place, e.description].filter(Boolean).join(", ");
+    const day = weekdayOf(e.date);
+    return [day ? `${e.date} (${day})` : e.date, e.place, e.description].filter(Boolean).join(", ");
   }
 
   function nameKind(kind: string): string {

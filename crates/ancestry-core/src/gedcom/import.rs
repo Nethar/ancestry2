@@ -803,8 +803,9 @@ impl Store {
                 .and_then(|d| d.sort_key())
                 .map(|k| (k / 10_000) as i32);
             // Ancestry zapisuje u zemřelých vždy DEAT; jiné programy ne, proto odhad podle věku
+            let max_age = crate::check::check_limits().max_age as i32;
             let living =
-                !dead && (from_ancestry || !birth_year.is_some_and(|y| year_now - y > 110));
+                !dead && (from_ancestry || !birth_year.is_some_and(|y| year_now - y > max_age));
             let ident = opts.keep_ids.then(|| person_ident(rec));
             w.tx.execute(
                 "INSERT INTO person (sex, living, locked, legacy_id, created_at, changed_at, father_unknown) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",

@@ -413,10 +413,10 @@ pub(crate) fn legacy_view_data(
         if a.key == b.key || !drawn.insert((a.key.clone(), b.key.clone())) {
             continue;
         }
-        if let (Some(p), Some(q)) = (a.person, b.person) {
-            if related.contains(&(p, q)) || related.contains(&(q, p)) {
-                continue;
-            }
+        if let (Some(p), Some(q)) = (a.person, b.person)
+            && (related.contains(&(p, q)) || related.contains(&(q, p)))
+        {
+            continue;
         }
         let shape = match l.shape {
             LegacyLineShape::Straight => "straight",
