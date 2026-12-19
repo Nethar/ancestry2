@@ -158,7 +158,7 @@ test(
       driver.executeScript(
         "return [...document.querySelectorAll('.drop > [role=menuitem][data-feature]:not(:disabled) .label')].map((s) => s.textContent.trim())",
       );
-    for (const top of ["Soubor", "Rodokmen", "Přehledy", "Nápověda"]) {
+    for (const top of ["Soubor", "Rodokmen", "Vytvořit", "Přehledy", "Nápověda"]) {
       await menu(top);
       const subs = await driver.executeScript(
         "return [...document.querySelectorAll('.drop > [role=menuitem][aria-haspopup]:not(:disabled) .label')].map((s) => s.textContent.trim())",
