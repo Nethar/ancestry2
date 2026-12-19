@@ -1,1 +1,0 @@
-Nová funkce: V Nastavení (Vzhled) je nová Velikost písma: Normální, Větší a Největší. Zvětší celé okno programu v kterémkoli motivu a jde ji měnit i v nabídce Přehledy nebo zkratkami Ctrl + a Ctrl −.
