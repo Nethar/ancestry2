@@ -23,6 +23,9 @@ test("kalendář u data ve formuláři nové osoby", async () => {
   await (await inModal(By.css(".picker select"))).sendKeys("březen");
   await (await inModal(By.xpath(".//div[contains(@class,'picker')]//button[contains(@class,'day') and normalize-space(.)='12']"))).click();
   await gone(By.css(".picker"));
+  // upřesnění z pole („okolo“) zůstane, štítek „přesně“ ho odebere
+  assert.equal(await date.getAttribute("value"), "okolo 12.3.1523");
+  await (await inModal(By.xpath(".//button[contains(@class,'chip') and normalize-space(.)='přesně']"))).click();
   assert.equal(await date.getAttribute("value"), "12.3.1523");
   // 12. 3. 1523 (gregoriánsky počítáno) bylo pondělí
   await inModal(By.xpath(".//span[contains(@class,'weekday') and normalize-space(.)='pondělí']"));
@@ -33,4 +36,32 @@ test("kalendář u data ve formuláři nové osoby", async () => {
   await (await el(By.css(".picker select"))).sendKeys(Key.ESCAPE);
   await gone(By.css(".picker"));
   await el(By.css("[aria-modal]"));
+});
+
+test("pod polem data je vidět, jak mu program rozumí, a štítky upřesnění", async () => {
+  if (!(await driver.findElements(By.css("[aria-modal] input.date"))).length) await click(containing("Přidat dítě", "button"));
+  await modal();
+  const date = await inModal(By.css("input.date"));
+  const retype = async (text) => {
+    await date.sendKeys(Key.chord(Key.CONTROL, "a"));
+    await date.sendKeys(Key.BACK_SPACE);
+    await date.sendKeys(text);
+  };
+  await date.click();
+  await retype("1890");
+  await el(containing("Rozumím: rok 1890"));
+  const chip = (name) => inModal(By.xpath(`.//button[contains(@class,'chip') and normalize-space(.)=${JSON.stringify(name)}]`));
+  await (await chip("okolo")).click();
+  assert.equal(await date.getAttribute("value"), "okolo 1890");
+  await el(containing("Rozumím: rok 1890, přibližně"));
+  await (await chip("mezi")).click();
+  assert.equal(await date.getAttribute("value"), "mezi 1890 a ");
+  await date.sendKeys("1895");
+  await el(containing("někdy v rozmezí 1890 až 1895"));
+  // nesmysl: červená hláška s příklady, štítky zmizí
+  await retype("31.2.1890");
+  await el(containing("neexistuje"));
+  await retype("za Rakouska");
+  await el(containing("nerozumí"));
+  await gone(By.css(".chip"));
 });
