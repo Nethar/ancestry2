@@ -388,6 +388,19 @@
   );
   // u velkého rodokmenu se vykreslí jen viditelné řádky seznamu
   const virt = new VirtualRows(() => rows, (r) => "group" in r);
+  // vybraná osoba (i nově přidaná nebo vybraná ve stromu) je v seznamu vidět; seznam se posune
+  // jen při změně výběru nebo místa osoby v seznamu, ne při každé úpravě
+  const selectedRow = $derived(selected === null ? -1 : rows.findIndex((r) => r.key === `p${selected}`));
+  $effect(() => {
+    const id = selected;
+    if (selectedRow < 0 || id === null) return;
+    tick().then(() =>
+      requestAnimationFrame(() => {
+        if (virt.offsets) virt.reveal(peopleList, `p${id}`);
+        else peopleList?.querySelector(`button[data-id="${id}"]`)?.scrollIntoView({ block: "nearest" });
+      }),
+    );
+  });
   const listItems = () => filtered.map((p) => ({ id: p.id, name: fullName(p) }));
   const twins = $derived(tree ? sameNames(tree.people, fullName) : new Set<number>());
   // místo narození a otec se načtou zvlášť, jen když je seznam potřebuje
@@ -442,6 +455,8 @@
     if (historyPos < history.length - 1) showPerson(history[++historyPos]);
   }
 
+  /** Nabídka „Kopírovat“ u označeného textu (pravé tlačítko). */
+  let copyMenu = $state<{ x: number; y: number; text: string } | null>(null);
   let settingsOpen = $state(false);
   let historyOpen = $state(false);
   let backupsFor = $state<{ path: string; damaged: boolean } | null>(null);
@@ -706,9 +721,22 @@
   onkeydown={onKey}
   oncontextmenu={(e) => {
     // systémová nabídka prohlížeče (Přeložit, Zkontrolovat prvek…) jen v textových polích
-    if (!(e.target as HTMLElement).closest("input, textarea, [contenteditable]")) e.preventDefault();
+    if ((e.target as HTMLElement).closest("input, textarea, [contenteditable]")) return;
+    // označený text (třeba v okně Hledat online) jde zkopírovat z vlastní malé nabídky
+    const text = window.getSelection()?.toString() ?? "";
+    if (!e.defaultPrevented && text.trim()) copyMenu = { x: e.clientX, y: e.clientY, text };
+    e.preventDefault();
   }}
 />
+{#if copyMenu}
+  {@const text = copyMenu.text}
+  <ContextMenu
+    x={copyMenu.x}
+    y={copyMenu.y}
+    items={[{ label: t().menu.copy, action: () => navigator.clipboard.writeText(text).catch(() => document.execCommand("copy")) }]}
+    onclose={() => (copyMenu = null)}
+  />
+{/if}
 
 <div class="app">
   <header>

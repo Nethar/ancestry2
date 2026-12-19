@@ -22,6 +22,7 @@
   import TreeBox from "./TreeBox.svelte";
   import BoxStyleDialog from "./BoxStyleDialog.svelte";
   import DropPanel from "./tree/DropPanel.svelte";
+  import Scrollbars from "./tree/Scrollbars.svelte";
   import ZoomCorner from "./tree/ZoomCorner.svelte";
   import TreeAdd from "./tree/TreeAdd.svelte";
   import { setTreeStyle, treeStyle } from "./tree/treeStyle.svelte";
@@ -349,6 +350,29 @@
     scale = s;
   }
 
+  let canvas = $state<HTMLElement | null>(null);
+  let canvasW = $state(0);
+  let canvasH = $state(0);
+  /** Šipky posouvají strom (se Shiftem o víc), PageUp/PageDown o stránku, Home na osobu. */
+  function onCanvasKey(e: KeyboardEvent) {
+    if (e.target !== e.currentTarget || e.ctrlKey || e.metaKey || e.altKey) return;
+    const step = e.shiftKey ? 400 : 80;
+    const moves: Record<string, [number, number]> = {
+      ArrowLeft: [step, 0],
+      ArrowRight: [-step, 0],
+      ArrowUp: [0, step],
+      ArrowDown: [0, -step],
+      PageUp: [0, canvasH * 0.8],
+      PageDown: [0, -canvasH * 0.8],
+    };
+    if (e.key === "Home") centerOnRoot();
+    else if (moves[e.key]) {
+      tx += moves[e.key][0];
+      ty += moves[e.key][1];
+    } else return;
+    e.preventDefault();
+  }
+
   function onWheel(e: WheelEvent) {
     e.preventDefault();
     const rect = svg!.getBoundingClientRect();
@@ -363,6 +387,8 @@
   let drag = $state<{ x: number; y: number; tx: number; ty: number; moved: boolean } | null>(null);
   function onDown(e: PointerEvent) {
     if (e.button !== 0) return;
+    // šipky pak posouvají strom
+    canvas?.focus({ preventScroll: true });
     drag = { x: e.clientX, y: e.clientY, tx, ty, moved: false };
   }
   function onMove(e: PointerEvent) {
@@ -599,7 +625,8 @@
     <PrintDialog {layout} defaultTitle={printTitle} onclose={() => (printing = false)} />
   {/if}
 
-  <div class="canvas">
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_static_element_interactions -->
+  <div class="canvas" tabindex="0" bind:this={canvas} bind:clientWidth={canvasW} bind:clientHeight={canvasH} onkeydown={onCanvasKey}>
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <svg
     bind:this={svg}
@@ -692,6 +719,7 @@
   {#if moreDown}
     <button class="more down" onclick={() => (down = generations(down) + 1)}>{t().tree.moreDown}</button>
   {/if}
+  <Scrollbars bounds={layout} {scale} bind:tx bind:ty width={canvasW} height={canvasH} />
   <ZoomCorner {scale} onzoom={zoomCenter} onreset={zoomReset} onfit={fitAll} oncenter={centerOnRoot} help={t().tree.help} tip="tree" />
   </div>
 </div>
@@ -715,6 +743,7 @@
   .gens input::-webkit-inner-spin-button, .gens input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   .seg button.drop::after { content: " ▾"; font-size: 0.8em; }
   .canvas { position: relative; flex: 1; min-height: 0; display: flex; }
+  .canvas:focus { outline: none; }
   .more {
     position: absolute; left: 50%; transform: translateX(-50%); z-index: 4;
     font-size: 0.85rem; color: var(--accent); background: var(--panel); border: 1px dashed var(--border-strong); box-shadow: var(--shadow-sm);
