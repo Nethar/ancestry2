@@ -5,6 +5,8 @@ export type LivingMode = "first_name" | "hide" | "show";
 export type Concept = "tree" | "life" | "journey" | "facts" | "anniversary";
 /** Co se ukládá: animované video, nebo jeden obrázek. */
 export type Output = "video" | "image";
+/** Hudba k videu: žádná, nebo jedna z generovaných skladeb. */
+export type Music = "none" | "box" | "pad" | "piano";
 export type Format = "916" | "45" | "11" | "169";
 
 export interface VideoPerson {
@@ -83,6 +85,8 @@ export const SIZES: Record<Format, [number, number]> = {
   "169": [1920, 1080],
 };
 
+export const MUSIC: Music[] = ["none", "box", "pad", "piano"];
+
 export const FPS = 30;
 
 export interface VideoOptions {
@@ -92,12 +96,13 @@ export interface VideoOptions {
   generations: number;
   living: LivingMode;
   signature: boolean;
+  music: Music;
 }
 
 const KEY = "atavia.video";
 
 export function loadOptions(): VideoOptions {
-  const d: VideoOptions = { output: "video", concept: "tree", format: "916", generations: 5, living: "first_name", signature: true };
+  const d: VideoOptions = { output: "video", concept: "tree", format: "916", generations: 5, living: "first_name", signature: true, music: "none" };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? "{}");
     return {
@@ -107,6 +112,7 @@ export function loadOptions(): VideoOptions {
       generations: Number.isInteger(s.generations) && s.generations >= 1 && s.generations <= 8 ? s.generations : d.generations,
       living: LIVING_MODES.includes(s.living) ? s.living : d.living,
       signature: typeof s.signature === "boolean" ? s.signature : d.signature,
+      music: MUSIC.includes(s.music) ? s.music : d.music,
     };
   } catch {
     return d;

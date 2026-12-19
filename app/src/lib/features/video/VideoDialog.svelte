@@ -17,6 +17,7 @@
     CONCEPTS,
     FORMATS,
     LIVING_MODES,
+    MUSIC,
     OUTPUTS,
     SIZES,
     loadOptions,
@@ -189,7 +190,7 @@
     cancel = false;
     progress = 0;
     try {
-      const done = await render(scene, path, how, (p) => (progress = p), () => cancel);
+      const done = await render(scene, path, how, (p) => (progress = p), () => cancel, options.music);
       if (done) app.notify(tx().saved(path.split(/[\\/]/).pop() ?? path));
     } catch (e) {
       error = (e as { message?: string })?.message ?? String(e);
@@ -258,7 +259,15 @@
         </select>
       </label>
       <label><input type="checkbox" bind:checked={options.signature} /> {tx().signature}</label>
-      <p class="note">{image ? tx().hintImage : tx().hint}</p>
+      {#if !image}
+        <label class="row">
+          {tx().music}
+          <select bind:value={options.music}>
+            {#each MUSIC as m (m)}<option value={m}>{tx().musics[m]}</option>{/each}
+          </select>
+        </label>
+      {/if}
+      <p class="note">{image ? tx().hintImage : options.music === "none" ? tx().hint : tx().hintMusic}</p>
       {#if progress !== null}
         <progress max="1" value={progress}></progress>
       {/if}
