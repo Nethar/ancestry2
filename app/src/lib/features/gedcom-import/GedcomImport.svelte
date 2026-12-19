@@ -58,8 +58,9 @@
   <p class="small">
     {tx().intro}
   </p>
-  <label><input type="checkbox" bind:checked={mediaAsLinks} /> {tx().mediaAsLinks}</label>
-  <label><input type="checkbox" bind:checked={keepIds} /> {tx().keepIds}</label>
+  <label><input type="checkbox" bind:checked={mediaAsLinks} disabled={busy} /> {tx().mediaAsLinks}</label>
+  <label><input type="checkbox" bind:checked={keepIds} disabled={busy} /> {tx().keepIds}</label>
+  {#if busy}<p class="busy" role="status"><span class="spinner" aria-hidden="true"></span>{tx().busy}</p>{/if}
   {#if failed}<p class="error-text">{failed}</p>{/if}
   {#snippet footer()}
     <button onclick={onclose}>{t().common.cancel}</button>
@@ -70,4 +71,11 @@
 <style>
   .error-text { color: var(--danger); }
   label { display: block; margin: 0.35rem 0; }
+  .busy { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; }
+  .spinner {
+    width: 1rem; height: 1rem; border-radius: 50%;
+    border: 2px solid var(--border, #888); border-top-color: var(--accent, #4a7bd0);
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
 </style>
