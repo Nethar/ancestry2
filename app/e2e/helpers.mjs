@@ -313,4 +313,15 @@ export async function addWoman() {
   await click(By.xpath('//button[@role="menuitem"][normalize-space(.)="Přidat ženu"]'));
 }
 
+/** Nový prázdný ručně upravený strom: Strom › Moje stromy ▾ › Nový prázdný strom… */
+export async function newEmptyTree(name) {
+  await click(byText("Strom", "button"));
+  await click(By.css("button.my-trees"));
+  await click(By.xpath('//button[@role="menuitem"][normalize-space(.)="Nový prázdný strom…"]'));
+  await (await inModal(By.css("input"))).sendKeys(name);
+  await (await inModal(byText("Vytvořit", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  await el(byText("+ Komentář…", "button"));
+}
+
 export { By, Key, until, assert };

@@ -1,6 +1,6 @@
 // Uložená zobrazení: vlastní čáry mezi boxy a vzhled boxu (rámeček, písmo) jako v Ancestry 1.
 import { test } from "node:test";
-import { assert, By, byText, click, containing, driver, el, gone, inModal, Key, modal, newTreeWithPerson, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, inModal, Key, modal, newTreeWithPerson, useApp, newEmptyTree } from "./helpers.mjs";
 
 useApp();
 
@@ -27,12 +27,7 @@ test("vlastní čára mezi boxy a barva rámečku boxu", async () => {
   await (await inModal(byText("Přidat", "button"))).click();
   await gone(By.css("[aria-modal]"));
 
-  await click(byText("Zobrazení", "button"));
-  await click(byText("Nové zobrazení…", "button"));
-  await (await inModal(By.css("input"))).sendKeys("Čáry");
-  await (await inModal(byText("Vytvořit", "button"))).click();
-  await gone(By.css("[aria-modal]"));
-  await el(byText("+ Komentář…", "button"));
+  await newEmptyTree("Čáry");
   await dragToView("Marie", -200, -40);
   await driver.wait(async () => (await count("svg g.node")) === 1, 10000);
   await dragToView("Testovací Jan", 200, 40);

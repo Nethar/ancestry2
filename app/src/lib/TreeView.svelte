@@ -24,6 +24,7 @@
   import DropPanel from "./tree/DropPanel.svelte";
   import ZoomCorner from "./tree/ZoomCorner.svelte";
   import TreeAdd from "./tree/TreeAdd.svelte";
+  import MyTrees from "./tree/MyTrees.svelte";
   import { treeRequest } from "./tree/treeRequest.svelte";
   import type { AddAction } from "./addRelative";
   import FanChart from "./features/fan-chart/FanChart.svelte";
@@ -50,6 +51,8 @@
     onselect,
     onopen,
     onsaveview,
+    onopenview,
+    onnewview,
     people,
     customLabels = [],
     onedited,
@@ -62,6 +65,9 @@
     onopen: (id: number) => void;
     /** Uloží strom, jak je právě rozvinutý, jako zobrazení k úpravám. */
     onsaveview?: (data: ViewData, name: string) => void;
+    /** „Moje stromy ▾“: otevře ručně upravený strom, nebo založí prázdný. */
+    onopenview?: (id: number) => void;
+    onnewview?: () => void;
     /** Pro přidávání příbuzných přímo ve stromu (bez nich strom jen ukazuje). */
     people?: PersonSummary[];
     customLabels?: string[];
@@ -281,6 +287,12 @@
     cognatic: t().tree.titleCognatic,
     descendants: t().tree.titleDescendants,
     fan: fanTx().title,
+  });
+  /** Název ručně upraveného stromu: „Antonín Dvořák, příbuzenstvo“. */
+  const viewName = $derived.by(() => {
+    const name = graph?.people.find((p) => p.id === graph!.root)?.name ?? "";
+    const kind = info(mode).label;
+    return name ? t().views.autoName(name, kind) : kind;
   });
   const printTitle = $derived.by(() => {
     const name = graph?.people.find((p) => p.id === graph!.root)?.name ?? "";
@@ -516,6 +528,7 @@
       {/if}
     {/each}
   </div>
+  {#if onopenview && onnewview}<MyTrees {version} onopen={onopenview} onnew={onnewview} />{/if}
   {#if ancestorsMenu}
     <ContextMenu {...ancestorsMenu} items={ancestorItems()} onclose={() => (ancestorsMenu = null)} />
   {/if}
@@ -573,7 +586,7 @@
     </DropPanel>
     <button onclick={() => (printing = true)} disabled={!layout}>{t().tree.printExport}</button>
     {#if onsaveview}
-      <button onclick={() => layout && onsaveview(viewFromLayout(layout), printTitle)} disabled={!layout} title={t().tree.saveViewTitle}>{t().tree.saveView}</button>
+      <button onclick={() => layout && onsaveview(viewFromLayout(layout), viewName)} disabled={!layout} title={t().tree.saveViewTitle}>{t().tree.saveView}</button>
     {/if}
   </div>
   {#if menu}<ContextMenu {...menu} onclose={() => (menu = null)} />{/if}

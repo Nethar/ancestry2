@@ -10,7 +10,9 @@
   import PrintDialog from "./PrintDialog.svelte";
   import ContextMenu, { type MenuItem } from "./ContextMenu.svelte";
   import TreeBox from "./TreeBox.svelte";
-  import Tip from "./tips/Tip.svelte";
+  import ZoomCorner from "./tree/ZoomCorner.svelte";
+  import MyTrees from "./tree/MyTrees.svelte";
+  import { tx as fanTx } from "./features/fan-chart/texts";
   import BoxStyleDialog from "./BoxStyleDialog.svelte";
   import {
     boxSize,
@@ -53,6 +55,8 @@
     onopen,
     onchanged,
     onerror,
+    onautotree,
+    requestNew = $bindable(false),
   }: {
     current?: number | null;
     version?: number;
@@ -61,7 +65,26 @@
     onopen: (id: number) => void;
     onchanged: (edited: Edited<unknown>) => void;
     onerror: (message: string) => void;
+    /** Zpět na automatický strom (Hotovo nebo druh stromu); mode = druh, který se má ukázat. */
+    onautotree: (mode?: string) => void;
+    /** Založit nový prázdný strom hned po otevření (z „Moje stromy ▾“ ve stromu). */
+    requestNew?: boolean;
   } = $props();
+
+  $effect(() => {
+    if (requestNew) {
+      requestNew = false;
+      naming = { mode: "new", value: "" };
+    }
+  });
+
+  const KINDS = [
+    { id: "family", label: () => t().tree.modeFamily },
+    { id: "relatives", label: () => t().tree.modeRelatives },
+    { id: "ancestors", label: () => t().tree.modeAncestors },
+    { id: "descendants", label: () => t().tree.modeDescendants },
+    { id: "fan", label: () => fanTx().mode },
+  ];
 
   let views = $state<ViewInfo[]>([]);
   let name = $state("");
@@ -204,6 +227,7 @@
       const edited = await invoke<Edited<null>>("delete_view", { id });
       onchanged(edited as Edited<unknown>);
       announceDeleted(deleted, edited);
+      onautotree();
     } catch (e) {
       fail(e);
     }
@@ -397,6 +421,31 @@
   const selectedBoxes = $derived(data?.boxes.filter((b) => selection.has(b.key)) ?? []);
   const selectedComments = $derived(data?.comments.filter((c) => selection.has(c.key)) ?? []);
   const selectedLines = $derived(data?.lines?.filter((l) => selection.has(l.key)) ?? []);
+  let root = $state<HTMLDivElement | null>(null);
+  const RELATIVES = [
+    { kind: "parents" as const, label: () => t().views.parents },
+    { kind: "partners" as const, label: () => t().views.partners },
+    { kind: "children" as const, label: () => t().views.children },
+    { kind: "siblings" as const, label: () => t().views.siblings },
+  ];
+  // plovoucí lišta nad vybranými boxy (místo stálé řady zašedlých tlačítek)
+  const floating = $derived.by(() => {
+    if (!layout || !svg || !root || !selectedBoxes.length) return null;
+    const sr = svg.getBoundingClientRect();
+    const rr = root.getBoundingClientRect();
+    const ox = sr.left - rr.left;
+    const oy = sr.top - rr.top;
+    const keys = new Set(selectedBoxes.map((b) => b.key));
+    const nodes = layout.nodes.filter((n) => keys.has(n.key));
+    if (!nodes.length) return null;
+    const x = Math.min(...nodes.map((n) => n.x));
+    const y = Math.min(...nodes.map((n) => n.y));
+    return {
+      left: Math.max(4, ox + tx + x * scale),
+      top: Math.max(oy + 4, oy + ty + y * scale - 38),
+      single: selectedBoxes.length === 1,
+    };
+  });
   const hasSelection = $derived(selectedBoxes.length + selectedComments.length + selectedLines.length > 0);
 
   function removeSelected() {
@@ -755,43 +804,37 @@
 
 <svelte:window onkeydown={onKey} />
 
-<div class="views">
+<div class="views" bind:this={root}>
   <div class="toolbar">
-    <select
-      value={current ?? ""}
-      onchange={(e) => (current = Number((e.currentTarget as HTMLSelectElement).value) || null)}
-      disabled={!views.length}
-      title={t().views.savedViews}
-    >
-      {#each views as v (v.id)}
-        <option value={v.id}>{v.name} ({v.people})</option>
-      {:else}
-        <option value="">{t().views.noView}</option>
+    <div class="seg" role="group" aria-label={t().tree.kind}>
+      {#each KINDS as k (k.id)}
+        <button data-mode={k.id} onclick={() => onautotree(k.id)}>{k.label()}</button>
       {/each}
-    </select>
-    <button onclick={() => (naming = { mode: "new", value: "" })}>{t().views.new}</button>
-    <button onclick={() => (naming = { mode: "copy", value: t().views.copyName(name) })} disabled={current === null}>{t().views.copy}</button>
-    <button onclick={() => (naming = { mode: "rename", value: name })} disabled={current === null}>{t().views.rename}</button>
-    <button onclick={deleteView} disabled={current === null}>{t().views.delete}</button>
+    </div>
+    <MyTrees
+      {version}
+      {current}
+      onopen={(id) => (current = id)}
+      onnew={() => (naming = { mode: "new", value: "" })}
+      extra={current === null
+        ? []
+        : [
+            { label: t().views.rename, action: () => (naming = { mode: "rename", value: name }), separator: true },
+            { label: t().views.copy, action: () => (naming = { mode: "copy", value: t().views.copyName(name) }) },
+            { label: t().views.delete, action: deleteView },
+          ]}
+    />
     <span class="spacer"></span>
     {#if data}
-      <button onclick={() => zoomCenter(1 / 1.25)} title={t().views.zoomOut}>−</button>
-      <button onclick={() => zoomCenter(1.25)} title={t().views.zoomIn}>+</button>
-      <button onclick={fitAll}>{t().views.fitAll}</button>
-      <button onclick={() => (editingStyle = true)} title={t().views.boxStyleTitle}>{t().views.boxStyle}</button>
+      <button onclick={() => (editingStyle = true)} title={t().views.boxStyleTitle}>{t().tree.look}…</button>
       <button onclick={() => (printing = true)} disabled={!layout?.nodes.length && !layout?.comments?.length}>{t().views.printExport}</button>
     {/if}
+    <button class="primary" onclick={() => onautotree()} title={t().views.doneTitle}>{t().common.done}</button>
   </div>
   {#if data}
     <div class="toolbar edit">
       <button onclick={() => startPicking()}>{t().views.plusPerson}</button>
       <button onclick={() => (editingComment = { key: null, text: "" })}>{t().views.plusComment}</button>
-      <span class="sep"></span>
-      <span class="muted">{t().views.addToSelected}</span>
-      <button onclick={() => addRelatives("parents")} disabled={selectedBoxes.length !== 1}>{t().views.parents}</button>
-      <button onclick={() => addRelatives("partners")} disabled={selectedBoxes.length !== 1}>{t().views.partners}</button>
-      <button onclick={() => addRelatives("children")} disabled={selectedBoxes.length !== 1}>{t().views.children}</button>
-      <button onclick={() => addRelatives("siblings")} disabled={selectedBoxes.length !== 1}>{t().views.siblings}</button>
       <span class="sep"></span>
       <div class="menu-wrap">
         <button onclick={() => (colorMenu = !colorMenu)} disabled={!hasSelection} aria-expanded={colorMenu}>{t().views.color}</button>
@@ -845,7 +888,6 @@
           </div>
         {/if}
       </div>
-      <button onclick={removeSelected} disabled={!hasSelection} title={t().views.removeTitle}>{t().views.remove}</button>
       <span class="sep"></span>
       <label class="muted">{t().views.lines}
         <select value={data.options.lines} onchange={(e) => setLines((e.currentTarget as HTMLSelectElement).value as "square" | "straight")}>
@@ -955,14 +997,24 @@
         </g>
       {/if}
     </svg>
+    {#if floating && !drag}
+      <div class="float-bar" style:left="{floating.left}px" style:top="{floating.top}px" role="toolbar" aria-label={t().views.addToSelected}>
+        {#if floating.single}
+          {#each RELATIVES as r (r.kind)}
+            <button onclick={() => addRelatives(r.kind)} title="{t().views.addToSelected} {r.label()}">+ {r.label()}</button>
+          {/each}
+          <span class="sep"></span>
+        {/if}
+        <button onclick={removeSelected} title={t().views.removeTitle}>{t().views.remove}</button>
+      </div>
+    {/if}
     {#if !data.boxes.length && !data.comments.length}
       <div class="empty-view">
         <p>{t().views.emptyHint}</p>
         <button class="primary" onclick={() => startPicking()}>{t().views.plusPerson}</button>
       </div>
-    {:else}
-      <Tip id="view" text={t().views.help} style="left: 0.75rem; bottom: 0.75rem" />
     {/if}
+    <ZoomCorner {scale} onzoom={zoomCenter} onreset={() => zoomCenter(1 / scale)} onfit={fitAll} help={t().views.help} tip="view" />
     {#if message}<div class="hint"><strong>{message}</strong></div>{/if}
   {:else}
     <div class="empty">
@@ -1029,6 +1081,9 @@
   .toolbar { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); background: var(--panel); flex-wrap: wrap; }
   .toolbar.edit { padding-top: 0.35rem; padding-bottom: 0.35rem; font-size: 0.9rem; }
   .toolbar select { max-width: 18rem; }
+  .seg { display: inline-flex; flex-wrap: wrap; padding: 2px; gap: 2px; border-radius: calc(var(--radius) + 2px); background: var(--panel-2); border: 1px solid var(--border); }
+  .seg button { border-color: transparent; background: transparent; padding: 0.25rem 0.5rem; }
+  .seg button:hover { background: var(--panel); }
   .spacer { flex: 1; }
   .sep { width: 1px; align-self: stretch; background: var(--border); margin: 0 0.25rem; }
   label { display: inline-flex; align-items: center; gap: 0.4rem; }
@@ -1066,6 +1121,14 @@
   .label-bg { fill: var(--bg, var(--panel)); }
   .comment text { fill: #33363b; font-size: 12.5px; }
   .band { fill: color-mix(in srgb, var(--accent) 12%, transparent); stroke: var(--accent); stroke-dasharray: 4 3; }
+  .float-bar {
+    position: absolute; z-index: 5; display: flex; align-items: center; gap: 2px; padding: 3px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
+    font-size: 0.85rem; white-space: nowrap;
+  }
+  .float-bar button { border-color: transparent; background: transparent; padding: 0.15rem 0.5rem; }
+  .float-bar button:hover { background: var(--panel-2); }
+  .float-bar .sep { width: 1px; align-self: stretch; margin: 0.15rem; background: var(--border); }
   .empty-view {
     position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); z-index: 4;
     max-width: 24rem; text-align: center; padding: 1rem 1.25rem;

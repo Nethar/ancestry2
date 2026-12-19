@@ -1,6 +1,6 @@
 // Uložená zobrazení: ruční posun zlomu čáry k dětem a jeho vrácení dvojklikem.
 import { test } from "node:test";
-import { assert, By, byText, click, containing, driver, el, gone, inModal, modal, newTreeWithPerson, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, inModal, modal, newTreeWithPerson, useApp, newEmptyTree } from "./helpers.mjs";
 
 useApp();
 
@@ -38,12 +38,7 @@ test("zlom čáry k dětem jde posunout a vrátit", async () => {
   await (await inModal(byText("Přidat", "button"))).click();
   await gone(By.css("[aria-modal]"));
 
-  await click(byText("Zobrazení", "button"));
-  await click(byText("Nové zobrazení…", "button"));
-  await (await inModal(By.css("input"))).sendKeys("Zlomy");
-  await (await inModal(byText("Vytvořit", "button"))).click();
-  await gone(By.css("[aria-modal]"));
-  await el(byText("+ Komentář…", "button"));
+  await newEmptyTree("Zlomy");
 
   await dragToView("Marie", -100, -160);
   await driver.wait(async () => (await count("svg g.node")) === 1, 10000);
@@ -59,7 +54,7 @@ test("zlom čáry k dětem jde posunout a vrátit", async () => {
 
   // posun se uložil do zobrazení (zůstane i po přepnutí na kartu a zpět)
   await click(byText("Karta osoby", "button"));
-  await click(byText("Zobrazení", "button"));
+  await click(byText("Strom", "button"));
   await driver.wait(async () => (await count("svg circle.bend.y.moved")) === 1, 10000);
 
   await driver.actions().doubleClick(await el(By.css("svg circle.bend.y"))).perform();

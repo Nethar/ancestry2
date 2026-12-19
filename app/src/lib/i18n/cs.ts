@@ -142,7 +142,7 @@ export const cs = {
     /** Oznámení po Zpět / Znovu; parametr je popis kroku. */
     undone: (step: string) => `Vráceno: ${step}`,
     redone: (step: string) => `Znovu provedeno: ${step}`,
-    savedAsView: "Strom je uložený jako zobrazení. Boxy teď můžete přesouvat.",
+    savedAsView: "Strom je uložený v Moje stromy. Boxy teď můžete přesouvat, barvit a přidávat komentáře.",
     savedNotice: "Uloženo. Každá další změna se do souboru uloží sama.",
     updateFailed: (e: string) => `Aktualizace se nepodařila: ${e}`,
     /** Filtry v dialogu pro otevření a uložení souboru. */
@@ -715,6 +715,12 @@ export const cs = {
 
   /** Uložená zobrazení stromů (záložka Zobrazení). */
   views: {
+    newEmpty: "Nový prázdný strom…",
+    myTrees: "Moje stromy",
+    myTreesTitle: "Ručně upravené stromy: vlastní rozmístění, komentáře a barvy",
+    doneTitle: "Hotovo, zpět na automatický strom",
+    /** Název ručně upraveného stromu z automatického: „Antonín Dvořák, příbuzenstvo“. */
+    autoName: (name: string, kind: string) => `${name}, ${kind.toLocaleLowerCase("cs")}`,
     defaultName: "Zobrazení",
     deleteQuestion: (name: string) => `Smazat zobrazení „${name}“? Osoby v rodokmenu zůstanou beze změny.`,
     deleteTitle: "Smazat zobrazení",

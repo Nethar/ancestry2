@@ -1,6 +1,6 @@
 // Uložená zobrazení: přetažení osoby ze seznamu a výběry podle druhu.
 import { test } from "node:test";
-import { assert, By, byText, click, containing, driver, el, gone, inModal, modal, newTreeWithPerson, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, inModal, modal, newTreeWithPerson, useApp, newEmptyTree } from "./helpers.mjs";
 
 useApp();
 
@@ -28,12 +28,7 @@ test("přetažení osob ze seznamu a výběry v zobrazení", async () => {
   await (await inModal(byText("Přidat", "button"))).click();
   await gone(By.css("[aria-modal]"));
 
-  await click(byText("Zobrazení", "button"));
-  await click(byText("Nové zobrazení…", "button"));
-  await (await inModal(By.css("input"))).sendKeys("Přetahování");
-  await (await inModal(byText("Vytvořit", "button"))).click();
-  await gone(By.css("[aria-modal]"));
-  await el(byText("+ Komentář…", "button"));
+  await newEmptyTree("Přetahování");
 
   await dragToView("Testovací Jan", -150);
   await driver.wait(async () => (await count("svg g.node")) === 1, 10000);
