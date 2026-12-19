@@ -1,5 +1,5 @@
 // Texty označování obličejů osob na fotce.
-import { localized } from "$lib/i18n";
+import { localized, pluralCs, pluralPl } from "$lib/i18n";
 
 export const tx = localized({
   cs: {
@@ -15,6 +15,13 @@ export const tx = localized({
     none: "Na fotce zatím nikdo není označený.",
     untagged: "Přiřazení k fotce bez označení:",
     remove: "Zrušit označení",
+    detecting: "Hledám obličeje…",
+    detectFailed: "Obličeje se nepodařilo vyhledat, rámeček zakresli sám.",
+    /** Návrhy programu (žluté čárkované rámečky). */
+    suggested: (n: number) =>
+      `Program navrhl ${n} ${pluralCs(n, "obličej", "obličeje", "obličejů")}: klikni na žlutý rámeček a vyber, kdo to je. Návrh platí, až ho potvrdíš.`,
+    noneSuggested: "Program žádný další obličej nenašel, rámeček můžeš zakreslit sám.",
+    suggestionTitle: "Návrh programu: klikni a vyber, kdo to je",
     /** Popisek rámečku pro čtečky obrazovky. */
     faceOf: (name: string) => `Obličej: ${name}`,
   },
@@ -30,6 +37,12 @@ export const tx = localized({
     none: "Na fotke zatiaľ nikto nie je označený.",
     untagged: "Priradení k fotke bez označenia:",
     remove: "Zrušiť označenie",
+    detecting: "Hľadám tváre…",
+    detectFailed: "Tváre sa nepodarilo vyhľadať, rámček zakresli sám.",
+    suggested: (n: number) =>
+      `Program navrhol ${n} ${pluralCs(n, "tvár", "tváre", "tvárí")}: klikni na žltý rámček a vyber, kto to je. Návrh platí, až keď ho potvrdíš.`,
+    noneSuggested: "Program žiadnu ďalšiu tvár nenašiel, rámček môžeš zakresliť sám.",
+    suggestionTitle: "Návrh programu: klikni a vyber, kto to je",
     faceOf: (name: string) => `Tvár: ${name}`,
   },
   en: {
@@ -44,6 +57,12 @@ export const tx = localized({
     none: "Nobody is tagged in this photo yet.",
     untagged: "Linked to the photo but not tagged:",
     remove: "Remove tag",
+    detecting: "Looking for faces…",
+    detectFailed: "Faces could not be detected; draw the box yourself.",
+    suggested: (n: number) =>
+      `Found ${n} ${n === 1 ? "face" : "faces"}: click a yellow box and choose who it is. A suggestion only counts once you confirm it.`,
+    noneSuggested: "No more faces found; you can draw a box yourself.",
+    suggestionTitle: "Suggested face: click and choose who it is",
     faceOf: (name: string) => `Face: ${name}`,
   },
   de: {
@@ -58,6 +77,12 @@ export const tx = localized({
     none: "Auf diesem Foto ist noch niemand markiert.",
     untagged: "Dem Foto zugeordnet, aber nicht markiert:",
     remove: "Markierung entfernen",
+    detecting: "Gesichter werden gesucht…",
+    detectFailed: "Gesichter konnten nicht erkannt werden; zeichnen Sie den Rahmen selbst.",
+    suggested: (n: number) =>
+      `${n} ${n === 1 ? "Gesicht" : "Gesichter"} gefunden: Klicken Sie auf einen gelben Rahmen und wählen Sie die Person. Ein Vorschlag gilt erst nach Ihrer Bestätigung.`,
+    noneSuggested: "Keine weiteren Gesichter gefunden; Sie können einen Rahmen selbst zeichnen.",
+    suggestionTitle: "Vorgeschlagenes Gesicht: klicken und Person wählen",
     faceOf: (name: string) => `Gesicht: ${name}`,
   },
   pl: {
@@ -72,6 +97,12 @@ export const tx = localized({
     none: "Na tym zdjęciu nikt nie jest jeszcze oznaczony.",
     untagged: "Przypisani do zdjęcia, ale nieoznaczeni:",
     remove: "Usuń oznaczenie",
+    detecting: "Szukam twarzy…",
+    detectFailed: "Nie udało się wykryć twarzy, narysuj ramkę samodzielnie.",
+    suggested: (n: number) =>
+      `Znaleziono ${n} ${pluralPl(n, "twarz", "twarze", "twarzy")}: kliknij żółtą ramkę i wybierz, kto to jest. Propozycja obowiązuje dopiero po potwierdzeniu.`,
+    noneSuggested: "Nie znaleziono więcej twarzy, możesz narysować ramkę samodzielnie.",
+    suggestionTitle: "Proponowana twarz: kliknij i wybierz, kto to jest",
     faceOf: (name: string) => `Twarz: ${name}`,
   },
   fr: {
@@ -86,6 +117,12 @@ export const tx = localized({
     none: "Personne n'est encore identifié sur cette photo.",
     untagged: "Liés à la photo mais non identifiés :",
     remove: "Retirer l'identification",
+    detecting: "Recherche des visages…",
+    detectFailed: "Les visages n'ont pas pu être détectés ; tracez le cadre vous-même.",
+    suggested: (n: number) =>
+      `${n} ${n === 1 ? "visage trouvé" : "visages trouvés"} : cliquez sur un cadre jaune et choisissez de qui il s'agit. Une suggestion ne compte qu'après votre confirmation.`,
+    noneSuggested: "Aucun autre visage trouvé ; vous pouvez tracer un cadre vous-même.",
+    suggestionTitle: "Visage suggéré : cliquez et choisissez la personne",
     faceOf: (name: string) => `Visage : ${name}`,
   },
   pt: {
@@ -100,6 +137,12 @@ export const tx = localized({
     none: "Ainda ninguém está identificado nesta foto.",
     untagged: "Ligados à foto, mas não identificados:",
     remove: "Remover identificação",
+    detecting: "A procurar rostos…",
+    detectFailed: "Não foi possível detetar rostos; desenhe o quadro manualmente.",
+    suggested: (n: number) =>
+      `${n} ${n === 1 ? "rosto encontrado" : "rostos encontrados"}: clique num quadro amarelo e escolha quem é. Uma sugestão só conta depois de a confirmar.`,
+    noneSuggested: "Não foram encontrados mais rostos; pode desenhar um quadro manualmente.",
+    suggestionTitle: "Rosto sugerido: clique e escolha quem é",
     faceOf: (name: string) => `Rosto: ${name}`,
   },
 });

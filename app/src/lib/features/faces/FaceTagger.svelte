@@ -6,7 +6,7 @@
   import PersonPicker from "$lib/PersonPicker.svelte";
   import type { Edited, PersonRef, PersonSummary } from "$lib/types";
   import { imageUrl } from "../media/api";
-  import { faces, MIN_SIZE, rectFrom, type FaceRect, type FaceTag } from "./api";
+  import { faces, MIN_SIZE, overlap, rectFrom, type DetectedFace, type FaceRect, type FaceTag } from "./api";
   import { tx } from "./texts";
 
   let {
@@ -39,6 +39,8 @@
   let picking = $state(false);
   let selected = $state<number | null>(null);
   let hover = $state<number | null>(null);
+  /** Návrhy programu; `null` = ještě se hledá, `undefined` = hledání selhalo. */
+  let detected = $state<DetectedFace[] | null | undefined>(null);
 
   async function load() {
     try {
@@ -51,6 +53,26 @@
     void media;
     load();
   });
+
+  $effect(() => {
+    const url = imageUrl(media, version);
+    detected = null;
+    faces.detect(url).then(
+      (found) => (detected = found),
+      () => (detected = undefined),
+    );
+  });
+
+  // návrhy, které ještě nikdo neoznačil
+  const suggestions = $derived(
+    (detected ?? []).filter((d) => !tags.some((f) => overlap(f.rect, d.rect) > 0.3)),
+  );
+
+  function accept(rect: FaceRect) {
+    draft = { ...rect };
+    selected = untagged.length === 1 ? untagged[0].id : null;
+    picking = true;
+  }
 
   const untagged = $derived(linked.filter((p) => !tags.some((f) => f.person.id === p.id)));
   // přiřazené osoby bez označení nahoře, ostatní za nimi
@@ -152,6 +174,21 @@
           <span class="name">{f.person.name}</span>
         </div>
       {/each}
+      {#if !picking}
+        {#each suggestions as d, i (i)}
+          <button
+            class="box suggestion"
+            style:left={pct(d.rect.x)}
+            style:top={pct(d.rect.y)}
+            style:width={pct(d.rect.w)}
+            style:height={pct(d.rect.h)}
+            title={tx().suggestionTitle}
+            aria-label={tx().suggestionTitle}
+            onpointerdown={(e) => e.stopPropagation()}
+            onclick={() => accept(d.rect)}
+          ><span class="name">?</span></button>
+        {/each}
+      {/if}
       {#if draft}
         <div
           class="box draft"
@@ -166,6 +203,17 @@
 
   <div class="side">
   <p class="muted small hint">{tx().hint}</p>
+  <p class="muted small status">
+    {#if detected === null}
+      {tx().detecting}
+    {:else if detected === undefined}
+      {tx().detectFailed}
+    {:else if suggestions.length}
+      {tx().suggested(suggestions.length)}
+    {:else}
+      {tx().noneSuggested}
+    {/if}
+  </p>
   {#if picking}
     <div class="pick">
       <div class="label">{tx().who}</div>
@@ -217,6 +265,13 @@
     border-radius: 0.2rem; pointer-events: none;
   }
   .box.hot { border-color: var(--accent); }
+  .box.suggestion {
+    pointer-events: auto; cursor: pointer; padding: 0; background: transparent; border-style: dashed;
+    border-color: #ffd54a;
+  }
+  .box.suggestion:hover, .box.suggestion:focus-visible { background: #ffd54a33; }
+  .box.suggestion .name { background: #ffd54a; color: #000; }
+  .status { margin: 0.4rem 0 0; }
   .box.draft { border-style: dashed; border-color: var(--accent); }
   .name {
     position: absolute; left: 50%; top: 100%; transform: translate(-50%, 0.2rem); white-space: nowrap;
