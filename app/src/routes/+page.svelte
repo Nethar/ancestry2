@@ -5,9 +5,10 @@
   import { invoke } from "@tauri-apps/api/core";
   import { ask, open, save } from "@tauri-apps/plugin-dialog";
   import { getCurrentWindow } from "@tauri-apps/api/window";
-  import { check, type Update } from "@tauri-apps/plugin-updater";
+  import type { Update } from "@tauri-apps/plugin-updater";
   import { relaunch } from "@tauri-apps/plugin-process";
   import { startHourlyCheck } from "$lib/features/update-check/hourly";
+  import { checkUpdate } from "$lib/features/update-check/offers";
   import { onMount, tick, untrack } from "svelte";
   import Modal from "$lib/Modal.svelte";
   import Icon from "$lib/Icon.svelte";
@@ -128,7 +129,7 @@
     // Pak znovu každou hodinu během práce; nalezená verze ukáže totéž tlačítko.
     let stopHourly = () => {};
     if (!import.meta.env.DEV) {
-      check()
+      checkUpdate()
         .then((u) => (update = u))
         .catch(() => null);
       stopHourly = startHourlyCheck(() => update, (u) => (update = u));

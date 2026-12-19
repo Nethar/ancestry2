@@ -4,7 +4,8 @@
   // Ruční kontrola nové verze (v Ancestry 1 „Zkontrolovat nejnovější verzi“).
   // Program kontroluje i sám po spuštění; tady je kontrola na požádání s výsledkem.
   import { invoke } from "@tauri-apps/api/core";
-  import { check, type Update } from "@tauri-apps/plugin-updater";
+  import type { Update } from "@tauri-apps/plugin-updater";
+  import { checkUpdate } from "./offers";
   import { relaunch } from "@tauri-apps/plugin-process";
   import Modal from "$lib/Modal.svelte";
   import type { AppInfo } from "$lib/types";
@@ -19,7 +20,7 @@
   let progress = $state<string | null>(null);
 
   invoke<AppInfo>("app_info").then((i) => (current = i.app_version)).catch(() => null);
-  check()
+  checkUpdate()
     .then((u) => {
       update = u;
       status = u ? "available" : "latest";

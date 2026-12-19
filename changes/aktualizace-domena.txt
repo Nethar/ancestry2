@@ -1,0 +1,1 @@
+Program hledá novou verzi i na webu atavia.nethar.cz, takže se aktualizuje, i když by GitHub neodpovídal.
