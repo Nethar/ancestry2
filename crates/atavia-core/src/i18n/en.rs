@@ -1344,4 +1344,16 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.source_edit", "edit source {name}"),
     ("history.source_delete", "delete source {name}"),
     ("history.source_merge", "merge source {name} into {into}"),
+    // ── questionnaire for relatives ──
+    (
+        "quest.bad_answers",
+        "The text contains no questionnaire answers. Paste the whole email text, including the BEGIN ATAVIA and END ATAVIA lines.",
+    ),
+    ("quest.source_title", "Questionnaire – {name}"),
+    (
+        "quest.source_note",
+        "Questionnaire answers loaded on {date}.",
+    ),
+    ("quest.note_from", "{name} (questionnaire): {text}"),
+    ("history.questionnaire", "questionnaire answers ({name})"),
 ];

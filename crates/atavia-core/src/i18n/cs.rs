@@ -1533,4 +1533,15 @@ pub const TEXTS: &[(&str, &str)] = &[
         "history.merge_persons",
         "sloučení osoby {remove} do osoby {keep}",
     ),
+    // ── dotazník pro příbuzné ──
+    (
+        "quest.bad_answers",
+        "V textu nejsou odpovědi z dotazníku. Vložte celý text e-mailu včetně řádků BEGIN ATAVIA a END ATAVIA.",
+    ),
+    // Název pramene u osob změněných podle dotazníku; {name} = kdo dotazník vyplnil.
+    ("quest.source_title", "Dotazník – {name}"),
+    ("quest.source_note", "Odpovědi z dotazníku načtené {date}."),
+    // Poznámka u osoby: co o ní příbuzný napsal.
+    ("quest.note_from", "{name} (dotazník): {text}"),
+    ("history.questionnaire", "odpovědi z dotazníku ({name})"),
 ];

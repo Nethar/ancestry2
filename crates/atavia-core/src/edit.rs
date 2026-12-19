@@ -189,7 +189,7 @@ pub(crate) fn place_id(conn: &Connection, name: &str) -> Result<Option<i64>, Sto
 }
 
 /// Nahradí události osoby nebo rodiny (`owner` je `person_id` nebo `family_id`).
-fn write_events(
+pub(crate) fn write_events(
     conn: &Connection,
     owner: &str,
     owner_id: i64,
@@ -312,7 +312,11 @@ fn is_blank(e: &EventData) -> bool {
         && e.citations.as_ref().is_none_or(|c| c.is_empty())
 }
 
-fn write_person(conn: &Connection, id: PersonId, data: &PersonData) -> Result<(), StoreError> {
+pub(crate) fn write_person(
+    conn: &Connection,
+    id: PersonId,
+    data: &PersonData,
+) -> Result<(), StoreError> {
     // Osoba s vyplněným úmrtím nebo pohřbem nežije, i kdyby bylo zaškrtnuté „žijící“.
     let dead = data
         .events
@@ -377,7 +381,7 @@ fn write_person(conn: &Connection, id: PersonId, data: &PersonData) -> Result<()
     prune_places(conn)
 }
 
-fn insert_person(conn: &Connection, data: &PersonData) -> Result<PersonId, StoreError> {
+pub(crate) fn insert_person(conn: &Connection, data: &PersonData) -> Result<PersonId, StoreError> {
     let now = now_iso();
     conn.execute(
         "INSERT INTO person (sex, living, created_at, changed_at) VALUES ('U', 1, ?1, ?1)",
@@ -413,7 +417,7 @@ pub(crate) fn prune_places(conn: &Connection) -> Result<(), StoreError> {
 
 /// Odstraní rodiny, které už nic nespojují (nejvýš jeden partner a žádné děti).
 /// Kdo dostal otce, už nemá „otec neznámý“.
-fn clear_known_fathers(conn: &Connection) -> Result<(), StoreError> {
+pub(crate) fn clear_known_fathers(conn: &Connection) -> Result<(), StoreError> {
     conn.execute(
         "UPDATE person SET father_unknown = 0 WHERE father_unknown = 1 AND EXISTS (
            SELECT 1 FROM family_child fc JOIN family f ON f.id = fc.family_id
@@ -471,7 +475,7 @@ fn next_union_position(conn: &Connection, person: PersonId) -> Result<i64, Store
 }
 
 /// Nová rodina. Muž je partner1, žena partner2 (u stejného pohlaví v zadaném pořadí).
-fn create_family(
+pub(crate) fn create_family(
     conn: &Connection,
     a: Option<PersonId>,
     b: Option<PersonId>,
@@ -505,7 +509,11 @@ fn partners(conn: &Connection, family: FamilyId) -> Result<(Option<i64>, Option<
     .ok_or_else(|| err(tr!("edit.no_family")))
 }
 
-fn find_union(conn: &Connection, a: PersonId, b: PersonId) -> Result<Option<FamilyId>, StoreError> {
+pub(crate) fn find_union(
+    conn: &Connection,
+    a: PersonId,
+    b: PersonId,
+) -> Result<Option<FamilyId>, StoreError> {
     Ok(conn
         .query_row(
             "SELECT id FROM family WHERE (partner1 = ?1 AND partner2 = ?2) OR (partner1 = ?2 AND partner2 = ?1)
@@ -528,7 +536,7 @@ fn birth_family(conn: &Connection, child: PersonId) -> Result<Option<FamilyId>, 
         .optional()?)
 }
 
-fn add_child(
+pub(crate) fn add_child(
     conn: &Connection,
     family: FamilyId,
     child: PersonId,
@@ -567,7 +575,10 @@ fn reorder_children(conn: &Connection, family: FamilyId) -> Result<(), StoreErro
 }
 
 /// Rodina, ve které je osoba jediným rodičem; když žádná není, vznikne.
-fn single_parent_family(conn: &Connection, person: PersonId) -> Result<FamilyId, StoreError> {
+pub(crate) fn single_parent_family(
+    conn: &Connection,
+    person: PersonId,
+) -> Result<FamilyId, StoreError> {
     let found: Option<FamilyId> = conn
         .query_row(
             "SELECT id FROM family WHERE (partner1 = ?1 AND partner2 IS NULL)
@@ -676,7 +687,11 @@ pub(crate) fn ensure_no_cycle(conn: &Connection, ids: &[PersonId]) -> Result<(),
     Ok(())
 }
 
-fn add_parent(conn: &Connection, child: PersonId, parent: PersonId) -> Result<(), StoreError> {
+pub(crate) fn add_parent(
+    conn: &Connection,
+    child: PersonId,
+    parent: PersonId,
+) -> Result<(), StoreError> {
     if child == parent {
         return Err(err(tr!("edit.own_parent")));
     }

@@ -14,6 +14,7 @@ pub mod gedcom;
 pub mod media;
 pub mod person;
 pub mod places;
+pub mod questionnaire;
 pub mod research;
 pub mod search;
 pub mod sources;

@@ -1456,4 +1456,13 @@ pub const TEXTS: &[(&str, &str)] = &[
         "history.source_merge",
         "zlúčenie prameňa {name} do prameňa {into}",
     ),
+    // ── dotazník pre príbuzných ──
+    (
+        "quest.bad_answers",
+        "V texte nie sú odpovede z dotazníka. Vložte celý text e-mailu vrátane riadkov BEGIN ATAVIA a END ATAVIA.",
+    ),
+    ("quest.source_title", "Dotazník – {name}"),
+    ("quest.source_note", "Odpovede z dotazníka načítané {date}."),
+    ("quest.note_from", "{name} (dotazník): {text}"),
+    ("history.questionnaire", "odpovede z dotazníka ({name})"),
 ];
