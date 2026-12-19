@@ -1,6 +1,0 @@
-Lišta nad stromem je v jednom klidném řádku: druh stromu (Rodina, Příbuzenstvo, Předci, Potomci, Vějíř), počet generací šipkami ▲ ▼, Vzhled, Tisk a export a Upravit rozložení.
-Strom předků po meči nebo po přeslici se vybírá v nabídce tlačítka Předci.
-Orientace, spojnice, sourozenci a vzhled boxů jsou v nabídce Vzhled, u vějíře tam je počet generací, tvar a barvy.
-Lupa, Celý strom a Na osobu jsou v rohu plochy jako v mapách, s ukazatelem zvětšení; klik na procenta vrátí skutečnou velikost.
-Když jsou ve stromu zapsaní další předci nebo potomci, jde strom jedním klikem rozšířit o další generaci.
-Tlačítko Uložit jako zobrazení se jmenuje Upravit rozložení.

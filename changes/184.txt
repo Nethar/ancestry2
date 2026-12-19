@@ -1,4 +1,0 @@
-Karta osoby má pod jménem jen hlavní tlačítka Strom, Příbuzní a vztahy a Životopis; ostatní akce jsou v nabídce „⋯ Další“.
-Smazání osoby je v nabídce Další oddělené dole, aby se nedalo kliknout omylem vedle běžných akcí.
-Stejnou nabídku otevře i pravé tlačítko myši na jménu osoby.
-Tlačítko Strom na kartě přepne na strom od této osoby.
