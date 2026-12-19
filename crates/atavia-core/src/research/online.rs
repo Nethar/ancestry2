@@ -167,19 +167,52 @@ fn encode(s: &str) -> String {
 }
 
 /// Najde obec ze seznamu obcí k místu z rodokmenu. Bere v úvahu nadřazená místa
-/// (okres, kraj) jako upřesnění a souřadnice místa, jsou-li známé.
+/// (okres, kraj) jako upřesnění a souřadnice místa, jsou-li známé. Když první část
+/// místa v seznamu není (osada, samota: „Šebestov 111, Stachy, CZ“), zkusí postupně
+/// další části oddělené čárkou; čísla domů a země se přeskočí.
 fn municipality(
     place: &str,
     parents: &[String],
     coords: Option<(f64, f64)>,
 ) -> Option<GazetteerHit> {
-    let mut parts = place.split(',').map(str::trim);
-    let head = parts.next().unwrap_or_default();
-    let head = gazetteer::split_house_number(head)
-        .map(|(name, _)| name)
-        .unwrap_or_else(|| head.to_string());
-    let mut query = head;
-    for hint in parts.chain(parents.iter().map(String::as_str)) {
+    let parts: Vec<String> = place
+        .split(',')
+        .map(|p| {
+            let p = p.trim();
+            gazetteer::split_house_number(p)
+                .map(|(name, _)| name)
+                .unwrap_or_else(|| p.to_string())
+        })
+        .collect();
+    (0..parts.len())
+        .filter(|&i| is_place_name(&parts[i]))
+        .find_map(|i| municipality_from(&parts[i], &parts[i + 1..], parents, coords))
+}
+
+/// Část místa, která může být obcí: ne číslo domu, ne zkratka ani název země.
+fn is_place_name(part: &str) -> bool {
+    const COUNTRIES: [&str; 8] = [
+        "česko",
+        "česká republika",
+        "čr",
+        "slovensko",
+        "slovenská republika",
+        "czech republic",
+        "czechia",
+        "slovakia",
+    ];
+    let lower = part.to_lowercase();
+    part.chars().filter(|c| c.is_alphabetic()).count() > 2 && !COUNTRIES.contains(&lower.as_str())
+}
+
+fn municipality_from(
+    head: &str,
+    hints: &[String],
+    parents: &[String],
+    coords: Option<(f64, f64)>,
+) -> Option<GazetteerHit> {
+    let mut query = head.to_string();
+    for hint in hints.iter().chain(parents) {
         query.push_str(", ");
         query.push_str(hint);
     }
@@ -424,6 +457,18 @@ mod tests {
         assert_eq!(a("Hlavní město Praha", ""), Some("ahmp"));
         assert_eq!(a("Středočeský kraj", "okres Kladno"), Some("soapraha"));
         assert_eq!(a("Žilinský kraj", "okres Žilina"), None);
+    }
+
+    #[test]
+    fn place_parts_fall_back_to_municipality() {
+        // osada se v seznamu obcí nenajde, obec za čárkou ano (číslo domu a země se přeskočí)
+        let hit = municipality("Šebestov 111, Stachy, CZ", &[], None).expect("obec Stachy");
+        assert_eq!(hit.name, "Stachy");
+        assert!(hit.district.contains("Prachatice"), "{hit:?}");
+        assert!(!is_place_name("CZ"));
+        assert!(!is_place_name("111"));
+        assert!(!is_place_name("Česká republika"));
+        assert!(is_place_name("Stachy"));
     }
 
     #[test]
