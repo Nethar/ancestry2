@@ -920,7 +920,19 @@ impl Store {
             export.families += 1;
         }
 
-        // Média
+        // Média; i soubory nepřipojené k žádné osobě, aby se exportem neztratily
+        {
+            let mut stmt = conn.prepare(
+                "SELECT id FROM media WHERE id NOT IN (SELECT media_id FROM media_link)
+                 AND id NOT IN (SELECT portrait_media_id FROM person WHERE portrait_media_id IS NOT NULL)",
+            )?;
+            for id in stmt.query_map([], |r| r.get::<_, i64>(0))? {
+                let id = id?;
+                if media.contains_key(&id) {
+                    used_media.push(id);
+                }
+            }
+        }
         used_media.sort();
         used_media.dedup();
         let mut data_stmt = conn.prepare("SELECT data FROM media WHERE id = ?1")?;
