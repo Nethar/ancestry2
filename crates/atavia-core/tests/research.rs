@@ -77,3 +77,66 @@ fn archive_from_birth_place() {
     assert!(r.archive.is_none());
     assert!(r.links.iter().any(|l| l.id == "familysearch"));
 }
+
+#[test]
+fn gaps_in_pedigree() {
+    use atavia_core::{Relative, RelativeSource};
+    let mut s = Store::in_memory().unwrap();
+    let mut jan = person("Jan", "Zkušební", "", "1900", "Horní Sloupnice");
+    jan.sex = Some(Sex::Male);
+    let jan = s.create_person(&jan).unwrap();
+    let mut otec = person("Otec", "Zkušební", "", "1870", "Olomouc");
+    otec.sex = Some(Sex::Male);
+    let otec = s
+        .add_relative(jan, Relative::Parent, &RelativeSource::New(otec))
+        .unwrap();
+    let mut deda = person("Děda", "Zkušební", "", "", "");
+    deda.sex = Some(Sex::Male);
+    deda.events.clear();
+    let deda = s
+        .add_relative(otec, Relative::Parent, &RelativeSource::New(deda))
+        .unwrap();
+
+    let g = s.tree_gaps(jan).unwrap().unwrap();
+    let stats: Vec<(u32, u64, u64)> = g
+        .generations
+        .iter()
+        .map(|x| (x.generation, x.expected, x.known))
+        .collect();
+    assert_eq!(stats, vec![(1, 2, 1), (2, 4, 1), (3, 8, 0)]);
+    assert_eq!(g.ancestors, 2);
+    // linie končí u Jana (chybí matka), otce (chybí matka) a dědy (chybí oba)
+    let ends: Vec<(i64, u32, bool, bool)> = g
+        .ends
+        .iter()
+        .map(|e| {
+            (
+                e.person.id,
+                e.generation,
+                e.missing_father,
+                e.missing_mother,
+            )
+        })
+        .collect();
+    assert_eq!(
+        ends,
+        vec![
+            (jan, 0, false, true),
+            (otec, 1, false, true),
+            (deda, 2, true, true)
+        ]
+    );
+    let otec_end = g.ends.iter().find(|e| e.person.id == otec).unwrap();
+    assert_eq!(otec_end.birth_year, Some(1870));
+    assert_eq!(otec_end.archive.as_ref().map(|a| a.id), Some("zao"));
+    assert_eq!(
+        g.no_birth_date.iter().map(|p| p.id).collect::<Vec<_>>(),
+        vec![deda]
+    );
+    assert_eq!(
+        g.no_birth_place.iter().map(|p| p.id).collect::<Vec<_>>(),
+        vec![deda]
+    );
+    assert_eq!(g.no_sources.len(), 3);
+    assert!(s.tree_gaps(9999).unwrap().is_none());
+}

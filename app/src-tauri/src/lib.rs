@@ -1197,8 +1197,11 @@ pub fn run() {
             features::video::video_ffmpeg_start,
             features::video::video_ffmpeg_frame,
             features::video::video_ffmpeg_finish,
+            // ── Pole data (features/date_input.rs) ──
+            features::date_input::date_hint,
             // ── Pátrání po předcích (features/research.rs) ──
             features::research::online_search,
+            features::research::tree_gaps,
             // ── Vějířový graf předků (features/fan.rs) ──
             features::fan::fan_chart,
             // ── konec funkcí ──

@@ -1,8 +1,13 @@
 <script lang="ts">
   // Pole data ve formulářích událostí. Datum se píše rukou (okolo, před, mezi …, jako
-  // v Ancestry 1); tlačítko vedle otevře kalendář pro přesné datum.
+  // v Ancestry 1); tlačítko vedle otevře kalendář pro přesné datum. Když je v poli
+  // kurzor, ukáže se pod ním, jak program datum pochopil, a štítky upřesnění, které
+  // text samy přepíšou („1890“ → „okolo 1890“).
+  import { invoke } from "@tauri-apps/api/core";
+  import { tick } from "svelte";
   import DatePicker from "./DatePicker.svelte";
   import { tx } from "./texts";
+  import type { DateHint, DateKind } from "./types";
 
   let {
     value = $bindable(""),
@@ -16,10 +21,52 @@
   } = $props();
 
   let open = $state(false);
+  let focused = $state(false);
+  let hint = $state<DateHint | null>(null);
   let input: HTMLInputElement;
+  let field: HTMLSpanElement;
+
+  const describe = (text: string) => invoke<DateHint>("date_hint", { text });
+
+  $effect(() => {
+    if (!focused) return;
+    const text = value;
+    describe(text)
+      .then((h) => {
+        if (value === text) hint = h;
+      })
+      .catch(() => (hint = null));
+  });
+
+  /** Upřesnění, které se při výběru z kalendáře zachová („před“ + vybraný den). */
+  const KEEP: DateKind[] = ["about", "before", "after", "estimated", "calculated"];
+
+  async function setText(text: string) {
+    value = text;
+    await tick();
+    input.focus();
+    input.setSelectionRange(text.length, text.length);
+  }
+
+  async function picked(text: string) {
+    open = false;
+    const kind = hint?.kind;
+    if (kind && KEEP.includes(kind)) {
+      const h = await describe(text).catch(() => null);
+      text = h?.variants.find((v) => v.kind === kind)?.text || text;
+    } else if (kind === "between" && /\s$/.test(value)) {
+      // „mezi 1885 a “ + vybraný den = konec rozmezí
+      text = value + text;
+    }
+    await setText(text);
+  }
+
+  function focusOut(e: FocusEvent) {
+    if (!field.contains(e.relatedTarget as Node | null)) focused = false;
+  }
 </script>
 
-<span class="datefield">
+<span class="datefield" bind:this={field} onfocusin={() => (focused = true)} onfocusout={focusOut}>
   <input class="date" class:bad {placeholder} bind:value bind:this={input} />
   <button
     type="button"
@@ -39,13 +86,32 @@
   {#if open}
     <DatePicker
       {value}
-      onpick={(text) => {
-        value = text;
-        open = false;
-        input.focus();
-      }}
+      onpick={picked}
       onclose={() => (open = false)}
     />
+  {/if}
+  {#if focused && !open && hint && (hint.variants.length || hint.meaning || hint.problem)}
+    <span class="hint" role="group" aria-label={tx().chips}>
+      {#if hint.variants.length}
+        <span class="chips">
+          {#each hint.variants as v (v.kind)}
+            <button
+              type="button"
+              tabindex="-1"
+              class="chip"
+              class:on={v.kind === hint.kind}
+              onmousedown={(e) => e.preventDefault()}
+              onclick={() => setText(v.text)}>{(tx().kind as Record<string, string>)[v.kind]}</button
+            >
+          {/each}
+        </span>
+      {/if}
+      {#if hint.problem}
+        <span class="problem">{hint.problem}</span>
+      {:else if hint.meaning}
+        <span class="meaning"><span class="ok">✓</span> {tx().understood} {hint.meaning}</span>
+      {/if}
+    </span>
   {/if}
 </span>
 
@@ -64,4 +130,34 @@
     align-items: center;
   }
   .date-pick:hover { color: var(--accent); }
+  .hint {
+    position: absolute;
+    top: calc(100% + 0.2rem);
+    left: 0;
+    right: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius, 6px);
+    box-shadow: var(--shadow-sm, 0 4px 16px rgba(0, 0, 0, 0.15));
+    padding: 0.4rem 0.5rem;
+    font-size: 0.82rem;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .chip {
+    border: 1px solid var(--border);
+    background: transparent;
+    color: inherit;
+    border-radius: 999px;
+    padding: 0.05rem 0.6rem;
+    font-size: 0.8rem;
+  }
+  .chip:hover { border-color: var(--accent); }
+  .chip.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .meaning { color: var(--muted); }
+  .ok { color: var(--ok); }
+  .problem { color: var(--danger); }
 </style>
