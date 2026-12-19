@@ -644,6 +644,14 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     ("history.media_assign_many", "przypisanie plików osobom"),
     ("history.media_unassign", "usunięcie {what} z osoby {name}"),
+    (
+        "history.face_tag",
+        "oznaczenie twarzy osoby {name} ({what})",
+    ),
+    (
+        "history.face_untag",
+        "usunięcie oznaczenia twarzy osoby {name} ({what})",
+    ),
     ("history.media_delete", "usunięcie {what}"),
     ("history.media_delete_n#one", "usunięcie {n} pliku"),
     ("history.media_delete_n#few", "usunięcie {n} plików"),

@@ -11,11 +11,14 @@
   import PersonPicker from "$lib/PersonPicker.svelte";
   import type { Edited, PersonSummary } from "$lib/types";
   import MediaThumb from "./MediaThumb.svelte";
+  import FaceTagger from "../faces/FaceTagger.svelte";
+  import { tx as faceTx } from "../faces/texts";
   import {
     api,
     caption,
     errorText,
     fileName,
+    isViewable,
     kindLabel,
     pickFiles,
     pickSavePath,
@@ -52,6 +55,7 @@
   let version = $state(0);
   let assigning = $state(false);
   let assignTo = $state<number | null>(null);
+  let tagging = $state(false);
 
   /** Načte detail; rozepsané změny ve formuláři ponechá, pokud `reset` není true. */
   async function load(reset = false) {
@@ -187,7 +191,7 @@
 <svelte:window
   onkeydown={(e) => {
     const target = e.target as HTMLElement;
-    if (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
+    if (tagging || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
     if (e.key === "ArrowLeft") go(-1);
     if (e.key === "ArrowRight") go(1);
   }}
@@ -211,6 +215,9 @@
         <div class="buttons">
           <button onclick={openExternally} disabled={m.missing}>{tx().open}</button>
           <button onclick={saveToDisk} disabled={m.missing}>{tx().saveToDisk}</button>
+          {#if isViewable(m)}
+            <button onclick={() => (tagging = true)} title={faceTx().openTitle}>{faceTx().open}</button>
+          {/if}
         </div>
       </div>
       <div class="fields">
@@ -284,6 +291,22 @@
     <button class="primary" onclick={close}>{t().common.close}</button>
   {/snippet}
 </Modal>
+
+{#if tagging && detail}
+  <FaceTagger
+    media={current}
+    caption={caption(detail.item)}
+    {version}
+    linked={detail.persons}
+    {people}
+    onchanged={(edited) => {
+      onchanged(edited);
+      load();
+    }}
+    {onerror}
+    onclose={() => (tagging = false)}
+  />
+{/if}
 
 <style>
   .layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1.25rem; }

@@ -5,6 +5,7 @@
 //! portrét osoby je odkaz `person.portrait_media_id`. Všechny úpravy jdou přes
 //! [`Store::edit`], takže je lze vrátit (Zpět/Znovu) a jsou v historii změn.
 
+pub mod faces;
 pub mod merge;
 pub mod paths;
 
@@ -259,7 +260,7 @@ fn check_person(conn: &Connection, id: PersonId) -> Result<(), StoreError> {
 }
 
 /// Přiřadí médium osobě na konec jejího seznamu (pokud ho ještě nemá).
-fn link(conn: &Connection, media: MediaId, person: PersonId) -> Result<(), StoreError> {
+pub(crate) fn link(conn: &Connection, media: MediaId, person: PersonId) -> Result<(), StoreError> {
     check_person(conn, person)?;
     conn.execute(
         "INSERT OR IGNORE INTO media_link (media_id, person_id, position)
@@ -342,7 +343,7 @@ pub(crate) fn apply_portrait(
 }
 
 impl Store {
-    fn media_label(&self, id: MediaId) -> Result<(String, String), StoreError> {
+    pub(crate) fn media_label(&self, id: MediaId) -> Result<(String, String), StoreError> {
         let row: Option<(String, String)> = self
             .conn
             .query_row("SELECT kind, title FROM media WHERE id = ?1", [id], |r| {
@@ -353,7 +354,7 @@ impl Store {
         Ok((kind_genitive(&kind), quoted(&title)))
     }
 
-    fn person_label(&self, id: PersonId) -> String {
+    pub(crate) fn person_label(&self, id: PersonId) -> String {
         self.person_ref(id)
             .ok()
             .flatten()

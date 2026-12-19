@@ -1199,6 +1199,9 @@ pub fn run() {
             features::video::video_ffmpeg_finish,
             // ── Vějířový graf předků (features/fan.rs) ──
             features::fan::fan_chart,
+            // ── Obličeje na fotkách (features/faces.rs) ──
+            features::faces::media_faces,
+            features::faces::media_set_face,
             // ── konec funkcí ──
         ])
         .build(context())
