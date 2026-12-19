@@ -71,6 +71,17 @@
 
   /** Přidávání příbuzného ze stromu: komu a koho. */
   let adding = $state<{ id: number; action: AddAction } | null>(null);
+  // box pod myší: i jiné osobě než hlavní jde přidat příbuzného kolečky „+“
+  let hovered = $state<string | null>(null);
+  let hoverTimer: ReturnType<typeof setTimeout> | undefined;
+  function hoverOn(key: string) {
+    clearTimeout(hoverTimer);
+    hovered = key;
+  }
+  function hoverOff() {
+    clearTimeout(hoverTimer);
+    hoverTimer = setTimeout(() => (hovered = null), 250);
+  }
   const canAdd = $derived(!!(people && onedited && onerror));
 
   /** Druhy stromů z Ancestry 1. */
@@ -623,6 +634,8 @@
             onclick={() => clickNode(n)}
             ondblclick={() => onopen(n.person.id)}
             oncontextmenu={(e) => nodeMenu(e, n)}
+            onpointerenter={() => hoverOn(n.key)}
+            onpointerleave={hoverOff}
           >
             <TreeBox node={n} w={n.w ?? boxW} h={boxH} photo={layout.photo} clipId="clip-{n.key}" />
           </g>
@@ -656,6 +669,17 @@
             {#each [{ action: "partner" as AddAction, x: n.x + w, y: n.y, title: t().personMenu.addPartner }, { action: "child" as AddAction, x: n.x + w, y: n.y + boxH, title: t().personMenu.addChild }] as h (h.action)}
               <!-- svelte-ignore a11y_click_events_have_key_events -->
               <g class="add" transform="translate({h.x} {h.y})" role="button" tabindex="-1" data-add={h.action} onclick={(e) => { e.stopPropagation(); adding = { id: n.person.id, action: h.action }; }}>
+                <circle r="9" /><text y="4">+</text>
+                <title>{h.title}</title>
+              </g>
+            {/each}
+          {/if}
+          {@const hn = hovered !== null ? layout.nodes.find((m) => m.key === hovered && !m.root) : undefined}
+          {#if hn}
+            {@const w = hn.w ?? boxW}
+            {#each [...(hn.hasParents ? [] : [{ action: "parent" as AddAction, x: hn.x + w / 2, y: hn.y, title: t().personMenu.addParent }]), { action: "partner" as AddAction, x: hn.x + w, y: hn.y, title: t().personMenu.addPartner }, { action: "child" as AddAction, x: hn.x + w, y: hn.y + boxH, title: t().personMenu.addChild }] as h (h.action)}
+              <!-- svelte-ignore a11y_click_events_have_key_events -->
+              <g class="add" transform="translate({h.x} {h.y})" role="button" tabindex="-1" data-hover-add={h.action} onpointerenter={() => hoverOn(hn.key)} onpointerleave={hoverOff} onclick={(e) => { e.stopPropagation(); adding = { id: hn.person.id, action: h.action }; }}>
                 <circle r="9" /><text y="4">+</text>
                 <title>{h.title}</title>
               </g>
