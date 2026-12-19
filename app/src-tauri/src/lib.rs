@@ -1200,6 +1200,8 @@ pub fn run() {
             // ── Pátrání po předcích (features/research.rs) ──
             features::research::online_search,
             features::research::tree_gaps,
+            // ── Vějířový graf předků (features/fan.rs) ──
+            features::fan::fan_chart,
             // ── konec funkcí ──
         ])
         .build(context())

@@ -21,6 +21,8 @@
   import { viewFromLayout, type ViewData } from "./viewLayout";
   import TreeBox from "./TreeBox.svelte";
   import BoxStyleDialog from "./BoxStyleDialog.svelte";
+  import FanChart from "./features/fan-chart/FanChart.svelte";
+  import { tx as fanTx } from "./features/fan-chart/texts";
   import {
     boxSize,
     decorate,
@@ -54,7 +56,7 @@
   } = $props();
 
   /** Druhy stromů z Ancestry 1. */
-  type Mode = "relatives" | "family" | "ancestors" | "agnatic" | "cognatic" | "descendants";
+  type Mode = "relatives" | "family" | "ancestors" | "agnatic" | "cognatic" | "descendants" | "fan";
   const MODES: { id: Mode; label: string; title: string }[] = [
     { id: "family", get label() { return t().tree.modeFamily; }, get title() { return t().tree.modeFamilyTitle; } },
     { id: "relatives", get label() { return t().tree.modeRelatives; }, get title() { return t().tree.modeRelativesTitle; } },
@@ -62,6 +64,8 @@
     { id: "agnatic", get label() { return t().tree.modeAgnatic; }, get title() { return t().tree.modeAgnaticTitle; } },
     { id: "cognatic", get label() { return t().tree.modeCognatic; }, get title() { return t().tree.modeCognaticTitle; } },
     { id: "descendants", get label() { return t().tree.modeDescendants; }, get title() { return t().tree.modeDescendantsTitle; } },
+    // vějířový graf má vlastní součást (features/fan-chart), strom ji jen ukáže
+    { id: "fan", get label() { return fanTx().mode; }, get title() { return fanTx().modeTitle; } },
   ];
   // vzhled stromu si okno pamatuje
   const look = JSON.parse(localStorage.getItem("treeLook") ?? "{}");
@@ -73,6 +77,7 @@
   });
   let siblings = $state(true);
   const isFamily = $derived(mode === "family");
+  const isFan = $derived(mode === "fan");
   const showUp = $derived(mode !== "descendants" && !isFamily);
   const showDown = $derived(mode === "relatives" || mode === "descendants");
   /** Vývod na šířku začíná vlevo osobou, předci pokračují doprava. */
@@ -126,7 +131,7 @@
   });
 
   $effect(() => {
-    if (isFamily) {
+    if (isFamily || isFan) {
       lastKey = "";
       return;
     }
@@ -230,6 +235,7 @@
     agnatic: t().tree.titleAgnatic,
     cognatic: t().tree.titleCognatic,
     descendants: t().tree.titleDescendants,
+    fan: fanTx().title,
   });
   const printTitle = $derived.by(() => {
     const name = graph?.people.find((p) => p.id === graph!.root)?.name ?? "";
@@ -395,13 +401,20 @@
 
 </script>
 
+{#snippet modeSwitch()}
+  <div class="seg">
+    {#each MODES as m (m.id)}
+      <button class:on={mode === m.id} title={m.title} onclick={() => (mode = m.id)}>{m.label}</button>
+    {/each}
+  </div>
+{/snippet}
+
+{#if isFan}
+<FanChart {root} {version} {onselect} {onopen} lead={modeSwitch} />
+{:else}
 <div class="tree">
   <div class="toolbar">
-    <div class="seg">
-      {#each MODES as m (m.id)}
-        <button class:on={mode === m.id} title={m.title} onclick={() => (mode = m.id)}>{m.label}</button>
-      {/each}
-    </div>
+    {@render modeSwitch()}
     {#if showUp}
       <label>{t().tree.generationsUp} <input type="number" min="1" max="30" bind:value={up} /></label>
     {/if}
@@ -509,6 +522,7 @@
   </svg>
   <div class="hint">Klik vybere osobu a strom se na ni přenese, dvojklik otevře kartu. Kolečka +/− rozbalí nebo sbalí předky či potomky. Posun tažením, zoom s ⌘/Ctrl a kolečkem.</div>
 </div>
+{/if}
 
 <style>
   .tree { display: flex; flex-direction: column; height: 100%; min-height: 0; }
