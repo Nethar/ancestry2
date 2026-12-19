@@ -613,6 +613,51 @@ fn other_parent(
     Ok(None)
 }
 
+/// Oddělí dítě od sourozenců: dostane vlastní rodinu se stejnými rodiči (bez událostí
+/// svazku, ty zůstanou původní rodině). Změna rodičů pak platí jen pro něj.
+/// Nemá-li rodina jiné děti, vrátí ji beze změny.
+fn detach_child(
+    conn: &Connection,
+    family: FamilyId,
+    child: PersonId,
+) -> Result<FamilyId, StoreError> {
+    let others: i64 = conn.query_row(
+        "SELECT count(*) FROM family_child WHERE family_id = ?1 AND person_id <> ?2",
+        [family, child],
+        |r| r.get(0),
+    )?;
+    if others == 0 {
+        return Ok(family);
+    }
+    let (kind, p1, p2): (String, Option<PersonId>, Option<PersonId>) = conn.query_row(
+        "SELECT kind, partner1, partner2 FROM family WHERE id = ?1",
+        [family],
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+    )?;
+    let pos1 = p1.map(|p| next_union_position(conn, p)).transpose()?;
+    let pos2 = p2.map(|p| next_union_position(conn, p)).transpose()?;
+    conn.execute(
+        "INSERT INTO family (kind, partner1, partner2, position1, position2) VALUES (?1, ?2, ?3, ?4, ?5)",
+        params![kind, p1, p2, pos1.unwrap_or(0), pos2.unwrap_or(0)],
+    )?;
+    let new = conn.last_insert_rowid();
+    let relation: String = conn.query_row(
+        "SELECT relation FROM family_child WHERE family_id = ?1 AND person_id = ?2",
+        [family, child],
+        |r| r.get(0),
+    )?;
+    conn.execute(
+        "DELETE FROM family_child WHERE family_id = ?1 AND person_id = ?2",
+        [family, child],
+    )?;
+    conn.execute(
+        "INSERT INTO family_child (family_id, person_id, relation, position) VALUES (?1, ?2, ?3, 0)",
+        params![new, child, relation],
+    )?;
+    reorder_children(conn, family)?;
+    Ok(new)
+}
+
 /// Přesune dítě z rodiny `from` do rodiny `to` (se stejným vztahem k rodině).
 fn move_child(
     conn: &Connection,
@@ -1001,6 +1046,18 @@ impl Store {
         relative: Relative,
         source: &RelativeSource,
     ) -> Result<PersonId, StoreError> {
+        self.add_relative_scoped(anchor, relative, source, false)
+    }
+
+    /// Jako `add_relative`; `alone` u rodiče: rodič se zapíše jen této osobě, ne jejím
+    /// sourozencům (osoba dostane vlastní rodinu rodičů, druhý rodič jí zůstane).
+    pub fn add_relative_scoped(
+        &mut self,
+        anchor: PersonId,
+        relative: Relative,
+        source: &RelativeSource,
+        alone: bool,
+    ) -> Result<PersonId, StoreError> {
         let label = match relative {
             Relative::Parent => tr!("history.add_parent"),
             Relative::Partner => tr!("history.add_partner"),
@@ -1046,7 +1103,12 @@ impl Store {
                 return Err(err(tr!("edit.link_self")));
             }
             match relative {
-                Relative::Parent => add_parent(c, anchor, other)?,
+                Relative::Parent => {
+                    if alone && let Some(family) = birth_family(c, anchor)? {
+                        detach_child(c, family, anchor)?;
+                    }
+                    add_parent(c, anchor, other)?
+                }
                 Relative::Partner => {
                     if find_union(c, anchor, other)?.is_some() {
                         return Err(err(tr!("edit.union_exists")));
@@ -1308,6 +1370,47 @@ impl Store {
                 params![person, unknown],
             )?;
             Ok(())
+        })
+    }
+
+    /// Odebere osobě jednoho rodiče jen jí, ne sourozencům (dostane vlastní rodinu
+    /// s druhým rodičem). Nemá-li sourozence, je to totéž jako `remove_partner`.
+    pub fn remove_parent_of(
+        &mut self,
+        child: PersonId,
+        family: FamilyId,
+        parent: PersonId,
+    ) -> Result<(), StoreError> {
+        let mut ids = self.union_partner_ids(family)?;
+        ids.push(child);
+        self.ensure_unlocked(&ids)?;
+        let label = with_name(&tr!("history.remove_parent_of"), &self.stored_name(child));
+        self.edit(&label, |c| {
+            let (p1, p2) = partners(c, family)?;
+            if p1 != Some(parent) && p2 != Some(parent) {
+                return Err(err(tr!("edit.union_not_person")));
+            }
+            let in_family: bool = c
+                .query_row(
+                    "SELECT 1 FROM family_child WHERE family_id = ?1 AND person_id = ?2",
+                    [family, child],
+                    |_| Ok(true),
+                )
+                .optional()?
+                .unwrap_or(false);
+            if !in_family {
+                return Err(err(tr!("edit.not_partners_child")));
+            }
+            let own = detach_child(c, family, child)?;
+            c.execute(
+                "UPDATE family SET partner1 = NULL WHERE id = ?1 AND partner1 = ?2",
+                [own, parent],
+            )?;
+            c.execute(
+                "UPDATE family SET partner2 = NULL WHERE id = ?1 AND partner2 = ?2",
+                [own, parent],
+            )?;
+            prune_families(c)
         })
     }
 

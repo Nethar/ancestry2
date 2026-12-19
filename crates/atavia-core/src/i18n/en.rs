@@ -82,6 +82,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.to_person", "{step} to {name}"),
     ("history.remove_child", "remove child from family"),
     ("history.remove_link", "remove link"),
+    (
+        "history.remove_parent_of",
+        "remove a parent from one person only",
+    ),
     ("history.place_edit", "edit place {name}"),
     ("history.place_add", "add place {name}"),
     ("history.place_merge", "merge places into {name}"),

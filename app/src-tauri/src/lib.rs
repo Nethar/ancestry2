@@ -612,9 +612,13 @@ fn add_relative(
     anchor: i64,
     relative: Relative,
     source: RelativeSource,
+    alone: Option<bool>,
     state: State<AppState>,
 ) -> Result<Edited<i64>, UiError> {
-    mutate(&state, |s| s.add_relative(anchor, relative, &source))
+    // `alone`: rodič jen této osobě, ne sourozencům
+    mutate(&state, |s| {
+        s.add_relative_scoped(anchor, relative, &source, alone.unwrap_or(false))
+    })
 }
 
 #[tauri::command]
@@ -625,6 +629,17 @@ fn remove_child(family: i64, child: i64, state: State<AppState>) -> Result<Edite
 #[tauri::command]
 fn remove_partner(family: i64, person: i64, state: State<AppState>) -> Result<Edited<()>, UiError> {
     mutate(&state, |s| s.remove_partner(family, person))
+}
+
+/// Odebere osobě jednoho rodiče jen jí, sourozencům rodič zůstane.
+#[tauri::command]
+fn remove_parent_of(
+    child: i64,
+    family: i64,
+    parent: i64,
+    state: State<AppState>,
+) -> Result<Edited<()>, UiError> {
+    mutate(&state, |s| s.remove_parent_of(child, family, parent))
 }
 
 /// Doplní nebo vymění partnera ve svazku (sňatek a děti zůstanou).
@@ -1048,6 +1063,7 @@ pub fn run() {
             delete_person,
             add_relative,
             remove_child,
+            remove_parent_of,
             remove_partner,
             set_partner,
             assign_children,

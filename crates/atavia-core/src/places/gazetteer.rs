@@ -244,6 +244,22 @@ pub fn split_house_number(name: &str) -> Option<(String, String)> {
 }
 
 /// Vzdálenost dvou bodů v kilometrech (přibližně, stačí na porovnání).
+/// Část místa, která může být obcí: ne číslo domu, ne zkratka ani název země.
+pub fn is_place_name(part: &str) -> bool {
+    const COUNTRIES: [&str; 8] = [
+        "česko",
+        "česká republika",
+        "čr",
+        "slovensko",
+        "slovenská republika",
+        "czech republic",
+        "czechia",
+        "slovakia",
+    ];
+    let lower = part.to_lowercase();
+    part.chars().filter(|c| c.is_alphabetic()).count() > 2 && !COUNTRIES.contains(&lower.as_str())
+}
+
 fn distance(a: (f64, f64), b: (f64, f64)) -> f64 {
     let k = (a.0.to_radians().cos() + b.0.to_radians().cos()) / 2.0;
     let dx = (a.1 - b.1) * k;
@@ -394,6 +410,55 @@ impl Store {
     }
 }
 
+/// Hledání obce, jak ho píše uživatel: celý název, bez čísla domu, po částech mezi čárkami.
+pub fn search(query: &str, limit: usize) -> Vec<GazetteerHit> {
+    let mut hits = lookup(query, limit);
+    if hits.is_empty()
+        && let Some((base, _)) = split_house_number(query)
+    {
+        hits = lookup(&base, limit);
+    }
+    if hits.is_empty()
+        && let Some((found, ..)) = by_parts(query, &[])
+    {
+        hits = found;
+        hits.truncate(limit);
+    }
+    hits
+}
+
+/// Výsledek hledání po částech: shody, číslo domu, hledaný název, upřesněno další částí.
+type PartsHit = (Vec<GazetteerHit>, Option<String>, String, bool);
+
+/// Hledání po částech názvu mezi čárkami: první část, která je obcí ze seznamu.
+fn by_parts(name: &str, parents: &[String]) -> Option<PartsHit> {
+    let parts: Vec<(String, Option<String>)> = name
+        .split(',')
+        .map(|p| {
+            let p = p.trim();
+            match split_house_number(p) {
+                Some((base, number)) => (base, Some(number)),
+                None => (p.to_string(), None),
+            }
+        })
+        .collect();
+    if parts.len() < 2 {
+        return None;
+    }
+    (0..parts.len())
+        .filter(|&i| is_place_name(&parts[i].0))
+        .find_map(|i| {
+            let mut q = parts[i].0.clone();
+            for hint in parts[i + 1..].iter().map(|p| &p.0).chain(parents) {
+                q.push_str(", ");
+                q.push_str(hint);
+            }
+            let hits = lookup(&q, OPTIONS);
+            let hinted = parts[i + 1..].iter().any(|p| is_place_name(&p.0));
+            (!hits.is_empty()).then(|| (hits, parts[i].1.clone(), parts[i].0.clone(), hinted))
+        })
+}
+
 /// Návrh pro jeden název (bez id místa): nejdřív celý název, pak bez čísla domu.
 fn propose(
     name: &str,
@@ -409,18 +474,21 @@ fn propose(
         }
         q
     };
-    let (mut hits, house, base_name) = match lookup(&query(name), OPTIONS) {
+    let (mut hits, mut house, mut base_name) = match lookup(&query(name), OPTIONS) {
         hits if !hits.is_empty() => (hits, None, name.trim().to_string()),
-        _ => {
-            let (base, number) = split_house_number(name)?;
-            let hits = lookup(&query(&base), OPTIONS);
-            (hits, Some(number), base)
-        }
+        _ => match split_house_number(name) {
+            Some((base, number)) => (lookup(&query(&base), OPTIONS), Some(number), base),
+            None => (Vec::new(), None, name.trim().to_string()),
+        },
     };
+    let mut hinted = !parents.is_empty();
     if hits.is_empty() {
-        return None;
+        // „Šebestov 111, Stachy, CZ“: obec hledá po částech mezi čárkami,
+        // další části upřesňují (Šebestov u Stach), čísla a země se přeskočí
+        let by_hint;
+        (hits, house, base_name, by_hint) = by_parts(name, parents)?;
+        hinted |= by_hint;
     }
-    let hinted = !parents.is_empty();
     // víc stejně pojmenovaných míst: jednoznačné jen při upřesnění nadřazeným
     // místem nebo když je první místo mnohem větší (Tábor proti osadě Tábor)
     let ambiguous = match hits.get(1) {
@@ -488,6 +556,22 @@ mod tests {
         assert_eq!(s("Sloupnice 3a4"), None);
         assert_eq!(s("123"), None);
         assert_eq!(s("č.p. 5"), None);
+    }
+
+    #[test]
+    fn proposal_by_comma_parts() {
+        // osada Šebestov v seznamu obcí není: obec Stachy z další části (na Šumavě)
+        let p = propose("Šebestov 111, Stachy, CZ", &[], None).expect("návrh");
+        assert_eq!(p.hit.name, "Stachy");
+        assert_eq!(p.hit.district, "okres Prachatice");
+        assert!(!p.ambiguous);
+        // číslo domu u obce v první části
+        let p = propose("Tábor 303, Česko", &[], None).expect("návrh");
+        assert_eq!(p.hit.name, "Tábor");
+        assert_eq!(p.house.as_deref(), Some("303"));
+        assert!(propose("Neexistující Ves 12, CZ", &[], None).is_none());
+        // ruční hledání v Správě míst stejně
+        assert_eq!(search("Šebestov 111, Stachy, CZ", 12)[0].name, "Stachy");
     }
 
     #[test]

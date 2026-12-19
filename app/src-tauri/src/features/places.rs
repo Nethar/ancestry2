@@ -76,7 +76,7 @@ pub(crate) fn place_delete(
 /// Hledání v přibaleném seznamu obcí ČR a SR (souřadnice bez internetu).
 #[tauri::command]
 pub(crate) fn place_lookup(query: String) -> Vec<atavia_core::places::gazetteer::GazetteerHit> {
-    atavia_core::places::gazetteer::lookup(&query, 12)
+    atavia_core::places::gazetteer::search(&query, 12)
 }
 
 /// Návrhy souřadnic pro místa bez souřadnic.
