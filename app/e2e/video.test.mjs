@@ -21,7 +21,7 @@ test("video z karty osoby: koncepty, náhled a formát", async () => {
   await newTreeWithPerson();
   await click(byText("Sdílet", "button"));
   // okno pamatuje volbu video/obrázek, proto se video zvolí výslovně
-  await (await inModal(By.xpath(".//label[contains(@class, 'seg') and contains(., 'Video')]/input"))).click();
+  await (await inModal(By.xpath(".//label[contains(@class, 'seg') and contains(., 'Video')]"))).click();
   await modal();
   // nový rodokmen nemá předky ani místa: strom a mapa řeknou proč
   await (
@@ -70,12 +70,12 @@ test("video z karty osoby: koncepty, náhled a formát", async () => {
   );
   await el(byText("Uložit video…", "button"));
   // obrázek: výročí osoby se dá vytvořit jen se známým rokem narození
-  await (await inModal(By.xpath(".//label[contains(@class, 'seg') and contains(., 'Obrázek')]/input"))).click();
+  await (await inModal(By.xpath(".//label[contains(@class, 'seg') and contains(., 'Obrázek')]"))).click();
   await el(byText("Uložit obrázek…", "button"));
   await el(byText("Kopírovat obrázek", "button"));
   await (await inModal(By.xpath(".//label[contains(., 'Výročí')]/input"))).click();
   await el(containing("nemá známý rok narození ani úmrtí"));
-  await (await inModal(By.xpath(".//label[contains(@class, 'seg') and contains(., 'Video')]/input"))).click();
+  await (await inModal(By.xpath(".//label[contains(@class, 'seg') and contains(., 'Video')]"))).click();
   await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
 
