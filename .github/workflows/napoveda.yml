@@ -1,0 +1,31 @@
+name: Nápověda
+
+# Každá změna rozhraní (app/src) musí v témže PR upravit i nápovědu (site/napoveda.html,
+# obrázky, tipy), nebo v popisu PR uvést „Nápověda: beze změny, <důvod>“.
+# Vlastní workflow, aby úprava popisu PR (edited) spustila jen tuto kontrolu, ne celé CI.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+concurrency:
+  group: napoveda-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  help:
+    name: Nápověda aktuální
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # stav po spojení s main a main před ním (HEAD^1)
+          fetch-depth: 2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Změna rozhraní má i změnu nápovědy
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          git diff --name-only HEAD^1 HEAD > "$RUNNER_TEMP/zmeny.txt"
+          node .github/scripts/help-check.mjs "$RUNNER_TEMP/zmeny.txt"

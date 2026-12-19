@@ -1,0 +1,3 @@
+Nápověda popisuje nové ovládání: nabídku Vytvořit, rychlý skok Ctrl K, seznam osob se skupinami, tlačítka karty, události na jeden řádek, upřesnění data, lištu stromu, přidávání příbuzných ve stromu a Moje stromy.
+Klávesa F1 ve stromu a v Moje stromy otevře nápovědu ke stromu, ne ke kartě osoby.
+Tipy dne odpovídají novému ovládání a přibyl tip na rychlý skok.

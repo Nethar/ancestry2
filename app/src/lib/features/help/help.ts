@@ -17,10 +17,11 @@ export function helpAnchor(doc: Document = document): string {
     return helpAnchors.find(([prefix]) => title.startsWith(prefix))?.[1] ?? "";
   }
   if (!doc.querySelector(".main")) return "otevreni";
-  const tab = doc.querySelector<HTMLElement>('[role="tab"][aria-selected="true"], .tabs .active');
+  // ručně upravený strom (Moje stromy) má vlastní kapitolu, automatický strom svou
+  if (doc.querySelector(".views")) return "zobrazeni";
+  const tab = doc.querySelector<HTMLElement>(".tabs .on");
   const name = toCzech(tab?.textContent?.trim() ?? "");
   if (name.startsWith("Strom")) return "stromy";
-  if (name.startsWith("Zobrazení")) return "zobrazeni";
   return "karta";
 }
 

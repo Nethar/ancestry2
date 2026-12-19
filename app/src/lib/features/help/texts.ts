@@ -126,11 +126,12 @@ const tipsCs: string[] = [
   "Dvojklikem na soubor rodokmenu v průzkumníku nebo ve Finderu se otevře v už spuštěném programu.",
   "Fotky a dokumenty stačí přetáhnout myší do okna programu a připojí se k vybrané osobě.",
   "Strom předků, potomků i příbuzenstva se dá posouvat myší, přibližovat kolečkem a vytisknout nebo uložit jako PDF.",
-  "Uložené zobrazení si pamatuje rozložení stromu: boxy můžete přesouvat, doplnit čáry a komentáře.",
+  "Strom si můžete upravit podle sebe: nad stromem zvolte Upravit rozložení a boxy přesouvejte, barvěte a doplňte čáry a komentáře. Upravené stromy najdete v Moje stromy.",
   "Okno Příbuzní a vztahy najde, jak jsou spřízněné libovolné dvě osoby.",
-  "Soubor → Exportovat → Webové stránky vytvoří stránky rodokmenu, které fungují i bez internetu. Žijícím osobám skryje údaje podle zvolené ochrany soukromí.",
+  "Vytvořit → Webové stránky vytvoří stránky rodokmenu, které fungují i bez internetu. Žijícím osobám skryje údaje podle zvolené ochrany soukromí.",
   "Soubor → Exportovat → Tabulka uloží osoby do Excelu nebo CSV a sloupce si vyberete sami.",
   "GEDCOM je společný formát programů pro rodokmeny. Atavia 2 ho umí načíst i uložit (verze 5.5.1 i 7.0).",
+  "Ctrl K (na Macu ⌘ K) otevře rychlý skok: napište pár písmen jména nebo funkce (třeba „mapa“) a Enter vás tam přenese.",
 ];
 
 /** Tipps des Tages (Deutsch), gleiche Reihenfolge wie tipsCs. */
@@ -150,11 +151,12 @@ const tipsDe: string[] = [
   "Ein Doppelklick auf eine Stammbaumdatei im Explorer oder Finder öffnet sie im bereits laufenden Programm.",
   "Fotos und Dokumente ziehen Sie einfach mit der Maus ins Programmfenster, sie werden der gewählten Person zugeordnet.",
   "Ahnentafel, Nachfahrentafel und Verwandtschaftstafel lassen sich mit der Maus verschieben, mit dem Mausrad vergrößern und drucken oder als PDF speichern.",
-  "Eine gespeicherte Ansicht merkt sich die Anordnung des Baums: Sie können Kästchen verschieben und Linien und Kommentare ergänzen.",
+  "Den Baum können Sie nach Ihren Vorstellungen gestalten: Über dem Baum „Anordnung bearbeiten“ wählen, dann Kästchen verschieben, einfärben und Linien und Kommentare ergänzen. Gestaltete Bäume finden Sie unter „Meine Bäume“.",
   "Das Fenster „Verwandte und Beziehungen“ findet heraus, wie zwei beliebige Personen miteinander verwandt sind.",
-  "Datei → Exportieren → Webseiten erstellt Seiten des Stammbaums, die auch ohne Internet funktionieren. Bei lebenden Personen blendet es Angaben nach dem gewählten Datenschutz aus.",
+  "Erstellen → Webseiten erstellt Seiten des Stammbaums, die auch ohne Internet funktionieren. Bei lebenden Personen blendet es Angaben nach dem gewählten Datenschutz aus.",
   "Datei → Exportieren → Tabelle speichert die Personen für Excel oder als CSV, die Spalten wählen Sie selbst.",
   "GEDCOM ist das gemeinsame Format der Genealogieprogramme. Atavia 2 kann es lesen und schreiben (Version 5.5.1 und 7.0).",
+  "Strg K (auf dem Mac ⌘ K) öffnet die Schnellsuche: ein paar Buchstaben eines Namens oder einer Funktion (etwa „Karte“) eintippen, Enter bringt Sie hin.",
 ];
 
 /** Astuces du jour (français), même ordre que tipsCs. */
@@ -174,11 +176,12 @@ const tipsFr: string[] = [
   "Un double-clic sur un fichier d’arbre dans l’Explorateur ou le Finder l’ouvre dans le programme déjà lancé.",
   "Il suffit de faire glisser photos et documents dans la fenêtre du programme pour les associer à la personne choisie.",
   "Les arbres d’ascendance, de descendance et de parenté se déplacent à la souris, s’agrandissent avec la molette et s’impriment ou s’enregistrent en PDF.",
-  "Une vue enregistrée mémorise la disposition de l’arbre : vous pouvez déplacer les cases, ajouter des traits et des commentaires.",
+  "Vous pouvez arranger l’arbre à votre goût : au-dessus de l’arbre, choisissez « Modifier la disposition », puis déplacez et colorez les cases, ajoutez des traits et des commentaires. Les arbres arrangés se trouvent dans « Mes arbres ».",
   "La fenêtre « Parenté et liens » trouve comment deux personnes quelconques sont apparentées.",
-  "Fichier → Exporter → Site web crée des pages de l’arbre qui fonctionnent aussi sans Internet. Les informations des personnes vivantes sont masquées selon la protection choisie.",
+  "Créer → Site web crée des pages de l’arbre qui fonctionnent aussi sans Internet. Les informations des personnes vivantes sont masquées selon la protection choisie.",
   "Fichier → Exporter → Tableau enregistre les personnes pour Excel ou en CSV, avec les colonnes de votre choix.",
   "GEDCOM est le format commun des logiciels de généalogie. Atavia 2 sait le lire et l’écrire (versions 5.5.1 et 7.0).",
+  "Ctrl K (⌘ K sur Mac) ouvre l’accès rapide : tapez quelques lettres d’un nom ou d’une fonction (par exemple « carte ») et Entrée vous y emmène.",
 ];
 
 /** Porady dnia po polsku (ta sama kolejność co po czesku). */
@@ -198,11 +201,12 @@ const tipsPl: string[] = [
   "Dwuklik na pliku drzewa w Eksploratorze lub Finderze otwiera go w już uruchomionym programie.",
   "Zdjęcia i dokumenty wystarczy przeciągnąć myszą do okna programu, a zostaną dołączone do zaznaczonej osoby.",
   "Drzewo przodków, potomków i krewnych można przesuwać myszą, przybliżać kółkiem oraz wydrukować lub zapisać jako PDF.",
-  "Zapisany widok pamięta układ drzewa: ramki można przesuwać, dodawać linie i komentarze.",
+  "Drzewo możesz ułożyć po swojemu: nad drzewem wybierz „Edytuj układ”, a potem przesuwaj i koloruj ramki, dodawaj linie i komentarze. Ułożone drzewa znajdziesz w „Moje drzewa”.",
   "Okno Krewni i pokrewieństwo znajdzie, jak spokrewnione są dowolne dwie osoby.",
-  "Plik → Eksportuj → Strona internetowa tworzy strony drzewa działające także bez internetu. Dane osób żyjących ukrywa zgodnie z wybraną ochroną prywatności.",
+  "Utwórz → Strona internetowa tworzy strony drzewa działające także bez internetu. Dane osób żyjących ukrywa zgodnie z wybraną ochroną prywatności.",
   "Plik → Eksportuj → Tabela zapisuje osoby do Excela lub CSV, a kolumny wybierasz sam.",
   "GEDCOM to wspólny format programów genealogicznych. Atavia 2 potrafi go wczytać i zapisać (wersje 5.5.1 i 7.0).",
+  "Ctrl K (na Macu ⌘ K) otwiera szybki skok: wpisz kilka liter imienia lub funkcji (np. „mapa”), a Enter cię tam przeniesie.",
 ];
 
 /** Dicas do dia em português europeu (mesma ordem que em checo). */
@@ -222,11 +226,12 @@ const tipsPt: string[] = [
   "Um duplo clique num ficheiro de árvore no Explorador ou no Finder abre-o no programa já em execução.",
   "Basta arrastar fotografias e documentos para a janela do programa para os associar à pessoa selecionada.",
   "As árvores de ascendentes, descendentes e parentes podem ser deslocadas com o rato, ampliadas com a roda e impressas ou guardadas em PDF.",
-  "Uma vista guardada memoriza a disposição da árvore: pode mover as caixas e acrescentar linhas e comentários.",
+  "Pode arranjar a árvore a seu gosto: por cima da árvore escolha «Editar disposição» e depois mova e pinte as caixas e acrescente linhas e comentários. As árvores arranjadas ficam em «As minhas árvores».",
   "A janela Parentes e parentesco descobre como estão aparentadas quaisquer duas pessoas.",
-  "Ficheiro → Exportar → Páginas web cria páginas da árvore que funcionam também sem Internet. Oculta os dados das pessoas vivas conforme a proteção de privacidade escolhida.",
+  "Criar → Páginas web cria páginas da árvore que funcionam também sem Internet. Oculta os dados das pessoas vivas conforme a proteção de privacidade escolhida.",
   "Ficheiro → Exportar → Tabela guarda as pessoas em Excel ou CSV, com as colunas que escolher.",
   "O GEDCOM é o formato comum dos programas de genealogia. A Atavia 2 sabe importá-lo e exportá-lo (versões 5.5.1 e 7.0).",
+  "Ctrl K (⌘ K no Mac) abre o salto rápido: escreva algumas letras de um nome ou de uma função (por exemplo «mapa») e Enter leva-o lá.",
 ];
 
 /**
@@ -252,11 +257,12 @@ const tipsByLang: Partial<Record<Lang, string[]>> = {
     "Dvojklikom na súbor rodokmeňa v prieskumníkovi alebo vo Finderi sa otvorí v už spustenom programe.",
     "Fotky a dokumenty stačí pretiahnuť myšou do okna programu a pripoja sa k vybranej osobe.",
     "Vývod, rozrod aj strom príbuzenstva sa dá posúvať myšou, približovať kolieskom a vytlačiť alebo uložiť ako PDF.",
-    "Uložené zobrazenie si pamätá rozloženie stromu: boxy môžete presúvať, doplniť čiary a komentáre.",
+    "Strom si môžete upraviť podľa seba: nad stromom zvoľte Upraviť rozloženie a boxy presúvajte, farbite a doplňte čiary a komentáre. Upravené stromy nájdete v Moje stromy.",
     "Okno Príbuzní a vzťahy nájde, ako sú spriaznené ľubovoľné dve osoby.",
-    "Súbor → Exportovať → Webové stránky vytvorí stránky rodokmeňa, ktoré fungujú aj bez internetu. Žijúcim osobám skryje údaje podľa zvolenej ochrany súkromia.",
+    "Vytvoriť → Webové stránky vytvorí stránky rodokmeňa, ktoré fungujú aj bez internetu. Žijúcim osobám skryje údaje podľa zvolenej ochrany súkromia.",
     "Súbor → Exportovať → Tabuľka uloží osoby do Excelu alebo CSV a stĺpce si vyberiete sami.",
     "GEDCOM je spoločný formát programov na rodokmene. Atavia 2 ho vie načítať aj uložiť (verzie 5.5.1 aj 7.0).",
+    "Ctrl K (na Macu ⌘ K) otvorí rýchly skok: napíšte pár písmen mena alebo funkcie (napríklad „mapa“) a Enter vás tam prenesie.",
   ],
   en: [
     "F1 opens help for the window you are working in.",
@@ -274,11 +280,12 @@ const tipsByLang: Partial<Record<Lang, string[]>> = {
     "Double-clicking a family tree file in Explorer or the Finder opens it in the program that is already running.",
     "Just drag photos and documents into the program window and they are attached to the selected person.",
     "Pedigree, descendant and relationship charts can be moved with the mouse, zoomed with the wheel, and printed or saved as PDF.",
-    "A saved view remembers the chart layout: you can move the boxes and add lines and comments.",
+    "You can arrange a chart your own way: above the chart choose Edit layout, then move and colour the boxes and add lines and comments. Your arranged charts are under My trees.",
     "The Relatives and relationships window finds how any two people are related.",
-    "File → Export → Website creates family tree pages that also work offline. Details of living people are hidden according to the privacy settings you choose.",
+    "Create → Website creates family tree pages that also work offline. Details of living people are hidden according to the privacy settings you choose.",
     "File → Export → Spreadsheet saves people to Excel or CSV with the columns of your choice.",
     "GEDCOM is the common file format of genealogy programs. Atavia 2 can both import and export it (versions 5.5.1 and 7.0).",
+    "Ctrl K (⌘ K on a Mac) opens Quick jump: type a few letters of a name or a feature (such as “map”) and Enter takes you there.",
   ],
   pl: tipsPl,
   pt: tipsPt,
@@ -340,6 +347,16 @@ export const helpAnchors: [string, string][] = [
   ["Správa míst", "mista"],
   ["Mapa", "mista"],
   ["Názvy vlastních údajů", "upravy"],
+  ["Najít osobu nebo funkci", "rychly-skok"],
+  ["Dotazník pro příbuzné", "dotaznik"],
+  ["Odpovědi z dotazníku", "dotaznik"],
+  ["Přidat otce", "pribuzni"],
+  ["Přidat matku", "pribuzni"],
+  ["Přidat rodiče", "pribuzni"],
+  ["Přidat sourozence", "pribuzni"],
+  ["Přidat partnera", "pribuzni"],
+  ["Přidat dítě", "pribuzni"],
+  ["Přidat nevlastního sourozence", "pribuzni"],
   // Titulky oken ve slovenštině a angličtině (stránka nápovědy je česká, kotvy stejné).
   ["Upraviť osobu", "upravy"],
   ["Nová osoba", "upravy"],
