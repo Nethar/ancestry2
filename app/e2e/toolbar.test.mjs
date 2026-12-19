@@ -1,12 +1,14 @@
-// Rychlá tlačítka v liště: + Muž, + Žena a Hledat.
+// Přidání osoby (+ Osoba ▾ → Přidat ženu), Ctrl+F do seznamu a Najít v liště.
 import { test } from "node:test";
-import { assert, By, byText, click, containing, driver, el, gone, inModal, modal, newTreeWithPerson, useApp } from "./helpers.mjs";
+import { addWoman, assert, By, byText, click, containing, driver, el, gone, inModal, Key, modal, newTreeWithPerson, useApp } from "./helpers.mjs";
 
 useApp();
 
-test("+ Žena předvyplní pohlaví a Hledat přejde do seznamu", async () => {
+test("Přidat ženu předvyplní pohlaví, Ctrl+F přejde do seznamu, Najít otevře rychlý skok", async () => {
   await newTreeWithPerson();
-  await click(byText("+ Žena", "button"));
+  // v liště už nejsou zdvojená tlačítka
+  assert.equal((await driver.findElements(byText("+ Žena", "button"))).length, 0);
+  await addWoman();
   await modal();
   const female = await inModal(By.xpath(".//label[contains(., 'žena')]/input"));
   assert.ok(await female.isSelected(), "pohlaví žena je předvyplněné");
@@ -16,9 +18,14 @@ test("+ Žena předvyplní pohlaví a Hledat přejde do seznamu", async () => {
   await gone(By.css("[aria-modal]"));
   await el(containing("Marie Hledaná", "h1"));
 
-  await click(byText("Hledat", "button"));
+  await driver.actions().keyDown(Key.CONTROL).sendKeys("f").keyUp(Key.CONTROL).perform();
   const search = await el(By.css("input.search"));
   assert.equal(await driver.executeScript("return document.activeElement === arguments[0]", search), true);
   await search.sendKeys("Hledan");
   await gone(containing("Testovací", "li"));
+
+  await click(By.css("header button.find"));
+  await el(By.css('[role="dialog"] input[placeholder="Najít osobu nebo funkci…"]'));
+  await driver.actions().sendKeys(Key.ESCAPE).perform();
+  await gone(By.css('[role="dialog"] input[placeholder="Najít osobu nebo funkci…"]'));
 });

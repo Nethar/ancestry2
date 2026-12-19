@@ -517,6 +517,9 @@
     ),
   );
   let jumpOpen = $state(false);
+  const jumpKey = /Mac/.test(navigator.platform) ? "⌘K" : "Ctrl K";
+  /** Nabídka u „+ Osoba ▾“: muž, nebo žena (jako + Muž a + Žena v Ancestry 1). */
+  let addMenu = $state<{ x: number; y: number } | null>(null);
   /** Nabídka Vytvořit: strom vybrané osoby s tiskem, nebo vějíř (vyřídí TreeView). */
   function showTreeFor(what: "print" | "fan") {
     if (!openFeature?.panel) openFeature = null;
@@ -688,10 +691,6 @@
       <button onclick={() => historyStep("undo")} disabled={!tree.history.undo} title={tree.history.undo ? t().toolbar.undoStep(tree.history.undo) : t().toolbar.undo} aria-label={t().toolbar.undo} class="glyph"><Icon name="undo" /></button>
       <button onclick={() => historyStep("redo")} disabled={!tree.history.redo} title={tree.history.redo ? t().toolbar.redoStep(tree.history.redo) : t().toolbar.redo} aria-label={t().toolbar.redo} class="glyph"><Icon name="redo" /></button>
       <span class="sep"></span>
-      <button onclick={() => addPerson("Male")} title={t().toolbar.addManTitle}>{t().toolbar.addMan}</button>
-      <button onclick={() => addPerson("Female")} title={t().toolbar.addWomanTitle}>{t().toolbar.addWoman}</button>
-      <button onclick={focusSearch} title={t().toolbar.searchTitle}>{t().toolbar.search}</button>
-      <span class="sep"></span>
       <button onclick={back} disabled={historyPos <= 0} title={t().toolbar.backTitle} aria-label={t().toolbar.backTitle} class="glyph"><Icon name="back" /></button>
       <button onclick={forward} disabled={historyPos >= history.length - 1} title={t().toolbar.forwardTitle} aria-label={t().toolbar.forwardTitle} class="glyph"><Icon name="forward" /></button>
       <span class="title">
@@ -710,6 +709,9 @@
       <button class="update" onclick={installUpdate} disabled={!!updating} title={update.body ?? ""}>
         {updating ?? t().toolbar.updateTo(update.version)}
       </button>
+    {/if}
+    {#if tree}
+      <button class="find" onclick={() => (jumpOpen = true)} title={t().toolbar.findTitle}><Icon name="search" /> {t().toolbar.find} <kbd>{jumpKey}</kbd></button>
     {/if}
     <button onclick={() => (settingsOpen = true)} title={t().toolbar.settings} aria-label={t().toolbar.settings} class="glyph"><Icon name="settings" /></button>
     </div>
@@ -808,7 +810,28 @@
               }
             }}
           />
-          <button onclick={() => addPerson()} title={t().list.addPersonTitle}>{t().list.addPerson}</button>
+          <span class="split">
+            <button onclick={() => addPerson()} title={t().list.addPersonTitle}>{t().list.addPerson}</button>
+            <button
+              class="add-sex"
+              aria-haspopup="menu"
+              aria-label={t().list.addPersonSex}
+              title={t().list.addPersonSex}
+              onclick={(e) => {
+                const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                addMenu = { x: r.left, y: r.bottom + 4 };
+              }}>▾</button>
+          </span>
+          {#if addMenu}
+            <ContextMenu
+              {...addMenu}
+              items={[
+                { label: t().list.addMale, action: () => addPerson("Male") },
+                { label: t().list.addFemale, action: () => addPerson("Female") },
+              ]}
+              onclose={() => (addMenu = null)}
+            />
+          {/if}
         </div>
         <GroupFilter version={treeVersion} />
         <div class="list-tools muted small">
@@ -1119,6 +1142,11 @@
   .toast.undo { pointer-events: auto; display: flex; align-items: center; gap: 0.8rem; }
   .toast button { background: transparent; color: inherit; border: 1px solid currentColor; padding: 0.15rem 0.7rem; font-weight: 600; }
   .count { padding: 0 0.75rem 0.25rem; }
+  .split { display: inline-flex; }
+  .split > button:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+  .split > button.add-sex { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: none; padding-inline: 0.4rem; }
+  header .find { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--muted); }
+  header .find kbd { font: inherit; font-size: 0.75rem; padding: 0 0.3rem; border: 1px solid var(--border); border-radius: 4px; }
   .list-tools { display: flex; align-items: center; gap: 0.3rem; padding: 0 0.5rem 0.3rem 0.75rem; }
   .list-tools .spacer { flex: 1; }
   .sort-button { font-size: 0.8rem; padding: 0.1rem 0.5rem; border: 1px solid var(--border); background: transparent; border-radius: var(--radius); white-space: nowrap; }
