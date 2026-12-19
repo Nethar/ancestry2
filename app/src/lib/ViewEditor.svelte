@@ -21,7 +21,10 @@
     LABEL_LINE,
     loadDetails,
     needsDetails,
-    savedTreeStyle,
+    autoWidths,
+    LEGACY_VIEW_BOX,
+    unionGap,
+    unionLines,
     type BoxStyle,
     type Details,
   } from "./boxStyle";
@@ -40,6 +43,7 @@
     normalizeView,
     snap,
     viewLayout,
+    rearrangeView,
     emptyView,
     type ManualShape,
     type ViewData,
@@ -151,8 +155,9 @@
       .catch(fail);
   });
 
-  // vzhled boxů: vlastní v zobrazení, jinak jako na záložce Strom
-  const boxStyle = $derived<BoxStyle>(data?.options.box ?? savedTreeStyle());
+  // vzhled boxů: vlastní v zobrazení (nové ho dostane při založení ze vzhledu stromů);
+  // starší zobrazení bez něj mají pevný původní vzhled, aby je změna u stromů nezměnila
+  const boxStyle = $derived<BoxStyle>(data?.options.box ?? LEGACY_VIEW_BOX);
   const BOX_W = $derived(boxSize(boxStyle).boxW);
   const BOX_H = $derived(boxSize(boxStyle).boxH);
   let editingStyle = $state(false);
@@ -162,8 +167,9 @@
     commit({ ...data, options: { ...data.options, box: style } });
   }
 
-  const rawLayout = $derived(data ? viewLayout(data, graph, boxStyle) : null);
   let details = $state<Details>(emptyDetails());
+  const widths = $derived(graph ? autoWidths(graph.people, details, boxStyle) : undefined);
+  const rawLayout = $derived(data ? viewLayout(data, graph, boxStyle, widths) : null);
   let detailsVersion = -1;
   $effect(() => {
     const l = rawLayout;
@@ -180,6 +186,13 @@
       .catch(() => {});
   });
   const layout = $derived(rawLayout ? decorate(rawLayout, boxStyle, details) : null);
+  /** Znovu rozmístí stejné osoby po generacích (jeden krok Zpět). */
+  function rearrange() {
+    if (!data || !graph) return;
+    const labels = boxStyle.wedding.some((x) => x.trim()) ? [...details.unions.values()].map((f) => unionLines(f, boxStyle, 18)) : undefined;
+    commit(rearrangeView(data, graph, (id) => widths?.get(id) ?? BOX_W, BOX_H, unionGap(boxStyle, false, labels)));
+    fitPending = true;
+  }
   const inView = $derived(new Set(data?.boxes.map((b) => b.person) ?? []));
 
   /** Uloží zobrazení do rodokmenu (jeden krok historie Zpět/Znovu). */
@@ -352,7 +365,7 @@
       const [ax, bx] = [Math.min(drag.x0, drag.x1), Math.max(drag.x0, drag.x1)];
       const [ay, by] = [Math.min(drag.y0, drag.y1), Math.max(drag.y0, drag.y1)];
       const next = new Set(drag.base);
-      for (const n of layout?.nodes ?? []) if (n.x < bx && n.x + BOX_W > ax && n.y < by && n.y + BOX_H > ay) next.add(n.key);
+      for (const n of layout?.nodes ?? []) if (n.x < bx && n.x + (n.w ?? BOX_W) > ax && n.y < by && n.y + BOX_H > ay) next.add(n.key);
       for (const c of layout?.comments ?? []) if (c.x < bx && c.x + c.w > ax && c.y < by && c.y + c.h > ay) next.add(c.key);
       selection = next;
       return;
@@ -826,6 +839,7 @@
     />
     <span class="spacer"></span>
     {#if data}
+      <button onclick={rearrange} disabled={(data.boxes.length ?? 0) < 2} title={t().views.rearrangeTitle}>{t().views.rearrange}</button>
       <button onclick={() => (editingStyle = true)} title={t().views.boxStyleTitle}>{t().tree.look}…</button>
       <button onclick={() => (printing = true)} disabled={!layout?.nodes.length && !layout?.comments?.length}>{t().views.printExport}</button>
     {/if}
@@ -982,7 +996,7 @@
               ondblclick={() => onopen(n.person.id)}
               oncontextmenu={(e) => itemMenu(e, n.key, n.person.id)}
             >
-              <TreeBox node={n} w={BOX_W} h={BOX_H} photo={layout.photo} clipId="vclip-{n.key}" />
+              <TreeBox node={n} w={n.w ?? BOX_W} h={BOX_H} photo={layout.photo} clipId="vclip-{n.key}" />
             </g>
           {/each}
           {#if drag?.kind === "select" && drag.moved}
@@ -1028,7 +1042,7 @@
 {#if menu}<ContextMenu {...menu} onclose={() => (menu = null)} />{/if}
 
 {#if editingStyle}
-  <BoxStyleDialog style={boxStyle} title={t().views.boxStyleDialog} onapply={applyStyle} onclose={() => (editingStyle = false)} />
+  <BoxStyleDialog style={boxStyle} allowAuto title={t().views.boxStyleDialog} note={t().boxStyle.scopeView(name)} onapply={applyStyle} onclose={() => (editingStyle = false)} />
 {/if}
 
 {#if printing && layout}

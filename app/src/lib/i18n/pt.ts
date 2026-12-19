@@ -566,6 +566,8 @@ const messages: Translation = {
     divorce_place: "local de divórcio",
   },
   boxStyle: {
+    scopeDefault: "Este é o aspeto predefinido: aplica-se a todas as árvores automáticas e cada nova árvore organizada recebe-o. As árvores já guardadas em As minhas árvores não mudam.",
+    scopeView: (name: string) => `Muda apenas o aspeto desta árvore organizada (“${name}”). O aspeto predefinido das outras árvores mantém-se.`,
     title: "Aspeto das caixas",
     presets: "Modelos prontos:",
     presetNameYears: "Nome e anos",
@@ -600,6 +602,8 @@ const messages: Translation = {
     newEmpty: "Nova árvore vazia…",
     myTrees: "As minhas árvores",
     myTreesTitle: "Árvores organizadas à mão: disposição própria, comentários e cores",
+    rearrange: "Reorganizar",
+    rearrangeTitle: "Volta a dispor as mesmas pessoas por geração, sem sobreposições e com lugar para as legendas de casamento (cores e comentários mantêm-se)",
     doneTitle: "Concluído, voltar à árvore automática",
     /** Název ručně upraveného stromu z automatického: „Antonín Dvořák, příbuzenstvo“. */
     autoName: (name: string, kind: string) => `${name}, ${kind.toLocaleLowerCase("pt")}`,

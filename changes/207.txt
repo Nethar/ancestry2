@@ -1,0 +1,4 @@
+Čárkovaný rámeček „+ Přidat rodiče“ ve stromu nahradilo malé kolečko „+“ na horní hraně boxu, které se ukáže jen osobě bez rodičů a nic nepřekrývá.
+Vzhled boxů nastavený u stromu platí pro všechny automatické stromy i další rodokmeny a dostane ho každý nově upravený strom; upravené stromy si drží svůj vlastní vzhled.
+Proměnná šířka boxů je zapnutá od začátku, takže se do boxu vejde celý text.
+V Moje stromy mají boxy také proměnnou šířku a tlačítko „Znovu rozmístit“ seřadí stejné osoby znovu po generacích, bez překrývání a s místem na popisky svateb.

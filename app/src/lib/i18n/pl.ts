@@ -573,6 +573,8 @@ const messages: Translation = {
     divorce_place: "miejsce rozwodu",
   },
   boxStyle: {
+    scopeDefault: "To jest wygląd domyślny: obowiązuje we wszystkich drzewach automatycznych i dostaje go każde nowo ułożone drzewo. Drzewa już zapisane w Moich drzewach się nie zmienią.",
+    scopeView: (name: string) => `Zmienia się tylko wygląd tego ułożonego drzewa („${name}”). Domyślny wygląd pozostałych drzew zostaje bez zmian.`,
     title: "Wygląd ramek",
     presets: "Gotowe szablony:",
     presetNameYears: "Imię i lata",
@@ -607,6 +609,8 @@ const messages: Translation = {
     newEmpty: "Nowe puste drzewo…",
     myTrees: "Moje drzewa",
     myTreesTitle: "Drzewa ułożone ręcznie: własny układ, komentarze i kolory",
+    rearrange: "Rozmieść ponownie",
+    rearrangeTitle: "Układa te same osoby ponownie według pokoleń, żeby nic się nie nakładało i mieściły się opisy ślubów (kolory i komentarze zostają)",
     doneTitle: "Gotowe, wróć do drzewa automatycznego",
     /** Název ručně upraveného stromu z automatického: „Antonín Dvořák, příbuzenstvo“. */
     autoName: (name: string, kind: string) => `${name}, ${kind.toLocaleLowerCase("pl")}`,

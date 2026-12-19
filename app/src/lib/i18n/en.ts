@@ -566,6 +566,8 @@ const messages: Translation = {
     divorce_place: "divorce place",
   },
   boxStyle: {
+    scopeDefault: "This is the default look: it applies to all automatic trees and every newly arranged tree gets it. Trees already saved in My trees stay as they are.",
+    scopeView: (name: string) => `Only the look of this arranged tree (“${name}”) changes. The default look of other trees stays as it is.`,
     title: "Box style",
     presets: "Ready-made templates:",
     presetNameYears: "Name and years",
@@ -600,6 +602,8 @@ const messages: Translation = {
     newEmpty: "New empty tree…",
     myTrees: "My trees",
     myTreesTitle: "Hand-arranged trees: your own layout, comments and colours",
+    rearrange: "Rearrange",
+    rearrangeTitle: "Lays out the same people again by generation so nothing overlaps and marriage labels fit (colours and comments stay)",
     doneTitle: "Done, back to the automatic tree",
     /** Název ručně upraveného stromu z automatického: „Antonín Dvořák, příbuzenstvo“. */
     autoName: (name: string, kind: string) => `${name}, ${kind.toLocaleLowerCase("en")}`,

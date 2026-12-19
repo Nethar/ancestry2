@@ -570,6 +570,8 @@ const messages: Translation = {
     divorce_place: "lieu de divorce",
   },
   boxStyle: {
+    scopeDefault: "C’est l’apparence par défaut : elle s’applique à tous les arbres automatiques et à chaque nouvel arbre disposé. Les arbres déjà enregistrés dans Mes arbres ne changent pas.",
+    scopeView: (name: string) => `Seule l’apparence de cet arbre disposé (« ${name} ») change. L’apparence par défaut des autres arbres reste inchangée.`,
     title: "Apparence des cases",
     presets: "Modèles prêts à l’emploi :",
     presetNameYears: "Nom et années",
@@ -604,6 +606,8 @@ const messages: Translation = {
     newEmpty: "Nouvel arbre vide…",
     myTrees: "Mes arbres",
     myTreesTitle: "Arbres disposés à la main : votre mise en page, commentaires et couleurs",
+    rearrange: "Réorganiser",
+    rearrangeTitle: "Replace les mêmes personnes par génération pour que rien ne se chevauche et que les légendes de mariage tiennent (couleurs et commentaires conservés)",
     doneTitle: "Terminé, retour à l’arbre automatique",
     /** Název ručně upraveného stromu z automatického: „Antonín Dvořák, příbuzenstvo“. */
     autoName: (name: string, kind: string) => `${name}, ${kind.toLocaleLowerCase("fr")}`,

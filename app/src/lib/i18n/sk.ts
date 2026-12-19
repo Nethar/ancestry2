@@ -565,6 +565,8 @@ const messages: Translation = {
     divorce_place: "miesto rozvodu",
   },
   boxStyle: {
+    scopeDefault: "Toto je predvolený vzhľad: platí pre všetky automatické stromy a dostane ho každý novo upravený strom. Stromy už uložené v Mojich stromoch sa nezmenia.",
+    scopeView: (name: string) => `Mení sa len vzhľad tohto upraveného stromu („${name}“). Predvolený vzhľad ostatných stromov zostane, ako je.`,
     title: "Vzhľad boxov",
     presets: "Hotové šablóny:",
     presetNameYears: "Meno a roky",
@@ -599,6 +601,8 @@ const messages: Translation = {
     newEmpty: "Nový prázdny strom…",
     myTrees: "Moje stromy",
     myTreesTitle: "Ručne upravené stromy: vlastné rozmiestnenie, komentáre a farby",
+    rearrange: "Znovu rozmiestniť",
+    rearrangeTitle: "Zoradí tie isté osoby znovu po generáciách, aby sa nič neprekrývalo a boli vidieť popisky sobášov (farby a komentáre zostanú)",
     doneTitle: "Hotovo, späť na automatický strom",
     /** Název ručně upraveného stromu z automatického: „Antonín Dvořák, příbuzenstvo“. */
     autoName: (name: string, kind: string) => `${name}, ${kind.toLocaleLowerCase("sk")}`,

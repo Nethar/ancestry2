@@ -682,6 +682,8 @@ export const cs = {
 
   /** Okno Vzhled boxů. */
   boxStyle: {
+    scopeDefault: "Toto je výchozí vzhled: platí pro všechny automatické stromy a dostane ho každý nově upravený strom. Stromy už uložené v Moje stromy se nezmění.",
+    scopeView: (name: string) => `Mění se jen vzhled tohoto upraveného stromu („${name}“). Výchozí vzhled ostatních stromů zůstane, jak je.`,
     title: "Vzhled boxů",
     presets: "Hotové šablony:",
     presetNameYears: "Jméno a roky",
@@ -720,6 +722,8 @@ export const cs = {
     newEmpty: "Nový prázdný strom…",
     myTrees: "Moje stromy",
     myTreesTitle: "Ručně upravené stromy: vlastní rozmístění, komentáře a barvy",
+    rearrange: "Znovu rozmístit",
+    rearrangeTitle: "Seřadí stejné osoby znovu po generacích, aby se nic nepřekrývalo a byly vidět popisky svateb (barvy a komentáře zůstanou)",
     doneTitle: "Hotovo, zpět na automatický strom",
     /** Název ručně upraveného stromu z automatického: „Antonín Dvořák, příbuzenstvo“. */
     autoName: (name: string, kind: string) => `${name}, ${kind.toLocaleLowerCase("cs")}`,

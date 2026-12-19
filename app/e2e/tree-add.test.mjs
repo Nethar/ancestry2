@@ -27,6 +27,12 @@ test("rodič, partner a dítě se přidají přímo ve stromu", async () => {
   await el(By.xpath("//*[name()='g'][contains(@class,'node')][contains(., 'Josef')][contains(., 'Testovací')]"));
   // osoba už rodiče má: místo pro rodiče zmizí
   await gone(By.css('svg g[data-add="parent"]'));
+  // ani ve stromu Rodina, kde jsou rodiče nad osobou
+  await click(byText("Rodina", "button"));
+  await driver.wait(async () => (await nodes()) === 2, 10000);
+  await gone(By.css('svg g[data-add="parent"]'));
+  await click(byText("Příbuzenstvo", "button"));
+  await driver.wait(async () => (await nodes()) === 2, 10000);
 
   await add("partner", "Eva");
   await driver.wait(async () => (await nodes()) === 3, 10000);

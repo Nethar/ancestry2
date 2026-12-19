@@ -536,6 +536,7 @@ export function layoutFamily(g: TreeGraph, family: number | null, geo: Geometry 
   const F = new Frame(geo);
   const { B, D, GB, GD, GU } = F;
   const { people, parentFamily } = indexGraph(g);
+  const moreUp = new Set(g.more_ancestors);
   const nodes: NodeBox[] = [];
   const edges: Edge[] = [];
   let counter = 0;
@@ -548,7 +549,7 @@ export function layoutFamily(g: TreeGraph, family: number | null, geo: Geometry 
       x,
       y,
       root: id === g.root,
-      hasParents: false,
+      hasParents: parentFamily.has(id) || moreUp.has(id),
       hasChildren: false,
       parentsShown: false,
       childrenShown: false,
