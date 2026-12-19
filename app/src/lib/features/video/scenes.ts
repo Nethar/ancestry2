@@ -12,6 +12,8 @@ export interface Scene {
   width: number;
   height: number;
   draw(g: CanvasRenderingContext2D, t: number): void;
+  /** Obrázek ke sdílení: jeden hotový snímek s nadpisem místo animace. */
+  still(g: CanvasRenderingContext2D): void;
 }
 
 export interface SceneInput {
@@ -50,6 +52,7 @@ export function emptyReason(d: VideoData, concept: Concept): string | null {
   if (concept === "tree" && d.ancestor_count === 0) return tx().emptyTree;
   if (concept === "life" && d.life.length === 0) return tx().emptyLife;
   if (concept === "journey" && d.journey.length === 0) return tx().emptyJourney;
+  if (concept === "anniversary" && !anniversary(d)) return tx().emptyAnniversary;
   return null;
 }
 
@@ -58,6 +61,10 @@ export function defaultTitle(d: VideoData, concept: Concept): string {
   if (concept === "tree") return tx().treeTitle;
   if (concept === "life") return d.person.name;
   if (concept === "journey") return tx().journeyTitle;
+  if (concept === "anniversary") {
+    const a = anniversary(d);
+    return a ? tx().anniversaryTitle(a.years, a.kind, d.person.sex) : "";
+  }
   return tx().factsTitle;
 }
 
@@ -160,6 +167,14 @@ function outro(g: G, w: number, h: number, u: number, t: number, D: number, big:
   lines.forEach((l, i) => text(g, l, w / 2, y0 + i * 7.8 * u, 6.8 * u, { f: SERIF, w: 700, a }));
   text(g, small, w / 2, y0 + lines.length * 7.8 * u + 1 * u, 3.6 * u, { c: C.mute, a, w: 400, max: w * 0.9 });
   if (signature) text(g, tx().madeWith, w / 2, h - 5 * u, 2.6 * u, { c: C.mute, a: a * 0.85, w: 400 });
+}
+
+/** Podpis dole na obrázku ke sdílení. */
+function signatureLine(g: G, w: number, h: number, u: number, on: boolean) {
+  // na šířku do rohu, ať nepřekáží popiskům dole uprostřed
+  if (!on) return;
+  if (w >= h) text(g, tx().madeWith, w - 3 * u, h - 3 * u, 2.4 * u, { c: C.mute, w: 400, al: "right" });
+  else text(g, tx().madeWith, w / 2, h - 4 * u, 2.4 * u, { c: C.mute, w: 400 });
 }
 
 function silhouette(g: G, x: number, y: number, r: number, img: HTMLImageElement | null, ring: string) {
@@ -265,10 +280,14 @@ async function treeScene(i: SceneInput): Promise<Scene> {
     duration: D,
     width: W,
     height: H,
-    draw(g, t) {
+    draw: (g, t) => paint(g, t, false),
+    still: (g) => paint(g, growEnd + 0.4, true),
+  };
+
+  function paint(g: G, t: number, still: boolean) {
       ground(g, W, H);
       labels ??= makeLabels(g);
-      if (firstYear !== null && minYear !== null && t > 2.6) {
+      if (!still && firstYear !== null && minYear !== null && t > 2.6) {
         // letopočet dojde k nejstaršímu narození v právě rostoucí generaci
         const k = clamp(Math.floor((t - 2.6) / per) + 1, 1, G);
         const p = ease((t - start(k)) / (per * 0.9));
@@ -323,10 +342,14 @@ async function treeScene(i: SceneInput): Promise<Scene> {
           text(g, l.year, x, ly, l.size * 0.85, { a, c: C.mute, w: 400 });
         });
       });
+      if (still) {
+        intro(g, W, H, u, 1, i.title, tx().treeOutro(G, d.ancestor_count));
+        signatureLine(g, W, H, u, i.signature);
+        return;
+      }
       intro(g, W, H, u, t, i.title, tx().ancestorsOf(d.person.name));
       outro(g, W, H, u, t, D, tx().treeOutro(G, d.ancestor_count), minYear !== null ? tx().oldestRecord(minYear) : "", i.signature);
-    },
-  };
+  }
 }
 
 // ── B: životní příběh ──
@@ -379,14 +402,20 @@ async function lifeScene(i: SceneInput): Promise<Scene> {
     duration: D,
     width: W,
     height: H,
-    draw(g, t) {
+    draw: (g, t) => paint(g, t, false),
+    still: (g) => paint(g, D - 3.3, true),
+  };
+
+  function paint(g: G, t: number, still: boolean) {
       ground(g, W, H);
       const cur = yearAt(t);
       silhouette(g, px, py, pr, portrait, sexColor(d.person));
       text(g, d.person.name, px, py + pr + 4.5 * u, 4.6 * u, { f: SERIF, w: 700, max: land ? W * 0.36 : W * 0.9 });
       const shownYear = Math.floor(Math.min(Math.max(cur, first), last));
       const age = birth !== null && cur >= birth ? tx().age(Math.max(0, shownYear - birth)) : "";
-      if (t > 0.3) {
+      if (still) {
+        if (years) text(g, years, px, py + pr + 10 * u, 3.4 * u, { c: C.mute, w: 400 });
+      } else if (t > 0.3) {
         if (land) {
           text(g, String(shownYear), px, py + pr + 13 * u, 9 * u, { f: SERIF, w: 700, c: C.acc });
           text(g, age, px, py + pr + 20 * u, 3.4 * u, { c: C.mute, w: 400 });
@@ -410,12 +439,19 @@ async function lifeScene(i: SceneInput): Promise<Scene> {
       const x = pos(t);
       const scroll = Math.max(0, Math.floor(x)) + ease(clamp(x - Math.floor(x)) / 0.5) - 1;
       const textW = land ? W * 0.48 : W * 0.72;
+      // obrázek: celý seznam (nebo jeho konec, když se nevejde) uprostřed volného místa
+      const areaTop = land ? 6 * u : py + pr + 15 * u;
+      const areaBot = H - 8 * u;
+      const stillRow = clamp((areaBot - areaTop) / items.length, rowH * 0.75, rowH);
+      const fitN = Math.max(1, Math.floor((areaBot - areaTop) / stillRow));
+      const skip = Math.max(0, items.length - fitN);
+      const stillY = (k: number) => (areaTop + areaBot) / 2 + (k - skip - (items.length - skip - 1) / 2) * stillRow;
       items.forEach((it, k) => {
-        const a = clamp((x - k + 0.2) / 0.5);
+        const a = still ? (k < skip ? 0 : 1) : clamp((x - k + 0.2) / 0.5);
         if (a <= 0) return;
-        const yy = anchor + (k - Math.max(0, scroll)) * rowH;
+        const yy = still ? stillY(k) : anchor + (k - Math.max(0, scroll)) * rowH;
         if (yy < -rowH || yy > H + rowH) return;
-        const fade = clamp(1 - (anchor - yy) / (H * 0.5));
+        const fade = still ? 1 : clamp(1 - (anchor - yy) / (H * 0.5));
         const own = it.kind !== "child" && it.kind !== "relative";
         const death = it.kind === "death" || it.kind === "burial";
         g.globalAlpha = fade * a;
@@ -439,9 +475,12 @@ async function lifeScene(i: SceneInput): Promise<Scene> {
         if (land) photoCard(g, p.img, W * 0.82, H * 0.5, W * 0.26, H * 0.6, a);
         else photoCard(g, p.img, W * 0.64, H * 0.44, W * 0.5, H * 0.24, a);
       }
+      if (still) {
+        signatureLine(g, W, H, u, i.signature);
+        return;
+      }
       outro(g, W, H, u, t, D, years ? `${d.person.name} · ${years}` : d.person.name, tx().lifeOutro(children), i.signature);
-    },
-  };
+  }
 }
 
 // ── C: cesta rodiny ──
@@ -589,7 +628,11 @@ async function journeyScene(i: SceneInput): Promise<Scene> {
     duration: D,
     width: W,
     height: H,
-    draw(g, t) {
+    draw: (g, t) => paint(g, t, false),
+    still: (g) => paint(g, D - 3.3, true),
+  };
+
+  function paint(g: G, t: number, still: boolean) {
       ground(g, W, H);
       g.save();
       g.beginPath();
@@ -667,6 +710,13 @@ async function journeyScene(i: SceneInput): Promise<Scene> {
       g.restore();
       if (tiles.length) text(g, "© OpenStreetMap", box.x + box.w - 1.5 * u, box.y + box.h - 2 * u, 1.6 * u, { c: C.mute, al: "right", w: 400 });
 
+      if (still) {
+        intro(g, W, H, u, 1, i.title, tx().journeyOutro(Math.max(1, lastYear - firstYear)));
+        const by = land ? H * 0.92 : H * 0.83;
+        text(g, tx().journeyPlaces(placesCount, stops[0].src?.place ?? stops[0].place, stops[stops.length - 1].place), W / 2, by, 3.2 * u, { c: C.mute, w: 400, max: W * 0.92 });
+        signatureLine(g, W, H, u, i.signature);
+        return;
+      }
       // letopočet a popisek
       if (t > 2.6) {
         const k = clamp(Math.floor(x), 0, stops.length - 1);
@@ -688,8 +738,7 @@ async function journeyScene(i: SceneInput): Promise<Scene> {
         tx().journeyPlaces(placesCount, stops[0].src?.place ?? stops[0].place, stops[stops.length - 1].place),
         i.signature,
       );
-    },
-  };
+  }
 }
 
 // ── D: rodina v číslech ──
@@ -755,7 +804,103 @@ async function factsScene(i: SceneInput): Promise<Scene> {
       intro(g, W, H, u, t, i.title, "");
       outro(g, W, H, u, t, D, i.title, T.outro(f.people, f.generations), i.signature);
     },
+    still(g) {
+      // všechny karty naráz v mřížce
+      ground(g, W, H);
+      const lines = wrap(g, i.title, 6.4 * u, 700, SERIF, W * 0.86);
+      lines.forEach((l, n) => text(g, l, W / 2, H * 0.08 + n * 7.4 * u, 6.4 * u, { f: SERIF, w: 700 }));
+      const top = H * 0.08 + lines.length * 7.4 * u + 2 * u;
+      const bottom = H - 9 * u;
+      const cols = W > H ? 4 : cards.length > 4 || W === H ? 2 : 1;
+      const rowsN = Math.ceil(cards.length / cols);
+      const cw = (W * 0.9) / cols;
+      const ch = (bottom - top) / rowsN;
+      cards.forEach((c, k) => {
+        const col = k % cols;
+        const row = Math.floor(k / cols);
+        // poslední řada se zarovná na střed
+        const inRow = row === rowsN - 1 ? cards.length - row * cols : cols;
+        const x = W / 2 + (col - (inRow - 1) / 2) * cw;
+        const y = top + (row + 0.5) * ch;
+        const size = Math.min(ch * 0.42, cw * 0.32) / (c.num.length > 6 ? 1.9 : c.num.length > 3 ? 1.35 : 1);
+        g.fillStyle = "rgba(143,196,171,0.08)";
+        g.strokeStyle = C.line;
+        g.lineWidth = u * 0.25;
+        g.beginPath();
+        g.roundRect(x - cw / 2 + u, y - ch / 2 + u, cw - 2 * u, ch - 2 * u, 2 * u);
+        g.fill();
+        g.stroke();
+        text(g, c.num, x, y - ch * 0.12, size, { f: SERIF, w: 700, c: C.acc, max: cw * 0.85 });
+        const ls = Math.min(3.4 * u, ch * 0.11);
+        text(g, c.label, x, y + ch * 0.17, ls, { max: cw * 0.88 });
+        text(g, c.sub, x, y + ch * 0.17 + ls * 1.25, ls * 0.85, { c: C.mute, w: 400, max: cw * 0.88 });
+      });
+      signatureLine(g, W, H, u, i.signature);
+    },
   };
+}
+
+// ── E: výročí ──
+
+export interface Anniversary {
+  kind: "birth" | "death";
+  /** Kolik let uplyne letos. */
+  years: number;
+  year: number;
+  detail: string;
+}
+
+/** Jak „kulaté“ je výročí (víc = kulatější). */
+const roundness = (n: number) => (n % 100 === 0 ? 4 : n % 50 === 0 ? 3 : n % 25 === 0 ? 2 : n % 10 === 0 ? 1 : 0);
+
+/** Letošní výročí narození nebo úmrtí osoby; přednost má kulatější, pak narození. */
+export function anniversary(d: VideoData, thisYear = new Date().getFullYear()): Anniversary | null {
+  if (d.person.hidden) return null;
+  const options: Anniversary[] = [];
+  const add = (kind: "birth" | "death", year: number | null) => {
+    if (year === null || thisYear - year <= 0) return;
+    const item = d.life.find((it) => it.kind === kind || (kind === "birth" && it.kind === "baptism") || (kind === "death" && it.kind === "burial"));
+    options.push({ kind, years: thisYear - year, year, detail: item?.detail ?? "" });
+  };
+  add("birth", d.person.birth);
+  add("death", d.person.death);
+  if (!options.length) return null;
+  return options.reduce((best, o) => (roundness(o.years) > roundness(best.years) ? o : best));
+}
+
+async function anniversaryScene(i: SceneInput): Promise<Scene> {
+  const [W, H] = SIZES[i.format];
+  const u = Math.min(W, H) / 100;
+  const d = i.data;
+  const a = anniversary(d)!;
+  const land = W > H;
+  const portrait = d.person.portrait ? await loadImage(mediaUrl(d.person.portrait)) : null;
+  const D = 7;
+  const years = d.person.birth !== null ? `${d.person.birth}${d.person.death !== null ? `–${d.person.death}` : ""}` : "";
+  const r = u * (land ? 16 : 19);
+  const cx = land ? W * 0.3 : W / 2;
+  const cy = land ? H * 0.5 : H * 0.42;
+  const tx0 = land ? W * 0.66 : W / 2;
+  const tw = land ? W * 0.56 : W * 0.86;
+
+  const paint = (g: G, t: number, still: boolean) => {
+    ground(g, W, H);
+    const k = (from: number) => (still ? 1 : ease((t - from) / 0.7));
+    // velké číslo za portrétem
+    text(g, String(a.years), cx, cy, r * 2.2, { f: SERIF, w: 700, c: C.acc, a: 0.12 * k(0.2) });
+    silhouette(g, cx, cy, r * (0.85 + 0.15 * k(0.6)), portrait, sexColor(d.person));
+    // nadpis
+    const head = wrap(g, i.title, 6 * u, 700, SERIF, tw, 3);
+    const hy = land ? H * 0.32 : H * 0.1;
+    head.forEach((l, n) => text(g, l, tx0, hy + n * 7 * u, 6 * u, { f: SERIF, w: 700, a: k(0) }));
+    const ny = land ? hy + head.length * 7 * u + 5 * u : cy + r + 9 * u;
+    text(g, d.person.name, tx0, ny, 5.6 * u, { f: SERIF, w: 700, c: C.acc, a: k(1.4), max: tw });
+    if (years) text(g, years, tx0, ny + 6.5 * u, 3.6 * u, { c: C.ink, w: 400, a: k(2), max: tw });
+    if (a.detail) text(g, a.detail, tx0, ny + 12 * u, 3.2 * u, { c: C.mute, w: 400, a: k(2.4), max: tw });
+    if (still) signatureLine(g, W, H, u, i.signature);
+    else if (i.signature) text(g, tx().madeWith, W / 2, H - 4 * u, 2.4 * u, { c: C.mute, w: 400, a: k(4) });
+  };
+  return { duration: D, width: W, height: H, draw: (g, t) => paint(g, t, false), still: (g) => paint(g, D, true) };
 }
 
 /** Připraví scénu (načte portréty, fotky a dlaždice mapy). */
@@ -767,6 +912,8 @@ export function prepare(i: SceneInput): Promise<Scene> {
       return lifeScene(i);
     case "journey":
       return journeyScene(i);
+    case "anniversary":
+      return anniversaryScene(i);
     default:
       return factsScene(i);
   }

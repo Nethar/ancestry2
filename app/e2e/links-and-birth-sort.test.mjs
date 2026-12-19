@@ -22,12 +22,13 @@ async function save() {
   await gone(By.css("[aria-modal]"));
 }
 
-/** Vybere řazení seznamu (psaní do <select> není ve WebKitu spolehlivé). */
-const sortBy = (value) =>
-  driver.executeScript(
-    "const s = document.querySelector('select[title=\"Řazení seznamu\"]'); s.value = arguments[0]; s.dispatchEvent(new Event('change', { bubbles: true }))",
-    value,
-  );
+/** Vybere řazení v nabídce nad seznamem (tlačítko „Příjmení ↑ ▾“). */
+const SORT_LABELS = { name: "podle příjmení", birthName: "podle rodného příjmení" };
+async function sortBy(value) {
+  await click(By.css("button.sort-button"));
+  await click(By.xpath(`//button[contains(@class,'sort-option')][starts-with(normalize-space(.), ${JSON.stringify(SORT_LABELS[value])})]`));
+  await click(By.css("button.sort-button"));
+}
 
 const listNames = () =>
   driver.executeScript("return [...document.querySelectorAll('ul.people .name')].map((n) => n.textContent.replace(/\\s+/g, ' ').trim())");
@@ -78,6 +79,9 @@ test("řazení podle rodného příjmení", async () => {
   await sortBy("birthName");
   await driver.wait(async () => (await listNames())[0].startsWith("Adamová"), 5000);
   assert.deepEqual(await listNames(), ["Adamová Marie (Nováková)", "Bílá Eva"]);
+  // seznam podle příjmení má nadpisy skupin
+  const groups = await driver.executeScript("return [...document.querySelectorAll('ul.people li.group span:first-child')].map((g) => g.textContent)");
+  assert.deepEqual(groups, ["Adamová", "Bílá"]);
   await sortBy("name");
   await driver.wait(async () => (await listNames())[0].startsWith("Bílá"), 5000);
 });

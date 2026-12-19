@@ -1,14 +1,28 @@
-// Texty okna Video z rodokmenu a nápisy ve videu.
+// Texty okna Pro sociální sítě (video a obrázky) a nápisy ve videu.
 import { localized, pluralCs } from "$lib/i18n";
 
 export const tx = localized({
   cs: {
     /** Tlačítko na kartě osoby. */
-    menu: "Video",
-    menuTitle: "Krátké animované video pro sociální sítě: rostoucí strom, životní příběh, cesta rodiny po mapě nebo rodina v číslech",
+    menu: "Sdílet",
+    menuTitle: "Video nebo obrázek pro sociální sítě: rostoucí strom, životní příběh, cesta rodiny po mapě, rodina v číslech nebo výročí",
     /** Položka nabídky Export. */
-    exportMenu: "Video z rodokmenu…",
-    title: "Video z rodokmenu",
+    exportMenu: "Pro sociální sítě…",
+    title: "Pro sociální sítě",
+    output: "Vytvořit",
+    outputs: { video: "Video", image: "Obrázek" } as Record<string, string>,
+    saveImage: "Uložit obrázek…",
+    copyImage: "Kopírovat obrázek",
+    copied: "Zkopírováno",
+    copyFailed: "Obrázek se nepodařilo zkopírovat, ulož ho do souboru.",
+    imageSaved: (file: string) => `Obrázek uložen: ${file}`,
+    imageFilter: "Obrázek PNG",
+    hintImage: "Obrázek vložíš do příspěvku na Facebooku nebo Instagramu, nebo ho rovnou zkopíruj a vlož.",
+    emptyAnniversary: "Osoba nemá známý rok narození ani úmrtí (nebo je žijící a její údaje jsou skryté).",
+    anniversaryTitle: (years: number, kind: string, sex: string) => {
+      const end = sex === "Female" ? "a" : sex === "Male" ? "" : "(a)";
+      return kind === "death" ? `Před ${years} lety zemřel${end}` : `Před ${years} lety se narodil${end}`;
+    },
     noPerson: "Nejdřív vyber v seznamu osobu, o které bude video.",
     concept: "Co video ukáže",
     concepts: {
@@ -16,12 +30,14 @@ export const tx = localized({
       life: "Životní příběh",
       journey: "Cesta rodiny",
       facts: "Rodina v číslech",
+      anniversary: "Výročí",
     } as Record<string, string>,
     conceptHints: {
       tree: "Od osoby vyrůstají větve k předkům, běží letopočet.",
       life: "Časová osa života: narození, svatba, děti, úmrtí, fotky.",
       journey: "Mapa s místy předků a oblouky stěhování.",
       facts: "Rychlé karty: počet lidí, generací, nejstarší záznam …",
+      anniversary: "Letošní kulaté výročí narození nebo úmrtí s portrétem.",
     } as Record<string, string>,
     format: "Formát",
     formats: {
@@ -95,18 +111,33 @@ export const tx = localized({
     madeWith: "Vytvořeno v Atavia 2",
   },
   sk: {
-    menu: "Video",
-    menuTitle: "Krátke animované video pre sociálne siete: rastúci strom, životný príbeh, cesta rodiny po mape alebo rodina v číslach",
-    exportMenu: "Video z rodokmeňa…",
-    title: "Video z rodokmeňa",
+    menu: "Zdieľať",
+    menuTitle: "Video alebo obrázok pre sociálne siete: rastúci strom, životný príbeh, cesta rodiny po mape, rodina v číslach alebo výročie",
+    exportMenu: "Pre sociálne siete…",
+    title: "Pre sociálne siete",
+    output: "Vytvoriť",
+    outputs: { video: "Video", image: "Obrázok" },
+    saveImage: "Uložiť obrázok…",
+    copyImage: "Kopírovať obrázok",
+    copied: "Skopírované",
+    copyFailed: "Obrázok sa nepodarilo skopírovať, ulož ho do súboru.",
+    imageSaved: (file: string) => `Obrázok uložený: ${file}`,
+    imageFilter: "Obrázok PNG",
+    hintImage: "Obrázok vložíš do príspevku na Facebooku alebo Instagrame, alebo ho rovno skopíruj a vlož.",
+    emptyAnniversary: "Osoba nemá známy rok narodenia ani úmrtia (alebo je žijúca a jej údaje sú skryté).",
+    anniversaryTitle: (years: number, kind: string, sex: string) => {
+      const end = sex === "Female" ? "a" : sex === "Male" ? "" : "(a)";
+      return kind === "death" ? `Pred ${years} rokmi zomrel${end}` : `Pred ${years} rokmi sa narodil${end}`;
+    },
     noPerson: "Najprv vyber v zozname osobu, o ktorej bude video.",
     concept: "Čo video ukáže",
-    concepts: { tree: "Rodokmeň rastie", life: "Životný príbeh", journey: "Cesta rodiny", facts: "Rodina v číslach" },
+    concepts: { tree: "Rodokmeň rastie", life: "Životný príbeh", journey: "Cesta rodiny", facts: "Rodina v číslach", anniversary: "Výročie" },
     conceptHints: {
       tree: "Od osoby vyrastajú vetvy k predkom, beží letopočet.",
       life: "Časová os života: narodenie, svadba, deti, úmrtie, fotky.",
       journey: "Mapa s miestami predkov a oblúkmi sťahovania.",
       facts: "Rýchle karty: počet ľudí, generácií, najstarší záznam …",
+      anniversary: "Tohtoročné okrúhle výročie narodenia alebo úmrtia s portrétom.",
     },
     format: "Formát",
     formats: { "916": "Na výšku 9:16", "45": "Instagram 4:5", "11": "Štvorec 1:1", "169": "Na šírku 16:9" },
@@ -163,18 +194,30 @@ export const tx = localized({
     madeWith: "Vytvorené v Atavia 2",
   },
   en: {
-    menu: "Video",
-    menuTitle: "A short animated video for social media: a growing tree, a life story, the family's journey on a map, or the family in numbers",
-    exportMenu: "Family video…",
-    title: "Family video",
+    menu: "Share",
+    menuTitle: "A video or image for social media: a growing tree, a life story, the family's journey on a map, the family in numbers or an anniversary",
+    exportMenu: "For social media…",
+    title: "For social media",
+    output: "Create",
+    outputs: { video: "Video", image: "Image" },
+    saveImage: "Save image…",
+    copyImage: "Copy image",
+    copied: "Copied",
+    copyFailed: "The image could not be copied; save it to a file instead.",
+    imageSaved: (file: string) => `Image saved: ${file}`,
+    imageFilter: "PNG image",
+    hintImage: "Add the image to a Facebook or Instagram post, or copy it and paste it straight in.",
+    emptyAnniversary: "This person has no known year of birth or death (or is living and their details are hidden).",
+    anniversaryTitle: (years: number, kind: string) => (kind === "death" ? `${years} years ago, we lost` : `Born ${years} years ago`),
     noPerson: "First select the person the video will be about.",
     concept: "What the video shows",
-    concepts: { tree: "Growing tree", life: "Life story", journey: "Family journey", facts: "Family in numbers" },
+    concepts: { tree: "Growing tree", life: "Life story", journey: "Family journey", facts: "Family in numbers", anniversary: "Anniversary" },
     conceptHints: {
       tree: "Branches grow from the person to their ancestors while the years roll back.",
       life: "A life on a timeline: birth, marriage, children, death, photos.",
       journey: "A map with the ancestors' places and arcs of their moves.",
       facts: "Quick cards: number of people, generations, oldest record …",
+      anniversary: "This year's round anniversary of a birth or death, with a portrait.",
     },
     format: "Format",
     formats: { "916": "Portrait 9:16", "45": "Instagram 4:5", "11": "Square 1:1", "169": "Landscape 16:9" },

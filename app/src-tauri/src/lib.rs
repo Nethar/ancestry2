@@ -1107,6 +1107,7 @@ pub fn run() {
             // ── Hledání, skupiny, hromadné úpravy, kontrola (features/search.rs) ──
             features::search::search_text,
             features::search::search_dates,
+            features::search::list_extras,
             features::search::list_groups,
             features::search::group_members,
             features::search::create_group,

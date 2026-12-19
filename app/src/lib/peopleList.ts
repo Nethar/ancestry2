@@ -1,0 +1,81 @@
+// Seznam osob vlevo: hledání po slovech, zvýraznění nalezeného, skupiny podle
+// příjmení a rozlišení stejnojmenných osob.
+import type { PersonSummary } from "./types";
+
+/** Malá písmena bez diakritiky; každý znak zůstane jedním znakem (kvůli zvýraznění). */
+function foldChar(c: string): string {
+  return c.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().charAt(0) || c;
+}
+export function fold(s: string): string {
+  return Array.from(s, foldChar).join("");
+}
+
+/** Slova hledání („petr 1872“ → ["petr", "1872"]). */
+export function searchWords(query: string): string[] {
+  return fold(query).split(/\s+/).filter(Boolean);
+}
+
+/** Místo narození a otec (příkaz `list_extras`, načítá se zvlášť). */
+export type ListExtra = { id: number; birth_place: string | null; father: string | null };
+
+/** Osoba vyhovuje, když každé slovo najde ve jménu, datech, místě narození nebo ID. */
+export function matches(p: PersonSummary, words: string[], place = ""): boolean {
+  if (!words.length) return true;
+  const text = fold([p.given, p.surname, p.birth_surname, p.birth ?? "", p.death ?? "", place, p.ident].join(" "));
+  return words.every((w) => text.includes(w));
+}
+
+export type Piece = { text: string; hit: boolean };
+
+/** Rozdělí text na kousky, kde jsou zvýrazněná nalezená slova. */
+export function highlight(text: string, words: string[]): Piece[] {
+  if (!words.length || !text) return [{ text, hit: false }];
+  const chars = Array.from(text);
+  const folded = chars.map(foldChar).join("");
+  const hit = new Array<boolean>(chars.length).fill(false);
+  for (const w of words) {
+    let from = 0;
+    for (;;) {
+      const i = folded.indexOf(w, from);
+      if (i < 0) break;
+      for (let k = i; k < i + w.length && k < hit.length; k++) hit[k] = true;
+      from = i + 1;
+    }
+  }
+  const pieces: Piece[] = [];
+  chars.forEach((c, i) => {
+    const last = pieces[pieces.length - 1];
+    if (last && last.hit === hit[i]) last.text += c;
+    else pieces.push({ text: c, hit: hit[i] });
+  });
+  return pieces;
+}
+
+/** Řádek seznamu: nadpis skupiny příjmení, nebo osoba. */
+export type ListRow = { group: string; count: number; key: string } | { person: PersonSummary; key: string };
+
+/** Vloží nadpisy skupin podle příjmení (seznam už musí být seřazený). */
+export function withGroups(list: PersonSummary[], surnameOf: (p: PersonSummary) => string): ListRow[] {
+  const rows: ListRow[] = [];
+  let current: { group: string; count: number; key: string } | null = null;
+  for (const p of list) {
+    const s = surnameOf(p);
+    if (!current || current.group !== s) {
+      current = { group: s, count: 0, key: `g${rows.length}` };
+      rows.push(current);
+    }
+    current.count++;
+    rows.push({ person: p, key: `p${p.id}` });
+  }
+  return rows;
+}
+
+/** Id osob, jejichž celé jméno má v rodokmenu ještě někdo další. */
+export function sameNames(people: PersonSummary[], nameOf: (p: PersonSummary) => string): Set<number> {
+  const count = new Map<string, number>();
+  for (const p of people) {
+    const k = fold(nameOf(p));
+    count.set(k, (count.get(k) ?? 0) + 1);
+  }
+  return new Set(people.filter((p) => (count.get(fold(nameOf(p))) ?? 0) > 1).map((p) => p.id));
+}

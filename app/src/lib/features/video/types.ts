@@ -2,7 +2,9 @@
 
 export type Sex = "Male" | "Female" | "Unknown";
 export type LivingMode = "first_name" | "hide" | "show";
-export type Concept = "tree" | "life" | "journey" | "facts";
+export type Concept = "tree" | "life" | "journey" | "facts" | "anniversary";
+/** Co se ukládá: animované video, nebo jeden obrázek. */
+export type Output = "video" | "image";
 export type Format = "916" | "45" | "11" | "169";
 
 export interface VideoPerson {
@@ -68,7 +70,8 @@ export interface VideoData {
   facts: TreeFacts;
 }
 
-export const CONCEPTS: Concept[] = ["tree", "life", "journey", "facts"];
+export const CONCEPTS: Concept[] = ["tree", "life", "journey", "facts", "anniversary"];
+export const OUTPUTS: Output[] = ["video", "image"];
 export const FORMATS: Format[] = ["916", "45", "11", "169"];
 export const LIVING_MODES: LivingMode[] = ["first_name", "hide", "show"];
 
@@ -83,6 +86,7 @@ export const SIZES: Record<Format, [number, number]> = {
 export const FPS = 30;
 
 export interface VideoOptions {
+  output: Output;
   concept: Concept;
   format: Format;
   generations: number;
@@ -93,10 +97,11 @@ export interface VideoOptions {
 const KEY = "atavia.video";
 
 export function loadOptions(): VideoOptions {
-  const d: VideoOptions = { concept: "tree", format: "916", generations: 5, living: "first_name", signature: true };
+  const d: VideoOptions = { output: "video", concept: "tree", format: "916", generations: 5, living: "first_name", signature: true };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? "{}");
     return {
+      output: OUTPUTS.includes(s.output) ? s.output : d.output,
       concept: CONCEPTS.includes(s.concept) ? s.concept : d.concept,
       format: FORMATS.includes(s.format) ? s.format : d.format,
       generations: Number.isInteger(s.generations) && s.generations >= 1 && s.generations <= 8 ? s.generations : d.generations,
