@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tx } from "./texts";
   // Náhled média: obrázek, nebo ikona s příponou souboru. Chybějící soubor je zřetelně označený.
-  import { imageUrl, isViewable, type MediaItem } from "./api";
+  import { imageUrl, isAudio, isVideo, isViewable, type MediaItem } from "./api";
 
   let { item, version = 0, fit = "cover" }: { item: MediaItem; version?: number; fit?: "cover" | "contain" } =
     $props();
@@ -21,7 +21,17 @@
   <img src={imageUrl(item.id, version)} alt={item.title} loading="lazy" style:object-fit={fit} onerror={() => (failed = true)} />
 {:else}
   <span class="icon">
-    <b>{item.kind === "document" ? "📄" : item.kind === "photo" || item.kind === "portrait" ? "🖼" : "📎"}</b>
+    <b>
+      {isAudio(item)
+        ? "🔊"
+        : isVideo(item)
+          ? "🎬"
+          : item.kind === "document"
+            ? "📄"
+            : item.kind === "photo" || item.kind === "portrait"
+              ? "🖼"
+              : "📎"}
+    </b>
     <small>{item.file_type.toUpperCase() || tx().fileShort}</small>
   </span>
 {/if}

@@ -60,6 +60,19 @@ export function isViewable(m: Pick<MediaItem, "file_type" | "missing">): boolean
   return !m.missing && IMAGE.test(m.file_type);
 }
 
+const AUDIO = /^(mp3|m4a|aac|wav|ogg|oga|opus|flac)$/i;
+const VIDEO = /^(mp4|m4v|mov|webm|ogv)$/i;
+
+/** Zvukový soubor, který může okno programu zkusit přehrát. */
+export function isAudio(m: Pick<MediaItem, "file_type" | "missing">): boolean {
+  return !m.missing && AUDIO.test(m.file_type);
+}
+
+/** Video, které může okno programu zkusit přehrát. */
+export function isVideo(m: Pick<MediaItem, "file_type" | "missing">): boolean {
+  return !m.missing && VIDEO.test(m.file_type);
+}
+
 export function isImagePath(path: string): boolean {
   return IMAGE.test(extension(path)) || /\.(tiff?|heic)$/i.test(path);
 }
