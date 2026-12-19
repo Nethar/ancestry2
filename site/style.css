@@ -74,10 +74,9 @@ nav .button { padding: 0.45rem 0.95rem; color: #fff; }
 }
 .shot img { display: block; width: 100%; height: auto; }
 .shot::before {
+  /* neutrální lišta okna, bez teček z Macu: snímky jsou z Windows/Linuxu s nabídkami v okně */
   content: ""; display: block; height: 1.6rem; border-bottom: 1px solid var(--border);
-  background: radial-gradient(circle at 0.9rem 50%, #ff5f57 0.3rem, transparent 0.32rem),
-    radial-gradient(circle at 1.8rem 50%, #febc2e 0.3rem, transparent 0.32rem),
-    radial-gradient(circle at 2.7rem 50%, #28c840 0.3rem, transparent 0.32rem), var(--bg);
+  background: var(--bg);
 }
 .hero-shot { max-width: 64rem; margin: 0 auto -6rem; position: relative; }
 .after-hero { padding-top: 8rem; }
