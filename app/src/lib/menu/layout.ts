@@ -58,7 +58,7 @@ const LAYOUT: Record<"file" | "tree" | "create" | "views" | "help", (Slot | stri
     "audit", "duplicates", "bulk",
   ],
   // vše, co z rodokmenu něco vyrobí k tisku, ukázání nebo sdílení
-  create: ["#printTree", "#fanChart", "-", "family-book", "#biography", "person-forms", "-", "web-export", "video-export"],
+  create: ["#printTree", "#fanChart", "-", "family-book", "#biography", "person-forms", "-", "web-export", "video-export", "questionnaire"],
   views: ["#jump", "search", "-", "map", "timeline", "stats", "gaps", "anniversaries", "person-list", "#tools", "-", "date-calculator"],
   help: ["help-link", "help", "-", "update-check", "support", "-", "about"],
 };

@@ -1219,6 +1219,11 @@ pub fn run() {
             features::faces::media_faces,
             features::faces::media_set_face,
             features::faces::media_detect_faces,
+            // ── Dotazník pro příbuzné (features/questionnaire.rs) ──
+            features::questionnaire::questionnaire_data,
+            features::questionnaire::questionnaire_save,
+            features::questionnaire::answers_review,
+            features::questionnaire::answers_apply,
             // ── konec funkcí ──
         ])
         .build(context())
