@@ -893,8 +893,9 @@
                 <span class="sex {p.sex}"></span>
                 <span class="name">
                   {#if grouped}
-                    <!-- příjmení je v nadpisu skupiny; skryté zůstává pro čtečky obrazovky a hledání v seznamu -->
-                    <span class="sr">{(sortBy === "birthName" ? p.birth_surname || p.surname : p.surname || p.birth_surname) + " "}</span>{@render hl(p.given || t().common.noName)}
+                    <!-- celé jméno v každém řádku, i když je příjmení v nadpisu skupiny (Martin: ať je vždy vidět, kdo to je) -->
+                    {@const surname = sortBy === "birthName" ? p.birth_surname || p.surname : p.surname || p.birth_surname}
+                    {#if surname}{@render hl(surname)}{" "}{/if}{@render hl(p.given || (surname ? "" : t().common.noName))}
                     {#if sortBy === "birthName" && p.birth_surname && p.surname && p.birth_surname !== p.surname}
                       {" "}<span class="muted small">({p.surname})</span>
                     {:else if sortBy === "name" && showBirthSurname && p.birth_surname && p.surname && p.birth_surname !== p.surname}
@@ -1184,14 +1185,21 @@
   .sort-option { text-align: left; border: none; background: transparent; padding: 0.15rem 0.3rem; border-radius: var(--radius); display: flex; justify-content: space-between; color: inherit; }
   .sort-option:hover { background: var(--hover); }
   .sort-option.on { color: var(--accent); font-weight: 600; }
-  aside li.group { display: flex; justify-content: space-between; padding: 0.5rem 0.6rem 0.1rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em; }
+  /* nadpis skupiny (příjmení) zůstává při rolování nahoře, aby bylo vždy vidět, čí jsou jména pod ním */
+  aside li.group {
+    position: sticky; top: 0; z-index: 1; /* pod horní lištou a jejími nabídkami */ display: flex; justify-content: space-between;
+    padding: 0.45rem 0.6rem 0.2rem; background: var(--panel); border-bottom: 1px solid var(--border);
+    color: var(--ink); font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em;
+  }
+  aside li.group span:last-child { color: var(--muted); font-weight: 600; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   aside mark { background: var(--warn-bg, #ffe28a); color: inherit; border-radius: 2px; }
   .list-menu { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.3rem 0.75rem 0.5rem; }
   .id { font-variant-numeric: tabular-nums; }
   .filled { font-variant-numeric: tabular-nums; color: var(--ok); }
   .filled.low { color: var(--danger); }
-  aside ul { list-style: none; margin: 0; padding: 0 0.4rem 0.4rem; overflow-y: auto; flex: 1; }
+  /* scroll-padding: osoba posunutá do pohledu se neschová pod přilepený nadpis skupiny */
+  aside ul { list-style: none; margin: 0; padding: 0 0.4rem 0.4rem; overflow-y: auto; flex: 1; scroll-padding-top: 2.2rem; }
   aside li button {
     width: 100%; text-align: left; border: none; border-radius: var(--radius); padding: 0.35rem 0.6rem; margin: 1px 0;
     display: grid; grid-template-columns: 0.6rem 1fr auto; column-gap: 0.5rem; background: transparent;

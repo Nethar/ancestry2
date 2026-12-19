@@ -9,7 +9,7 @@ const tip = By.css('[data-tip="tree"]');
 
 test("tip u stromu se ukáže jednou a jde znovu zapnout", async () => {
   await newTreeWithPerson();
-  await driver.executeScript("localStorage.removeItem('atavia.tips.seen'); window.__ataviaTips.enable()");
+  await driver.executeScript("window.__ataviaTips.reset(); window.__ataviaTips.enable()");
   await click(byText("Strom", "button"));
   // druh stromu si program pamatuje z předchozích testů
   await click(By.css('button[data-mode="family"]'));
