@@ -255,6 +255,25 @@ export const cs = {
   },
 
   /** Karta osoby (pravá část okna). */
+  // otázka „komu se změna týká“ (rodiče jen jedné osobě, nebo i sourozencům …)
+  scope: {
+    shared: (sibs: string) => `Rodiče jsou společní i se sourozenci: ${sibs}.`,
+    removeParentTitle: "Odebrat rodiče",
+    addParentTitle: "Přidat rodiče",
+    onlyThis: (name: string) => `Jen osobě ${name}`,
+    withSiblings: (name: string) => `Osobě ${name} i sourozencům`,
+    changePartnerTitle: "Změnit partnera",
+    children: (children: string) => `Svazek má děti: ${children}.`,
+    newPartnerParent: "Nový partner bude i rodičem dětí",
+    newPartnerOnly: "Jen nový svazek, děti zůstanou s dosavadním partnerem",
+    removePartnerTitle: "Odebrat partnera",
+    removePartnerText: (partner: string, children: string) => `${partner} přestane být i rodičem dětí: ${children}.`,
+    removePartnerOk: "Odebrat partnera i jako rodiče",
+    removeChildTitle: "Odpojit od rodičů",
+    removeChildText: (child: string) => `Od koho odpojit osobu ${child}?`,
+    fromBoth: "Od obou rodičů",
+    fromOnly: (parent: string) => `Jen od: ${parent}`,
+  },
   card: {
     deleteQuestion: (name: string) => `Opravdu smazat osobu ${name}? Krok jde vrátit tlačítkem Zpět.`,
     deleteLockedQuestion: (name: string) => `Osoba ${name} je uzamčená. Přesto ji smazat? Krok jde vrátit tlačítkem Zpět.`,

@@ -29,6 +29,7 @@
   import ContextMenu, { type MenuItem } from "./ContextMenu.svelte";
   import { addRequest, childSurname as childSurnameOf, familySurname as familySurnameOf, relativeRequest } from "./addRelative";
   import { announceDeleted } from "./deleted.svelte";
+  import * as scope from "./familyScope";
   import { tick } from "svelte";
   import {
     attributeLabel,
@@ -45,6 +46,7 @@
     EventData,
     PersonCard,
     PersonData,
+    PersonRef,
     PersonSummary,
     Relative,
     RelativeSource,
@@ -125,7 +127,7 @@
     title: string;
     initial: PersonData;
     /** Doplnění nebo výměna partnera ve svazku místo nového svazku. */
-    union?: { family: number; old: number | null };
+    union?: { family: number; old: number | null; children: PersonRef[] };
   } | null>(null);
   let assigning = $state<Union | null>(null);
   let editingUnion = $state<Union | null>(null);
@@ -151,6 +153,12 @@
     if (identEdit === null) return;
     if (identEdit.trim() === String(mine?.ident ?? "").trim()) identEdit = null;
     else if (await run("set_identifier", { person: p.id, ident: identEdit })) identEdit = null;
+  }
+
+  /** Úprava vazby po případné otázce, komu se týká (zrušená otázka nic nezmění). */
+  async function runCall(call: Promise<{ cmd: string; args: Record<string, unknown> } | null>) {
+    const c = await call;
+    if (c) await run(c.cmd, c.args);
   }
 
   async function run<T>(cmd: string, args: Record<string, unknown>, goTo?: (v: T) => number | undefined) {
@@ -221,7 +229,7 @@
   function startSetPartner(u: Union) {
     const sex: Sex | null = p.sex === "Male" ? "Female" : p.sex === "Female" ? "Male" : null;
     startAdd("partner", u.partner ? t().card.changePartner : t().card.fillPartner, sex, primary?.surname ?? "");
-    adding!.union = { family: u.family_id, old: u.partner?.id ?? null };
+    adding!.union = { family: u.family_id, old: u.partner?.id ?? null, children: u.children };
   }
 
   // úkol z nabídky na pravém tlačítku u osoby (seznam osob, příbuzní, výsledky hledání)
@@ -253,13 +261,21 @@
 
   async function saveRelative(source: RelativeSource) {
     if (!adding) return;
-    const ok = adding.union
-      ? await run<number>("set_partner", { family: adding.union.family, old: adding.union.old, source }, () => undefined)
-      : await run<number>(
-          "add_relative",
-          { anchor: p.id, relative: adding.relative, source },
-          () => undefined,
-        );
+    const label = scope.sourceName(source, people);
+    let ok: boolean;
+    if (adding.union) {
+      // výměna partnera ve svazku s dětmi: i rodičem dětí, nebo jen nový svazek
+      const forChildren = adding.union.old ? await scope.partnerForChildren(adding.union.children) : true;
+      if (forChildren === null) return;
+      ok = forChildren
+        ? await run<number>("set_partner", { family: adding.union.family, old: adding.union.old, source }, () => undefined)
+        : await run<number>("add_relative", { anchor: p.id, relative: "partner", source }, () => undefined);
+    } else {
+      // rodič osobě se sourozenci: jen jí, nebo i sourozencům
+      const alone = adding.relative === "parent" ? await scope.parentAlone(card, label) : false;
+      if (alone === null) return;
+      ok = await run<number>("add_relative", { anchor: p.id, relative: adding.relative, source, alone }, () => undefined);
+    }
     if (ok) adding = null;
   }
 
@@ -461,7 +477,7 @@
                 {onselect}
                 note={t().card.father}
                 large
-                onremove={locked ? undefined : () => run("remove_partner", { family: fam.family_id, person: fam.father!.id })}
+                onremove={locked ? undefined : () => runCall(scope.removeParent(p, fam, fam.father!))}
                 removeTitle={t().card.unlinkFather}
               />
             {:else}
@@ -473,7 +489,7 @@
                 {onselect}
                 note={t().card.mother}
                 large
-                onremove={locked ? undefined : () => run("remove_partner", { family: fam.family_id, person: fam.mother!.id })}
+                onremove={locked ? undefined : () => runCall(scope.removeParent(p, fam, fam.mother!))}
                 removeTitle={t().card.unlinkMother}
               />
             {:else}
@@ -487,7 +503,7 @@
                 <PersonChip
                   person={s}
                   {onselect}
-                  onremove={() => run("remove_child", { family: fam.family_id, child: s.id })}
+                  onremove={() => runCall(scope.removeChild(fam.family_id, s, [fam.father, fam.mother]))}
                   removeTitle={t().card.unlinkSibling}
                 />
               {/each}
@@ -537,7 +553,7 @@
               person={u.partner}
               {onselect}
               large
-              onremove={locked ? undefined : () => run("remove_partner", { family: u.family_id, person: u.partner!.id })}
+              onremove={locked ? undefined : () => runCall(scope.removePartner(u, u.partner!))}
               removeTitle={t().card.unlinkPartner}
             />
           {:else}
@@ -553,7 +569,7 @@
               <PersonChip
                 person={c}
                 {onselect}
-                onremove={locked ? undefined : () => run("remove_child", { family: u.family_id, child: c.id })}
+                onremove={locked ? undefined : () => runCall(scope.removeChild(u.family_id, c, [p, u.partner]))}
                 removeTitle={t().card.unlinkChild}
               />
             {/each}

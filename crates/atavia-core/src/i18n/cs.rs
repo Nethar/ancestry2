@@ -67,6 +67,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.to_person", "{step} k osobě {name}"),
     ("history.remove_child", "odebrání dítěte z rodiny"),
     ("history.remove_link", "odebrání vazby"),
+    (
+        "history.remove_parent_of",
+        "odebrání rodiče jen jedné osobě",
+    ),
     // kroky Správy míst; {name} je název místa
     ("history.place_edit", "úprava místa {name}"),
     ("history.place_add", "přidání místa {name}"),

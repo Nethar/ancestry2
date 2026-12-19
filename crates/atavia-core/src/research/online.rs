@@ -185,24 +185,8 @@ fn municipality(
         })
         .collect();
     (0..parts.len())
-        .filter(|&i| is_place_name(&parts[i]))
+        .filter(|&i| gazetteer::is_place_name(&parts[i]))
         .find_map(|i| municipality_from(&parts[i], &parts[i + 1..], parents, coords))
-}
-
-/// Část místa, která může být obcí: ne číslo domu, ne zkratka ani název země.
-fn is_place_name(part: &str) -> bool {
-    const COUNTRIES: [&str; 8] = [
-        "česko",
-        "česká republika",
-        "čr",
-        "slovensko",
-        "slovenská republika",
-        "czech republic",
-        "czechia",
-        "slovakia",
-    ];
-    let lower = part.to_lowercase();
-    part.chars().filter(|c| c.is_alphabetic()).count() > 2 && !COUNTRIES.contains(&lower.as_str())
 }
 
 fn municipality_from(
@@ -465,10 +449,10 @@ mod tests {
         let hit = municipality("Šebestov 111, Stachy, CZ", &[], None).expect("obec Stachy");
         assert_eq!(hit.name, "Stachy");
         assert!(hit.district.contains("Prachatice"), "{hit:?}");
-        assert!(!is_place_name("CZ"));
-        assert!(!is_place_name("111"));
-        assert!(!is_place_name("Česká republika"));
-        assert!(is_place_name("Stachy"));
+        assert!(!gazetteer::is_place_name("CZ"));
+        assert!(!gazetteer::is_place_name("111"));
+        assert!(!gazetteer::is_place_name("Česká republika"));
+        assert!(gazetteer::is_place_name("Stachy"));
     }
 
     #[test]

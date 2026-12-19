@@ -4,6 +4,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import RelativeDialog from "$lib/RelativeDialog.svelte";
   import { relativeRequest, type AddAction, type AddRequest } from "$lib/addRelative";
+  import { parentAlone, sourceName } from "$lib/familyScope";
   import type { Edited, PersonCard, PersonData, PersonSummary, RelativeSource, Warning } from "$lib/types";
 
   let {
@@ -32,6 +33,7 @@
     invoke<PersonCard | null>("person_card", { id })
       .then((card) => {
         if (!card) return onclose();
+        anchorCard = card;
         const r = relativeRequest(card, a);
         if (typeof r === "string") {
           onerror(r);
@@ -44,10 +46,15 @@
       });
   });
 
+  let anchorCard: PersonCard | null = null;
+
   async function save(source: RelativeSource) {
     if (!request) return;
+    // rodič osobě se sourozenci: jen jí, nebo i sourozencům
+    const alone = request.relative === "parent" && anchorCard ? await parentAlone(anchorCard, sourceName(source, people)) : false;
+    if (alone === null) return;
     try {
-      const edited = await invoke<Edited<number>>("add_relative", { anchor: person, relative: request.relative, source });
+      const edited = await invoke<Edited<number>>("add_relative", { anchor: person, relative: request.relative, source, alone });
       onedited(edited as Edited<unknown>, edited.value);
       onclose();
     } catch (e) {

@@ -92,6 +92,10 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("history.to_person", "{step} pour {name}"),
     ("history.remove_child", "retrait de l’enfant de la famille"),
     ("history.remove_link", "suppression du lien"),
+    (
+        "history.remove_parent_of",
+        "retrait d’un parent pour une seule personne",
+    ),
     ("history.place_edit", "modification du lieu {name}"),
     ("history.place_add", "ajout du lieu {name}"),
     ("history.place_merge", "fusion de lieux dans {name}"),

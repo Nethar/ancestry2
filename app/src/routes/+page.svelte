@@ -30,6 +30,7 @@
   import { tx as jumpTx } from "$lib/palette/texts";
   import { nativeMenus, nativeOutline, nativeShortcut, setNativeMenus } from "$lib/menu/nativeMenu";
   import ContextMenu from "$lib/ContextMenu.svelte";
+  import ScopeChoice from "$lib/ScopeChoice.svelte";
   import { openPersonMenu, personMenu, type CardAction } from "$lib/personMenu.svelte";
   import { deletedNotice } from "$lib/deleted.svelte";
   import GroupFilter from "$lib/features/groups/GroupFilter.svelte";
@@ -1183,6 +1184,9 @@
     {/if}
   </div>
 {/if}
+
+<!-- otázka „komu se změna týká“ (rodiče jen jedné osobě, nebo i sourozencům …) -->
+<ScopeChoice />
 
 <style>
   /* Barvy, písmo a základní vzhled tlačítek a polí jsou v $lib/theme.css (motivy). */
