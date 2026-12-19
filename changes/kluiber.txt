@@ -1,4 +1,0 @@
-Nově přidaná osoba se v seznamu osob hned vybere a seznam na ni odroluje, stejně tak osoba vybraná ve stromu.
-Strom má posuvníky a posouvá se i šipkami na klávesnici.
-Pravé tlačítko na označeném textu (třeba v okně Hledat online) nabídne Kopírovat.
-Hledat online najde obec i u míst jako „Šebestov 111, Stachy“, kde první část není obcí.
