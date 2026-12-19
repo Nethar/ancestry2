@@ -1,3 +1,0 @@
-Vylepšení: Na širokém okně se karta osoby rozdělí do dvou sloupců, vlevo údaje osoby a vpravo rodina a fotky, takže se vejde na obrazovku bez zbytečného posouvání.
-Vylepšení: Ve Vzhledu boxů jde portrét dát nahoru nad jméno, boxy jsou pak užší a vyšší a velký strom se na obrazovce i při tisku tolik neroztáhne do šířky.
-Nová funkce: Výřez z matriky nebo rodný list z fotek rodokmenu jde tlačítkem + Pramen v okně fotky připojit jako pramen k narození, sňatku, úmrtí či jiné události osoby; na kartě je u pramene náhled, který se kliknutím zvětší.
