@@ -834,6 +834,8 @@ impl Store {
             let mut registry: Vec<String> = Vec::new();
             let mut contacts: Vec<(&str, String)> = Vec::new();
             let mut portrait: Option<i64> = None;
+            // fotky přímo u osoby v pořadí souboru (portrét, když žádná není označená _PRIM)
+            let mut own_media: Vec<i64> = Vec::new();
             let mut media_links: Vec<i64> = Vec::new();
             // vztahy k jiným osobám zapsané přímo u osoby (ASSO), zpracují se po událostech
             let mut person_assoc: Vec<&Node> = Vec::new();
@@ -856,6 +858,7 @@ impl Store {
                     "ASSO" => person_assoc.push(c),
                     "OBJE" => {
                         if let Some((m, prim)) = ctx.media(&w, c)? {
+                            own_media.push(m);
                             if prim && portrait.is_none() {
                                 portrait = Some(m);
                             } else {
@@ -1086,6 +1089,19 @@ impl Store {
             w.note(id, "registry", &registry)?;
             for s in person_sources {
                 ctx.cite(&w, s, "person_id", id)?;
+            }
+            // Jiné programy (Gramps …) hlavní fotku neoznačují: portrétem je první fotka osoby.
+            // Soubor z Atavie ji označí vždy, takže osoba bez _PRIM tam portrét nemá.
+            if portrait.is_none() && !from_atavia {
+                for &m in &own_media {
+                    let kind: String =
+                        w.tx.query_row("SELECT kind FROM media WHERE id = ?1", [m], |r| r.get(0))?;
+                    if kind == "photo" || kind == "portrait" {
+                        portrait = Some(m);
+                        media_links.retain(|&x| x != m);
+                        break;
+                    }
+                }
             }
             if let Some(p) = portrait {
                 w.tx.execute(
