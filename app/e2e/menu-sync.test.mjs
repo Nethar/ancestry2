@@ -79,3 +79,15 @@ test("lišta v okně a systémová lišta na Macu mají stejné položky", async
   await newTreeWithPerson();
   await compare("s rodokmenem");
 });
+
+test("Ukončit (⌘Q na Macu) smí zavřít okno", async () => {
+  // Položka Ukončit v systémové liště zavírá okno přes getCurrentWindow().close(); bez
+  // oprávnění core:window:allow-close to tiše selhalo a ⌘Q nic neudělalo.
+  // Rodokmen se nejdřív zavře, aby se program neptal na neuložené změny.
+  const result = await driver.executeAsyncScript(
+    "const done = arguments[arguments.length - 1];" +
+      "const inv = window.__TAURI_INTERNALS__.invoke;" +
+      "inv('close_tree').then(() => inv('plugin:window|close', { label: 'main' })).then(() => done('ok'), (e) => done(String(e)));",
+  );
+  assert.equal(result, "ok");
+});

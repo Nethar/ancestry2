@@ -64,6 +64,8 @@ export const cs = {
     hide: "Skrýt Atavia 2",
     hideOthers: "Skrýt ostatní",
     showAll: "Zobrazit vše",
+    fullscreen: "Celá obrazovka",
+    closeWindow: "Zavřít okno",
     quit: "Ukončit Atavia 2",
   },
 
