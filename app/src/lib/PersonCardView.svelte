@@ -27,6 +27,7 @@
   import { surnamePrefill } from "./features/surname-rules/rules";
   import { cardToData, newPersonData } from "./edit";
   import { personMenu } from "./personMenu.svelte";
+  import ContextMenu, { type MenuItem } from "./ContextMenu.svelte";
   import { announceDeleted } from "./deleted.svelte";
   import { tick } from "svelte";
   import {
@@ -66,6 +67,7 @@
     onerror,
     onsaveview,
     onfeature,
+    onshowtree,
   }: {
     card: PersonCard;
     people: PersonSummary[];
@@ -77,9 +79,32 @@
     onsaveview?: (data: ViewData, name: string) => void;
     /** Otevře samostatnou funkci z nabídky „person“ (viz $lib/features). */
     onfeature?: (f: Feature) => void;
+    /** Přepne na strom od této osoby. */
+    onshowtree?: () => void;
   } = $props();
 
   let kinTab = $state<"kin" | "relation" | null>(null);
+
+  /** Funkce karty, které mají vlastní tlačítko; ostatní jsou v nabídce „⋯ Další“. */
+  const MAIN_FEATURES = ["biography"];
+  let more = $state<{ x: number; y: number } | null>(null);
+  /** Nabídka „⋯ Další“ (i na pravém tlačítku na jménu): méně častá akce a dole smazání. */
+  const moreItems = (): MenuItem[] => [
+    { label: t().card.summary, action: () => (summary = { title: t().card.personSummary, family: null, file: card.person.name }) },
+    ...featuresIn("person", true)
+      .filter((f) => !MAIN_FEATURES.includes(f.id))
+      .map((f) => ({ label: f.label, action: () => onfeature?.(f) })),
+    { label: t().card.deletePerson, separator: true, action: deletePerson },
+  ];
+  function openMore(e: MouseEvent) {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    more = { x: r.left, y: r.bottom + 4 };
+  }
+  function nameMenu(e: MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    more = { x: e.clientX, y: e.clientY };
+  }
   /** Údaje osoby se upravují přímo na kartě (jako v Ancestry 1), viz features/card-edit. */
   const inline = $derived(inlineCardEditing());
 
@@ -442,7 +467,7 @@
       {/if}
     </div>
     <div class="heading">
-      <h1>{titledName || t().common.noName}</h1>
+      <h1 oncontextmenu={nameMenu}>{titledName || t().common.noName}</h1>
       {#each otherNames as n}
         <div class="muted">{nameKind(n.kind)} {[n.given, n.surname].filter(Boolean).join(" ")}</div>
       {/each}
@@ -456,14 +481,15 @@
     </div>
     <div class="edit">
       {#if !inline}<button class="main" onclick={openEditor}>{t().card.edit}</button>{/if}
-      <button onclick={() => (summary = { title: t().card.personSummary, family: null, file: p.name })} title={t().card.summaryTitle}>{t().card.summary}</button>
+      {#if onshowtree}<button onclick={onshowtree} title={t().card.treeTitle}>{t().card.tree}</button>{/if}
       <button onclick={() => (kinTab = "kin")} title={t().card.kinTitle}>{t().card.kin}</button>
-      {#each featuresIn("person", true) as f (f.id)}
+      {#each featuresIn("person", true).filter((f) => MAIN_FEATURES.includes(f.id)) as f (f.id)}
         <button onclick={() => onfeature?.(f)} title={f.title}>{f.label}</button>
       {/each}
-      {#if inline}<button class="danger" onclick={deletePerson}>{t().card.deletePerson}</button>{/if}
+      <button class="more" aria-haspopup="menu" onclick={openMore} title={t().card.moreTitle}>{t().card.more}</button>
     </div>
   </section>
+  {#if more}<ContextMenu {...more} items={moreItems()} onclose={() => (more = null)} />{/if}
 
   {#if inline}
     <section>
@@ -698,6 +724,7 @@
   .flag.group { background: color-mix(in srgb, var(--accent) 16%, transparent); }
   .edit { display: flex; flex-wrap: wrap; gap: 0.4rem; align-self: end; }
   .edit button { white-space: nowrap; font-size: 0.9rem; background: var(--panel-2); }
+  .edit button.more::before { content: "⋯ "; }
   .edit button.main { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
   .events { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; margin: 0.25rem 0; }
   dt { color: var(--muted); }

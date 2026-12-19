@@ -301,4 +301,10 @@ export async function ancestorsTree(kind = "Všichni předci") {
   await click(By.xpath(`//button[@role="menuitem"][contains(., ${JSON.stringify(kind)})]`));
 }
 
+/** Akce z nabídky „⋯ Další“ na kartě osoby (Shrnutí, Formulář, Sloučit s… …). */
+export async function cardMore(label) {
+  await click(By.css("button.more[aria-haspopup='menu']"));
+  await click(By.xpath(`//button[@role="menuitem"][normalize-space(.)=${JSON.stringify(label)}]`));
+}
+
 export { By, Key, until, assert };

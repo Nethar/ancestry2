@@ -1,12 +1,12 @@
 // Formuláře osob v PDF: okno z karty osoby a z nabídky Export.
 import { test } from "node:test";
-import { By, byText, click, containing, el, gone, inModal, modal, newTreeWithPerson, useApp, menu } from "./helpers.mjs";
+import { By, byText, click, containing, el, gone, inModal, modal, newTreeWithPerson, useApp, menu, cardMore } from "./helpers.mjs";
 
 useApp();
 
 test("formuláře osob: volba osob a počet formulářů", async () => {
   await newTreeWithPerson();
-  await click(byText("Formulář", "button"));
+  await cardMore("Formulář");
   await modal();
   await el(containing("Vybraná osoba: Jan Testovací"));
   await el(containing("Vytvoří se 1 formulář."));
