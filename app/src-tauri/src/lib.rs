@@ -1197,6 +1197,8 @@ pub fn run() {
             features::video::video_ffmpeg_start,
             features::video::video_ffmpeg_frame,
             features::video::video_ffmpeg_finish,
+            // ── Vějířový graf předků (features/fan.rs) ──
+            features::fan::fan_chart,
             // ── konec funkcí ──
         ])
         .build(context())

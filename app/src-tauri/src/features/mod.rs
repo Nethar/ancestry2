@@ -7,6 +7,7 @@
 
 pub mod biography;
 pub mod calendar;
+pub mod fan;
 pub mod gedcom;
 pub mod media;
 pub mod person;
