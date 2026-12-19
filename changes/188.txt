@@ -1,2 +1,0 @@
-Horní lišta je jednodušší: tlačítka + Muž, + Žena a Hledat nahradilo tlačítko Najít pro rychlý skok.
-Osobu přidáš tlačítkem + Osoba u seznamu; šipka vedle něj nabídne Přidat muže nebo Přidat ženu, Ctrl+F (⌘F) dál skočí do hledání v seznamu.
