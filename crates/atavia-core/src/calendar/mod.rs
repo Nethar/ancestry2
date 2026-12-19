@@ -7,10 +7,12 @@
 //! - [`names`]: četnosti jmen a příjmení,
 //! - [`person_list`]: seznam osob po generacích,
 //! - [`gregorian`]: počítání s daty (kalkulačka dat),
+//! - [`date_hint`]: nápověda pod polem data (jak program datum pochopil),
 //! - [`doc`]: vícestránkové PDF (seznamy, tabulky, grafy).
 
 pub mod anniversaries;
 mod data;
+pub mod date_hint;
 pub mod doc;
 pub mod gregorian;
 pub mod ics;
