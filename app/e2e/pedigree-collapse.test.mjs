@@ -50,8 +50,14 @@ writeFileSync(ged, lines.join("\n") + "\n");
 const CLEAR = "localStorage.removeItem('openLastOnStart'); localStorage.removeItem('recentFiles');";
 after(async () => {
   await driver?.executeScript(CLEAR).catch(() => {});
+  // Windows nedovolí smazat soubor, který má program otevřený
+  await (driver ? invoke("close_tree", {}) : null)?.catch(() => {});
   await new Promise((r) => setTimeout(r, 2500));
-  rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
+  try {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
+  } catch {
+    // dočasnou složku smaže systém
+  }
 });
 
 useApp();
@@ -116,4 +122,6 @@ test("Ztráta předků: strom se vykreslí a opakovaný předek má značku", as
     "na šířku se boxy přeskládají",
   );
   await click(byText("Na výšku", "button"));
+  // soubor se zavře, aby ho šlo na Windows smazat
+  assert.equal(await invoke("close_tree", {}), null);
 });
