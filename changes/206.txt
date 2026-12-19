@@ -1,0 +1,1 @@
+Export do GEDCOM už nevynechá fotky a soubory, které nejsou připojené k žádné osobě.
