@@ -39,7 +39,9 @@ test("F1 otevře nápovědu k aktuálnímu oknu a Tip dne jde vypnout", async ()
 
   // strom a ručně upravený strom (Moje stromy) mají každý svou kapitolu
   await click(byText("Strom", "button"));
-  await el(By.css(".tree svg"));
+  // druh stromu (i vějíř) si program pamatuje z předchozích testů, čeká se jen na záložku
+  await el(By.xpath("//div[contains(@class,'tabs')]/button[contains(@class,'on')][normalize-space(.)='Strom']"));
+  await el(By.css("button.my-trees"));
   await pressF1();
   assert.deepEqual(await opened(), [`${HELP}#stromy`]);
   await newEmptyTree("Ukázka");
