@@ -72,6 +72,24 @@ pub fn video_save(request: Request<'_>) -> Result<(), UiError> {
 }
 
 static FFMPEG: Mutex<Option<Child>> = Mutex::new(None);
+/// Dočasný soubor WAV s hudbou pro příští video složené ffmpegem.
+static AUDIO: Mutex<Option<std::path::PathBuf>> = Mutex::new(None);
+
+fn remove_audio() {
+    if let Some(p) = AUDIO.lock().expect("zámek hudby").take() {
+        let _ = std::fs::remove_file(p);
+    }
+}
+
+/// Uloží hudbu (WAV v těle požadavku), kterou `video_ffmpeg_start` přimíchá do videa.
+#[tauri::command]
+pub fn video_ffmpeg_audio(request: Request<'_>) -> Result<(), UiError> {
+    remove_audio();
+    let path = std::env::temp_dir().join(format!("atavia-hudba-{}.wav", std::process::id()));
+    std::fs::write(&path, body(&request)?).map_err(save_failed)?;
+    *AUDIO.lock().expect("zámek hudby") = Some(path);
+    Ok(())
+}
 
 /// Je k dispozici `ffmpeg` (náhradní cesta, když okno neumí kódovat video)?
 #[tauri::command]
@@ -91,17 +109,24 @@ pub fn video_ffmpeg_start(path: String, fps: u32) -> Result<(), UiError> {
     if let Some(mut old) = guard.take() {
         let _ = old.kill();
     }
-    let child = Command::new("ffmpeg")
-        .args([
-            "-y",
-            "-loglevel",
-            "error",
-            "-f",
-            "image2pipe",
-            "-c:v",
-            "mjpeg",
-        ])
-        .args(["-framerate", &fps.to_string(), "-i", "-"])
+    let audio = AUDIO.lock().expect("zámek hudby").clone();
+    let mut cmd = Command::new("ffmpeg");
+    cmd.args([
+        "-y",
+        "-loglevel",
+        "error",
+        "-f",
+        "image2pipe",
+        "-c:v",
+        "mjpeg",
+    ])
+    .args(["-framerate", &fps.to_string(), "-i", "-"]);
+    if let Some(a) = &audio {
+        cmd.arg("-i")
+            .arg(a)
+            .args(["-c:a", "aac", "-b:a", "128k", "-shortest"]);
+    }
+    let child = cmd
         .args(["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20"])
         .args(["-movflags", "+faststart"])
         .arg(&path)
@@ -126,6 +151,7 @@ pub fn video_ffmpeg_frame(request: Request<'_>) -> Result<(), UiError> {
 /// Dokončí video (`cancel` = zahodit).
 #[tauri::command]
 pub fn video_ffmpeg_finish(cancel: bool) -> Result<(), UiError> {
+    remove_audio();
     let Some(mut child) = FFMPEG.lock().expect("zámek ffmpeg").take() else {
         return Ok(());
     };

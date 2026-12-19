@@ -2,9 +2,10 @@
 // novější Linux) a balí do MP4 knihovnou Mediabunny. Kde WebCodecs chybí, pošlou
 // se snímky jako JPEG do programu a video složí ffmpeg.
 import { invoke } from "@tauri-apps/api/core";
-import { BufferTarget, CanvasSource, Mp4OutputFormat, Output, QUALITY_HIGH, canEncodeVideo } from "mediabunny";
+import { AudioBufferSource, BufferTarget, CanvasSource, Mp4OutputFormat, Output, QUALITY_HIGH, canEncodeAudio, canEncodeVideo } from "mediabunny";
 import type { Scene } from "./scenes";
-import { FPS } from "./types";
+import { renderMusic, toWav } from "./music";
+import { FPS, type Music } from "./types";
 
 export type Encoder = "webcodecs" | "ffmpeg" | null;
 
@@ -26,6 +27,7 @@ export async function render(
   how: Exclude<Encoder, null>,
   progress: (p: number) => void,
   cancelled: () => boolean,
+  music: Music = "none",
 ): Promise<boolean> {
   const canvas = document.createElement("canvas");
   canvas.width = scene.width;
@@ -38,7 +40,15 @@ export async function render(
     const output = new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target: new BufferTarget() });
     const source = new CanvasSource(canvas, { codec: "avc", quality: QUALITY_HIGH, keyFrameInterval: 2 });
     output.addVideoTrack(source, { frameRate: FPS });
+    let sound: AudioBufferSource | null = null;
+    let song: AudioBuffer | null = null;
+    if (music !== "none" && (await canEncodeAudio("aac").catch(() => false))) {
+      song = await renderMusic(music, scene.duration);
+      sound = new AudioBufferSource({ codec: "aac", bitrate: 128_000 });
+      output.addAudioTrack(sound);
+    }
     await output.start();
+    if (sound && song) await sound.add(song);
     for (let n = 0; n < frames; n++) {
       if (cancelled()) {
         await output.cancel();
@@ -58,6 +68,10 @@ export async function render(
     return true;
   }
 
+  if (music !== "none") {
+    const wav = toWav(await renderMusic(music, scene.duration));
+    await invoke("video_ffmpeg_audio", wav);
+  }
   await invoke("video_ffmpeg_start", { path, fps: FPS });
   try {
     for (let n = 0; n < frames; n++) {
