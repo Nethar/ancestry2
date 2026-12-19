@@ -1,1 +1,2 @@
 Odebrání portrétu při úpravách přímo na kartě už funguje (portrét se nevracel zpátky).
+Na kartě osoby se po uložení správně hlídá i pohlaví u osoby s partnerem nebo dětmi a zámek osoby.

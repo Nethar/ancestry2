@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { enterNext } from "./enterNext";
   import { t } from "$lib/i18n";
   // Formulář úprav osoby: pohlaví, jména, události, další údaje a poznámky.
@@ -40,10 +41,17 @@
     collapsibleEvents?: boolean;
   } = $props();
   let naming = $state<number | null | false>(false);
-  const original = data.sex;
+  // Pohlaví a zámek tak, jak jsou uložené. Na kartě se po každém uložení naplní formulář novými
+  // daty (nový objekt `data`), proto se čtou znovu s každým načtením, ne jen při otevření;
+  // úpravy ve formuláři (změna údaje v témže objektu) je nemění.
+  const loaded = $derived.by(() => {
+    const d = data;
+    return untrack(() => ({ sex: d.sex, locked: d.locked }));
+  });
+  const original = $derived(loaded.sex);
   const sexLocked = $derived(!!sexLock && original !== null);
   /** Uzamčená osoba: údaje jdou měnit až po zrušení zaškrtnutí Uzamčeno (jako v Ancestry 1). */
-  const wasLocked = data.locked;
+  const wasLocked = $derived(loaded.locked);
   const frozen = $derived((wasLocked || lockFreezes) && data.locked);
 
   let warnings = $state<Warning[]>([]);
