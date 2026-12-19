@@ -1,0 +1,23 @@
+{
+  "version": "2.0.124",
+  "notes": "- Program hledá novou verzi i na webu atavia.nethar.cz, takže se aktualizuje, i když by GitHub neodpovídal.\n- Na Macu zase funguje ⌘Q (Ukončit) a ⌘W zavře okno; v nabídce Okno přibyla Celá obrazovka.",
+  "pub_date": "2026-12-19T00:43:44.286Z",
+  "platforms": {
+    "darwin-aarch64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSeUV6dWM5N2RSN0dNcWhVeWllaDdkY0JWZU53WHBpL3FXcGV1emxvQVlsOFhNaHQwV1A2N2RmTW1zRE5vVXZod213ZUQ5cDEyUHJDK0MwUWltakpDWWJJQ1dhMEMwcndnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NjQwNjYyCWZpbGU6QXRhdmlhIDIuYXBwLnRhci5negl2ZXJzaW9uOjIuMC4xMjQKYXFKVlFBVkd2QU1kbXEzUEpCaG5ZNHVIUjlmOTcrR3M5Qmt0bW83L3JMVXZmN2t1YjBodXZpMkY0VjhxNkkvWXBma29RZThLRmV6UDRwNENlV2E5QUE9PQo=",
+      "url": "https://github.com/Nethar/atavia/releases/download/nightly/Atavia.2_2.0.124_aarch64.app.tar.gz"
+    },
+    "darwin-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSeUV6dWM5N2RSN0c0ajJURmtheVY0NFY2SWNocGlvY3licElmdWY3QW91czZIcXJIR0Q3S3kveHpWOTVlYXBSUVlUMzdETkQ3MW1ETEh2dFF6STBNM0c5Z1RINHVPbGcwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NjQwOTU1CWZpbGU6QXRhdmlhIDIuYXBwLnRhci5negl2ZXJzaW9uOjIuMC4xMjQKSEJBVmlSeTR3N3U5L0FIMlZEZnVxSE5HNE9jWWZiS1drZmYwR2UzUXVjeXBFY1htT2tEK3c3OXZhZFNENEEwaUkwclZ0c0R0alE1MkUyODBKSlpXQkE9PQo=",
+      "url": "https://github.com/Nethar/atavia/releases/download/nightly/Atavia.2_2.0.124_x64.app.tar.gz"
+    },
+    "linux-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSeUV6dWM5N2RSN0dtZWxHalJyeFNHK0xWbVZrbysyVjEvMmJEZGVXR2NxeGEwdVJOVnpINmc4aXBrSTdqdjFpMW1QbDJYZk5qYThHRWwvMXJBRnBuMzk5ZTRkSmdxK1F3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NjQwNjM0CWZpbGU6QXRhdmlhIDJfMi4wLjEyNF9hbWQ2NC5BcHBJbWFnZQl2ZXJzaW9uOjIuMC4xMjQKaFJKQVpMcVlrR0RIZDdBbGdseHJmMzlQcWh4cXpkMnl4REFiTjNML2cxSnE5bjlBTnd2VlZ4cWZyRW5CVFk5emdHMUQydmdzOUNoWnJJdUZhTVNRQnc9PQo=",
+      "url": "https://github.com/Nethar/atavia/releases/download/nightly/Atavia.2_2.0.124_amd64.AppImage"
+    },
+    "windows-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSeUV6dWM5N2RSN0lVYTVucjRTdUxpZTVmMHZhUGp0U0dFQ3FSN1NsbytTL2w2eGphZ0NmNUlRalc0VXdPUkVDUFpLK0Q3WnYyMVphUHZUenZNZXNYU0J1Y0Y5c0pEM3dZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NjQwODA0CWZpbGU6QXRhdmlhIDJfMi4wLjEyNF94NjQtc2V0dXAuZXhlCXZlcnNpb246Mi4wLjEyNAp0UDRlMzJIYnJOQWFmb2tEaHVuUlhMR0NzTEpRQUIwUU83a3dpN29HeWR2aC9nbEJlYnEyVmxzc0hzZGNjQnE5dE9ialM5Z2NuVkQ3dmdpb3JFYlBCZz09Cg==",
+      "url": "https://github.com/Nethar/atavia/releases/download/nightly/Atavia.2_2.0.124_x64-setup.exe"
+    }
+  }
+}
