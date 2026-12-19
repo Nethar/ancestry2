@@ -1,7 +1,8 @@
 <script lang="ts">
-  // Video z rodokmenu: krátké animované video vybrané osoby pro sociální sítě.
-  // Vlevo se video rovnou přehrává, vpravo se volí koncept, formát a soukromí;
-  // „Uložit video…“ vykreslí stejné snímky v plném rozlišení do MP4.
+  // Pro sociální sítě: krátké animované video nebo obrázek vybrané osoby.
+  // Vlevo se video rovnou přehrává (u obrázku je tam hotový snímek), vpravo se
+  // volí video/obrázek, koncept, formát a soukromí; „Uložit video…“ vykreslí
+  // stejné snímky v plném rozlišení do MP4, „Uložit obrázek…“ jeden snímek do PNG.
   import { t } from "$lib/i18n";
   import { invoke } from "@tauri-apps/api/core";
   import { save } from "@tauri-apps/plugin-dialog";
@@ -16,6 +17,7 @@
     CONCEPTS,
     FORMATS,
     LIVING_MODES,
+    OUTPUTS,
     SIZES,
     loadOptions,
     safeFileName,
@@ -35,6 +37,8 @@
   let scene = $state<Scene | null>(null);
   let error = $state("");
   let progress = $state<number | null>(null);
+  let copied = $state(false);
+  const image = $derived(options.output === "image");
   let cancel = false;
   let canvas = $state<HTMLCanvasElement | null>(null);
   let started = performance.now();
@@ -91,12 +95,14 @@
     return () => (stale = true);
   });
 
-  // přehrávání náhledu
+  // přehrávání náhledu (u obrázku jen hotový snímek)
   $effect(() => {
     const s = scene;
     const c = canvas;
+    const still = image;
     if (!s || !c) return;
     let frame = 0;
+    let size = "";
     const box = c.parentElement!;
     const draw = () => {
       const dpr = Math.min(2, devicePixelRatio || 1);
@@ -111,12 +117,60 @@
       }
       const g = c.getContext("2d")!;
       g.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
-      s.draw(g, ((performance.now() - started) / 1000) % (s.duration + 1));
+      if (still) {
+        // obrázek se překreslí jen při změně velikosti okna
+        const now = `${c.width}x${c.height}`;
+        if (now !== size) {
+          size = now;
+          s.still(g);
+        }
+      } else s.draw(g, ((performance.now() - started) / 1000) % (s.duration + 1));
       frame = requestAnimationFrame(draw);
     };
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
   });
+
+  /** Obrázek v plném rozlišení jako PNG. */
+  function stillPng(): Promise<Blob | null> {
+    const s = scene!;
+    const c = document.createElement("canvas");
+    c.width = s.width;
+    c.height = s.height;
+    s.still(c.getContext("2d")!);
+    return new Promise((r) => c.toBlob(r, "image/png"));
+  }
+
+  async function saveImage() {
+    if (!scene || !data) return;
+    error = "";
+    const path = await save({
+      defaultPath: `${safeFileName(tx().fileName(data.person.name, tx().concepts[options.concept]))}.png`,
+      filters: [{ name: tx().imageFilter, extensions: ["png"] }],
+    });
+    if (!path) return;
+    try {
+      const blob = await stillPng();
+      if (!blob) throw new Error("PNG");
+      await invoke("video_save", new Uint8Array(await blob.arrayBuffer()), { headers: { path: encodeURIComponent(path) } });
+      app.notify(tx().imageSaved(path.split(/[\\/]/).pop() ?? path));
+    } catch (e) {
+      error = (e as { message?: string })?.message ?? String(e);
+    }
+  }
+
+  async function copyImage() {
+    if (!scene) return;
+    error = "";
+    try {
+      // ClipboardItem s příslibem, aby Safari (WebKit) neztratilo oprávnění během kreslení
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": stillPng().then((b) => b ?? Promise.reject(new Error("PNG"))) })]);
+      copied = true;
+      setTimeout(() => (copied = false), 1500);
+    } catch {
+      error = tx().copyFailed;
+    }
+  }
 
   async function saveVideo() {
     if (!scene || !data) return;
@@ -157,6 +211,14 @@
       {/if}
     </div>
     <div class="form">
+      <div class="outputs" role="radiogroup" aria-label={tx().output}>
+        {#each OUTPUTS as o (o)}
+          <label class="seg" class:on={options.output === o}>
+            <input type="radio" name="video-output" value={o} bind:group={options.output} />
+            {tx().outputs[o]}
+          </label>
+        {/each}
+      </div>
       <fieldset class="concepts">
         <legend>{tx().concept}</legend>
         {#each CONCEPTS as c (c)}
@@ -196,7 +258,7 @@
         </select>
       </label>
       <label><input type="checkbox" bind:checked={options.signature} /> {tx().signature}</label>
-      <p class="note">{tx().hint}</p>
+      <p class="note">{image ? tx().hintImage : tx().hint}</p>
       {#if progress !== null}
         <progress max="1" value={progress}></progress>
       {/if}
@@ -207,6 +269,10 @@
     {#if progress !== null}
       <span class="saving">{tx().saving(Math.round(progress * 100))}</span>
       <button onclick={() => (cancel = true)}>{tx().cancel}</button>
+    {:else if image}
+      <button onclick={onclose}>{t().common.close}</button>
+      <button onclick={copyImage} disabled={!scene}>{copied ? tx().copied : tx().copyImage}</button>
+      <button class="primary" onclick={saveImage} disabled={!scene}>{tx().saveImage}</button>
     {:else}
       <button onclick={onclose}>{t().common.close}</button>
       <button onclick={() => (started = performance.now())} disabled={!scene}>{tx().play}</button>
@@ -234,6 +300,11 @@
   .stage canvas { display: block; border-radius: 0.35rem; box-shadow: 0 6px 20px #0008; }
   .empty { color: #c9d6d3; padding: 1.5rem; text-align: center; max-width: 24rem; }
   .form { display: flex; flex-direction: column; gap: 0.7rem; }
+  .outputs { display: flex; border: 1px solid var(--border); border-radius: 0.5rem; overflow: hidden; align-self: flex-start; }
+  .seg { padding: 0.3rem 0.9rem; cursor: pointer; gap: 0; }
+  .seg + .seg { border-left: 1px solid var(--border); }
+  .seg.on { background: var(--accent); color: var(--accent-ink, #fff); }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
   fieldset { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.4rem 0.6rem; display: flex; flex-direction: column; gap: 0.3rem; margin: 0; }
   legend { padding: 0 0.3rem; }
   .choice { display: flex; gap: 0.5rem; align-items: flex-start; padding: 0.35rem 0.4rem; border-radius: 0.35rem; cursor: pointer; }

@@ -1,4 +1,4 @@
-// Video z rodokmenu: tlačítko na kartě osoby a položka v nabídce Export.
+// Pro sociální sítě (video a obrázky): tlačítko Sdílet na kartě osoby a položka v nabídce Export.
 import type { Feature } from "../types";
 import VideoDialog from "./VideoDialog.svelte";
 import { tx } from "./texts";
