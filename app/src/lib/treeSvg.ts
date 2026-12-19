@@ -1,7 +1,7 @@
 // Samostatné SVG stromu pro tisk a export: stejné rozvržení jako na obrazovce,
 // světlé barvy pro papír, písmo Noto Sans (je součástí programu) a portréty
 // odkazované jako „media:ID“ (obsah doplní jádro při převodu do PDF/PNG).
-import { boxGeometry, LABEL_LINE } from "./boxStyle";
+import { boxGeometry, dupColor, LABEL_LINE } from "./boxStyle";
 import { BOX_H as DEFAULT_H, BOX_W as DEFAULT_W, splitName, years, type Layout } from "./treeLayout";
 
 const PAD = 24;
@@ -80,7 +80,7 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
     const bar = p.sex === "Male" ? "#4a86e8" : p.sex === "Female" ? "#e06c9f" : "#9aa1ab";
     out.push(`<g transform="translate(${n.x} ${n.y})">`);
     out.push(
-      `<rect width="${n.w ?? BOX_W}" height="${BOX_H}" rx="8" fill="${esc(n.color ?? (n.root ? "#fffbe6" : "#ffffff"))}" stroke="${esc(n.border ?? (n.root ? "#c9a227" : "#b9bec6"))}" stroke-width="${n.root || n.border ? 2 : 1}"/>`,
+      `<rect width="${n.w ?? BOX_W}" height="${BOX_H}" rx="8" fill="${esc(n.color ?? (n.root ? "#fffbe6" : "#ffffff"))}" stroke="${esc(n.border ?? (n.root ? "#c9a227" : "#b9bec6"))}" stroke-width="${n.root || n.border ? 2 : 1}"${n.repeat ? ' stroke-dasharray="5 3"' : ""}/>`,
     );
     out.push(`<rect x="0" y="8" width="4" height="${BOX_H - 16}" fill="${bar}"/>`);
     if (geo.image) {
@@ -106,6 +106,12 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
           : `<text x="${tx}" y="${y}"${anchor} font-size="12"${style}${ink || ' fill="#5f6670"'}>${esc(l.text)}</text>`,
       );
     });
+    if (n.dup) {
+      // ztráta předků: stejné číslo a barva u všech boxů téže osoby
+      out.push(
+        `<g transform="translate(2 2)"><circle r="9" fill="${dupColor(n.dup)}" stroke="#ffffff" stroke-width="1.5"/><text y="3.5" text-anchor="middle" font-size="10" font-weight="bold" fill="#ffffff">${n.dup}</text></g>`,
+      );
+    }
     out.push(`</g>`);
   }
   out.push(`</g></svg>`);

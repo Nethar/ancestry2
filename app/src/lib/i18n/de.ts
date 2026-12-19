@@ -509,6 +509,8 @@ const messages: Translation = {
     treeFrom: "Baum ab dieser Person",
     collapseAncestors: "Vorfahren einklappen",
     showAncestors: "Vorfahren anzeigen",
+    repeatedAncestor: (n: number) => `Wiederholter Vorfahre Nr. ${n} (Ahnenschwund): seine Vorfahren stehen beim ersten Kästchen mit dieser Nummer`,
+    firstAncestor: (n: number) => `Vorfahre Nr. ${n} kommt mehrfach vor (Ahnenschwund), seine Vorfahren stehen hier`,
     collapseDescendants: "Nachkommen einklappen",
     showDescendants: "Nachkommen anzeigen",
     fitWindow: "Ganzen Baum ins Fenster",

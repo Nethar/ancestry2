@@ -1,0 +1,3 @@
+Opraveno: strom předků se u rodokmenů se ztrátou předků (tentýž předek víckrát) přestal kreslit, nešly přidat generace a nefungovalo přepnutí na šířku.
+Opakovaný předek má ve stromu i v tisku barevné kolečko s číslem a jeho předci se už neopakují.
+Ve stromu předků stojí partneři těsně vedle sebe, takže je vidět, kdo s kým tvoří pár.

@@ -512,6 +512,8 @@ const messages: Translation = {
     treeFrom: "Drzewo od tej osoby",
     collapseAncestors: "Zwiń przodków",
     showAncestors: "Pokaż przodków",
+    repeatedAncestor: (n: number) => `Powtórzony przodek nr ${n} (implex): jego przodkowie są przy pierwszym polu z tym numerem`,
+    firstAncestor: (n: number) => `Przodek nr ${n} występuje wielokrotnie (implex), jego przodkowie są tutaj`,
     collapseDescendants: "Zwiń potomków",
     showDescendants: "Pokaż potomków",
     fitWindow: "Całe drzewo w oknie",

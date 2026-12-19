@@ -5,7 +5,8 @@
   // a řádky podle šablony boxu. Rámeček a reakce na myš řeší rodič.
   import { mediaUrl } from "./labels";
   import { splitName, years, type NodeBox } from "./treeLayout";
-  import { boxGeometry } from "./boxStyle";
+  import { boxGeometry, dupColor } from "./boxStyle";
+  import { t } from "$lib/i18n";
 
   let {
     node,
@@ -39,7 +40,7 @@
 </script>
 
 <g>
-<rect width={w} height={h} rx="8" class="box" style:fill={node.color} style:stroke={node.border} />
+<rect width={w} height={h} rx="8" class="box" class:repeat={node.repeat} style:fill={node.color} style:stroke={node.border} />
 <rect width="4" height={h - 16} x="0" y="8" class="bar" />
 {#if geo.image}
   {@const im = geo.image}
@@ -68,7 +69,12 @@
 {#each lines as l, i}
   <text x={geo.textX} y={geo.firstY + i * 16} text-anchor={geo.anchor} class:bold={l.bold} style:fill={node.ink} style:font-weight={node.bold ? 700 : undefined} style:font-style={node.italic ? "italic" : undefined}>{l.text}</text>
 {/each}
-<title>{node.person.name}{node.person.birth ? `\n* ${node.person.birth}` : ""}{node.person.death ? `\n† ${node.person.death}` : ""}</title>
+{#if node.dup}
+  <g class="dup" transform="translate(2 2)" style:--dup={dupColor(node.dup)}>
+    <circle r="9" /><text y="3.5" text-anchor="middle">{node.dup}</text>
+  </g>
+{/if}
+<title>{node.dup ? `${node.repeat ? t().tree.repeatedAncestor(node.dup) : t().tree.firstAncestor(node.dup)}\n` : ""}{node.person.name}{node.person.birth ? `\n* ${node.person.birth}` : ""}{node.person.death ? `\n† ${node.person.death}` : ""}</title>
 </g>
 
 <style>
@@ -83,6 +89,9 @@
   text.bold { fill: currentColor; font-weight: 600; font-size: 14px; font-family: var(--font-name); }
   :global(.node.colored) text { fill: #4b5058; }
   :global(.node.colored) text.bold { fill: #1d2025; }
+  .box.repeat { stroke-dasharray: 5 3; }
+  .dup circle { fill: var(--dup); stroke: var(--panel); stroke-width: 1.5; }
+  .dup text { fill: #fff; font-size: 10px; font-weight: 700; }
   .gray { filter: grayscale(1); }
   .sample rect { fill: color-mix(in srgb, var(--muted) 22%, var(--panel)); }
   .sample .figure { fill: color-mix(in srgb, var(--muted) 45%, var(--panel)); }

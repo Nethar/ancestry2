@@ -500,7 +500,7 @@
 
   /** Strom jde „dotáhnout“ o generaci, když je za okrajem ještě někdo zapsaný. */
   const moreUp = $derived(
-    !!layout && showUp && up < 30 && layout.nodes.some((n) => n.hasParents && !n.parentsShown && (n.root || n.ancestor) && !collapsedUp.has(n.person.id)),
+    !!layout && showUp && up < 30 && layout.nodes.some((n) => n.hasParents && !n.parentsShown && !n.repeat && (n.root || n.ancestor) && !collapsedUp.has(n.person.id)),
   );
   const moreDown = $derived(
     !!layout && showDown && down < 30 && layout.nodes.some((n) => n.hasChildren && !n.childrenShown && !n.ancestor && !n.partner && !collapsedDown.has(n.person.id)),
@@ -644,7 +644,7 @@
             <TreeBox node={n} w={n.w ?? boxW} h={boxH} photo={layout.photo} portraitTop={layout.portraitTop} clipId="clip-{n.key}" />
           </g>
           {@const h = handles(n, layout)}
-          {#if n.hasParents && showUp && (n.root || n.ancestor)}
+          {#if n.hasParents && showUp && (n.root || n.ancestor) && !n.repeat}
             <!-- svelte-ignore a11y_click_events_have_key_events -->
             <g class="toggle" transform="translate({h.up[0]} {h.up[1]})" role="button" tabindex="-1" onclick={(e) => { e.stopPropagation(); toggleUp(n); }}>
               <circle r="8" /><text y="4">{n.parentsShown ? "−" : "+"}</text>

@@ -614,6 +614,8 @@ export const cs = {
     treeFrom: "Strom od této osoby",
     collapseAncestors: "Sbalit předky",
     showAncestors: "Zobrazit předky",
+    repeatedAncestor: (n: number) => `Opakovaný předek č. ${n} (ztráta předků): jeho předci jsou u prvního boxu s tímto číslem`,
+    firstAncestor: (n: number) => `Předek č. ${n} je ve stromu víckrát (ztráta předků), jeho předci jsou tady`,
     collapseDescendants: "Sbalit potomky",
     showDescendants: "Zobrazit potomky",
     fitWindow: "Celý strom do okna",
