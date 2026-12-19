@@ -1,0 +1,1 @@
+Při označování obličejů program sám navrhne, kde na fotce jsou obličeje; návrh platí až po výběru osoby.

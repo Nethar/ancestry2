@@ -1207,6 +1207,7 @@ pub fn run() {
             // ── Obličeje na fotkách (features/faces.rs) ──
             features::faces::media_faces,
             features::faces::media_set_face,
+            features::faces::media_detect_faces,
             // ── konec funkcí ──
         ])
         .build(context())
