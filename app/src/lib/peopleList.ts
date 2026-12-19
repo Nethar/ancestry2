@@ -21,9 +21,17 @@ export type ListExtra = { id: number; birth_place: string | null; father: string
 /** Osoba vyhovuje, když každé slovo najde ve jménu, datech, místě narození nebo ID. */
 export function matches(p: PersonSummary, words: string[], place = ""): boolean {
   if (!words.length) return true;
-  const text = fold([p.given, p.surname, p.birth_surname, p.birth ?? "", p.death ?? "", place, p.ident].join(" "));
+  // upravený text osoby se pamatuje, aby hledání ve velkém rodokmenu nepřepočítávalo
+  // při každém písmenu všechna jména (osoba po úpravě je nový objekt, takže se přepočítá)
+  let cached = folded.get(p);
+  if (!cached || cached.place !== place) {
+    cached = { place, text: fold([p.given, p.surname, p.birth_surname, p.birth ?? "", p.death ?? "", place, p.ident].join(" ")) };
+    folded.set(p, cached);
+  }
+  const text = cached.text;
   return words.every((w) => text.includes(w));
 }
+const folded = new WeakMap<PersonSummary, { place: string; text: string }>();
 
 export type Piece = { text: string; hit: boolean };
 

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { focusList, listKeys } from "$lib/features/person-fields/listKeys";
+  import { VirtualRows } from "$lib/virtualRows.svelte";
   import Splitter from "$lib/features/person-fields/Splitter.svelte";
   import { LIST_WIDTH, loadLayout, saveLayout } from "$lib/features/person-fields/layout";
   import { invoke } from "@tauri-apps/api/core";
@@ -333,10 +334,10 @@
   $effect(() => localStorage.setItem("panelWidth", String(panelWidth)));
   let peopleList = $state<HTMLElement | null>(null);
 
-  let filtered = $derived.by(() => {
+  // řazení nezávisí na hledání, takže se při psaní jen filtruje už seřazený seznam
+  let sorted = $derived.by(() => {
     if (!tree) return [];
-    let list = words.length ? tree.people.filter((p) => matches(p, words, placeOf(p.id))) : [...tree.people];
-    if (listFilter.ids) list = list.filter((p) => listFilter.ids!.has(p.id));
+    let list = [...tree.people];
     if (sortBy === "id") {
       list.sort((a, b) => compareIdent(a.ident, b.ident));
     } else if (sortBy === "name") {
@@ -369,6 +370,11 @@
     }
     return list;
   });
+  let filtered = $derived.by(() => {
+    let list = words.length ? sorted.filter((p) => matches(p, words, placeOf(p.id))) : sorted;
+    if (listFilter.ids) list = list.filter((p) => listFilter.ids!.has(p.id));
+    return list;
+  });
 
   // slova hledání; seznam podle příjmení má nadpisy skupin a pod nimi jen křestní jména
   const words = $derived(searchWords(query));
@@ -380,6 +386,9 @@
         )
       : filtered.map((p) => ({ person: p, key: `p${p.id}` })),
   );
+  // u velkého rodokmenu se vykreslí jen viditelné řádky seznamu
+  const virt = new VirtualRows(() => rows, (r) => "group" in r);
+  const listItems = () => filtered.map((p) => ({ id: p.id, name: fullName(p) }));
   const twins = $derived(tree ? sameNames(tree.people, fullName) : new Set<number>());
   // místo narození a otec se načtou zvlášť, jen když je seznam potřebuje
   let extras = $state(new Map<number, ListExtra>());
@@ -881,14 +890,15 @@
             <KinSettings />
           </div>
         {/if}
-        <ul class="people" bind:this={peopleList} use:listKeys={{ select: (id) => { showInfo = false; go(id); } }}>
+        <ul class="people" bind:this={peopleList} use:virt.attach use:listKeys={{ select: (id) => { showInfo = false; go(id); }, items: virt.offsets ? listItems : undefined, selected: () => selected, reveal: (id) => virt.reveal(peopleList, `p${id}`) }}>
           {#snippet hl(text: string)}{#each highlight(text, words) as piece}{#if piece.hit}<mark>{piece.text}</mark>{:else}{piece.text}{/if}{/each}{/snippet}
-          {#each rows as row (row.key)}
+          {#if virt.range.top}<li class="spacer" aria-hidden="true" style:height="{virt.range.top}px"></li>{/if}
+          {#each virt.visible as row (row.key)}
             {#if "group" in row}
-              <li class="group small" aria-hidden="true"><span>{@render hl(row.group || t().common.noName)}</span><span>{row.count}</span></li>
+              <li class="group small" aria-hidden="true" use:virt.measure={row.key}><span>{@render hl(row.group || t().common.noName)}</span><span>{row.count}</span></li>
             {:else}
             {@const p = row.person}
-            <li>
+            <li use:virt.measure={row.key}>
               <button data-id={p.id} data-name={fullName(p)} class:active={p.id === selected} style={kinStyle(kin, p.id)} title={kinTitle(kin, p.id)} onclick={() => { showInfo = false; go(p.id); }} oncontextmenu={(e) => openPersonMenu(e, p.id)} use:personDrag={p.id}>
                 <span class="sex {p.sex}"></span>
                 <span class="name">
@@ -923,6 +933,7 @@
               </li>
             {/if}
           {/each}
+          {#if virt.range.bottom}<li class="spacer" aria-hidden="true" style:height="{virt.range.bottom}px"></li>{/if}
         </ul>
         <KinLegend />
         {/if}
@@ -1205,6 +1216,9 @@
     display: grid; grid-template-columns: 0.6rem 1fr auto; column-gap: 0.5rem; background: transparent;
   }
   aside li button:hover { background: var(--hover); }
+  /* okraje tlačítek zůstanou v řádku, aby změřená výška řádku seděla (virtuální seznam) */
+  aside ul.people > li:not(.group, .spacer) { display: flow-root; }
+  aside ul.people > li.spacer { display: block; padding: 0; margin: 0; }
   aside li button.active { background: var(--selected); box-shadow: inset 3px 0 0 var(--accent); }
   .name { font-family: var(--font-name); }
   .sex { width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-top: 0.35rem; grid-column: 1; grid-row: 1 / span 2; background: var(--unknown); }

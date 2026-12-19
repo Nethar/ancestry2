@@ -5,6 +5,12 @@
 export interface ListKeysOptions {
   /** Vybere osobu (zobrazí její kartu). */
   select: (id: number) => void;
+  /** Celý seznam osob, když se vykreslují jen viditelné řádky (velký rodokmen). */
+  items?: () => { id: number; name: string }[];
+  /** Vybraná osoba (pro seznam s `items`). */
+  selected?: () => number | null;
+  /** Posune seznam na osobu (pro seznam s `items`). */
+  reveal?: (id: number) => void;
 }
 
 const fold = (s: string) =>
@@ -42,8 +48,61 @@ export function listKeys(node: HTMLElement, options: ListKeysOptions) {
     return Math.max(1, Math.floor(node.clientHeight / h) - 1);
   }
 
+  /** Seznam vykreslený jen zčásti: pohyb podle dat, řádek se pak dovykreslí. */
+  function onkeydownData(e: KeyboardEvent, items: { id: number; name: string }[]) {
+    const focusedId = Number((document.activeElement as HTMLElement | null)?.dataset?.id);
+    const sel = Number.isFinite(focusedId) && focusedId ? focusedId : opts.selected?.() ?? null;
+    const i = sel === null ? -1 : items.findIndex((x) => x.id === sel);
+    const last = items.length - 1;
+    const page = pageSize(buttons());
+    let target: number | null = null;
+    switch (e.key) {
+      case "ArrowDown":
+        target = i < 0 ? 0 : Math.min(last, i + 1);
+        break;
+      case "ArrowUp":
+        target = i < 0 ? 0 : Math.max(0, i - 1);
+        break;
+      case "PageDown":
+        target = Math.min(last, Math.max(i, 0) + page);
+        break;
+      case "PageUp":
+        target = Math.max(0, Math.max(i, 0) - page);
+        break;
+      case "Home":
+        target = 0;
+        break;
+      case "End":
+        target = last;
+        break;
+      default:
+        if (e.key.length === 1 && e.key !== " ") {
+          const now = Date.now();
+          typed = now - typedAt > TYPE_RESET ? e.key : typed + e.key;
+          typedAt = now;
+          target = findTypedIn(items.map((x) => fold(x.name)), i);
+          if (target === null) return;
+        } else {
+          return;
+        }
+    }
+    e.preventDefault();
+    const id = items[target].id;
+    opts.reveal?.(id);
+    if (id !== opts.selected?.()) opts.select(id);
+    // řádek se vykreslí až po posunu seznamu
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => node.querySelector<HTMLButtonElement>(`button[data-id="${id}"]`)?.focus({ preventScroll: true })),
+    );
+  }
+
   function onkeydown(e: KeyboardEvent) {
     if (e.altKey || e.metaKey || e.ctrlKey) return;
+    const items = opts.items?.();
+    if (items) {
+      if (items.length) onkeydownData(e, items);
+      return;
+    }
     const list = buttons();
     if (!list.length) return;
     const i = current(list);
@@ -85,15 +144,21 @@ export function listKeys(node: HTMLElement, options: ListKeysOptions) {
 
   /** První osoba, jejíž jméno (jak je v seznamu) začíná napsaným textem. */
   function findTyped(list: HTMLButtonElement[], from: number): number | null {
+    return findTypedIn(
+      list.map((b) => fold(b.dataset.name ?? b.querySelector(".name")?.textContent?.trim() ?? b.textContent ?? "")),
+      from,
+    );
+  }
+
+  function findTypedIn(names: string[], from: number): number | null {
     const q = fold(typed);
-    const name = (b: HTMLButtonElement) => fold(b.dataset.name ?? b.querySelector(".name")?.textContent?.trim() ?? b.textContent ?? "");
     // opakované stisknutí stejného písmene projde osoby na toto písmeno postupně
     const repeat = q.length > 1 && [...q].every((c) => c === q[0]);
     const needle = repeat ? q[0] : q;
     const start = repeat || q.length === 1 ? from + 1 : Math.max(from, 0);
-    for (let k = 0; k < list.length; k++) {
-      const j = (start + k) % list.length;
-      if (name(list[j]).startsWith(needle)) return j;
+    for (let k = 0; k < names.length; k++) {
+      const j = (start + k) % names.length;
+      if (names[j].startsWith(needle)) return j;
     }
     return null;
   }
