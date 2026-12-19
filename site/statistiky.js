@@ -105,31 +105,67 @@
   tile(num(sumDays(downloadsByDay, 7)), "stažení za posledních 7 dní");
   tile(num(Math.round(sumDays(stats.checks, 7) / 7)), "spuštění programu denně (průměr 7 dní)");
 
-  // --- sloupcový graf po dnech ---
-  function dayRange(objects) {
-    const days = objects.flatMap((o) => Object.keys(o)).sort();
-    const first = days[0] ?? dayKey(start);
+  // --- sloupcové grafy po dnech ---
+  // Data se drží celá, stránka ale ukazuje jen poslední období (volí se tlačítky nad grafem);
+  // delší období sčítá po týdnech nebo měsících, aby sloupců nebylo stovky.
+  const hourly = stats.hourly ?? {}; // starší stats.json hodinové kontroly nemá
+  const allDays = [downloadsByDay, stats.checks, hourly].flatMap((o) => Object.keys(o)).sort();
+  const firstDay = allDays[0] ?? dayKey(start);
+  const today = dayKey(new Date());
+  const spanDays = Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${firstDay}T12:00:00Z`)) / DAY) + 1;
+  const RANGES = [
+    { days: 30, label: "30 dní" },
+    { days: 90, label: "90 dní" },
+    { days: 365, label: "rok" },
+    { days: Infinity, label: "vše" },
+  ];
+  // nabídnou se jen délky, které ukážou víc než předchozí
+  const ranges = RANGES.filter((r, i) => i === 0 || spanDays > RANGES[i - 1].days);
+  /** Úseky grafu za posledních `limit` dní: { label, short, days: [YYYY-MM-DD…] }. */
+  function buckets(limit) {
+    const days = [];
+    for (let t = Math.max(Date.parse(`${firstDay}T12:00:00Z`), Date.parse(`${today}T12:00:00Z`) - (Math.min(limit, 1e5) - 1) * DAY); dayKey(new Date(t)) <= today; t += DAY)
+      days.push(dayKey(new Date(t)));
+    const unit = days.length > 730 ? "month" : days.length > 120 ? "week" : "day";
+    if (unit === "day") return days.map((d) => ({ label: dayLabel(d), short: dayLabel(d).replace(/\s?\d{4}$/, ""), days: [d] }));
     const out = [];
-    for (let t = Math.max(Date.parse(`${first}T12:00:00Z`), Date.now() - 89 * DAY); dayKey(new Date(t)) <= dayKey(new Date()); t += DAY)
-      out.push(dayKey(new Date(t)));
+    for (const d of days) {
+      let key = d.slice(0, 7);
+      if (unit === "week") {
+        const dow = (new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7; // pondělí = 0
+        key = dayKey(new Date(Date.parse(`${d}T12:00:00Z`) - dow * DAY));
+      }
+      if (out.at(-1)?.key !== key) out.push({ key, days: [] });
+      out.at(-1).days.push(d);
+    }
+    for (const b of out) {
+      if (unit === "month") {
+        const [y, m] = b.key.split("-");
+        b.label = `${Number(m)}/${y}`;
+        b.short = b.label;
+      } else {
+        b.label = `týden od ${dayLabel(b.days[0])}`;
+        b.short = dayLabel(b.days[0]).replace(/\s?\d{4}$/, "");
+      }
+    }
     return out;
   }
-  function barChart(id, days, valueOf, detailOf) {
-    const box = document.getElementById(id);
+  function barChart(box, items, valueOf, detailOf) {
+    box.replaceChildren();
     const W = 900, H = 240, L = 44, R = 8, T = 10, B = 26;
     const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" }, box);
-    const values = days.map(valueOf);
+    const values = items.map(valueOf);
     const { max, step } = niceScale(Math.max(1, ...values));
     const y = (v) => T + (H - T - B) * (1 - v / max);
     for (let v = 0; v <= max; v += step) {
       el("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "var(--grid)" }, svg);
       text(svg, L - 6, y(v) + 4, num(v), { "text-anchor": "end" });
     }
-    const slot = (W - L - R) / days.length;
+    const slot = (W - L - R) / items.length;
     const bw = Math.max(2, Math.min(28, slot - 2));
-    const labelEvery = Math.ceil(days.length / 10);
+    const labelEvery = Math.ceil(items.length / 10);
     const tip = tooltip(box);
-    days.forEach((d, i) => {
+    items.forEach((b, i) => {
       const x = L + i * slot + (slot - bw) / 2;
       const v = values[i];
       if (v > 0) {
@@ -141,29 +177,52 @@
           fill: "var(--bar)",
         }, svg);
       }
-      if (i % labelEvery === 0) text(svg, L + i * slot + slot / 2, H - 8, dayLabel(d).replace(/\s?\d{4}$/, ""), { "text-anchor": "middle" });
+      if (i % labelEvery === 0) text(svg, L + i * slot + slot / 2, H - 8, b.short, { "text-anchor": "middle" });
       const hit = el("rect", { x: L + i * slot, y: T, width: slot, height: H - T - B, fill: "transparent" }, svg);
-      hit.addEventListener("mousemove", (e) => tip.show(e, [[`${dayLabel(d)}: ${num(v)}`], ...detailOf(d)]));
+      hit.addEventListener("mousemove", (e) => tip.show(e, [[`${b.label}: ${num(v)}`], ...detailOf(b)]));
       hit.addEventListener("mouseleave", () => tip.hide());
     });
   }
-  const hourly = stats.hourly ?? {}; // starší stats.json hodinové kontroly nemá
-  const days = dayRange([downloadsByDay, stats.checks, hourly]);
-  barChart("daily", days, (d) => downloadsByDay[d] ?? 0, (d) =>
-    newest.filter((v) => v.daily[d]).slice(0, 8).map((v) => [`verze ${v.version}: ${num(v.daily[d])}`]),
-  );
-  barChart("checks", days, (d) => stats.checks[d] ?? 0, () => []);
-  barChart("hourly", days, (d) => hourly[d] ?? 0, () => []);
+  const sumOver = (obj, b) => b.days.reduce((s, d) => s + (obj[d] ?? 0), 0);
+  const dailyCharts = [
+    ["daily", (b) => sumOver(downloadsByDay, b), (b) =>
+      newest.map((v) => [v, sumOver(v.daily, b)]).filter(([, n]) => n).slice(0, 8).map(([v, n]) => [`verze ${v.version}: ${num(n)}`])],
+    ["checks", (b) => sumOver(stats.checks, b), () => []],
+    ["hourly", (b) => sumOver(hourly, b), () => []],
+  ].map(([id, valueOf, detailOf]) => {
+    const box = document.getElementById(id);
+    const picker = html("div", undefined, undefined, { className: "range" });
+    box.before(picker);
+    const draw = (range) => {
+      picker.querySelectorAll("button").forEach((btn) => btn.setAttribute("aria-pressed", btn.dataset.days === String(range.days)));
+      barChart(box, buckets(range.days), valueOf, detailOf);
+    };
+    if (ranges.length > 1)
+      for (const r of ranges) {
+        const btn = html("button", r.label, picker, { type: "button" });
+        btn.dataset.days = String(r.days);
+        btn.addEventListener("click", () => draw(r));
+      }
+    return draw;
+  });
+  dailyCharts.forEach((draw) => draw(ranges[0]));
+
+  /** Tlačítko pod seznamem, které ukáže další řádky. */
+  function moreButton(parent, label, onClick) {
+    const btn = html("button", label, html("p", undefined, parent, { className: "more" }), { type: "button", className: "button secondary" });
+    btn.addEventListener("click", onClick);
+    return btn;
+  }
 
   // --- stažení po verzích (vodorovné sloupce, nejnovější nahoře) ---
-  {
-    const box = document.getElementById("perVersion");
-    const SHOW = 20;
+  const perVersion = (showAll) => {
+    const section = document.getElementById("perVersion");
+    section.replaceChildren();
+    const box = html("div", undefined, section, { className: "chart" });
+    const SHOW = showAll ? Infinity : 15;
     const shown = newest.slice(0, SHOW);
     const rest = newest.slice(SHOW);
     const rows = shown.map((v, i) => ({ label: `${v.version}`, total: v.total, day: last24(v), v, recent: i < 3 }));
-    if (rest.length)
-      rows.push({ label: `starší (${rest.length})`, total: rest.reduce((s, v) => s + v.total, 0), day: rest.reduce((s, v) => s + last24(v), 0) });
     const legend = html("div", undefined, box, { className: "legend" });
     for (const [color, label] of [["var(--s1)", "tři nejnovější verze"], ["var(--older)", "starší verze"], ["var(--s2)", "z toho za posledních 24 hodin"]]) {
       const item = html("span", undefined, legend);
@@ -196,9 +255,12 @@
       hit.addEventListener("mousemove", (e) => tip.show(e, lines));
       hit.addEventListener("mouseleave", () => tip.hide());
     });
-  }
+    // starší verze se do grafu nesčítají: jejich součet by měřítko zploštil
+    if (rest.length) moreButton(section, `Zobrazit i starší verze (${num(rest.length)})`, () => perVersion(true));
+  };
+  perVersion(false);
 
-  // --- tabulka verzí ---
+  // --- tabulka verzí (po dávkách, nejnovější nahoře) ---
   {
     const table = document.getElementById("table");
     const head = html("tr", undefined, html("thead", undefined, table));
@@ -211,7 +273,7 @@
       const pt = v.series.filter(([t]) => Date.parse(t) - released <= n * DAY).at(-1);
       return num(pt?.[1] ?? 0);
     };
-    for (const v of newest) {
+    const addRow = (v) => {
       const row = html("tr", undefined, body);
       const best = Object.entries(v.daily).sort((a, b) => b[1] - a[1])[0];
       [
@@ -227,7 +289,27 @@
         within(v, 7),
         best ? `${num(best[1])} (${dayLabel(best[0])})` : "–",
       ].forEach((c) => html("td", c, row));
-    }
+    };
+    const FIRST = 20, MORE = 50;
+    let count = 0;
+    const wrap = table.closest(".tablewrap");
+    const show = (n) => {
+      newest.slice(count, count + n).forEach(addRow);
+      count = Math.min(newest.length, count + n);
+      wrap.nextElementSibling?.classList.contains("more") && wrap.nextElementSibling.remove();
+      const left = newest.length - count;
+      if (left > 0) {
+        const p = html("p", undefined, undefined, { className: "more" });
+        wrap.after(p);
+        const next = html("button", `Zobrazit dalších ${num(Math.min(MORE, left))}`, p, { type: "button", className: "button secondary" });
+        next.addEventListener("click", () => show(MORE));
+        if (left > MORE) {
+          const all = html("button", `Všechny (${num(newest.length)})`, p, { type: "button", className: "button secondary" });
+          all.addEventListener("click", () => show(left));
+        }
+      }
+    };
+    show(FIRST);
     if (!versions.length) html("td", "Zatím žádná data.", html("tr", undefined, body), { colSpan: 11 });
   }
 })();

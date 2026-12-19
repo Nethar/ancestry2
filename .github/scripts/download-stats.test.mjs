@@ -1,7 +1,7 @@
 // node --test .github/scripts/download-stats.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aggregate, kindOf, versionOf } from "./download-stats.mjs";
+import { aggregate, kindOf, trimSeries, versionOf } from "./download-stats.mjs";
 
 test("verze a druh podle názvu souboru", () => {
   assert.equal(versionOf("Ancestry.2_2.0.95_x64-setup.exe"), "2.0.95");
@@ -37,4 +37,22 @@ test("přírůstky po dnech, znovu nahraný soubor a stav před prvním snímkem
   assert.deepEqual(stats.checks, { "2026-12-18": 30 });
   // hodinové kontroly se nepočítají do spuštění; soubor nahraný po prvním snímku počítá celý
   assert.deepEqual(stats.hourly, { "2026-12-18": 12 });
+});
+
+test("řada počtů drží jen první týden po vydání, poslední dva dny a poslední bod", () => {
+  const series = [
+    ["2026-01-01T10:00:00Z", 1],
+    ["2026-01-05T10:00:00Z", 2],
+    ["2026-01-20T10:00:00Z", 3], // nepotřebný
+    ["2026-02-01T10:00:00Z", 4], // nepotřebný
+    ["2026-03-01T10:00:00Z", 5], // poslední, zůstane
+  ];
+  assert.deepEqual(
+    trimSeries(series, "2026-01-01T09:00:00Z", "2026-06-01T00:00:00Z").map(([, n]) => n),
+    [1, 2, 5],
+  );
+  assert.deepEqual(
+    trimSeries(series, "2026-01-01T09:00:00Z", "2026-02-02T00:00:00Z").map(([, n]) => n),
+    [1, 2, 4, 5],
+  );
 });

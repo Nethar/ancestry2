@@ -34,6 +34,13 @@
     .viz th, .viz td { padding: 0.4rem 0.55rem; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
     .viz th { color: var(--muted); font-weight: 600; font-size: 0.82rem; }
     .viz th:first-child, .viz th:nth-child(2), .viz td:first-child, .viz td:nth-child(2) { text-align: left; }
+    .range { display: flex; gap: 0.3rem; margin: 0 0 0.5rem; }
+    .range:empty { display: none; }
+    .range button { font: inherit; font-size: 0.85rem; padding: 0.2rem 0.7rem; border-radius: 999px; cursor: pointer;
+      border: 1px solid var(--border); background: var(--panel); color: var(--muted); }
+    .range button[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+    .viz .more { margin: 0.8rem 0 0; display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    .viz .more .button { font-size: 0.9rem; padding: 0.4rem 0.9rem; cursor: pointer; font-family: inherit; }
     .viz details { margin-top: 0.8rem; color: var(--muted); }
   </style>
 </head>
@@ -54,6 +61,8 @@
 
     <section>
       <h2>Stažení po dnech</h2>
+      <p class="lead">Grafy po dnech ukazují posledních 30 dní, delší období přepneš tlačítky nad grafem
+        (rok a víc se sčítá po týdnech, víc než dva roky po měsících).</p>
       <p class="lead">Instalačky a aktualizace všech verzí dohromady. Najetím myší uvidíš, které verze to byly.</p>
       <div class="chart" id="daily"></div>
     </section>
@@ -77,8 +86,8 @@
     <section>
       <h2>Stažení po verzích</h2>
       <p class="lead">Kolikrát se která verze stáhla (instalačky i aktualizace), nejnovější nahoře. Oranžový proužek
-        ukazuje, kolik z toho připadá na posledních 24 hodin. Najetím myší uvidíš podrobnosti.</p>
-      <div class="chart" id="perVersion"></div>
+        ukazuje, kolik z toho připadá na posledních 24 hodin. Ukazuje se patnáct nejnovějších, ostatní tlačítkem pod grafem. Najetím myší uvidíš podrobnosti.</p>
+      <div id="perVersion"></div>
     </section>
 
     <section>
@@ -95,6 +104,6 @@
     </section>
   </main>
 
-  <script src="statistiky.js?v=3"></script>
+  <script src="statistiky.js?v=4"></script>
 </body>
 </html>
