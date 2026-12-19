@@ -3,6 +3,7 @@ import { localized } from "$lib/i18n";
 
 export const tx = localized({
   cs: {
+    cardPath: "Karta osoby",
     placeholder: "Najít osobu nebo funkci…",
     people: "Osoby",
     features: "Funkce",
@@ -11,6 +12,7 @@ export const tx = localized({
     hint: (mod: string) => `↑↓ vybrat · Enter otevřít · ${mod}+Enter strom od osoby · Esc zavřít`,
   },
   sk: {
+    cardPath: "Karta osoby",
     placeholder: "Nájsť osobu alebo funkciu…",
     people: "Osoby",
     features: "Funkcie",
@@ -19,6 +21,7 @@ export const tx = localized({
     hint: (mod: string) => `↑↓ vybrať · Enter otvoriť · ${mod}+Enter strom od osoby · Esc zavrieť`,
   },
   en: {
+    cardPath: "Person card",
     placeholder: "Find a person or a feature…",
     people: "People",
     features: "Features",
@@ -27,6 +30,7 @@ export const tx = localized({
     hint: (mod: string) => `↑↓ select · Enter open · ${mod}+Enter tree from person · Esc close`,
   },
   de: {
+    cardPath: "Personenkarte",
     placeholder: "Person oder Funktion suchen…",
     people: "Personen",
     features: "Funktionen",
@@ -35,6 +39,7 @@ export const tx = localized({
     hint: (mod: string) => `↑↓ auswählen · Enter öffnen · ${mod}+Enter Baum ab Person · Esc schließen`,
   },
   pl: {
+    cardPath: "Karta osoby",
     placeholder: "Znajdź osobę lub funkcję…",
     people: "Osoby",
     features: "Funkcje",
@@ -43,6 +48,7 @@ export const tx = localized({
     hint: (mod: string) => `↑↓ wybierz · Enter otwórz · ${mod}+Enter drzewo od osoby · Esc zamknij`,
   },
   fr: {
+    cardPath: "Fiche personne",
     placeholder: "Trouver une personne ou une fonction…",
     people: "Personnes",
     features: "Fonctions",
@@ -51,6 +57,7 @@ export const tx = localized({
     hint: (mod: string) => `↑↓ choisir · Entrée ouvrir · ${mod}+Entrée arbre de la personne · Échap fermer`,
   },
   pt: {
+    cardPath: "Ficha da pessoa",
     placeholder: "Encontrar pessoa ou função…",
     people: "Pessoas",
     features: "Funções",

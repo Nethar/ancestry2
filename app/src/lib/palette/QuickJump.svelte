@@ -11,11 +11,14 @@
   let {
     people,
     menus,
+    extra = [],
     onperson,
     onclose,
   }: {
     people: PersonSummary[];
     menus: TopMenu[];
+    /** Akce karty vybrané osoby (přidat rodiče, smazat …). */
+    extra?: Command[];
     /** Otevře kartu osoby, nebo (tree) strom od ní. */
     onperson: (id: number, tree: boolean) => void;
     onclose: () => void;
@@ -27,7 +30,7 @@
   let input = $state<HTMLInputElement | null>(null);
   onMount(() => input?.focus());
 
-  const all = $derived(commands(menus));
+  const all = $derived([...commands(menus), ...extra]);
   const byId = $derived(new Map(people.map((p) => [p.id, p])));
   type Row = { person: PersonSummary } | { command: Command };
   const words = $derived(searchWords(query));
