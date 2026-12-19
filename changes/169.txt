@@ -1,2 +1,0 @@
-Klávesa F1 otevře správnou kapitolu nápovědy i u hledání, výročí, kontroly rodokmenu a možných duplicit v levém sloupci a u časové osy a videa.
-Tipy dne ukazují cestu k historii změn a zálohám přes nabídku Rodokmen.
