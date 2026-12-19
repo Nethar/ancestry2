@@ -654,6 +654,11 @@ pub const TEXTS: &[(&str, &str)] = &[
         "Zuordnung von Dateien zu Personen",
     ),
     ("history.media_unassign", "Entfernen {what} von {name}"),
+    ("history.face_tag", "Gesicht von {name} markiert ({what})"),
+    (
+        "history.face_untag",
+        "Gesichtsmarkierung von {name} entfernt ({what})",
+    ),
     ("history.media_delete", "Löschen {what}"),
     ("history.media_delete_n#one", "Löschen von {n} Datei"),
     ("history.media_delete_n#other", "Löschen von {n} Dateien"),

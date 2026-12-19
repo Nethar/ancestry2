@@ -1205,6 +1205,9 @@ pub fn run() {
             features::research::tree_gaps,
             // ── Vějířový graf předků (features/fan.rs) ──
             features::fan::fan_chart,
+            // ── Obličeje na fotkách (features/faces.rs) ──
+            features::faces::media_faces,
+            features::faces::media_set_face,
             // ── konec funkcí ──
         ])
         .build(context())

@@ -649,6 +649,11 @@ pub const TEXTS: &[(&str, &str)] = &[
         "associação de ficheiros a pessoas",
     ),
     ("history.media_unassign", "remoção {what} de {name}"),
+    ("history.face_tag", "marcação do rosto de {name} ({what})"),
+    (
+        "history.face_untag",
+        "remoção da marcação do rosto de {name} ({what})",
+    ),
     ("history.media_delete", "eliminação {what}"),
     ("history.media_delete_n#one", "eliminação de {n} ficheiro"),
     (

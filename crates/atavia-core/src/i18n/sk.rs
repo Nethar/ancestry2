@@ -668,6 +668,11 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     ("history.media_assign_many", "priradenie súborov osobám"),
     ("history.media_unassign", "odobratie {what} od osoby {name}"),
+    ("history.face_tag", "označenie tváre osoby {name} u {what}"),
+    (
+        "history.face_untag",
+        "zrušenie označenia tváre osoby {name} u {what}",
+    ),
     ("history.media_delete", "zmazanie {what}"),
     ("history.media_delete_n#one", "zmazanie {n} súboru"),
     ("history.media_delete_n#few", "zmazanie {n} súborov"),

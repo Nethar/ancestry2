@@ -8,6 +8,7 @@
 pub mod biography;
 pub mod calendar;
 pub mod date_input;
+pub mod faces;
 pub mod fan;
 pub mod gedcom;
 pub mod media;

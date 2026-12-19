@@ -576,9 +576,19 @@ fn apply(
         |r| r.get(0),
     )?;
     conn.execute(
-        "INSERT OR IGNORE INTO media_link (media_id, person_id, position)
-         SELECT media_id, ?2, position + ?3 FROM media_link WHERE person_id = ?1",
+        "INSERT OR IGNORE INTO media_link (media_id, person_id, position, face_x, face_y, face_w, face_h)
+         SELECT media_id, ?2, position + ?3, face_x, face_y, face_w, face_h FROM media_link WHERE person_id = ?1",
         [remove, keep, next],
+    )?;
+    // obličej odstraněné osoby se převezme tam, kde ponechaná žádný označený nemá
+    conn.execute(
+        "UPDATE media_link AS k SET (face_x, face_y, face_w, face_h) =
+             (SELECT r.face_x, r.face_y, r.face_w, r.face_h FROM media_link r
+              WHERE r.media_id = k.media_id AND r.person_id = ?1)
+         WHERE k.person_id = ?2 AND k.face_x IS NULL
+           AND EXISTS (SELECT 1 FROM media_link r WHERE r.media_id = k.media_id
+                       AND r.person_id = ?1 AND r.face_x IS NOT NULL)",
+        [remove, keep],
     )?;
 
     // ── ostatní odkazy (kmotr, svědek, citace, další tabulky) ──

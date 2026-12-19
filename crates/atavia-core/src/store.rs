@@ -10,7 +10,7 @@ use crate::model::{Name, NameKind, Person, PersonId, PersonSummary, Sex, TreeSta
 use crate::web::data::cmp_cs;
 
 /// Verze schématu databáze. Zvyšuje se při každé změně tabulek.
-pub const SCHEMA_VERSION: i64 = 6;
+pub const SCHEMA_VERSION: i64 = 7;
 
 /// Identifikace souboru programu v hlavičce SQLite (`PRAGMA application_id`, „ANC2“).
 pub const APPLICATION_ID: i32 = 0x414E_4332;
@@ -173,6 +173,11 @@ CREATE TABLE media_link (
     media_id  INTEGER NOT NULL REFERENCES media(id) ON DELETE CASCADE,
     person_id INTEGER NOT NULL REFERENCES person(id) ON DELETE CASCADE,
     position  INTEGER NOT NULL DEFAULT 0,
+    -- obličej osoby na fotce (zlomky šířky a výšky obrázku 0–1), NULL = neoznačený
+    face_x    REAL,
+    face_y    REAL,
+    face_w    REAL,
+    face_h    REAL,
     PRIMARY KEY (media_id, person_id)
 );
 CREATE INDEX media_link_person ON media_link(person_id);
@@ -238,6 +243,15 @@ fn migrate(conn: &Connection, from: i64) -> Result<(), StoreError> {
             // verze 6: „otec neznámý“ jako v Ancestry 1
             conn.execute_batch(
                 "ALTER TABLE person ADD COLUMN father_unknown INTEGER NOT NULL DEFAULT 0",
+            )?;
+        }
+        if from < 7 && !has_column(conn, "media_link", "face_x")? {
+            // verze 7: obličeje osob na fotkách
+            conn.execute_batch(
+                "ALTER TABLE media_link ADD COLUMN face_x REAL;
+                 ALTER TABLE media_link ADD COLUMN face_y REAL;
+                 ALTER TABLE media_link ADD COLUMN face_w REAL;
+                 ALTER TABLE media_link ADD COLUMN face_h REAL;",
             )?;
         }
         conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;

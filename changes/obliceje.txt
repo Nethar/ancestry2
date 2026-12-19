@@ -1,0 +1,1 @@
+V okně fotky jde tlačítkem Označit obličeje zakreslit, kdo je na společné fotce, a jména se ukážou přímo na fotce.

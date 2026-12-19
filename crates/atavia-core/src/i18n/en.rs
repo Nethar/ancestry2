@@ -615,6 +615,8 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     ("history.media_assign_many", "attach files to people"),
     ("history.media_unassign", "remove {what} from {name}"),
+    ("history.face_tag", "tag the face of {name} on {what}"),
+    ("history.face_untag", "untag the face of {name} on {what}"),
     ("history.media_delete", "delete {what}"),
     ("history.media_delete_n#one", "delete {n} file"),
     ("history.media_delete_n#other", "delete {n} files"),
