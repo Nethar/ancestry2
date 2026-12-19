@@ -40,6 +40,14 @@ nav a { color: var(--muted); text-decoration: none; font-weight: 500; }
 nav a:hover, nav a.on { color: var(--text); }
 nav a.on { box-shadow: inset 0 -2px 0 var(--accent); padding-bottom: 0.15rem; }
 nav .button { padding: 0.45rem 0.95rem; color: #fff; }
+/* Položky horní lišty jako pilulky, aby i víceslovná položka byla jasně jeden celek */
+header.top nav { gap: 0.45rem; }
+header.top nav a:not(.button) {
+  padding: 0.35rem 0.8rem; border-radius: 999px; white-space: nowrap;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+header.top nav a:not(.button):hover { background: color-mix(in srgb, var(--text) 11%, transparent); }
+header.top nav a.on { box-shadow: none; padding-bottom: 0.35rem; background: var(--accent-soft); color: var(--accent); }
 
 /* Tlačítka */
 .button {
@@ -216,6 +224,7 @@ footer nav { margin: 0; gap: 1.2rem; }
   header.top { position: static; }
   header.top .wrap { height: auto; flex-wrap: wrap; row-gap: 0.4rem; padding-block: 0.7rem; }
   nav { margin-left: 0; flex-wrap: wrap; gap: 0.3rem 1rem; }
+  header.top nav { gap: 0.4rem; }
   .hero { padding-top: 2.5rem; }
   .hero-shot { margin-bottom: -3rem; }
   .after-hero { padding-top: 5rem; }
