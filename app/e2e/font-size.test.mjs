@@ -1,7 +1,7 @@
 // Velikost písma: přiblížení celého okna (Normální / Větší / Největší), z Nastavení,
 // z nabídky Přehledy a zkratkami Ctrl + / − / 0. Úroveň se pamatuje na počítači.
 import { test } from "node:test";
-import { By, Key, click, driver, el, gone, inModal, menu, useApp, assert } from "./helpers.mjs";
+import { By, Key, click, driver, el, gone, inModal, useApp, assert } from "./helpers.mjs";
 
 useApp();
 
@@ -30,7 +30,13 @@ test("velikost písma jde změnit v Nastavení, v nabídce i zkratkou", async ()
   assert.ok(w1 < w0 * 0.9, `šířka ${w1} není menší než ${w0}`);
 
   // nabídka Přehledy › Větší písmo (Největší)
-  await menu("Přehledy", "Větší písmo");
+  // položka může být v dlouhé nabídce mimo okno, proto se klikne skriptem
+  await click(By.xpath("//*[@role='menubar']//button[contains(@class,'top')][normalize-space(text()[1])='Přehledy']"));
+  const item = await driver.wait(
+    () => driver.findElement(By.xpath("//*[@role='menu']/button[@role='menuitem'][normalize-space(.//span[contains(@class,'label')])='Větší písmo']")),
+    10000,
+  );
+  await driver.executeScript("arguments[0].click()", item);
   await widthBelow(w1 * 0.95);
   assert.equal(await level(), "2");
 
