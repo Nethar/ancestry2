@@ -1,0 +1,2 @@
+Nápověda ke stromu, vějíři a zobrazení se ukáže jen poprvé jako bublina „Tip“ a v Nápověda › Tip dne jde tipy znovu zapnout.
+Prázdné zobrazení nabídne tlačítko pro přidání první osoby a hledání v seznamu bez výsledku nabídne jeho zrušení.

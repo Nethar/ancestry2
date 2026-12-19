@@ -671,7 +671,7 @@
   {#if moreDown}
     <button class="more down" onclick={() => (down = generations(down) + 1)}>{t().tree.moreDown}</button>
   {/if}
-  <ZoomCorner {scale} onzoom={zoomCenter} onreset={zoomReset} onfit={fitAll} oncenter={centerOnRoot} help={t().tree.help} />
+  <ZoomCorner {scale} onzoom={zoomCenter} onreset={zoomReset} onfit={fitAll} oncenter={centerOnRoot} help={t().tree.help} tip="tree" />
   </div>
 </div>
 {/if}

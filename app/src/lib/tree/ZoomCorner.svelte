@@ -1,6 +1,7 @@
 <script lang="ts">
   // Lupa v rohu plochy stromu jako v mapách: − 100 % + · Celý · Na osobu, a „?“ s nápovědou.
   import { t } from "$lib/i18n";
+  import Tip from "$lib/tips/Tip.svelte";
 
   let {
     scale,
@@ -9,6 +10,7 @@
     onfit,
     oncenter,
     help,
+    tip,
   }: {
     scale: number;
     /** Zvětší (factor > 1) či zmenší kolem středu plochy. */
@@ -19,9 +21,12 @@
     oncenter?: () => void;
     /** Jak se strom ovládá myší (ukáže se po najetí na „?“). */
     help: string;
+    /** Klíč tipu: poprvé se nápověda ukáže v bublině nad lupou. */
+    tip?: string;
   } = $props();
 </script>
 
+{#if tip}<Tip id={tip} text="{help} {t().common.tipLater}" arrow="down-right" style="right: 0.75rem; bottom: 3.6rem" />{/if}
 <div class="zoom">
   <button onclick={() => onzoom(1 / 1.25)} title={t().tree.zoomOut} aria-label={t().tree.zoomOut}>−</button>
   <button class="pct" onclick={onreset} title={t().tree.zoomReset}>{Math.round(scale * 100)} %</button>

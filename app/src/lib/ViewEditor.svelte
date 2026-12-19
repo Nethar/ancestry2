@@ -10,6 +10,7 @@
   import PrintDialog from "./PrintDialog.svelte";
   import ContextMenu, { type MenuItem } from "./ContextMenu.svelte";
   import TreeBox from "./TreeBox.svelte";
+  import Tip from "./tips/Tip.svelte";
   import BoxStyleDialog from "./BoxStyleDialog.svelte";
   import {
     boxSize,
@@ -953,14 +954,16 @@
           {/if}
         </g>
       {/if}
-      {#if !data.boxes.length && !data.comments.length}
-        <text x="50%" y="45%" class="empty-hint">{t().views.emptyHint}</text>
-      {/if}
     </svg>
-    <div class="hint">
-      {#if message}<strong>{message}</strong>
-      {:else}{t().views.help}{/if}
-    </div>
+    {#if !data.boxes.length && !data.comments.length}
+      <div class="empty-view">
+        <p>{t().views.emptyHint}</p>
+        <button class="primary" onclick={() => startPicking()}>{t().views.plusPerson}</button>
+      </div>
+    {:else}
+      <Tip id="view" text={t().views.help} style="left: 0.75rem; bottom: 0.75rem" />
+    {/if}
+    {#if message}<div class="hint"><strong>{message}</strong></div>{/if}
   {:else}
     <div class="empty">
       <p>{t().views.intro}</p>
@@ -1022,7 +1025,7 @@
 {/if}
 
 <style>
-  .views { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  .views { display: flex; flex-direction: column; height: 100%; min-height: 0; position: relative; }
   .toolbar { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); background: var(--panel); flex-wrap: wrap; }
   .toolbar.edit { padding-top: 0.35rem; padding-bottom: 0.35rem; font-size: 0.9rem; }
   .toolbar select { max-width: 18rem; }
@@ -1063,7 +1066,12 @@
   .label-bg { fill: var(--bg, var(--panel)); }
   .comment text { fill: #33363b; font-size: 12.5px; }
   .band { fill: color-mix(in srgb, var(--accent) 12%, transparent); stroke: var(--accent); stroke-dasharray: 4 3; }
-  .empty-hint { text-anchor: middle; fill: var(--muted); font-size: 14px; }
+  .empty-view {
+    position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); z-index: 4;
+    max-width: 24rem; text-align: center; padding: 1rem 1.25rem;
+    background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
+  }
+  .empty-view p { margin: 0 0 0.75rem; color: var(--muted); }
   .hint { font-size: 0.8rem; color: var(--muted); padding: 0.3rem 0.75rem; border-top: 1px solid var(--border); background: var(--panel); }
   .hint strong { color: inherit; font-weight: 600; }
   .empty { margin: 4rem auto; max-width: 32rem; text-align: center; }

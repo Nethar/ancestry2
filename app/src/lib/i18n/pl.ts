@@ -13,6 +13,9 @@ function plural(n: number, one: string, few: string, many: string): string {
 
 const messages: Translation = {
   common: {
+    tip: "Wskazówka",
+    gotIt: "Rozumiem",
+    tipLater: "Tę pomoc znajdziesz też pod „?” w prawym dolnym rogu.",
     close: "Zamknij",
     done: "Gotowe",
     cancel: "Anuluj",
@@ -142,6 +145,8 @@ const messages: Translation = {
     addMale: "Dodaj mężczyznę",
     addFemale: "Dodaj kobietę",
     addPersonSex: "Dodaj mężczyznę lub kobietę",
+    noMatch: "Nic nie pasuje do wyszukiwania.",
+    clearSearch: "Wyczyść wyszukiwanie",
     count: (shown, total) => `${shown} z ${total} ${total === 1 ? "osoby" : "osób"}`,
     sortTitle: "Sortowanie listy",
     sortName: "według nazwiska",
@@ -671,7 +676,7 @@ const messages: Translation = {
     italic: "Kursywa",
     removeLine: "Usuń linię",
     lineBendTitle: "Przeciągnij, aby przesunąć załamanie linii",
-    emptyHint: "Widok jest pusty. Dodaj osobę przyciskiem „+ Osoba…”.",
+    emptyHint: "Widok jest pusty. Dodaj pierwszą osobę albo przeciągnij ją z listy po lewej.",
     help:
       "Osobę dodasz, przeciągając ją z listy po lewej. Ramki przesuwa się przeciąganiem, Shift+klik lub Shift+przeciąganie zaznacza kilka ramek, strzałki przesuwają zaznaczone. " +
       "Dwuklik otwiera kartę osoby lub edytuje komentarz. Delete usuwa z widoku. Każda zmiana zapisuje się od razu i można ją cofnąć (⌘Z).",

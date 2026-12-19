@@ -8,6 +8,10 @@ import { pluralCs } from "./plural";
 export const cs = {
   /** Obecná tlačítka a slova používaná v mnoha oknech. */
   common: {
+    /** Štítek jednorázové bubliny s radou. */
+    tip: "Tip",
+    gotIt: "Rozumím",
+    tipLater: "Tuhle nápovědu najdete i pod „?“ vpravo dole.",
     close: "Zavřít",
     /** Ukončí úpravu v panelu (změny se ukládají samy). */
     done: "Hotovo",
@@ -171,6 +175,8 @@ export const cs = {
     addFemale: "Přidat ženu",
     addPersonSex: "Přidat muže, nebo ženu",
     /** Počet zobrazených osob z celkového počtu, např. „12 z 340 osob“. */
+    noMatch: "Nic neodpovídá hledání.",
+    clearSearch: "Zrušit hledání",
     count: (shown: number, total: number) => `${shown} z ${total} osob`,
     sortTitle: "Řazení seznamu",
     sortName: "podle příjmení",
@@ -786,7 +792,7 @@ export const cs = {
     italic: "Kurzíva",
     removeLine: "Smazat čáru",
     lineBendTitle: "Táhnutím posunete zlom čáry",
-    emptyHint: "Zobrazení je prázdné. Přidejte osobu tlačítkem „+ Osoba…“.",
+    emptyHint: "Zobrazení je prázdné. Přidejte první osobu, nebo ji přetáhněte ze seznamu vlevo.",
     help:
       "Osobu přidáte přetažením ze seznamu vlevo. Boxy přesunete tažením, Shift+klik nebo Shift+tažení vybere víc boxů, šipky posouvají vybrané. " +
       "Dvojklik otevře kartu osoby nebo upraví komentář. Delete odebere ze zobrazení. Každá změna se hned ukládá a jde vrátit (⌘Z).",

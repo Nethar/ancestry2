@@ -4,6 +4,9 @@ import type { Translation } from "./index.svelte";
 
 const messages: Translation = {
   common: {
+    tip: "Tipp",
+    gotIt: "Verstanden",
+    tipLater: "Diese Hilfe finden Sie auch unter „?“ unten rechts.",
     close: "Schließen",
     done: "Fertig",
     cancel: "Abbrechen",
@@ -134,6 +137,8 @@ const messages: Translation = {
     addMale: "Mann hinzufügen",
     addFemale: "Frau hinzufügen",
     addPersonSex: "Mann oder Frau hinzufügen",
+    noMatch: "Keine Treffer für diese Suche.",
+    clearSearch: "Suche löschen",
     count: (shown, total) => `${shown} von ${total} ${total === 1 ? "Person" : "Personen"}`,
     sortTitle: "Sortierung der Liste",
     sortName: "nach Nachname",
@@ -668,7 +673,7 @@ const messages: Translation = {
     italic: "Kursiv",
     removeLine: "Linie löschen",
     lineBendTitle: "Ziehen verschiebt den Knick der Linie",
-    emptyHint: "Die Ansicht ist leer. Fügen Sie mit „+ Person…“ eine Person hinzu.",
+    emptyHint: "Die Ansicht ist leer. Fügen Sie die erste Person hinzu oder ziehen Sie sie aus der Liste links hierher.",
     help:
       "Personen fügen Sie hinzu, indem Sie sie aus der Liste links hierher ziehen. Kästchen verschieben Sie durch Ziehen, Umschalt+Klick oder Umschalt+Ziehen wählt mehrere aus, die Pfeiltasten verschieben die Auswahl. " +
       "Ein Doppelklick öffnet das Personenblatt oder bearbeitet den Kommentar. Entf entfernt aus der Ansicht. Jede Änderung wird sofort gespeichert und lässt sich zurücknehmen (⌘Z).",

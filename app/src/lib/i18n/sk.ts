@@ -4,6 +4,9 @@ import { pluralCs } from "./plural";
 
 const messages: Translation = {
   common: {
+    tip: "Tip",
+    gotIt: "Rozumiem",
+    tipLater: "Túto nápovedu nájdete aj pod „?“ vpravo dole.",
     close: "Zavrieť",
     done: "Hotovo",
     cancel: "Zrušiť",
@@ -133,6 +136,8 @@ const messages: Translation = {
     addMale: "Pridať muža",
     addFemale: "Pridať ženu",
     addPersonSex: "Pridať muža alebo ženu",
+    noMatch: "Hľadaniu nič nezodpovedá.",
+    clearSearch: "Zrušiť hľadanie",
     count: (shown, total) => `${shown} z ${total} ${pluralCs(total, "osoby", "osôb", "osôb")}`,
     sortTitle: "Zoradenie zoznamu",
     sortName: "podľa priezviska",
@@ -663,7 +668,7 @@ const messages: Translation = {
     italic: "Kurzíva",
     removeLine: "Zmazať čiaru",
     lineBendTitle: "Ťahaním posuniete zlom čiary",
-    emptyHint: "Zobrazenie je prázdne. Pridajte osobu tlačidlom „+ Osoba…“.",
+    emptyHint: "Zobrazenie je prázdne. Pridajte prvú osobu alebo ju pretiahnite zo zoznamu vľavo.",
     help:
       "Osobu pridáte pretiahnutím zo zoznamu vľavo. Boxy presuniete ťahaním, Shift+klik alebo Shift+ťahanie vyberie viac boxov, šípky posúvajú vybrané. " +
       "Dvojklik otvorí kartu osoby alebo upraví komentár. Delete odoberie zo zobrazenia. Každá zmena sa hneď ukladá a dá sa vrátiť (⌘Z).",

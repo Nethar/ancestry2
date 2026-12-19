@@ -4,6 +4,9 @@ import type { Translation } from "./index.svelte";
 
 const messages: Translation = {
   common: {
+    tip: "Astuce",
+    gotIt: "J’ai compris",
+    tipLater: "Cette aide reste disponible sous « ? » en bas à droite.",
     close: "Fermer",
     done: "Terminé",
     cancel: "Annuler",
@@ -134,6 +137,8 @@ const messages: Translation = {
     addMale: "Ajouter un homme",
     addFemale: "Ajouter une femme",
     addPersonSex: "Ajouter un homme ou une femme",
+    noMatch: "Aucun résultat pour cette recherche.",
+    clearSearch: "Effacer la recherche",
     count: (shown, total) => `${shown} sur ${total} ${total > 1 ? "personnes" : "personne"}`,
     sortTitle: "Tri de la liste",
     sortName: "par nom de famille",
@@ -668,7 +673,7 @@ const messages: Translation = {
     italic: "Italique",
     removeLine: "Supprimer le trait",
     lineBendTitle: "Faites glisser pour déplacer le coude du trait",
-    emptyHint: "La vue est vide. Ajoutez une personne avec le bouton « + Personne… ».",
+    emptyHint: "La vue est vide. Ajoutez une première personne ou faites-la glisser depuis la liste de gauche.",
     help:
       "Ajoutez une personne en la faisant glisser depuis la liste à gauche. Déplacez les cases en les faisant glisser ; Maj+clic ou Maj+glisser en sélectionne plusieurs, les flèches déplacent la sélection. " +
       "Un double-clic ouvre la fiche ou modifie le commentaire. Suppr retire de la vue. Chaque modification est enregistrée aussitôt et peut être annulée (⌘Z).",

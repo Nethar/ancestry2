@@ -5,6 +5,9 @@ const persons = (n: number) => (n === 1 ? "person" : "people");
 
 const messages: Translation = {
   common: {
+    tip: "Tip",
+    gotIt: "Got it",
+    tipLater: "You can find this help under “?” at the bottom right.",
     close: "Close",
     done: "Done",
     cancel: "Cancel",
@@ -134,6 +137,8 @@ const messages: Translation = {
     addMale: "Add man",
     addFemale: "Add woman",
     addPersonSex: "Add a man or a woman",
+    noMatch: "Nothing matches your search.",
+    clearSearch: "Clear search",
     count: (shown, total) => `${shown} of ${total} ${persons(total)}`,
     sortTitle: "Sort the list",
     sortName: "by surname",
@@ -664,7 +669,7 @@ const messages: Translation = {
     italic: "Italic",
     removeLine: "Delete line",
     lineBendTitle: "Drag to move the bend of the line",
-    emptyHint: "The view is empty. Add a person with “+ Person…”.",
+    emptyHint: "The view is empty. Add the first person, or drag one from the list on the left.",
     help:
       "Drag a person from the list on the left to add them. Drag boxes to move them; Shift+click or Shift+drag selects several boxes, and the arrow keys move the selection. " +
       "Double-click opens the person or edits a comment. Delete removes it from the view. Every change is saved straight away and can be undone (⌘Z).",

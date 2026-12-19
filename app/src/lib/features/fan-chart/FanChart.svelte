@@ -248,7 +248,7 @@
     {#if data && data.slots.length === 1}
       <p class="empty-note">{tx().empty}</p>
     {/if}
-    <ZoomCorner {scale} onzoom={zoomCenter} onreset={() => zoomCenter(1 / scale)} onfit={fitAll} help={tx().hint} />
+    <ZoomCorner {scale} onzoom={zoomCenter} onreset={() => zoomCenter(1 / scale)} onfit={fitAll} help={tx().hint} tip="fan" />
   </div>
 </div>
 
