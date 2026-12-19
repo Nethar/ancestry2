@@ -509,6 +509,8 @@ const messages: Translation = {
     treeFrom: "Arbre à partir de cette personne",
     collapseAncestors: "Replier les ancêtres",
     showAncestors: "Afficher les ancêtres",
+    repeatedAncestor: (n: number) => `Ancêtre répété n° ${n} (implexe) : ses ancêtres figurent à la première case portant ce numéro`,
+    firstAncestor: (n: number) => `L’ancêtre n° ${n} apparaît plusieurs fois (implexe) ; ses ancêtres figurent ici`,
     collapseDescendants: "Replier les descendants",
     showDescendants: "Afficher les descendants",
     fitWindow: "Arbre entier dans la fenêtre",

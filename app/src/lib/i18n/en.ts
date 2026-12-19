@@ -505,6 +505,8 @@ const messages: Translation = {
     treeFrom: "Tree from this person",
     collapseAncestors: "Collapse ancestors",
     showAncestors: "Show ancestors",
+    repeatedAncestor: (n: number) => `Repeated ancestor no. ${n} (pedigree collapse): their ancestors are shown at the first box with this number`,
+    firstAncestor: (n: number) => `Ancestor no. ${n} appears more than once (pedigree collapse); their ancestors are shown here`,
     collapseDescendants: "Collapse descendants",
     showDescendants: "Show descendants",
     fitWindow: "Fit the whole tree",

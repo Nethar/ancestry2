@@ -403,3 +403,9 @@ export function boxGeometry(w: number, h: number, lineCount: number, portrait: b
     firstY: (h - textH) / 2 + 9,
   };
 }
+
+/** Barvy značek opakovaných předků (ztráta předků), střídají se podle čísla skupiny. */
+const DUP_COLORS = ["#d9480f", "#1c7ed6", "#2b8a3e", "#ae3ec9", "#e67700", "#0c8599", "#c2255c", "#5f3dc4"];
+export function dupColor(n: number): string {
+  return DUP_COLORS[(n - 1) % DUP_COLORS.length];
+}

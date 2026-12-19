@@ -43,6 +43,13 @@ export interface NodeBox {
   lines?: { text: string; bold?: boolean }[];
   /** Vlastní šířka boxu (proměnná šířka boxů), jinak `Layout.boxW`. */
   w?: number;
+  /**
+   * Ztráta předků: osoba je ve stromu víckrát (číslo skupiny od 1, stejné u všech
+   * jejích boxů, podle něj i barva značky).
+   */
+  dup?: number;
+  /** Další výskyt téže osoby: její předci jsou jen u prvního boxu se stejným `dup`. */
+  repeat?: boolean;
 }
 
 export interface Edge {
@@ -251,7 +258,32 @@ function bounds(nodes: NodeBox[], f: { boxW: number; boxH: number }) {
   return { minX, minY, width: maxX - minX, height: maxY - minY };
 }
 
+/** Osoby, které jsou v části stromu víckrát (ztráta předků), dostanou číslo skupiny. */
+function markDuplicates(nodes: NodeBox[]) {
+  const count = new Map<number, number>();
+  for (const n of nodes) count.set(n.person.id, (count.get(n.person.id) ?? 0) + 1);
+  const group = new Map<number, number>();
+  for (const n of nodes) {
+    if (count.get(n.person.id)! < 2) continue;
+    if (group.has(n.person.id)) n.repeat = true;
+    else group.set(n.person.id, group.size + 1);
+    n.dup = group.get(n.person.id);
+  }
+}
+
+/** Klíče spojnic musí být jedinečné (seznam ve stromu se podle nich kreslí). */
+function uniqueKeys(edges: Edge[]) {
+  const seen = new Set<string>();
+  for (const e of edges) {
+    let k = e.key;
+    for (let i = 2; seen.has(k); i++) k = `${e.key}~${i}`;
+    e.key = k;
+    seen.add(k);
+  }
+}
+
 function finish(nodes: NodeBox[], edges: Edge[], f: Frame): Layout {
+  uniqueKeys(edges);
   return {
     nodes,
     edges,
@@ -448,62 +480,64 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
     return { ps, family: f };
   }
 
-  const upCache = new Map<number, number>();
-  function upWidth(id: number, stack: Set<number>): number {
-    if (upCache.has(id)) return upCache.get(id)!;
-    if (stack.has(id)) return F.b(id);
+  /**
+   * Výskyt osoby v části předků se změřenou šířkou celé její větve. Měří se ve stejném
+   * pořadí, v jakém se pak kreslí (otec, jeho předci, matka …), takže při ztrátě předků
+   * se větev rozvine jen u prvního výskytu osoby a další výskyty jsou jen odkaz.
+   */
+  type Occ = { id: number; width: number; repeat: boolean; par: { ps: Occ[]; family: TreeFamily } | null };
+  const expanded = new Set<number>();
+  function measure(id: number, stack: Set<number>): Occ {
+    const par = stack.has(id) ? null : parentsOf(id);
+    if (!par) return { id, width: F.b(id), repeat: false, par: null };
+    if (expanded.has(id)) return { id, width: F.b(id), repeat: true, par: null };
+    expanded.add(id);
     stack.add(id);
-    const par = parentsOf(id);
-    let w = F.b(id);
-    if (par) {
-      // chybějícímu rodiči se místo nedrží: jediný rodič je přímo nad dítětem
-      const ws = par.ps.filter((p) => p !== null).map((p) => upWidth(p, stack));
-      w = Math.max(w, ws.reduce((a, b) => a + b, 0) + GU * (ws.length - 1));
-    }
+    // chybějícímu rodiči se místo nedrží: jediný rodič je přímo nad dítětem
+    const ps = par.ps.filter((p): p is number => p !== null).map((p) => measure(p, stack));
     stack.delete(id);
-    upCache.set(id, w);
-    return w;
+    const sum = ps.reduce((a, o) => a + o.width, 0) + GU * (ps.length - 1);
+    return { id, width: Math.max(F.b(id), sum), repeat: false, par: { ps, family: par.family } };
   }
 
   /**
-   * Umístí předky osoby, jejíž box je v generaci na u, v hloubce v. `kids` jsou
-   * středy boxů, ke kterým vedou spojnice od rodičů (osoba a případně její sourozenci).
+   * Umístí předky osoby (výskyt `occ`), jejíž box je v generaci na u, v hloubce v. `kids`
+   * jsou středy boxů, ke kterým vedou spojnice od rodičů (osoba a případně její sourozenci).
    */
-  function placeUp(id: number, u: number, v: number, node: NodeBox, stack: Set<number>, kids?: number[]) {
-    const par = parentsOf(id);
-    if (!par || stack.has(id)) return;
-    const { family } = par;
-    // chybějící rodič nezabírá místo (jediný rodič je přímo nad dítětem)
-    const ps = par.ps.filter((p): p is number => p !== null);
-    stack.add(id);
+  function placeUp(occ: Occ, u: number, v: number, node: NodeBox, kids?: number[], slot?: number) {
+    const par = occ.par;
+    if (!par) return;
+    const { family, ps } = par;
     node.parentsShown = true;
-    const centersOfKids = kids ?? [u + F.b(id) / 2];
+    const centersOfKids = kids ?? [u + F.b(occ.id) / 2];
     const anchor = (Math.min(...centersOfKids) + Math.max(...centersOfKids)) / 2;
-    const widths = ps.map((p) => upWidth(p, new Set()));
-    const total = widths.reduce((a, b) => a + b, 0) + GU * (widths.length - 1);
-    let u0 = anchor - total / 2;
+    const total = ps.reduce((a, o) => a + o.width, 0) + GU * (ps.length - 1);
+    // předci zabírají místo vyhrazené větvi (box osoby může být na jejím kraji)
+    let u0 = slot !== undefined ? slot + (occ.width - total) / 2 : anchor - total / 2;
     const pv = v - D - GD;
     const starts: number[] = [];
-    ps.forEach((p, i) => {
-      const bu = u0 + (widths[i] - F.b(p)) / 2;
-      u0 += widths[i] + GU;
+    ps.forEach((o, i) => {
+      // Partneři stojí těsně u sebe (otec na konci své větve, matka na začátku své),
+      // aby spojnice páru byla krátká a bylo vidět, kdo s kým tvoří pár.
+      const bu = ps.length === 2 ? (i === 0 ? u0 + o.width - F.b(o.id) : u0) : u0 + (o.width - F.b(o.id)) / 2;
+      const start = u0;
+      u0 += o.width + GU;
       starts.push(bu);
-      const n = addNode(p, bu, pv, { ancestor: true });
-      placeUp(p, bu, pv, n, stack);
+      const n = addNode(o.id, bu, pv, { ancestor: true });
+      placeUp(o, bu, pv, n, undefined, start);
     });
     const midV = pv + D / 2;
     let from: P;
     if (ps.length === 2) {
       // spojnice rodičů (svazek), z jejího středu spojnice k dětem
-      const a = starts[0] + F.b(ps[0]);
+      const a = starts[0] + F.b(ps[0].id);
       const b = starts[1];
-      edges.push({ key: `pu${id}`, d: F.path([[a, midV], [b, midV]]), union: true, family: family.id, mid: F.pt((a + b) / 2, midV) });
+      edges.push({ key: `pu${node.key}`, d: F.path([[a, midV], [b, midV]]), union: true, family: family.id, mid: F.pt((a + b) / 2, midV) });
       from = [(a + b) / 2, midV];
     } else {
-      from = [starts[0] + F.b(ps[0]) / 2, pv + D];
+      from = [starts[0] + F.b(ps[0].id) / 2, pv + D];
     }
-    edges.push({ key: `p${id}`, d: F.fork(from, pv + D, centersOfKids.map((k) => [k, v])) });
-    stack.delete(id);
+    edges.push({ key: `p${node.key}`, d: F.fork(from, pv + D, centersOfKids.map((k) => [k, v])) });
   }
 
   // sourozenci v generaci osoby (v pořadí z rodiny, tj. podle narození)
@@ -521,11 +555,12 @@ export function layoutTree(g: TreeGraph, opt: LayoutOptions): Layout {
       u += downWidth(c, new Set()) + GB;
     }
     rootNode = found ?? placeDown(g.root, u, 0, true);
-    placeUp(g.root, uOf.get(rootNode)!, 0, rootNode, new Set(), centers);
+    placeUp(measure(g.root, new Set()), uOf.get(rootNode)!, 0, rootNode, centers);
   } else {
     rootNode = placeDown(g.root, 0, 0, true);
-    placeUp(g.root, uOf.get(rootNode)!, 0, rootNode, new Set());
+    placeUp(measure(g.root, new Set()), uOf.get(rootNode)!, 0, rootNode);
   }
+  markDuplicates(nodes.filter((n) => n.root || n.ancestor));
 
   return finish(nodes, edges, F);
 }

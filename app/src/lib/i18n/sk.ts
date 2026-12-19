@@ -504,6 +504,8 @@ const messages: Translation = {
     treeFrom: "Strom od tejto osoby",
     collapseAncestors: "Zbaliť predkov",
     showAncestors: "Zobraziť predkov",
+    repeatedAncestor: (n: number) => `Opakovaný predok č. ${n} (strata predkov): jeho predkovia sú pri prvom boxe s týmto číslom`,
+    firstAncestor: (n: number) => `Predok č. ${n} je v strome viackrát (strata predkov), jeho predkovia sú tu`,
     collapseDescendants: "Zbaliť potomkov",
     showDescendants: "Zobraziť potomkov",
     fitWindow: "Celý strom do okna",
