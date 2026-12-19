@@ -1197,6 +1197,8 @@ pub fn run() {
             features::video::video_ffmpeg_start,
             features::video::video_ffmpeg_frame,
             features::video::video_ffmpeg_finish,
+            // ── Pátrání po předcích (features/research.rs) ──
+            features::research::online_search,
             // ── konec funkcí ──
         ])
         .build(context())

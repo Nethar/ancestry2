@@ -1,0 +1,1 @@
+Na kartě osoby přibylo tlačítko Hledat online: podle místa narození ukáže, který archiv má digitalizované matriky, a nabídne hledání na FamilySearch, MyHeritage, Geni a Kde jsme s vyplněným jménem a roky.
