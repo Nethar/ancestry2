@@ -1,7 +1,7 @@
 // Samostatné SVG stromu pro tisk a export: stejné rozvržení jako na obrazovce,
 // světlé barvy pro papír, písmo Noto Sans (je součástí programu) a portréty
 // odkazované jako „media:ID“ (obsah doplní jádro při převodu do PDF/PNG).
-import { LABEL_LINE } from "./boxStyle";
+import { boxGeometry, LABEL_LINE } from "./boxStyle";
 import { BOX_H as DEFAULT_H, BOX_W as DEFAULT_W, splitName, years, type Layout } from "./treeLayout";
 
 const PAD = 24;
@@ -70,22 +70,29 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
   for (const n of layout.nodes) {
     const p = n.person;
     const portrait = photo !== "none" && p.portrait !== null;
-    const [given, surname] = splitName(p.name, portrait);
+    const onTop = !!layout.portraitTop;
+    const [given, surname] = splitName(p.name, portrait && !onTop);
     const lines = (n.lines ?? [{ text: given }, { text: surname, bold: true }, { text: years(p) }]).filter((l) => l.text);
-    const tx = portrait ? 58 : 14;
-    const top = (BOX_H - (lines.length * 16 - 4)) / 2 + 9;
+    const geo = boxGeometry(n.w ?? BOX_W, BOX_H, lines.length, portrait, onTop);
+    const tx = geo.textX;
+    const top = geo.firstY;
+    const anchor = geo.anchor === "middle" ? ' text-anchor="middle"' : "";
     const bar = p.sex === "Male" ? "#4a86e8" : p.sex === "Female" ? "#e06c9f" : "#9aa1ab";
     out.push(`<g transform="translate(${n.x} ${n.y})">`);
     out.push(
       `<rect width="${n.w ?? BOX_W}" height="${BOX_H}" rx="8" fill="${esc(n.color ?? (n.root ? "#fffbe6" : "#ffffff"))}" stroke="${esc(n.border ?? (n.root ? "#c9a227" : "#b9bec6"))}" stroke-width="${n.root || n.border ? 2 : 1}"/>`,
     );
     out.push(`<rect x="0" y="8" width="4" height="${BOX_H - 16}" fill="${bar}"/>`);
-    if (portrait) {
+    if (geo.image) {
+      const im = geo.image;
       const id = `c${clip++}`;
       const href = opt.imageUrl ? opt.imageUrl(p.portrait!) : `media:${p.portrait}`;
-      out.push(`<clipPath id="${id}"><circle cx="30" cy="${BOX_H / 2}" r="20"/></clipPath>`);
+      const shape = im.round
+        ? `<circle cx="${im.x + im.w / 2}" cy="${im.y + im.h / 2}" r="${im.w / 2}"/>`
+        : `<rect x="${im.x}" y="${im.y}" width="${im.w}" height="${im.h}" rx="6"/>`;
+      out.push(`<clipPath id="${id}">${shape}</clipPath>`);
       out.push(
-        `<image href="${esc(href)}" xlink:href="${esc(href)}" x="10" y="${BOX_H / 2 - 20}" width="40" height="40" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice"${photo === "gray" ? ' filter="url(#gray)"' : ""}/>`,
+        `<image href="${esc(href)}" xlink:href="${esc(href)}" x="${im.x}" y="${im.y}" width="${im.w}" height="${im.h}" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice"${photo === "gray" ? ' filter="url(#gray)"' : ""}/>`,
       );
     }
     const ink = n.ink ? ` fill="${esc(n.ink)}"` : "";
@@ -95,8 +102,8 @@ export function treeSvg(layout: Layout, opt: TreeSvgOptions = {}): string {
       const y = top + i * 16;
       out.push(
         l.bold
-          ? `<text x="${tx}" y="${y}" font-size="14" font-weight="bold"${n.italic ? ' font-style="italic"' : ""}${ink || ' fill="#1d2025"'}>${esc(l.text)}</text>`
-          : `<text x="${tx}" y="${y}" font-size="12"${style}${ink || ' fill="#5f6670"'}>${esc(l.text)}</text>`,
+          ? `<text x="${tx}" y="${y}"${anchor} font-size="14" font-weight="bold"${n.italic ? ' font-style="italic"' : ""}${ink || ' fill="#1d2025"'}>${esc(l.text)}</text>`
+          : `<text x="${tx}" y="${y}"${anchor} font-size="12"${style}${ink || ' fill="#5f6670"'}>${esc(l.text)}</text>`,
       );
     });
     out.push(`</g>`);

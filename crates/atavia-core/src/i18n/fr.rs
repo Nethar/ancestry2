@@ -1492,6 +1492,12 @@ pub const TEXTS: &[(&str, &str)] = &[
         "import.own_parent",
         "La personne numéro {number} figurait dans le fichier comme son propre parent ; ce lien a été omis.",
     ),
+    ("sources.no_media", "L’image n’est plus dans l’arbre."),
+    (
+        "sources.no_event",
+        "Cet événement n’appartient pas à la personne.",
+    ),
+    ("history.source_image", "source avec image pour {name}"),
     ("sources.title_required", "Saisissez le titre de la source."),
     ("sources.no_source", "La source n’existe pas."),
     ("history.source_create", "ajout de la source {name}"),

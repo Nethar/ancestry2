@@ -49,3 +49,18 @@ pub(crate) fn source_merge(
 pub(crate) fn source_uses(id: SourceId, state: State<AppState>) -> Result<Vec<SourceUse>, UiError> {
     read_tree(&state, |s| s.source_uses(id))
 }
+
+/// Připojí obrázek z fotek rodokmenu jako pramen k události osoby (nebo k osobě obecně).
+#[tauri::command]
+pub(crate) fn source_cite_media(
+    person: i64,
+    event: Option<i64>,
+    source: SourceId,
+    page: String,
+    media: i64,
+    state: State<AppState>,
+) -> Result<Edited<()>, UiError> {
+    mutate(&state, |s| {
+        s.cite_with_media(person, event, source, &page, media)
+    })
+}

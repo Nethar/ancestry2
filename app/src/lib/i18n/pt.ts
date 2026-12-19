@@ -593,6 +593,8 @@ const messages: Translation = {
     color: "a cores",
     gray: "a preto e branco",
     none: "sem",
+    portraitTop: "em cima",
+    portraitTopTitle: "Retrato acima do nome: caixas mais estreitas e mais altas, uma árvore grande não fica tão larga",
     wedding: "Legenda do casamento junto ao casal",
     weddingLine: (n) => `Legenda do casamento, linha ${n}`,
     preview: "Pré-visualização",

@@ -18,6 +18,7 @@
     tokenName,
     UNION_TOKENS,
     type BoxStyle,
+    portraitOnTop,
   } from "./boxStyle";
   import type { NodeBox } from "./treeLayout";
 
@@ -117,7 +118,7 @@
     draft.wide = mode === "wide";
   }
   const preview = $derived.by(() => {
-    const person = { id: 0, name: "Jan Novák", sex: "Male" as const, living: false, birth: "12.3.1901", death: "5.11.1975", portrait: null };
+    const person = { id: 0, name: "Jan Novák", sex: "Male" as const, living: false, birth: "12.3.1901", death: "5.11.1975", portrait: 0 };
     const size = boxSize(draft);
     if (draft.auto) {
       const w = autoWidths([person], { people: new Map([[0, sample]]), unions: new Map() }, draft)?.get(0);
@@ -186,6 +187,7 @@
         <label class="check"><input type="radio" bind:group={draft.photo} value="color" /> {t().boxStyle.color}</label>
         <label class="check"><input type="radio" bind:group={draft.photo} value="gray" /> {t().boxStyle.gray}</label>
         <label class="check"><input type="radio" bind:group={draft.photo} value="none" /> {t().boxStyle.none}</label>
+        <label class="check" title={t().boxStyle.portraitTopTitle}><input type="checkbox" bind:checked={draft.portraitTop} disabled={draft.photo === "none"} /> {t().boxStyle.portraitTop}</label>
       </div>
 
       <fieldset>
@@ -217,7 +219,7 @@
       <span class="muted small">{t().boxStyle.preview}</span>
       <svg width={preview.boxW + 2} height={preview.boxH + 2 + (preview.wedding.length ? 44 : 0)} viewBox="0 0 {preview.boxW + 2} {preview.boxH + 2 + (preview.wedding.length ? 44 : 0)}">
         <g class="node Male" transform="translate(1 1)">
-          <TreeBox node={preview.node} w={preview.boxW} h={preview.boxH} photo={draft.photo} clipId="preview-clip" />
+          <TreeBox node={preview.node} w={preview.boxW} h={preview.boxH} photo={draft.photo} portraitTop={portraitOnTop(draft)} sample clipId="preview-clip" />
         </g>
         {#each preview.wedding as l, i}
           <text class="wlabel" x={preview.boxW / 2} y={preview.boxH + 18 + i * 14}>{l}</text>

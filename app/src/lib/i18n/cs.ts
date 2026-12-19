@@ -710,6 +710,9 @@ export const cs = {
     gray: "černobíle",
     /** Portrét: bez portrétu. */
     none: "bez",
+    /** Portrét nad řádky s údaji (zaškrtávátko za volbami portrétu). */
+    portraitTop: "nahoře",
+    portraitTopTitle: "Portrét nad jménem: boxy jsou užší a vyšší, strom s mnoha osobami se tolik neroztáhne do šířky",
     wedding: "Popisek svatby u partnerů",
     weddingLine: (n: number) => `Popisek svatby, řádek ${n}`,
     preview: "Náhled",

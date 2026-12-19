@@ -87,6 +87,8 @@ export interface Citation {
   /** Odkaz přímo na snímek se zápisem. */
   url: string;
   note: string;
+  /** Obrázek z fotek rodokmenu (výřez z matriky …). */
+  media?: number | null;
 }
 
 /** Osoba zapsaná u cizí události v roli (kmotr, svědek …). */

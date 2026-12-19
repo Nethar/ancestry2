@@ -19,6 +19,8 @@ export interface BoxStyle {
   /** Proměnná šířka boxů: každý box je široký podle svého textu (výchozí). */
   auto?: boolean;
   photo: PhotoMode;
+  /** Portrét nad řádky s údaji (užší a vyšší box), jinak vlevo vedle nich. */
+  portraitTop?: boolean;
   /** Šablona popisku svatby (nejvýš dva řádky); prázdná = bez popisku. */
   wedding: string[];
 }
@@ -103,6 +105,7 @@ export function normalizeStyle(raw: unknown): BoxStyle {
     // proměnná šířka je výchozí
     auto: s.auto === undefined ? true : !!s.auto,
     photo: s.photo === "gray" || s.photo === "none" ? s.photo : "color",
+    portraitTop: !!s.portraitTop,
     wedding: Array.isArray(s.wedding) ? s.wedding.filter((l) => typeof l === "string").slice(0, 2) : [],
   };
 }
@@ -129,8 +132,24 @@ export function saveTreeStyle(style: BoxStyle) {
   localStorage.setItem("treeBox", JSON.stringify(style));
 }
 
+/** Výška místa pro portrét nad řádky (okraj, portrét a mezera pod ním). */
+export const PORTRAIT_TOP_H = 72;
+
+/** Je portrét nad řádky s údaji? */
+export function portraitOnTop(style: Pick<BoxStyle, "photo" | "portraitTop">): boolean {
+  return !!style.portraitTop && style.photo !== "none";
+}
+
+/** Odsazení textu od levého okraje boxu: vedle portrétu, nebo jen za pruhem pohlaví. */
+function textInset(portrait: boolean, top: boolean): number {
+  return portrait && !top ? 58 : 14;
+}
+
 export function boxSize(style: BoxStyle): { boxW: number; boxH: number } {
-  return { boxW: style.wide ? 236 : BOX_W, boxH: Math.max(BOX_H, 18 + 16 * style.lines.length) };
+  const text = Math.max(BOX_H, 18 + 16 * style.lines.length);
+  // portrét nahoře: box je vyšší, ale nepotřebuje místo na portrét vedle textu
+  if (portraitOnTop(style)) return { boxW: style.wide ? 200 : 140, boxH: text + PORTRAIT_TOP_H - 8 };
+  return { boxW: style.wide ? 236 : BOX_W, boxH: text };
 }
 
 /** Šířka znaku popisku svatby (odhad pro rozvržení, písmo 10,5 bodu). */
@@ -187,7 +206,10 @@ export function autoWidths(people: PersonRef[], d: Details, style: BoxStyle): Ma
       const text = fillLine(l.text, (t) => personValue(p, f, t));
       if (text) w = Math.max(w, textWidth(text, !!l.bold));
     }
-    out.set(p.id, Math.round(Math.min(AUTO_MAX, Math.max(AUTO_MIN, w + (portrait ? 58 : 14) + 10))));
+    const top = portraitOnTop(style);
+    // text na střed: stejný okraj vlevo i vpravo
+    const room = top ? w + 28 + 10 : w + textInset(portrait, false) + 10;
+    out.set(p.id, Math.round(Math.min(AUTO_MAX, Math.max(top ? 72 : AUTO_MIN, room))));
   }
   return out;
 }
@@ -277,9 +299,11 @@ function cut(s: string, max: number): string {
 /** Řádky boxu osoby podle šablony, zkrácené na šířku boxu (`width`, jinak podle vzhledu). */
 export function personLines(p: PersonRef, f: Fields | undefined, style: BoxStyle, width?: number): BoxLine[] {
   const portrait = style.photo !== "none" && p.portrait !== null;
+  const top = portraitOnTop(style);
+  const inset = textInset(portrait, top) + (top ? 14 : 0);
   // box s proměnnou šířkou je na text změřený, zkracuje se jen nad největší šířkou
   if (width !== undefined && style.auto) {
-    const room = width - (portrait ? 58 : 14) - 6;
+    const room = width - inset - 6;
     return style.lines.map((l) => {
       let text = fillLine(l.text, (t) => personValue(p, f, t));
       while (text.length > 1 && textWidth(text, !!l.bold) > room) text = text.slice(0, -2) + "…";
@@ -287,7 +311,7 @@ export function personLines(p: PersonRef, f: Fields | undefined, style: BoxStyle
     });
   }
   const { boxW } = boxSize(style);
-  const room = (width ?? boxW) - (portrait ? 58 : 14) - 8;
+  const room = (width ?? boxW) - inset - 8;
   return style.lines.map((l) => {
     const text = fillLine(l.text, (t) => personValue(p, f, t));
     return { text: cut(text, Math.floor(room / (l.bold ? 7.8 : 6.4))), bold: l.bold };
@@ -339,6 +363,7 @@ export function decorate(layout: Layout, style: BoxStyle, d: Details): Layout {
   return {
     ...layout,
     photo: style.photo,
+    portraitTop: portraitOnTop(style),
     nodes: layout.nodes.map((n) => ({ ...n, lines: personLines(n.person, d.people.get(n.person.id), style, n.w ?? layout.boxW) })),
     edges: layout.edges.map((e) =>
       e.union && e.family !== undefined && e.mid ? { ...e, label: unionLines(d.unions.get(e.family), style, maxChars).filter((l) => l) } : e,
@@ -348,3 +373,33 @@ export function decorate(layout: Layout, style: BoxStyle, d: Details): Layout {
 
 /** Počet bodů na řádek popisku svatby (pro rozvržení na obrazovce i v SVG). */
 export const LABEL_LINE = 13;
+
+/** Rozmístění portrétu a řádků v boxu osoby (obrazovka i tisk/export SVG). */
+export interface BoxGeometry {
+  /** Portrét: kruh vedle textu, nebo obdélník se zaoblenými rohy nahoře. */
+  image: { x: number; y: number; w: number; h: number; round: boolean } | null;
+  textX: number;
+  anchor: "start" | "middle";
+  /** Účaří prvního řádku. */
+  firstY: number;
+}
+
+export function boxGeometry(w: number, h: number, lineCount: number, portrait: boolean, top: boolean): BoxGeometry {
+  const textH = lineCount * 16 - 4;
+  if (top) {
+    // portrét nahoře uprostřed, řádky pod ním na střed boxu (bez portrétu svisle uprostřed)
+    const area = portrait ? PORTRAIT_TOP_H - 6 : 0;
+    return {
+      image: portrait ? { x: w / 2 + 2 - 24, y: 9, w: 48, h: 58, round: false } : null,
+      textX: w / 2 + 2,
+      anchor: "middle",
+      firstY: area + (h - area - textH) / 2 + 9,
+    };
+  }
+  return {
+    image: portrait ? { x: 10, y: h / 2 - 20, w: 40, h: 40, round: true } : null,
+    textX: portrait ? 58 : 14,
+    anchor: "start",
+    firstY: (h - textH) / 2 + 9,
+  };
+}

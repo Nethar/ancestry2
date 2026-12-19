@@ -184,8 +184,14 @@ impl Out {
     }
 }
 
-/// Citace pramene (`SOUR @SR…@` se stranou, odkazem na snímek a poznámkou).
-fn write_citation(out: &mut Out, level: usize, c: &crate::sources::Citation) {
+/// Citace pramene (`SOUR @SR…@` se stranou, odkazem na snímek, poznámkou
+/// a obrázkem `OBJE`, pokud se obrázek exportuje: `media_ok`).
+fn write_citation(
+    out: &mut Out,
+    level: usize,
+    c: &crate::sources::Citation,
+    media_ok: &dyn Fn(i64) -> bool,
+) {
     out.raw(level, "SOUR", &format!("@SR{}@", c.source));
     if !c.page.is_empty() {
         out.line(level + 1, "PAGE", &c.page);
@@ -195,6 +201,11 @@ fn write_citation(out: &mut Out, level: usize, c: &crate::sources::Citation) {
     }
     if !c.note.is_empty() {
         out.line(level + 1, "NOTE", &c.note);
+    }
+    if let Some(m) = c.media
+        && media_ok(m)
+    {
+        out.raw(level + 1, "OBJE", &format!("@M{m}@"));
     }
 }
 
@@ -623,7 +634,7 @@ impl Store {
                 out.assoc(2, &w, "WITN", "_WITN");
             }
             for c in &citations {
-                write_citation(out, 2, c);
+                write_citation(out, 2, c, &|m| media.contains_key(&m));
             }
             if !rest.trim().is_empty() {
                 out.line(2, "NOTE", rest.trim());
@@ -774,7 +785,7 @@ impl Store {
                     }
                 }
                 for c in crate::sources::read_citations(conn, "person_id", *id)? {
-                    write_citation(&mut out, 1, &c);
+                    write_citation(&mut out, 1, &c, &|m| media.contains_key(&m));
                 }
                 if let Some(p) = portrait
                     && media.contains_key(p)
@@ -920,11 +931,13 @@ impl Store {
             export.families += 1;
         }
 
-        // Média; i soubory nepřipojené k žádné osobě, aby se exportem neztratily
+        // Média; i soubory nepřipojené k žádné osobě, aby se exportem neztratily,
+        // a obrázky u citací (záznam OBJE musí existovat, i když osoba exportovaná není)
         {
             let mut stmt = conn.prepare(
                 "SELECT id FROM media WHERE id NOT IN (SELECT media_id FROM media_link)
-                 AND id NOT IN (SELECT portrait_media_id FROM person WHERE portrait_media_id IS NOT NULL)",
+                 AND id NOT IN (SELECT portrait_media_id FROM person WHERE portrait_media_id IS NOT NULL)
+                 UNION SELECT media_id FROM citation WHERE media_id IS NOT NULL",
             )?;
             for id in stmt.query_map([], |r| r.get::<_, i64>(0))? {
                 let id = id?;

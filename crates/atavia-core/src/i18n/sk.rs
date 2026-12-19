@@ -1449,6 +1449,9 @@ pub const TEXTS: &[(&str, &str)] = &[
         "zlúčenie osoby {remove} do osoby {keep}",
     ),
     // prameny
+    ("sources.no_media", "Obrázok už v rodokmeni nie je."),
+    ("sources.no_event", "Udalosť pri tejto osobe nie je."),
+    ("history.source_image", "prameň s obrázkom pri osobe {name}"),
     ("sources.title_required", "Vyplňte názov prameňa."),
     ("sources.no_source", "Prameň neexistuje."),
     ("history.source_create", "nový prameň {name}"),

@@ -600,6 +600,8 @@ const messages: Translation = {
     color: "kolorowy",
     gray: "czarno-biały",
     none: "bez",
+    portraitTop: "u góry",
+    portraitTopTitle: "Portret nad imieniem: węższe i wyższe pola, duże drzewo nie rozciąga się tak bardzo wszerz",
     wedding: "Opis ślubu przy partnerach",
     weddingLine: (n) => `Opis ślubu, wiersz ${n}`,
     preview: "Podgląd",

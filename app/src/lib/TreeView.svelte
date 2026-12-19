@@ -641,7 +641,7 @@
             onpointerenter={() => hoverOn(n.key)}
             onpointerleave={hoverOff}
           >
-            <TreeBox node={n} w={n.w ?? boxW} h={boxH} photo={layout.photo} clipId="clip-{n.key}" />
+            <TreeBox node={n} w={n.w ?? boxW} h={boxH} photo={layout.photo} portraitTop={layout.portraitTop} clipId="clip-{n.key}" />
           </g>
           {@const h = handles(n, layout)}
           {#if n.hasParents && showUp && (n.root || n.ancestor)}

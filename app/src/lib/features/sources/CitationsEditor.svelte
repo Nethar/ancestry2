@@ -2,6 +2,7 @@
   // Prameny u události nebo osoby ve formuláři: pramen, strana a odkaz na snímek.
   import type { Citation } from "$lib/types";
   import NewSourceDialog from "./NewSourceDialog.svelte";
+  import CitationImage from "./CitationImage.svelte";
   import { sourceLabel, sourcesState } from "./state.svelte";
   import { tx } from "./texts";
 
@@ -32,6 +33,9 @@
 
 {#each citations ?? [] as c, i (i)}
   <div class="citation">
+    {#if c.media != null}
+      <CitationImage media={c.media} onerror={() => {}} onremove={() => (c.media = null)} />
+    {/if}
     <select value={String(c.source)} onchange={(e) => pick(c, e.currentTarget.value)} title={tx().sources}>
       {#if !sourcesState.list.some((s) => s.id === c.source)}<option value={String(c.source)}>{tx().choose}</option>{/if}
       {#each sourcesState.list as s (s.id)}<option value={String(s.id)}>{sourceLabel(s)}</option>{/each}

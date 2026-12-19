@@ -14,6 +14,8 @@
   import MediaPlayer from "./MediaPlayer.svelte";
   import FaceTagger from "../faces/FaceTagger.svelte";
   import { tx as faceTx } from "../faces/texts";
+  import CiteMediaDialog from "../sources/CiteMediaDialog.svelte";
+  import { tx as sourcesTx } from "../sources/texts";
   import {
     api,
     caption,
@@ -60,6 +62,8 @@
   let assigning = $state(false);
   let assignTo = $state<number | null>(null);
   let tagging = $state(false);
+  /** Okno „+ Pramen“: obrázek jako pramen k události osoby. */
+  let citing = $state(false);
   /** Okno programu soubor neumí přehrát (formát, chybějící kodek). */
   let unplayable = $state(false);
   $effect(() => {
@@ -202,7 +206,7 @@
 <svelte:window
   onkeydown={(e) => {
     const target = e.target as HTMLElement;
-    if (tagging || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
+    if (tagging || citing || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
     if (e.key === "ArrowLeft") go(-1);
     if (e.key === "ArrowRight") go(1);
   }}
@@ -238,6 +242,7 @@
           {#if isViewable(m)}
             <button onclick={() => (tagging = true)} title={faceTx().openTitle}>{faceTx().open}</button>
           {/if}
+          <button onclick={() => (citing = true)} title={sourcesTx().citeImageTitle}>{sourcesTx().citeImage}</button>
         </div>
       </div>
       <div class="fields">
@@ -311,6 +316,20 @@
     <button class="primary" onclick={close}>{t().common.close}</button>
   {/snippet}
 </Modal>
+
+{#if citing && detail}
+  <CiteMediaDialog
+    media={current}
+    persons={detail.persons}
+    {person}
+    {people}
+    onchanged={(edited) => {
+      onchanged(edited);
+      load();
+    }}
+    onclose={() => (citing = false)}
+  />
+{/if}
 
 {#if tagging && detail}
   <FaceTagger
