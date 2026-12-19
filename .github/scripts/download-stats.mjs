@@ -195,7 +195,20 @@ export function aggregate(snapshots) {
     }
   }
   const list = [...versions.values()].sort((x, y) => x.released.localeCompare(y.released));
-  return { updated: new Date().toISOString(), start, snapshots: snapshots.length, versions: list, checks, hourly };
+  const updated = new Date().toISOString();
+  for (const v of list) v.series = trimSeries(v.series, v.released, updated);
+  return { updated, start, snapshots: snapshots.length, versions: list, checks, hourly };
+}
+
+/**
+ * Stránka z řady počtů potřebuje jen první týden po vydání (počty za 1, 3 a 7 dní) a poslední
+ * dva dny (stažení za 24 hodin). Ostatní body se do stats.json nedávají, aby nerostl
+ * s každým snímkem; celá historie zůstává ve snímcích.
+ */
+export function trimSeries(series, released, now) {
+  const early = Date.parse(released) + 8 * 86400000;
+  const late = Date.parse(now) - 2 * 86400000;
+  return series.filter(([t], i) => i === series.length - 1 || Date.parse(t) <= early || Date.parse(t) >= late);
 }
 
 function build(dir) {
