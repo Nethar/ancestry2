@@ -32,6 +32,8 @@ const messages: Translation = {
     tree: "Drzewo",
     views: "Zestawienia",
     help: "Pomoc",
+    jump: "Szybki skok…",
+    jumpTitle: "Znajduje osobę lub funkcję programu po kilku literach",
     create: "Utwórz",
     printTree: "Drukuj drzewo…",
     printTreeTitle: "Drzewo wybranej osoby do druku albo jako PDF i obraz",

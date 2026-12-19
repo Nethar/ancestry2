@@ -23,6 +23,8 @@ export interface MenuActions {
   history: () => void;
   settings: () => void;
   feature: (f: Feature) => void;
+  /** Rychlý skok: najít osobu nebo funkci (Ctrl+K, ⌘K). */
+  jump: () => void;
   /** Přepne na strom a otevře jeho tisk a export. */
   printTree: () => void;
   /** Přepne na strom, druh Vějíř. */
@@ -44,7 +46,7 @@ export interface MenuState {
 }
 
 /** Zvláštní místa v rozložení. */
-type Slot = "-" | "#printTree" | "#fanChart" | "#biography" | "#new" | "#open" | "#recent" | "#saveAs" | "#close" | "#undo" | "#redo" | "#import" | "#export" | "#treeInfo" | "#history" | "#settings" | "#tools";
+type Slot = "-" | "#jump" | "#printTree" | "#fanChart" | "#biography" | "#new" | "#open" | "#recent" | "#saveAs" | "#close" | "#undo" | "#redo" | "#import" | "#export" | "#treeInfo" | "#history" | "#settings" | "#tools";
 
 /** Pořadí položek; "-" je oddělovač, ostatní řetězce jsou id funkcí. */
 const LAYOUT: Record<"file" | "tree" | "create" | "views" | "help", (Slot | string)[]> = {
@@ -57,7 +59,7 @@ const LAYOUT: Record<"file" | "tree" | "create" | "views" | "help", (Slot | stri
   ],
   // vše, co z rodokmenu něco vyrobí k tisku, ukázání nebo sdílení
   create: ["#printTree", "#fanChart", "-", "family-book", "#biography", "person-forms", "-", "web-export", "video-export"],
-  views: ["search", "-", "map", "timeline", "stats", "gaps", "anniversaries", "person-list", "#tools", "-", "date-calculator"],
+  views: ["#jump", "search", "-", "map", "timeline", "stats", "gaps", "anniversaries", "person-list", "#tools", "-", "date-calculator"],
   help: ["help-link", "help", "-", "update-check", "support", "-", "about"],
 };
 
@@ -139,6 +141,8 @@ export function buildMenus(s: MenuState, a: MenuActions): TopMenu[] {
         return [{ id: "settings", label: m.settings, shortcut: mod(","), accel: "CmdOrCtrl+,", action: a.settings }];
       case "#tools":
         return unplaced("tools");
+      case "#jump":
+        return [{ id: "jump", label: m.jump, title: m.jumpTitle, shortcut: mod("K"), action: a.jump }];
       case "#printTree":
         return [{ label: m.printTree, title: m.printTreeTitle, disabled: !s.hasTree, action: a.printTree }];
       case "#fanChart":

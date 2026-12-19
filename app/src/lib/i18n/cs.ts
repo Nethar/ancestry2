@@ -36,6 +36,8 @@ export const cs = {
     // nabídka s mapou, časovou osou, statistikou, výročími a seznamy osob
     views: "Přehledy",
     help: "Nápověda",
+    jump: "Rychlý skok…",
+    jumpTitle: "Najde osobu i funkci programu podle pár písmen",
     // nabídka s tiskem stromu, vějířem, knihou rodu, životopisem, formuláři, webem a výstupy pro sociální sítě
     create: "Vytvořit",
     printTree: "Tisk stromu…",
