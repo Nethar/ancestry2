@@ -47,10 +47,12 @@
       <span class="toc-group">Přehledy</span>
       <a href="#prehledy">Hledání, výročí, statistika</a>
       <a href="#mista">Místa a mapa</a>
+      <a href="#casova-osa">Časová osa</a>
       <span class="toc-group">Export</span>
       <a href="#gedcom">GEDCOM</a>
       <a href="#web">Webové stránky</a>
       <a href="#tabulka">Tabulka pro Excel</a>
+      <a href="#video">Video z rodokmenu</a>
       <span class="toc-group">Bezpečí dat</span>
       <a href="#ukladani">Ukládání</a>
       <a href="#zalohy">Zálohy</a>
@@ -82,13 +84,14 @@
         stáhne, nainstaluje a znovu se spustí. Nic dalšího stahovat ani instalovat nemusíte.</p>
 
       <h2 id="otevreni">Otevření rodokmenu</h2>
-      <figure class="fig"><a href="img/napoveda/start.webp"><img src="img/napoveda/start.webp" width="540" height="350" alt="Úvodní obrazovka s tlačítky Otevřít rodokmen a Nový rodokmen a se seznamem naposledy otevřených rodokmenů" loading="lazy" decoding="async" /></a></figure>
+      <figure class="fig"><a href="img/napoveda/start.webp"><img src="img/napoveda/start.webp" width="560" height="340" alt="Úvodní obrazovka s tlačítky Otevřít rodokmen a Nový rodokmen a se seznamem naposledy otevřených rodokmenů" loading="lazy" decoding="async" /></a></figure>
       <ol class="legend">
         <li>Tlačítkem <strong>Otevřít rodokmen…</strong> vyberete soubor s rodokmenem. Program otevře
           rodokmen ve formátu Atavia 2 (<code>.atavia</code>, z dřívějších verzí <code>.ancestry</code>) i rodokmen z Ancestry 1
           (<code>.rodz</code>, <code>.rodx</code>, <code>.rod</code>).</li>
-        <li>Rodokmeny, se kterými jste naposledy pracovali, otevřete jedním kliknutím. Křížkem vpravo
-          rodokmen ze seznamu odeberete (soubor zůstane na disku).</li>
+        <li>Rodokmeny, se kterými jste naposledy pracovali, otevřete jedním kliknutím. Pod názvem je
+          vidět i složka, takže rozlišíte dva rodokmeny stejného jména (třeba originál a zálohu).
+          Křížkem vpravo rodokmen ze seznamu odeberete (soubor zůstane na disku).</li>
         <li>Když tuto volbu zaškrtnete, program po spuštění rovnou otevře poslední rodokmen.
           Stejnou volbu najdete i v <a href="#nastaveni">Nastavení</a>.</li>
       </ol>
@@ -106,33 +109,35 @@
 
       <h2 id="okno">Hlavní okno</h2>
       <p>Nahoře v okně je hlavní lišta s nabídkami a tlačítky pro celý rodokmen:</p>
-      <figure class="fig"><a href="img/napoveda/lista.webp"><img src="img/napoveda/lista.webp" width="800" height="82" alt="Hlavní lišta programu s očíslovanými skupinami tlačítek" loading="lazy" decoding="async" /></a></figure>
+      <figure class="fig"><a href="img/napoveda/lista.webp"><img src="img/napoveda/lista.webp" width="800" height="57" alt="Hlavní lišta programu s očíslovanými skupinami tlačítek" loading="lazy" decoding="async" /></a></figure>
       <ol class="legend">
         <li>Nabídky <strong>Soubor</strong>, <strong>Rodokmen</strong>, <strong>Přehledy</strong>
           a <strong>Nápověda</strong> (viz níže).</li>
         <li>Zahnuté šipky <strong>Zpět</strong> a <strong>Znovu</strong>
           (viz <a href="#zpet">Zpět a znovu</a>).</li>
-        <li><strong>+ Muž</strong> a <strong>+ Žena</strong> přidají osobu bez vazeb,
-          <strong>Hledat</strong> skočí do hledání v seznamu osob.</li>
+        <li><strong>+ Muž</strong> a <strong>+ Žena</strong> založí novou osobu bez vazeb a jméno
+          rovnou napíšete do její karty. <strong>Hledat</strong> skočí do hledání v seznamu osob.</li>
         <li>Rovné šipky vás vrátí na osobu, kterou jste prohlíželi před chvílí, a zase zpět.</li>
         <li>Název rodokmenu a značka <strong>✓ Uloženo</strong>: všechny změny jsou už v souboru.</li>
         <li>Ozubené kolečko otevře <a href="#nastaveni">Nastavení</a>.</li>
       </ol>
       <p>V nabídkách je vše, co se týká celého rodokmenu:</p>
       <ul>
-        <li><strong>Soubor</strong>: nový, otevřít, naposledy otevřené a zavřít rodokmen,
+        <li><strong>Soubor</strong>: nový, otevřít, naposledy otevřené, uložit jako a zavřít rodokmen,
           <strong>Importovat</strong> (GEDCOM, spojení s jiným rodokmenem), <strong>Exportovat</strong>
-          (GEDCOM, webové stránky, tabulka, formuláře osob, kniha rodu), nový rodokmen z vybraných osob,
+          (GEDCOM, webové stránky, video, tabulka, formuláře osob, kniha rodu), nový rodokmen z vybraných osob,
           heslo k rodokmenu a nastavení.</li>
-        <li><strong>Rodokmen</strong>: údaje o rodokmenu (název, autor, souhrn, zálohy), historie změn,
+        <li><strong>Rodokmen</strong>: zpět a znovu, údaje o rodokmenu (název, autor, souhrn, zálohy), historie změn,
           prameny, místa, fotky a soubory, skupiny, názvy vlastních údajů, a úklid: kontrola rodokmenu,
           možné duplicity a hromadné mazání.</li>
-        <li><strong>Přehledy</strong>: hledání, mapa, statistika, výročí a kalendář, seznam osob
+        <li><strong>Přehledy</strong>: hledání, mapa, časová osa, statistika, výročí a kalendář, seznam osob
           po generacích a kalkulačka dat.</li>
         <li><strong>Nápověda</strong>: tato nápověda, tip dne, kontrola aktualizací, podpora programu
           a údaje o programu včetně čísla verze.</li>
       </ul>
-      <figure class="fig"><a href="img/napoveda/nabidky.webp"><img src="img/napoveda/nabidky.webp" width="892" height="382" alt="Otevřené nabídky Rodokmen, Přehledy a Nápověda" loading="lazy" decoding="async" /></a></figure>
+      <figure class="fig"><a href="img/napoveda/nabidky.webp"><img src="img/napoveda/nabidky.webp" width="907" height="455" alt="Otevřené nabídky Soubor, Rodokmen a Přehledy" loading="lazy" decoding="async" /></a></figure>
+      <p><strong>Na Macu</strong> jsou tytéž nabídky nahoře v systémové liště obrazovky, jak je na Macu
+        zvykem, spolu s nabídkami Úpravy a Okno.</p>
 
       <h2 id="karta">Karta osoby</h2>
       <figure class="fig"><a href="img/napoveda/okno.webp"><img src="img/napoveda/okno.webp" width="800" height="500" alt="Celé okno programu: hlavní lišta, seznam osob vlevo a karta vybrané osoby vpravo" loading="lazy" decoding="async" /></a></figure>
@@ -143,37 +148,55 @@
           <strong>podle příjmení</strong> (současného), <strong>podle rodného příjmení</strong> (vdané ženy
           tak najdete u rodiny, ze které pocházejí), podle narození, podle ID nebo podle vyplnění; šipka
           obrací pořadí. Kdo má jen jedno z příjmení, řadí se v obou případech podle něj. Ve stejné nabídce
-          lze u osob zobrazit ID a procento vyplnění.</li>
+          lze u osob zobrazit ID a procento vyplnění. Jména se řadí podle české abecedy (Č za C, Ch za H).</li>
         <li><strong>Záložky</strong> Karta osoby, Strom a Zobrazení.</li>
         <li><strong>Karta vybrané osoby:</strong> nahoře rodiče a sourozenci, uprostřed osoba s portrétem
           a tlačítky, níže události, partneři a děti, další údaje, poznámky, matriky a fotky.</li>
+        <li><strong>Údaje osoby</strong> upravujete přímo na kartě (viz <a href="#upravy">Úpravy osoby</a>).</li>
       </ol>
       <p>Kliknutím na kteréhokoli příbuzného přejdete na jeho kartu. Kliknutím na fotku ji zvětšíte.
-        Pod jménem jsou tlačítka <strong>Upravit</strong>, <strong>Shrnutí</strong>,
-        <strong>Příbuzní a vztahy</strong>, <strong>Životopis</strong>, <strong>Formulář</strong>
-        (k tisku a ručnímu doplnění) a <strong>Sloučit s…</strong> (když je osoba v rodokmenu dvakrát).</p>
+        Pod jménem jsou tlačítka <strong>Shrnutí</strong>,
+        <strong>Příbuzní a vztahy</strong>, <strong>Životopis</strong>, <strong>Video</strong>
+        (viz <a href="#video">Video z rodokmenu</a>), <strong>Formulář</strong>
+        (k tisku a ručnímu doplnění), <strong>Sloučit s…</strong> (když je osoba v rodokmenu dvakrát)
+        a <strong>Smazat osobu</strong>.</p>
+      <p>Na osobu v seznamu, na příbuzného na kartě i na osobu ve výsledcích hledání můžete klepnout
+        <strong>pravým tlačítkem</strong> myši. Nabídka otevře její kartu, ukáže ji ve stromu, přidá jí
+        rodiče, partnera nebo dítě, nebo ji smaže:</p>
+      <figure class="fig"><a href="img/napoveda/nabidka-osoby.webp"><img src="img/napoveda/nabidka-osoby.webp" width="400" height="290" alt="Nabídka po klepnutí pravým tlačítkem na osobu v seznamu" loading="lazy" decoding="async" /></a></figure>
       <p>Dole na kartě je <strong>ID</strong> osoby, krátké číslo, kterým se na ni můžete odkázat v poznámkách
         nebo na papíře. Odkazem <strong>změnit</strong> mu dáte vlastní hodnotu; ID musí být v rodokmenu jedinečné.
         Podle ID jde osobu i vyhledat.</p>
 
       <h2 id="upravy">Úpravy osoby</h2>
-      <p>Tlačítko <strong>Upravit</strong> na kartě otevře formulář osoby:</p>
-      <figure class="fig"><a href="img/napoveda/editor.webp"><img src="img/napoveda/editor.webp" width="800" height="696" alt="Formulář Upravit osobu s vyznačenými poli a tlačítkem Zavřít" loading="lazy" decoding="async" /></a></figure>
+      <p>Údaje osoby upravujete přímo na kartě, pod jménem a tlačítky. Stačí kliknout do políčka
+        a psát:</p>
+      <figure class="fig"><a href="img/napoveda/editor.webp"><img src="img/napoveda/editor.webp" width="800" height="526" alt="Údaje osoby na kartě s vyznačenými poli a tlačítkem kalendáře u data" loading="lazy" decoding="async" /></a></figure>
       <ol class="legend">
         <li>Příznak <strong>žijící</strong> (s vyplněným úmrtím nebo velmi starým datem narození se zruší sám)
-          a <strong>uzamčeno</strong>: u uzamčené osoby jde měnit jen jméno a pohlaví, takže ji
-          omylem nepřepíšete.</li>
+          a <strong>uzamčeno</strong>: uzamčenou osobu nejde změnit vůbec, políčka zešednou, takže ji
+          omylem nepřepíšete. Pro úpravy zrušte zaškrtnutí <strong>uzamčeno</strong>. Před smazáním
+          uzamčené osoby se program zeptá.</li>
         <li>Jméno a příjmení, vlevo a vpravo tituly. Při psaní titulu program nabízí obvyklé tituly
           i ty, které už v rodokmenu jsou. Tlačítkem <strong>+ Další jméno…</strong> přidáte rodné příjmení,
           příjmení po sňatku nebo přezdívku.</li>
         <li><strong>Portrét</strong> vyberete ze souboru na disku nebo z fotek, které už v rodokmenu jsou.</li>
-        <li><strong>Události</strong>: datum, místo a popis. Vedle data program ukáže den v týdnu.
+        <li><strong>Události</strong>: datum, místo a popis. Datum napíšete, nebo ho tlačítkem
+          s kalendářem vyberete z kalendáře (v jakémkoli roce). Vedle data program ukáže den v týdnu.
           Ke křtu zapíšete kmotry, k úmrtí příčinu, ke každé události pramen. Další události
           (křest, bydliště, povolání, vzdělání …) přidáte tlačítkem <strong>+ Přidat událost…</strong>.</li>
-        <li>Změny se uloží samy při zavření okna (tlačítkem <strong>Zavřít</strong>, křížkem, klávesou Esc i klikem vedle). Vrátit je jde tlačítkem <strong>Zpět</strong>.</li>
+        <li>Každá změna se <strong>uloží sama</strong>, jakmile políčko opustíte. Vrátit ji jde tlačítkem
+          <a href="#zpet">Zpět</a>.</li>
       </ol>
-      <p>Níže ve formuláři jsou další údaje (vyznání, národnost, kontakty, vlastní pole), poznámky,
-        matriky a prameny. Při psaní místa program nabízí místa, která už v rodokmenu jsou.</p>
+      <p>Níže na kartě jsou další údaje (vyznání, národnost, kontakty, vlastní pole), poznámky,
+        matriky a prameny. Při psaní místa program nabízí místa, která už v rodokmenu jsou. Přidané
+        prázdné políčko (třeba svědek nebo další jméno) počká, až ho vyplníte.</p>
+      <p>Kdo je zvyklý z Ancestry 1 upravovat osobu v samostatném okně, může v
+        <strong>Nastavení → Karta osoby</strong> úpravy na kartě vypnout. Na kartě se pak objeví tlačítko
+        <strong>Upravit</strong>, které otevře formulář osoby.</p>
+      <p>Stejně se chovají všechna okna, ve kterých se upravují údaje (svatba, prameny, fotky, komentáře,
+        vzhled boxů, Nastavení …): změny se uloží samy při zavření okna, tlačítkem <strong>Zavřít</strong>,
+        křížkem, klávesou <kbd>Esc</kbd> i klikem vedle.</p>
 
       <h2 id="pribuzni">Přidání příbuzných</h2>
       <p>Příbuzné přidáváte přímo na kartě osoby. Tlačítka se znaménkem „+“ jsou u každé skupiny:</p>
@@ -194,8 +217,12 @@
       <p>Když najedete myší na příbuzného, objeví se v jeho rohu malý křížek:</p>
       <figure class="fig"><a href="img/napoveda/odpojit.webp"><img src="img/napoveda/odpojit.webp" width="490" height="125" alt="Křížek v rohu dítěte, kterým se dítě odpojí z rodiny" loading="lazy" decoding="async" /></a></figure>
       <p>Křížek zruší jen vazbu (například dítě odpojí z rodiny), osoba v rodokmenu zůstane.
-        Celou osobu smažete ve formuláři tlačítkem <strong>Smazat osobu</strong>. I smazání jde
-        vrátit tlačítkem <a href="#zpet">Zpět</a>.</p>
+        Celou osobu smažete tlačítkem <strong>Smazat osobu</strong> na kartě nebo z nabídky pravého
+        tlačítka myši. Program se neptá a osobu smaže hned; dole v okně se ukáže oznámení
+        s tlačítkem <strong>Zpět</strong>, kterým smazání vrátíte:</p>
+      <figure class="fig"><a href="img/napoveda/smazano.webp"><img src="img/napoveda/smazano.webp" width="319" height="69" alt="Oznámení Smazáno s tlačítkem Zpět" loading="lazy" decoding="async" /></a></figure>
+      <p>Stejně se mažou zobrazení, fotky, skupiny, prameny i místa. Smazání jde vrátit i později
+        přes <a href="#zpet">Zpět</a> nebo historii změn.</p>
 
       <h2 id="fotky">Fotky a dokumenty</h2>
       <p>Ke každé osobě můžete vložit portrét, fotky, dokumenty a další soubory. Na kartě osoby jsou dole
@@ -225,11 +252,11 @@
         upozorní. Rozdíl mezi dvěma daty nebo den v týdnu spočítá <strong>Přehledy → Kalkulačka dat</strong>.</p>
 
       <h2 id="kontrola">Kontrola údajů</h2>
-      <p>Formulář průběžně upozorňuje na data, která nedávají smysl (31.2., rok 148), a na časové
+      <p>Karta osoby průběžně upozorňuje na data, která nedávají smysl (31.2., rok 148), a na časové
         rozpory: úmrtí před narozením, věk přes 120 let, rodič mladší než dítě nebo zemřelý před
         jeho narozením, sňatek před narozením nebo po smrti partnera. Podezřelé pole se obarví žlutě
         a pod ním je vysvětlení:</p>
-      <figure class="fig"><a href="img/napoveda/kontrola.webp"><img src="img/napoveda/kontrola.webp" width="800" height="231" alt="Upozornění ve formuláři: Pohřeb je dřív než úmrtí" loading="lazy" decoding="async" /></a></figure>
+      <figure class="fig"><a href="img/napoveda/kontrola.webp"><img src="img/napoveda/kontrola.webp" width="800" height="231" alt="Upozornění u události: Pohřeb je dřív než úmrtí" loading="lazy" decoding="async" /></a></figure>
       <p>U přibližných dat program počítá s rezervou. Upozornění uložení nebrání, je to jen pomoc.
         Celý rodokmen najednou zkontroluje <strong>Rodokmen → Kontrola rodokmenu…</strong>;
         když je vše v pořádku, napíše, že se nenašly žádné rozpory. Meze kontrol (třeba nejvyšší věk)
@@ -300,18 +327,28 @@
 
       <h2 id="prehledy">Hledání, výročí, statistika</h2>
       <p>Přehledy nad celým rodokmenem najdete v nabídce <strong>Přehledy</strong>:</p>
-      <figure class="fig"><a href="img/napoveda/prehledy.webp"><img src="img/napoveda/prehledy.webp" width="288" height="265" alt="Otevřená nabídka Přehledy" loading="lazy" decoding="async" /></a></figure>
+      <figure class="fig"><a href="img/napoveda/prehledy.webp"><img src="img/napoveda/prehledy.webp" width="276" height="288" alt="Otevřená nabídka Přehledy" loading="lazy" decoding="async" /></a></figure>
       <h3 id="hledani">Hledání</h3>
-      <p><strong>Přehledy → Hledat…</strong> hledá ve jménech, místech, povoláních, poznámkách i dalších
-        údajích. Zaškrtnutím vyberete, kde se má hledat (<strong>Vybrat vše</strong> zaškrtne vše).
-        Při více slovech musí osoba obsahovat všechna. Na záložce <strong>Data</strong> hledáte
-        podle data, například všechny narozené mezi lety 1850 a 1900.</p>
-      <figure class="fig"><a href="img/napoveda/hledat.webp"><img src="img/napoveda/hledat.webp" width="800" height="678" alt="Okno Hledat: hledání slov kovář Telč našlo dvě osoby" loading="lazy" decoding="async" /></a></figure>
+      <p><strong>Přehledy → Hledat…</strong> se otevře v levém sloupci místo seznamu osob. Hledá ve jménech,
+        místech, povoláních, poznámkách i dalších údajích. Pod <strong>Hledat v</strong> zaškrtnete, kde se
+        má hledat (<strong>Vybrat vše</strong> zaškrtne vše). Při více slovech musí osoba obsahovat všechna.
+        Na záložce <strong>Data</strong> hledáte podle data, například všechny narozené mezi lety 1850 a 1900.</p>
+      <figure class="fig"><a href="img/napoveda/hledat.webp"><img src="img/napoveda/hledat.webp" width="800" height="500" alt="Hledání v levém sloupci: slovo Telč našlo pět osob, vpravo je karta vybrané z nich" loading="lazy" decoding="async" /></a></figure>
+      <ol class="legend">
+        <li>Co hledáte, potvrdíte klávesou Enter nebo tlačítkem <strong>Hledat</strong>.</li>
+        <li>Výsledky i s údaji, ve kterých se slovo našlo.</li>
+        <li>Klepnutím na výsledek se vpravo ukáže karta osoby a výsledky zůstanou, takže můžete
+          procházet jednu osobu po druhé.</li>
+        <li>Křížkem se vrátíte k seznamu osob.</li>
+      </ol>
+      <p>Stejně v levém sloupci se otevírají i <strong>Výročí a kalendář</strong>,
+        <strong>Kontrola rodokmenu</strong> a <strong>Možné duplicity</strong>. Mapa, časová osa
+        a seznam osob po generacích si po přechodu na osobu pamatují, kde jste skončili.</p>
       <h3 id="vyroci">Výročí a kalendář</h3>
       <p><strong>Přehledy → Výročí a kalendář</strong> ukáže narozeniny, výročí svateb a úmrtí v měsíci.
         Na další záložce vytvoříte kalendář výročí do PDF nebo soubor pro kalendář v telefonu.
         Program může na blížící se výročí upozornit při otevření rodokmenu.</p>
-      <figure class="fig"><a href="img/napoveda/vyroci.webp"><img src="img/napoveda/vyroci.webp" width="800" height="457" alt="Okno Výročí a kalendář se seznamem výročí v prosinci" loading="lazy" decoding="async" /></a></figure>
+      <figure class="fig"><a href="img/napoveda/vyroci.webp"><img src="img/napoveda/vyroci.webp" width="800" height="500" alt="Výročí a kalendář v levém sloupci se seznamem výročí v březnu" loading="lazy" decoding="async" /></a></figure>
       <h3 id="statistika">Statistika</h3>
       <p><strong>Přehledy → Statistika</strong> spočítá osoby, generace a sňatky, nejstarší a nejmladší
         osoby, průměrnou délku života, nejčastější jména a další zajímavosti. Výsledek jde vytisknout
@@ -328,19 +365,48 @@
       <h2 id="mista">Místa a mapa</h2>
       <p><strong>Rodokmen → Správa míst…</strong> ukáže všechna místa v rodokmenu a kolikrát se
         používají. U místa zapíšete nadřazené místo (obec leží v okrese), souřadnice, historické
-        nebo cizojazyčné názvy (Mährisch Ostrau) a varianty jednoho místa sloučíte.
-        Tlačítko <strong>Doplnit souřadnice…</strong> je navrhne podle seznamu obcí ČR a SR:</p>
-      <figure class="fig"><a href="img/napoveda/mista.webp"><img src="img/napoveda/mista.webp" width="800" height="588" alt="Okno Správa míst s návrhy souřadnic podle seznamu obcí" loading="lazy" decoding="async" /></a></figure>
-      <p>Jisté návrhy jsou zaškrtnuté, u obcí stejného jména rozhodnete sami. Místa se souřadnicemi
-        pak ukáže <strong>Přehledy → Mapa…</strong>, i se šipkami, kam se osoby stěhovaly:</p>
-      <figure class="fig"><a href="img/napoveda/mapa.webp"><img src="img/napoveda/mapa.webp" width="800" height="721" alt="Mapa s místy rodokmenu a šipkami stěhování" loading="lazy" decoding="async" /></a></figure>
+        nebo cizojazyčné názvy (Mährisch Ostrau) a varianty jednoho místa sloučíte.</p>
+      <figure class="fig"><a href="img/napoveda/mista.webp"><img src="img/napoveda/mista.webp" width="800" height="696" alt="Okno Správa míst: u místa Telč č.p. 17 program navrhuje obec Telč" loading="lazy" decoding="async" /></a></figure>
+      <ol class="legend">
+        <li><strong>Kde to je?</strong> Program podle seznamu obcí ČR a SR navrhne obec, ke které místo
+          patří. Stačí ji potvrdit tlačítkem <strong>Ano, je to …</strong>, vybrat jinou obec stejného jména,
+          nebo místo nechat bez polohy. Návrh jde ověřit na mapy.com.</li>
+        <li>Místo s číslem domu, například „Sloupnice 303“ nebo „Telč č.p. 17“, dostane souřadnice své
+          obce a jde ho rovnou zařadit pod ni.</li>
+        <li>Přesnou polohu domu v Česku najde na požádání registr adres ČÚZK přes internet.
+          Odešle se jen název místa.</li>
+        <li><strong>Doplnit souřadnice…</strong> navrhne souřadnice všem místům naráz. Jisté návrhy jsou
+          zaškrtnuté, u obcí stejného jména rozhodnete sami.</li>
+      </ol>
+      <p>Rozepsané údaje místa se uloží samy. Místa se souřadnicemi pak ukáže
+        <strong>Přehledy → Mapa…</strong>, i se šipkami, kam se osoby stěhovaly. Klepnutím na místo
+        zobrazíte osoby a události, které se ho týkají; místo bez souřadnic otevře rovnou Správu míst.</p>
+      <figure class="fig"><a href="img/napoveda/mapa.webp"><img src="img/napoveda/mapa.webp" width="800" height="687" alt="Mapa s místy rodokmenu do roku 1930 a šipkami stěhování" loading="lazy" decoding="async" /></a></figure>
+      <ol class="legend">
+        <li>Zaškrtnutím <strong>do roku</strong> a posuvníkem ukážete jen události a stěhování do zvoleného roku.</li>
+        <li>Tlačítko <strong>▶</strong> přehraje vývoj rodiny po letech.</li>
+      </ol>
+
+      <h2 id="casova-osa">Časová osa</h2>
+      <p><strong>Přehledy → Časová osa…</strong> nakreslí životy osob jako úsečky na ose let, seřazené
+        po rodinách. V pozadí jsou české historické události (války, epidemie, zrušení roboty …),
+        takže hned vidíte, co kdo zažil.</p>
+      <figure class="fig"><a href="img/napoveda/casova-osa.webp"><img src="img/napoveda/casova-osa.webp" width="800" height="696" alt="Časová osa s životy předků a potomků a historickými událostmi" loading="lazy" decoding="async" /></a></figure>
+      <ol class="legend">
+        <li>Které osoby ukázat: celý rodokmen, vybranou osobu s předky nebo potomky, nebo skupinu.</li>
+        <li>Tlačítky <strong>−</strong> a <strong>+</strong> osu zúžíte nebo roztáhnete, vedle nastavíte výšku řádků.</li>
+        <li><strong>Události…</strong>: historické události zapnete nebo vypnete a přidáte vlastní
+          (třeba požár obce nebo stavbu kostela).</li>
+        <li>Osu vytisknete, uložíte do PDF nebo jako obrázek.</li>
+        <li>Klepnutím na jméno přejdete na osobu. Světlejší konce úseček jsou odhady, když chybí datum.</li>
+      </ol>
 
       <h2 id="gedcom">GEDCOM</h2>
       <p>GEDCOM je společný formát programů na rodokmeny. Přes <strong>Soubor → Importovat → GEDCOM…</strong>
         načtete soubor <code>.ged</code> z jiného programu (verze 5.5, 5.5.1 i 7.0, také zabalený
         do zipu nebo GEDZIP). Program si poradí i se staršími kódováními a na konci ukáže,
         co případně nepřevedl.</p>
-      <figure class="fig"><a href="img/napoveda/export-menu.webp"><img src="img/napoveda/export-menu.webp" width="552" height="372" alt="Otevřená nabídka Soubor s podnabídkou Exportovat" loading="lazy" decoding="async" /></a></figure>
+      <figure class="fig"><a href="img/napoveda/export-menu.webp"><img src="img/napoveda/export-menu.webp" width="542" height="437" alt="Otevřená nabídka Soubor s podnabídkou Exportovat" loading="lazy" decoding="async" /></a></figure>
       <p>Přes <strong>Soubor → Exportovat → GEDCOM…</strong> rodokmen uložíte pro jiné programy:</p>
       <figure class="fig"><a href="img/napoveda/gedcom.webp"><img src="img/napoveda/gedcom.webp" width="574" height="506" alt="Okno Export GEDCOM s volbou verze a fotek" loading="lazy" decoding="async" /></a></figure>
       <p>Zvolíte verzi 5.5.1 (nejrozšířenější) nebo 7.0, zda se mají přibalit fotky a dokumenty
@@ -364,13 +430,32 @@
       <p>Vlevo zaškrtnete sloupce (jména, data, místa, rodiče, partneři a další údaje), šipkami
         nahoře změníte jejich pořadí. Vpravo hned vidíte náhled tabulky.</p>
 
+      <h2 id="video">Video z rodokmenu</h2>
+      <p>Tlačítko <strong>Video</strong> na kartě osoby (nebo <strong>Soubor → Exportovat → Video
+        z rodokmenu…</strong>) vytvoří krátké animované video, které můžete poslat rodině nebo sdílet
+        na sociálních sítích:</p>
+      <figure class="fig"><a href="img/napoveda/video.webp"><img src="img/napoveda/video.webp" width="800" height="670" alt="Okno Video z rodokmenu s náhledem rostoucího stromu" loading="lazy" decoding="async" /></a></figure>
+      <ol class="legend">
+        <li>Co video ukáže: <strong>Rodokmen roste</strong> (od osoby vyrůstají větve k předkům),
+          <strong>Životní příběh</strong> (narození, svatba, děti a fotky na časové ose),
+          <strong>Cesta rodiny</strong> (místa předků na mapě a stěhování) nebo
+          <strong>Rodina v číslech</strong>. Vlevo hned běží náhled.</li>
+        <li>Formát: na výšku pro Reels, TikTok a příběhy, 4:5 nebo čtverec pro příspěvky, na šířku pro YouTube.
+          Dál zvolíte nadpis, počet generací a co ukázat u žijících osob.</li>
+        <li><strong>Uložit video…</strong> uloží soubor MP4. Video je bez zvuku, hudbu si přidáte přímo
+          v aplikaci sociální sítě.</li>
+      </ol>
+      <p>Cesta rodiny potřebuje u míst souřadnice. Kolik jich chybí, okno napíše a odkazem otevře
+        <a href="#mista">Správu míst</a>.</p>
+
       <h2 id="ukladani">Ukládání</h2>
       <p>Rodokmen ve formátu Atavia 2 se ukládá sám: každá změna se hned zapíše do souboru.
         V liště to ukazuje zelená značka <strong>✓ Uloženo</strong>. Tlačítko Uložit proto
         není potřeba a o práci nepřijdete ani při výpadku proudu.</p>
       <p>Nový nebo převedený rodokmen ještě soubor nemá. V liště je u něj tlačítko
-        <strong>Uložit…</strong>, kterým zvolíte, kam se uloží. Kopii rodokmenu do jiného souboru
-        uložíte v <strong>Rodokmen → Údaje o rodokmenu</strong>.</p>
+        <strong>Uložit…</strong>, kterým zvolíte, kam se uloží. <strong>Soubor → Uložit jako…</strong>
+        uloží rodokmen do jiného souboru a dál pracujete s ním. Kopii, se kterou se dál nepracuje,
+        uložíte v <strong>Rodokmen → Údaje o rodokmenu</strong> tlačítkem <strong>Uložit kopii jako…</strong>.</p>
 
       <h2 id="zalohy">Zálohy</h2>
       <p>Program si při práci sám dělá zálohy rodokmenu. Najdete je v <strong>Rodokmen → Údaje
@@ -391,6 +476,7 @@
       <h2 id="zpet">Zpět a znovu</h2>
       <p>Zahnutými šipkami <strong>Zpět</strong> a <strong>Znovu</strong> vlevo v liště vrátíte nebo znovu
         provedete jakoukoli úpravu, i smazání osoby. Po najetí myší tlačítko ukáže, co vrátí.
+        Zpět a Znovu najdete i v nabídce <strong>Rodokmen</strong>.
         <strong>Rodokmen → Historie změn…</strong> vypíše všechny kroky:</p>
       <figure class="fig"><a href="img/napoveda/historie.webp"><img src="img/napoveda/historie.webp" width="574" height="387" alt="Okno Historie změn se seznamem úprav" loading="lazy" decoding="async" /></a></figure>
       <p>Kliknutím na řádek se vrátíte ke kterémukoli kroku. Historie platí do zavření rodokmenu,
