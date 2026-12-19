@@ -159,6 +159,25 @@ test("portrét z fotky v rodokmenu", async () => {
   await el(By.css('section.person .portrait img[src*="media"]'));
 });
 
+test("portrét jde odebrat i při úpravách přímo na kartě", async () => {
+  await driver.executeScript(
+    `localStorage.setItem("cardEditInline", "1");
+     window.dispatchEvent(new StorageEvent("storage", { key: "cardEditInline" }));`,
+  );
+  const portrait = By.css(".card-editor .portrait-editor img");
+  await el(portrait);
+  await click(By.xpath("//div[contains(@class,'card-editor')]//div[contains(@class,'portrait-editor')]//button[normalize-space(.)='Odebrat']"));
+  await gone(portrait);
+  // po uložení se data karty načtou znovu: portrét se nesmí vrátit
+  await driver.sleep(1500);
+  assert.equal((await driver.findElements(portrait)).length, 0, "portrét se po uložení vrátil");
+  await el(By.xpath("//div[contains(@class,'card-editor')]//button[normalize-space(.)='Vybrat obrázek…']"));
+  await driver.executeScript(
+    `localStorage.setItem("cardEditInline", "0");
+     window.dispatchEvent(new StorageEvent("storage", { key: "cardEditInline" }));`,
+  );
+});
+
 test("správce souborů: odkazovaný soubor chybí a přepojí se", async () => {
   const linked = path.join(dir, "matrika.pdf");
   writeFileSync(linked, "%PDF-1.4 syntetický");

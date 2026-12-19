@@ -1,0 +1,1 @@
+Odebrání portrétu při úpravách přímo na kartě už funguje (portrét se nevracel zpátky).
