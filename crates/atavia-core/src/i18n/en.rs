@@ -998,6 +998,8 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("datehint.period_from", "period starting {date}"),
     ("datehint.period_to", "period ending {date}"),
     // ── GEDCOM ──
+    ("gedcom.assoc.godparent", "Godparent"),
+    ("gedcom.assoc.other", "Association"),
     ("gedcom.encoding", "The file was encoded in {encoding}."),
     (
         "gedcom.person_twice",

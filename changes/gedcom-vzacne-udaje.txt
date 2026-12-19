@@ -1,0 +1,3 @@
+Import GEDCOM převezme kmotra zapsaného přímo u osoby ke křtu a ostatní vztahy, třeba poručníka, zapíše do poznámky.
+Bydliště, sčítání lidu a fotky zapsané u celé rodiny se při importu GEDCOM přiřadí oběma partnerům.
+Při importu balíčku GEDZIP se fotky vloží do rodokmenu i se zaškrtnutou volbou jen odkazů, protože na disku nejsou.

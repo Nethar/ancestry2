@@ -1084,6 +1084,8 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("datehint.period_from", "začiatok obdobia: {date}"),
     ("datehint.period_to", "koniec obdobia: {date}"),
     // ── GEDCOM ──
+    ("gedcom.assoc.godparent", "Krstný rodič"),
+    ("gedcom.assoc.other", "Vzťah"),
     ("gedcom.encoding", "Súbor bol v kódovaní {encoding}."),
     (
         "gedcom.person_twice",

@@ -1104,6 +1104,8 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("gdate.between", "entre {from} et {to}"),
     ("gdate.from", "de {date}"),
     ("gdate.to", "jusqu'à {date}"),
+    ("gedcom.assoc.godparent", "Parrain/marraine"),
+    ("gedcom.assoc.other", "Relation"),
     ("gedcom.encoding", "Le fichier était encodé en {encoding}."),
     (
         "gedcom.person_twice",

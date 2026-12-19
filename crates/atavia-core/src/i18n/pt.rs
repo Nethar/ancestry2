@@ -1035,6 +1035,8 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("gdate.from", "de {date}"),
     ("gdate.to", "até {date}"),
     // ── GEDCOM ──
+    ("gedcom.assoc.godparent", "Padrinho/madrinha"),
+    ("gedcom.assoc.other", "Relação"),
     (
         "gedcom.encoding",
         "O ficheiro estava na codificação {encoding}.",

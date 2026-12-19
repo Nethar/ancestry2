@@ -1149,6 +1149,8 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("datehint.period_to", "konec období: {date}"),
     // ── import a export GEDCOM ──
     // upozornění po importu
+    ("gedcom.assoc.godparent", "Kmotr"),
+    ("gedcom.assoc.other", "Vztah"),
     ("gedcom.encoding", "Soubor byl v kódování {encoding}."),
     (
         "gedcom.person_twice",

@@ -476,7 +476,9 @@ impl<'a> Ctx<'a> {
             .map(|c| self.note_text(c))
             .collect::<Vec<_>>()
             .join("\n");
-        let data = if self.opts.media_as_links || path.starts_with("http") {
+        // v balíčku GEDZIP soubory na disku nejsou, takže se vloží vždy
+        let packed = matches!(self.media_src, MediaSource::Files(_));
+        let data = if (self.opts.media_as_links && !packed) || path.starts_with("http") {
             None
         } else {
             self.media_src.read(&path)
@@ -833,6 +835,9 @@ impl Store {
             let mut contacts: Vec<(&str, String)> = Vec::new();
             let mut portrait: Option<i64> = None;
             let mut media_links: Vec<i64> = Vec::new();
+            // vztahy k jiným osobám zapsané přímo u osoby (ASSO), zpracují se po událostech
+            let mut person_assoc: Vec<&Node> = Vec::new();
+            let mut baptism: Option<i64> = None;
             let mut person_sources: Vec<&Node> = Vec::new();
 
             for c in &rec.children {
@@ -848,6 +853,7 @@ impl Store {
                         }
                     }
                     "SOUR" => person_sources.push(c),
+                    "ASSO" => person_assoc.push(c),
                     "OBJE" => {
                         if let Some((m, prim)) = ctx.media(&w, c)? {
                             if prim && portrait.is_none() {
@@ -988,6 +994,9 @@ impl Store {
                             &desc.join("\n"),
                             marked_primary(c),
                         )?;
+                        if kind == EventKind::Baptism && baptism.is_none() {
+                            baptism = Some(ev);
+                        }
                         w.detail(ev, "cause", c.value_of("CAUS"))?;
                         for s in c.children_with("SOUR") {
                             ctx.cite(&w, s, "event_id", ev)?;
@@ -1031,6 +1040,41 @@ impl Store {
                                 media_links.push(m);
                             }
                         }
+                    }
+                }
+            }
+            // kmotr u osoby patří ke křtu, ostatní vztahy (poručník, přítel …) do poznámky
+            for a in person_assoc {
+                let role = assoc_role(a);
+                let name = assoc_name(a);
+                if name.is_empty() {
+                    continue;
+                }
+                let godparent =
+                    role.contains("godp") || role.contains("kmot") || role.contains("pate");
+                match baptism {
+                    Some(ev) if godparent => {
+                        w.detail(ev, "godparent", &name)?;
+                        if let Some(p) = a.pointer() {
+                            links.push((ev, "godparent", name, p.to_string()));
+                        }
+                    }
+                    _ => {
+                        let phrase = a.value_of("PHRASE").trim();
+                        let label = if !phrase.is_empty() {
+                            phrase.to_string()
+                        } else if godparent {
+                            tr!("gedcom.assoc.godparent")
+                        } else if role.is_empty() || role == "other" {
+                            tr!("gedcom.assoc.other")
+                        } else {
+                            let mut r = role.replace('_', " ");
+                            if let Some(f) = r.get(..1) {
+                                r = f.to_uppercase() + &r[1..];
+                            }
+                            r
+                        };
+                        notes.push(format!("{label}: {name}"));
                     }
                 }
             }
@@ -1124,6 +1168,8 @@ impl Store {
             let fam = w.tx.last_insert_rowid();
             fam_ids.insert(fx, fam);
             let mut partner_notes: Vec<String> = Vec::new();
+            // fotky u rodiny a jejích událostí dostanou oba partneři
+            let mut family_media: Vec<i64> = Vec::new();
             for c in &rec.children {
                 let tag = c.tag.as_str();
                 match tag {
@@ -1134,6 +1180,78 @@ impl Store {
                         let s = ctx.source_text(c);
                         if !s.is_empty() {
                             partner_notes.push(format!("Pramen ke svazku: {s}"));
+                        }
+                    }
+                    "OBJE" => {
+                        if let Some((m, _)) = ctx.media(&w, c)? {
+                            family_media.push(m);
+                        }
+                    }
+                    "FACT" => {
+                        let ty = c.value_of("TYPE").trim();
+                        let value = c.value.trim();
+                        if !value.is_empty() {
+                            partner_notes.push(if ty.is_empty() {
+                                value.to_string()
+                            } else {
+                                format!("{ty}: {value}")
+                            });
+                        }
+                    }
+                    // bydliště a sčítání celé rodiny: událost každého z partnerů
+                    "RESI" | "CENS" => {
+                        let ekind = if tag == "RESI" {
+                            EventKind::Residence
+                        } else {
+                            EventKind::Custom("census".into())
+                        };
+                        let (date, date_text) = Ctx::date_of(c);
+                        let value = c.value.trim();
+                        let value = if value.eq_ignore_ascii_case("Y") {
+                            ""
+                        } else {
+                            value
+                        };
+                        let mut place = Ctx::place_of(c);
+                        let mut desc: Vec<String> = Vec::new();
+                        if place.is_empty() && tag == "RESI" {
+                            place = value.to_string();
+                        } else if !value.is_empty() {
+                            desc.push(value.to_string());
+                        }
+                        let ty = c.value_of("TYPE").trim();
+                        if !ty.is_empty() {
+                            desc.insert(0, ty.to_string());
+                        }
+                        for n in c.children_with("NOTE") {
+                            desc.push(ctx.note_text(n));
+                        }
+                        for o in c.children_with("OBJE") {
+                            if let Some((m, _)) = ctx.media(&w, o)? {
+                                family_media.push(m);
+                            }
+                        }
+                        if place.is_empty()
+                            && date.is_none()
+                            && date_text.is_empty()
+                            && desc.is_empty()
+                        {
+                            continue;
+                        }
+                        for p in [h, wf].into_iter().flatten() {
+                            let ev = w.event(
+                                ekind.clone(),
+                                Some(p.1),
+                                None,
+                                date.clone(),
+                                &date_text,
+                                &place,
+                                &desc.join("\n"),
+                                false,
+                            )?;
+                            for s in c.children_with("SOUR") {
+                                ctx.cite(&w, s, "event_id", ev)?;
+                            }
                         }
                     }
                     _ => {
@@ -1198,7 +1316,21 @@ impl Store {
                         for s in c.children_with("SOUR") {
                             ctx.cite(&w, s, "event_id", ev)?;
                         }
+                        for o in c.children_with("OBJE") {
+                            if let Some((m, _)) = ctx.media(&w, o)? {
+                                family_media.push(m);
+                            }
+                        }
                     }
+                }
+            }
+            for p in [h, wf].into_iter().flatten() {
+                for m in &family_media {
+                    w.tx.execute(
+                        "INSERT OR IGNORE INTO media_link (media_id, person_id, position)
+                         VALUES (?1, ?2, (SELECT COALESCE(MAX(position) + 1, 0) FROM media_link WHERE person_id = ?2))",
+                        params![m, p.1],
+                    )?;
                 }
             }
             // Poznámky ke svazku dostanou oba partneři
