@@ -1,0 +1,1 @@
+Okno Vzhled boxů při přepínání šířky boxů nemění svou velikost.

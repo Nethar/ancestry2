@@ -215,7 +215,7 @@
 
     <div class="preview">
       <span class="muted small">{t().boxStyle.preview}</span>
-      <svg width={preview.boxW + 2} height={preview.boxH + 2 + (preview.wedding.length ? 44 : 0)}>
+      <svg width={preview.boxW + 2} height={preview.boxH + 2 + (preview.wedding.length ? 44 : 0)} viewBox="0 0 {preview.boxW + 2} {preview.boxH + 2 + (preview.wedding.length ? 44 : 0)}">
         <g class="node Male" transform="translate(1 1)">
           <TreeBox node={preview.node} w={preview.boxW} h={preview.boxH} photo={draft.photo} clipId="preview-clip" />
         </g>
@@ -235,7 +235,8 @@
 
 <style>
   .scope { margin: 0 0 0.8rem; padding: 0.5rem 0.7rem; border-radius: 6px; background: var(--accent-soft, var(--panel)); border: 1px solid var(--border); }
-  .cols { display: grid; grid-template-columns: 1fr auto; gap: 1rem; align-items: start; }
+  /* sloupec náhledu má pevnou šířku, aby se okno při změně šířky boxu nepřestavovalo */
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) 16rem; gap: 1rem; align-items: start; }
   .form { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
   fieldset { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.5rem 0.75rem; display: flex; flex-direction: column; gap: 0.4rem; }
   legend { font-size: 0.85rem; color: var(--muted); padding: 0 0.3rem; }
@@ -253,6 +254,6 @@
   .icon { padding: 0.1rem 0.45rem; }
   .spacer { flex: 1; }
   .preview { display: flex; flex-direction: column; gap: 0.3rem; position: sticky; top: 0; }
-  .preview svg { overflow: visible; }
+  .preview svg { overflow: visible; max-width: 100%; height: auto; }
   .wlabel { font-size: 10.5px; fill: var(--muted); text-anchor: middle; }
 </style>
