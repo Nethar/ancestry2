@@ -21,6 +21,7 @@ invoke<boolean>("automated_test")
   .catch(() => (tipState.automated = false));
 (window as unknown as { __ataviaTips: object }).__ataviaTips = {
   enable: () => (tipState.automated = false),
+  reset: () => resetTips(),
 };
 
 export function tipVisible(id: string): boolean {
