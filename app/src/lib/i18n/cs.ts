@@ -164,6 +164,10 @@ export const cs = {
     sortBirth: "podle narození",
     sortId: "podle ID",
     sortFilled: "podle vyplnění",
+    /** Krátký název řazení na tlačítku nad seznamem („Příjmení ↑“). */
+    sortShort: { name: "Příjmení", birthName: "Rodné příjmení", birth: "Narození", id: "ID", filled: "Vyplnění" },
+    /** Pod stejnými jmény v seznamu osob: „otec Jaroslav“. */
+    father: (name: string) => `otec ${name}`,
     descending: "Sestupně",
     ascending: "Vzestupně",
     columnsTitle: "Zobrazované údaje",

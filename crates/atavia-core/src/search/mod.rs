@@ -3,11 +3,13 @@
 //! - [`find`]: hledání ve slovech s volbou polí a hledání v datech,
 //! - [`groups`]: skupiny osob (správce, naplnění, hromadné vyplnění, uzamčení),
 //! - [`selection`]: výběr osob (předci, potomci …), nepřipojené osoby,
-//!   hromadné mazání a nový rodokmen z vybraných osob.
+//!   hromadné mazání a nový rodokmen z vybraných osob,
+//! - [`list_extras`]: místo narození a otec pro seznam osob vlevo.
 
 pub mod duplicates;
 pub mod find;
 pub mod groups;
+pub mod list_extras;
 pub mod merge_persons;
 pub mod selection;
 

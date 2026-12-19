@@ -127,6 +127,8 @@ const messages: Translation = {
     sortBirth: "podľa narodenia",
     sortId: "podľa ID",
     sortFilled: "podľa vyplnenia",
+    sortShort: { name: "Priezvisko", birthName: "Rodné priezvisko", birth: "Narodenie", id: "ID", filled: "Vyplnenie" },
+    father: (name: string) => `otec ${name}`,
     descending: "Zostupne",
     ascending: "Vzostupne",
     columnsTitle: "Zobrazované údaje",
