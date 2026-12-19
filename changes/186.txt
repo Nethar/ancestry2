@@ -1,2 +1,0 @@
-Nová nabídka Vytvořit v horní liště: tisk stromu, vějířový graf, kniha rodu, životopis osoby, formuláře osob, webové stránky a výstupy pro sociální sítě na jednom místě.
-V nabídce Soubor › Exportovat zůstal jen GEDCOM a tabulka pro jiné programy.

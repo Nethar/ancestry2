@@ -1,23 +1,23 @@
 {
-  "version": "2.0.132",
-  "notes": "- Příbuzné jde přidávat přímo ve stromu: nad vybranou osobou bez rodičů je místo „+ Přidat rodiče“ a u jejího boxu tlačítka „+“ pro partnera a dítě.\n- Přidat rodiče, partnera nebo dítě jde i z nabídky na pravém tlačítku u kterékoli osoby ve stromu.",
-  "pub_date": "2026-12-19T10:03:08.404Z",
+  "version": "2.0.133",
+  "notes": "- Nová nabídka Vytvořit v horní liště: tisk stromu, vějířový graf, kniha rodu, životopis osoby, formuláře osob, webové stránky a výstupy pro sociální sítě na jednom místě.\n- V nabídce Soubor › Exportovat zůstal jen GEDCOM a tabulka pro jiné programy.",
+  "pub_date": "2026-12-19T10:49:33.419Z",
   "platforms": {
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSeUV6dWM5N2RSN05pdXZuQ1ZOclp0eU1kVmsxN1hjZkN3VFRBUGFaWCtSR2dhWWFCRlY2Y2tKNWVlOFNBM2cra2RNRE9YTER4bmo3NGFGTnEwUVNwR0plQkV5d0NpbndJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3Njc0NDA1CWZpbGU6QXRhdmlhIDIuYXBwLnRhci5negl2ZXJzaW9uOjIuMC4xMzIKRHFXVk54RDROSUdvV0tpS1ZpdzJIMUxQdHBrRlVGVE1iMzZobFJvSVRDM3F1bjdlQkZkTjhmMXVVd0Yrd3VJN3lmVE9wZUxpN0hjQ1dTeXhRY2w5QUE9PQo=",
-      "url": "https://github.com/Nethar/atavia/releases/download/nightly/Atavia.2_2.0.132_aarch64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSeUV6dWM5N2RSN1A1NjdtbFVTcWpqNUpjaFQ0bmdSTUN6YzlDOGRsVE9ZSkI1UHBxVkFjaGpwOHNPbk9ob3BLRk1rL29FQXVNSlF4V1BzMXVQdUVwZXFtR0h6Z08weHdRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3Njc3MDE0CWZpbGU6QXRhdmlhIDIuYXBwLnRhci5negl2ZXJzaW9uOjIuMC4xMzMKdy8wTW9HZjIrNTZVZDVCWEJXSWd2V2xJeitQYTdJOTZmTm9SclFJUjB3aDl3OGxKTHVxS0x6WjgxT3V3bmUzV3dnVzJ0ell3TnB4U0lidERUWnNGQlE9PQo=",
+      "url": "https://github.com/Nethar/atavia/releases/download/nightly/Atavia.2_2.0.133_aarch64.app.tar.gz"
     },
     "darwin-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSeUV6dWM5N2RSN0dwbHFVNFB4MnRuQmk1Mkw4WUlneGJ4dHFENkJrVUt2Uk1MZ0VnSDFlVFBYQXA1WW9KNk16NERrVGNOaFR5U3hyMUtJb2RteWgwbkZXZ2FERmhQSFE0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3Njc0NTY0CWZpbGU6QXRhdmlhIDIuYXBwLnRhci5negl2ZXJzaW9uOjIuMC4xMzIKS3E4MS9nLzdqczFSOFh4eVJlaHI3bjZ4VWVha2xJYnhFN3paTlljT2V6ZEFMU1IvdU9Vc3N2SzZZWmhIRXlzV2Z5SnV3OXYrZGtpS0I5enJ6K2dqQXc9PQo=",
-      "url": "https://github.com/Nethar/atavia/releases/download/nightly/Atavia.2_2.0.132_x64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSeUV6dWM5N2RSN0tKSUlaUGhJbkVOVnN6RXlKL21KcGwxY3NuTnZ2R0crRU15NWV2VzQyTDMzR2Q4b1ltK01hMUVjR1h0WFpUTWFYVkwxOVkxMmhVQUtVY1ExMlFOWWcwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3Njc3MzUyCWZpbGU6QXRhdmlhIDIuYXBwLnRhci5negl2ZXJzaW9uOjIuMC4xMzMKUC9CV1UyTjRmWTJGR0diZzUzM1ZBN3BIOXptODNmYzhWN3BTdy96ZmQ2d3Y0RjRjVDE2VFlkQnVqcFV5UWJZVUZucUs0RU1sZGNreXlzU2VTaFhXREE9PQo=",
+      "url": "https://github.com/Nethar/atavia/releases/download/nightly/Atavia.2_2.0.133_x64.app.tar.gz"
     },
     "linux-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSeUV6dWM5N2RSN0l6VldOVUJtdkFSK2NJWEhIMGYyOGNHVzZqZytQbEpkRUQxTnhIazFVNE1xL2U5cjhMWjVkS2JNVjkxclBIaHNrN0dnSXBaSUtVYW94ZzBtay9EK3c4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3Njc0NDUwCWZpbGU6QXRhdmlhIDJfMi4wLjEzMl9hbWQ2NC5BcHBJbWFnZQl2ZXJzaW9uOjIuMC4xMzIKMWRqbHRBaS9DSGtCNm5PdlhiT3VaZW1NaTdxOStOVU5ROHJ6R0RlUXRPek56OFdWN0d6UnFNY2c4aU93bVM4MXRLbUJIV0d2QjUrZW03YlU4K0lJRGc9PQo=",
-      "url": "https://github.com/Nethar/atavia/releases/download/nightly/Atavia.2_2.0.132_amd64.AppImage"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSeUV6dWM5N2RSN0NVSDRYd2FtTDhNSEVGdWd4OWRKNTZlZ2JIQWo0QzNxTkg5WHhCaldENGRrL0ZvVXdIM3FpcWN6WXBrdlREK1JzV3F3TTZucFRkaENERFRYTURxNFEwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3Njc3MDE0CWZpbGU6QXRhdmlhIDJfMi4wLjEzM19hbWQ2NC5BcHBJbWFnZQl2ZXJzaW9uOjIuMC4xMzMKUTgvQjBhMjY5NmhpWVdXMGlYSGxpWGZjNkYxNGw3V2dxdmV2aXVQWGc3T1ZCUGU0Q25GSlJXTytKRGdJOUgzSHZrZHJQalB6YU1CV0hqVnJCbkxCQUE9PQo=",
+      "url": "https://github.com/Nethar/atavia/releases/download/nightly/Atavia.2_2.0.133_amd64.AppImage"
     },
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSeUV6dWM5N2RSN05jS1RSbkl3b28xd2dZcjFxY29UUHhLYUEzcjcyKzdSNEN6aW1hOENMc2tROCtDWEVwaGxOZTU0YTAwU0U3T2oyOUpVckZObXZzWmxHK3Z5QWxHTXdFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3Njc0NTUxCWZpbGU6QXRhdmlhIDJfMi4wLjEzMl94NjQtc2V0dXAuZXhlCXZlcnNpb246Mi4wLjEzMgpoMHRha3A3RSsyOTVLaktBMCs4dHZENVhEREFnM3F4TmUxajBJSDI3ZjdBcnBwRmM0VjQwYmcwL1dxakYvSG5IakdQczcvZG44Z3V3T0FGbGpnaTNDdz09Cg==",
-      "url": "https://github.com/Nethar/atavia/releases/download/nightly/Atavia.2_2.0.132_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSeUV6dWM5N2RSN04rbktCNlRXZ1kvUnZXQnhYZE5rWEpyWGZnQk5QcXNNZXFrN1A4QWh2V1JUbVNTSVFIK04vejd5ZzdDcGluM0l5N3QwVkNrUlBPUjlJUW5MYzBHNndvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3Njc3MDE2CWZpbGU6QXRhdmlhIDJfMi4wLjEzM194NjQtc2V0dXAuZXhlCXZlcnNpb246Mi4wLjEzMwpQeVlJTHE5aUVHbTJDaUN4U2d2VnNaUmR0Tk8ydjFHQ1hGZ0NYS1VDMFE4Qi9pNEpmNnJXUTVaOXpZTlBRUlBMWjNWVzBIazhSMUp3V2xFWEFLZTlEdz09Cg==",
+      "url": "https://github.com/Nethar/atavia/releases/download/nightly/Atavia.2_2.0.133_x64-setup.exe"
     }
   }
 }
