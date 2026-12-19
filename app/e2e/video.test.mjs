@@ -76,6 +76,8 @@ test("video z karty osoby: koncepty, náhled a formát", async () => {
   await (await inModal(By.xpath(".//label[contains(., 'Výročí')]/input"))).click();
   await el(containing("nemá známý rok narození ani úmrtí"));
   await (await inModal(By.xpath(".//label[contains(@class, 'seg') and contains(., 'Video')]"))).click();
+  // okno si pamatuje poslední koncept: zpět na ten, který jde vždy
+  await (await inModal(By.xpath(".//label[contains(., 'Rodina v číslech')]/input"))).click();
   await (await inModal(byText("Zavřít", "button"))).click();
   await gone(By.css("[aria-modal]"));
 
