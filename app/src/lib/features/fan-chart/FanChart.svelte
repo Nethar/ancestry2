@@ -12,6 +12,7 @@
   import { fanSvg, legendHeight } from "./fanSvg";
   import DropPanel from "$lib/tree/DropPanel.svelte";
   import ZoomCorner from "$lib/tree/ZoomCorner.svelte";
+  import { treeRequest } from "$lib/tree/treeRequest.svelte";
   import { tx } from "./texts";
 
   let {
@@ -156,6 +157,13 @@
   }
 
   let printing = $state(false);
+  // Vytvořit › Tisk stromu, když je zrovna zobrazený vějíř
+  $effect(() => {
+    if (treeRequest.print && source) {
+      treeRequest.print = false;
+      printing = true;
+    }
+  });
 </script>
 
 <div class="fan">

@@ -23,6 +23,7 @@
   import { insertSnippet } from "$lib/snippets";
   import MenuBar from "$lib/menu/MenuBar.svelte";
   import { buildMenus } from "$lib/menu/layout";
+  import { treeRequest } from "$lib/tree/treeRequest.svelte";
   import { nativeMenus, nativeOutline, nativeShortcut, setNativeMenus } from "$lib/menu/nativeMenu";
   import ContextMenu from "$lib/ContextMenu.svelte";
   import { openPersonMenu, personMenu, type CardAction } from "$lib/personMenu.svelte";
@@ -502,9 +503,18 @@
         history: () => (historyOpen = true),
         settings: () => (settingsOpen = true),
         feature: (f) => (openFeature = f),
+        printTree: () => showTreeFor("print"),
+        fanChart: () => showTreeFor("fan"),
       },
     ),
   );
+  /** Nabídka Vytvořit: strom vybrané osoby s tiskem, nebo vějíř (vyřídí TreeView). */
+  function showTreeFor(what: "print" | "fan") {
+    if (!openFeature?.panel) openFeature = null;
+    showInfo = false;
+    view = "tree";
+    treeRequest[what] = true;
+  }
   $effect(() => {
     if (nativeMenus) setNativeMenus(menus);
   });

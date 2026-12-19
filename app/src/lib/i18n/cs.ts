@@ -36,6 +36,13 @@ export const cs = {
     // nabídka s mapou, časovou osou, statistikou, výročími a seznamy osob
     views: "Přehledy",
     help: "Nápověda",
+    // nabídka s tiskem stromu, vějířem, knihou rodu, životopisem, formuláři, webem a výstupy pro sociální sítě
+    create: "Vytvořit",
+    printTree: "Tisk stromu…",
+    printTreeTitle: "Strom vybrané osoby k tisku nebo do PDF a obrázku",
+    fanChart: "Vějířový graf…",
+    fanChartTitle: "Předkové vybrané osoby v mezikružích, i jako plakát",
+    biography: "Životopis osoby…",
     newTree: "Nový rodokmen",
     open: "Otevřít…",
     // podnabídka se seznamem naposledy otevřených souborů

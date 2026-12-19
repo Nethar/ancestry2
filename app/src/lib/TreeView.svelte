@@ -24,6 +24,7 @@
   import DropPanel from "./tree/DropPanel.svelte";
   import ZoomCorner from "./tree/ZoomCorner.svelte";
   import TreeAdd from "./tree/TreeAdd.svelte";
+  import { treeRequest } from "./tree/treeRequest.svelte";
   import type { AddAction } from "./addRelative";
   import FanChart from "./features/fan-chart/FanChart.svelte";
   import { tx as fanTx } from "./features/fan-chart/texts";
@@ -445,6 +446,21 @@
       collapsedDown = toggle(collapsedDown, id);
     } else expand(n, "down");
   }
+
+  // žádost z nabídky Vytvořit: vějíř, nebo tisk právě zobrazeného stromu
+  $effect(() => {
+    if (treeRequest.fan) {
+      treeRequest.fan = false;
+      treeRequest.print = false;
+      mode = "fan";
+    }
+  });
+  $effect(() => {
+    if (treeRequest.print && layout && !isFan) {
+      treeRequest.print = false;
+      printing = true;
+    }
+  });
 
   // ---- tlačítko „Předci ▾“ ----
   let ancestorsMenu = $state<{ x: number; y: number } | null>(null);

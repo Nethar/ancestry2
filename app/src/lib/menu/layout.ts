@@ -23,6 +23,10 @@ export interface MenuActions {
   history: () => void;
   settings: () => void;
   feature: (f: Feature) => void;
+  /** Přepne na strom a otevře jeho tisk a export. */
+  printTree: () => void;
+  /** Přepne na strom, druh Vějíř. */
+  fanChart: () => void;
 }
 
 export interface MenuState {
@@ -40,10 +44,10 @@ export interface MenuState {
 }
 
 /** Zvláštní místa v rozložení. */
-type Slot = "-" | "#new" | "#open" | "#recent" | "#saveAs" | "#close" | "#undo" | "#redo" | "#import" | "#export" | "#treeInfo" | "#history" | "#settings" | "#tools";
+type Slot = "-" | "#printTree" | "#fanChart" | "#biography" | "#new" | "#open" | "#recent" | "#saveAs" | "#close" | "#undo" | "#redo" | "#import" | "#export" | "#treeInfo" | "#history" | "#settings" | "#tools";
 
 /** Pořadí položek; "-" je oddělovač, ostatní řetězce jsou id funkcí. */
-const LAYOUT: Record<"file" | "tree" | "views" | "help", (Slot | string)[]> = {
+const LAYOUT: Record<"file" | "tree" | "create" | "views" | "help", (Slot | string)[]> = {
   file: ["#new", "#open", "#recent", "-", "#saveAs", "#close", "-", "#import", "#export", "split", "-", "password", "#settings"],
   tree: [
     "#undo", "#redo", "-",
@@ -51,6 +55,8 @@ const LAYOUT: Record<"file" | "tree" | "views" | "help", (Slot | string)[]> = {
     "sources", "places", "media", "groups", "person-fields", "-",
     "audit", "duplicates", "bulk",
   ],
+  // vše, co z rodokmenu něco vyrobí k tisku, ukázání nebo sdílení
+  create: ["#printTree", "#fanChart", "-", "family-book", "#biography", "person-forms", "-", "web-export", "video-export"],
   views: ["search", "-", "map", "timeline", "stats", "gaps", "anniversaries", "person-list", "#tools", "-", "date-calculator"],
   help: ["help-link", "help", "-", "update-check", "support", "-", "about"],
 };
@@ -133,6 +139,14 @@ export function buildMenus(s: MenuState, a: MenuActions): TopMenu[] {
         return [{ id: "settings", label: m.settings, shortcut: mod(","), accel: "CmdOrCtrl+,", action: a.settings }];
       case "#tools":
         return unplaced("tools");
+      case "#printTree":
+        return [{ label: m.printTree, title: m.printTreeTitle, disabled: !s.hasTree, action: a.printTree }];
+      case "#fanChart":
+        return [{ label: m.fanChart, title: m.fanChartTitle, disabled: !s.hasTree, action: a.fanChart }];
+      case "#biography": {
+        const f = byId.get("biography");
+        return f ? [{ label: m.biography, title: f.title, feature: f.id, disabled: !s.hasTree, action: () => a.feature(f) }] : [];
+      }
       default: {
         const f = byId.get(id);
         return f ? [featureItem(f)] : [];
@@ -148,6 +162,7 @@ export function buildMenus(s: MenuState, a: MenuActions): TopMenu[] {
   return [
     menu("file", m.file),
     menu("tree", m.tree, s.warnings || undefined),
+    menu("create", m.create),
     menu("views", m.views),
     menu("help", m.help),
   ];
