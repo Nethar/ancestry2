@@ -1,0 +1,45 @@
+// Velikost písma: přiblížení celého okna (Normální / Větší / Největší), z Nastavení,
+// z nabídky Přehledy a zkratkami Ctrl + / − / 0. Úroveň se pamatuje na počítači.
+import { test } from "node:test";
+import { By, Key, click, driver, el, gone, inModal, menu, useApp, assert } from "./helpers.mjs";
+
+useApp();
+
+const width = () => driver.executeScript("return window.innerWidth");
+const level = () => driver.executeScript("return localStorage.getItem('atavia.fontsize')");
+/** Počká, až se okno přiblíží (šířka v CSS pixelech se zmenší). */
+async function widthBelow(limit) {
+  await driver.wait(async () => (await width()) < limit, 8000, "okno se nepřiblížilo");
+}
+async function widthAbove(limit) {
+  await driver.wait(async () => (await width()) > limit, 8000, "okno se nevrátilo");
+}
+
+test("velikost písma jde změnit v Nastavení, v nabídce i zkratkou", async () => {
+  const w0 = await width();
+
+  // Nastavení › Vzhled › Větší, uloží se zavřením okna
+  await click(By.css("header button[title='Nastavení']"));
+  await click(By.css("[data-font-option='1']"));
+  await widthBelow(w0 * 0.9);
+  await (await inModal(By.xpath(".//button[normalize-space(.)='Zavřít']"))).click();
+  await gone(By.css("[aria-modal]"));
+  assert.equal(await level(), "1");
+  const w1 = await width();
+  assert.ok(w1 < w0 * 0.9, `šířka ${w1} není menší než ${w0}`);
+
+  // nabídka Přehledy › Větší písmo (Největší)
+  await menu("Přehledy", "Větší písmo");
+  await widthBelow(w1 * 0.95);
+  assert.equal(await level(), "2");
+
+  // Ctrl + a Ctrl − a Ctrl 0
+  const key = (k) => driver.actions().keyDown(Key.CONTROL).sendKeys(k).keyUp(Key.CONTROL).perform();
+  await key("-");
+  await widthAbove(w1 * 0.95);
+  assert.equal(await level(), "1");
+  await key("0");
+  await widthAbove(w0 * 0.98);
+  assert.equal(await level(), null);
+  await el(By.css("header"));
+});

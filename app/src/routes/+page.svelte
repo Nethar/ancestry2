@@ -24,6 +24,7 @@
   import { insertSnippet } from "$lib/snippets";
   import MenuBar from "$lib/menu/MenuBar.svelte";
   import { buildMenus } from "$lib/menu/layout";
+  import { stepFont } from "$lib/features/theme/fontSize.svelte";
   import { treeRequest } from "$lib/tree/treeRequest.svelte";
   import QuickJump from "$lib/palette/QuickJump.svelte";
   import type { Command } from "$lib/palette/jump";
@@ -478,6 +479,15 @@
     if (insertSnippet(e)) return;
     // na Macu tyto zkratky obsluhuje systémová lišta
     if (nativeShortcut(e)) return;
+    // velikost písma: Ctrl/⌘ + (i s Shiftem), − a 0
+    if ((e.metaKey || e.ctrlKey) && !e.altKey) {
+      const zoom = e.key === "+" || e.key === "=" ? "in" : e.key === "-" ? "out" : e.key === "0" ? "reset" : null;
+      if (zoom) {
+        e.preventDefault();
+        stepFont(zoom);
+        return;
+      }
+    }
     // Ctrl/⌘+N nový rodokmen, Ctrl/⌘+O otevřít, Ctrl/⌘+, nastavení (jako v nabídce Soubor)
     const cmd = (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey;
     if (cmd && !busy && !document.querySelector("[aria-modal]")) {
@@ -557,6 +567,7 @@
         jump: () => (jumpOpen = true),
         printTree: () => showTreeFor("print"),
         fanChart: () => showTreeFor("fan"),
+        zoom: stepFont,
       },
     ),
   );
