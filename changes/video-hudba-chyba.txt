@@ -1,0 +1,1 @@
+Když program neumí do videa zakódovat hudbu, upozorní na to místo tichého uložení videa bez zvuku.

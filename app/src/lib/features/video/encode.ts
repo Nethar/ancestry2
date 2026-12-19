@@ -7,6 +7,9 @@ import type { Scene } from "./scenes";
 import { renderMusic, toWav } from "./music";
 import { FPS, type Music } from "./types";
 
+/** Hláška, když okno neumí hudbu zakódovat (doplní okno videa svým textem). */
+export const noAudioEncoder = "NO_AUDIO_ENCODER";
+
 export type Encoder = "webcodecs" | "ffmpeg" | null;
 
 /** Jak tady jde video zakódovat. */
@@ -42,9 +45,18 @@ export async function render(
     output.addVideoTrack(source, { frameRate: FPS });
     let sound: AudioBufferSource | null = null;
     let song: AudioBuffer | null = null;
-    if (music !== "none" && (await canEncodeAudio("aac").catch(() => false))) {
+    if (music !== "none") {
+      // AAC je nejrozšířenější; kde ho okno neumí, zkusí se Opus. Bez zvuku video nevznikne potichu.
+      let codec: "aac" | "opus" | null = null;
+      for (const c of ["aac", "opus"] as const) {
+        if (await canEncodeAudio(c).catch(() => false)) {
+          codec = c;
+          break;
+        }
+      }
+      if (!codec) throw new Error(noAudioEncoder);
       song = await renderMusic(music, scene.duration);
-      sound = new AudioBufferSource({ codec: "aac", bitrate: 128_000 });
+      sound = new AudioBufferSource({ codec, bitrate: 128_000 });
       output.addAudioTrack(sound);
     }
     await output.start();

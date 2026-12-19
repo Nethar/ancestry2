@@ -10,7 +10,7 @@
   import { today } from "../anniversaries/calendar";
   import PlacesDialog from "../places/PlacesDialog.svelte";
   import type { FeatureProps } from "../types";
-  import { encoder, render } from "./encode";
+  import { encoder, noAudioEncoder, render } from "./encode";
   import { defaultTitle, emptyReason, prepare, type Scene } from "./scenes";
   import { tx } from "./texts";
   import {
@@ -193,7 +193,7 @@
       const done = await render(scene, path, how, (p) => (progress = p), () => cancel, options.music);
       if (done) app.notify(tx().saved(path.split(/[\\/]/).pop() ?? path));
     } catch (e) {
-      error = (e as { message?: string })?.message ?? String(e);
+      error = (e as { message?: string })?.message === noAudioEncoder ? tx().noAudio : ((e as { message?: string })?.message ?? String(e));
     } finally {
       progress = null;
     }
