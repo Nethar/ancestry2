@@ -1,0 +1,1 @@
+Na Macu zase funguje ⌘Q (Ukončit) a ⌘W zavře okno; v nabídce Okno přibyla Celá obrazovka.

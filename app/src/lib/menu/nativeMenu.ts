@@ -97,7 +97,8 @@ function build(menus: TopMenu[]): Item[] {
       { item: "ShowAll", text: m.showAll },
       sep,
       // zavřením okna se program zeptá na neuložené změny jako při zavření křížkem
-      { text: m.quit, accelerator: "CmdOrCtrl+Q", action: () => void getCurrentWindow().close() },
+      // (potřebuje oprávnění core:window:allow-close; bez něj ⌘Q tiše nic neudělalo)
+      { text: m.quit, accelerator: "CmdOrCtrl+Q", action: () => void getCurrentWindow().close().catch((e) => console.error("Ukončit", e)) },
     ],
   };
   const edit: SubmenuOptions = {
@@ -117,6 +118,10 @@ function build(menus: TopMenu[]): Item[] {
     items: [
       { item: "Minimize", text: m.minimize },
       { item: "Maximize", text: m.zoom },
+      { item: "Fullscreen", text: m.fullscreen },
+      sep,
+      // ⌘W zavře okno (a tím program) se stejným dotazem na neuložené změny jako křížek
+      { item: "CloseWindow", text: m.closeWindow },
     ],
   };
   const top = menus.map((x): SubmenuOptions => ({

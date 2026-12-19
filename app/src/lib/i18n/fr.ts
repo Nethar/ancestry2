@@ -47,6 +47,8 @@ const messages: Translation = {
     hide: "Masquer Atavia 2",
     hideOthers: "Masquer les autres",
     showAll: "Tout afficher",
+    fullscreen: "Plein écran",
+    closeWindow: "Fermer la fenêtre",
     quit: "Quitter Atavia 2",
   },
 
