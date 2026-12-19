@@ -1,1 +1,0 @@
-Vylepšení: Rychlý skok (Ctrl K) nově najde i akce karty vybrané osoby, například přidání rodiče, partnera nebo dítěte či smazání osoby.
