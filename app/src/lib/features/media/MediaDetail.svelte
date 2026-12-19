@@ -11,6 +11,7 @@
   import PersonPicker from "$lib/PersonPicker.svelte";
   import type { Edited, PersonSummary } from "$lib/types";
   import MediaThumb from "./MediaThumb.svelte";
+  import MediaPlayer from "./MediaPlayer.svelte";
   import FaceTagger from "../faces/FaceTagger.svelte";
   import { tx as faceTx } from "../faces/texts";
   import {
@@ -18,6 +19,9 @@
     caption,
     errorText,
     fileName,
+    imageUrl,
+    isAudio,
+    isVideo,
     isViewable,
     kindLabel,
     pickFiles,
@@ -56,6 +60,13 @@
   let assigning = $state(false);
   let assignTo = $state<number | null>(null);
   let tagging = $state(false);
+  /** Okno programu soubor neumí přehrát (formát, chybějící kodek). */
+  let unplayable = $state(false);
+  $effect(() => {
+    void current;
+    void version;
+    unplayable = false;
+  });
 
   /** Načte detail; rozepsané změny ve formuláři ponechá, pokud `reset` není true. */
   async function load(reset = false) {
@@ -202,9 +213,18 @@
     {@const m = detail.item}
     <div class="layout">
       <div class="preview">
-        <button class="image" onclick={openExternally} title={tx().openExternal}>
-          <MediaThumb item={m} {version} fit="contain" />
-        </button>
+        {#if (isAudio(m) || isVideo(m)) && !unplayable}
+          {#key `${current}-${version}`}
+            <MediaPlayer url={imageUrl(current, version)} video={isVideo(m)} onerror={() => (unplayable = true)} />
+          {/key}
+        {:else}
+          <button class="image" onclick={openExternally} title={tx().openExternal}>
+            <MediaThumb item={m} {version} fit="contain" />
+          </button>
+          {#if unplayable}
+            <p class="muted small">{tx().cannotPlay}</p>
+          {/if}
+        {/if}
         {#if ids.length > 1}
           <div class="nav">
             <button onclick={() => go(-1)} disabled={index <= 0} title={tx().previous}>‹</button>

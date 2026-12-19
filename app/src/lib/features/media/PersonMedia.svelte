@@ -12,6 +12,8 @@
   import MediaThumb from "./MediaThumb.svelte";
   import {
     api,
+    isAudio,
+    isVideo,
     caption,
     errorText,
     kindPlural,
@@ -154,7 +156,7 @@
         {#each g.items as m (m.id)}
           <li>
             <button class="file" onclick={() => (detail = m.id)} class:missing={m.missing}>
-              <span class="ext">{m.file_type.toUpperCase() || "?"}</span>
+              <span class="ext">{isAudio(m) ? "🔊 " : isVideo(m) ? "🎬 " : ""}{m.file_type.toUpperCase() || "?"}</span>
               <span>{caption(m)}</span>
               {#if m.missing}<span class="warn">{tx().missingShort}</span>{/if}
               {#if m.persons > 1}<span class="count" title={tx().personsWithFile}>👥 {m.persons}</span>{/if}
