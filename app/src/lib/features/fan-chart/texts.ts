@@ -5,6 +5,7 @@ export const tx = localized({
   cs: {
     // přepínač druhu stromu nad stromem
     mode: "Vějíř",
+    lookTitle: "Počet generací, tvar a barvy vějíře",
     modeTitle: "Vějířový graf: předkové v mezikružích kolem osoby",
     title: "Vějířový graf předků",
     generations: "Generací",
@@ -24,6 +25,7 @@ export const tx = localized({
   },
   sk: {
     mode: "Vejár",
+    lookTitle: "Počet generácií, tvar a farby vejára",
     modeTitle: "Vejárový graf: predkovia v medzikružiach okolo osoby",
     title: "Vejárový graf predkov",
     generations: "Generácií",
@@ -43,6 +45,7 @@ export const tx = localized({
   },
   en: {
     mode: "Fan",
+    lookTitle: "Generations, shape and colours of the fan",
     modeTitle: "Fan chart: ancestors in rings around the person",
     title: "Ancestor fan chart",
     generations: "Generations",
@@ -62,6 +65,7 @@ export const tx = localized({
   },
   de: {
     mode: "Fächer",
+    lookTitle: "Generationen, Form und Farben des Fächers",
     modeTitle: "Fächerdiagramm: Vorfahren in Ringen um die Person",
     title: "Vorfahren-Fächerdiagramm",
     generations: "Generationen",
@@ -81,6 +85,7 @@ export const tx = localized({
   },
   pl: {
     mode: "Wachlarz",
+    lookTitle: "Liczba pokoleń, kształt i kolory wachlarza",
     modeTitle: "Wykres wachlarzowy: przodkowie w pierścieniach wokół osoby",
     title: "Wachlarz przodków",
     generations: "Pokoleń",
@@ -100,6 +105,7 @@ export const tx = localized({
   },
   fr: {
     mode: "Éventail",
+    lookTitle: "Générations, forme et couleurs de l’éventail",
     modeTitle: "Arbre en éventail : les ancêtres en anneaux autour de la personne",
     title: "Éventail des ancêtres",
     generations: "Générations",
@@ -119,6 +125,7 @@ export const tx = localized({
   },
   pt: {
     mode: "Leque",
+    lookTitle: "Gerações, forma e cores do leque",
     modeTitle: "Gráfico em leque: antepassados em anéis à volta da pessoa",
     title: "Leque de antepassados",
     generations: "Gerações",

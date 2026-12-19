@@ -1,6 +1,6 @@
 // Druhy stromů a jejich vzhled: Rodina, strom na šířku, šikmé spojnice.
 import { test } from "node:test";
-import { assert, By, byText, click, driver, el, gone, inModal, modal, newTreeWithPerson, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, driver, el, gone, inModal, modal, newTreeWithPerson, treeLook, ancestorsTree, useApp } from "./helpers.mjs";
 
 useApp();
 
@@ -25,6 +25,7 @@ test("strom Rodina, na šířku a se šikmými spojnicemi", async () => {
   await click(byText("Strom", "button"));
   await click(byText("Rodina", "button"));
   // vzhled stromu si program pamatuje z dřívějška
+  await treeLook();
   await click(byText("Na výšku", "button"));
   // Jan, otec Josef a partnerka Eva
   await driver.wait(async () => (await nodes()) === 3, 10000);
@@ -36,8 +37,13 @@ test("strom Rodina, na šířku a se šikmými spojnicemi", async () => {
 
   const select = await el(By.xpath("//label[contains(., 'Spojnice')]/select"));
   await select.sendKeys("šikmé");
-  await click(byText("Vývod", "button"));
+  await ancestorsTree();
   await driver.wait(async () => (await nodes()) === 2, 10000);
+  // po meči: jen otec Josef nad Janem, tlačítko pak ukazuje zvolenou podobu
+  await ancestorsTree("Po meči");
+  await el(byText("Předci po meči", "button"));
+  await driver.wait(async () => (await nodes()) === 2, 10000);
+  await treeLook();
   await click(byText("Na výšku", "button"));
   await click(byText("Příbuzenstvo", "button"));
   await driver.wait(async () => (await nodes()) === 3, 10000);
@@ -46,6 +52,7 @@ test("strom Rodina, na šířku a se šikmými spojnicemi", async () => {
 test("vzhled boxů: šablona řádků a popisek svatby", async () => {
   await click(byText("Rodina", "button"));
   await driver.wait(async () => (await nodes()) === 3, 10000);
+  await treeLook();
   await click(byText("Vzhled boxů…", "button"));
   await modal();
   await (await inModal(byText("Data a místa", "button"))).click();
@@ -67,6 +74,7 @@ test("vzhled boxů: šablona řádků a popisek svatby", async () => {
   const lines = await driver.findElements(By.css("svg g.node.root text"));
   assert.equal(lines.length, 2);
   // vrátí výchozí vzhled
+  await treeLook();
   await click(byText("Vzhled boxů…", "button"));
   await (await inModal(byText("Výchozí", "button"))).click();
   await (await inModal(byText("Zavřít", "button"))).click();

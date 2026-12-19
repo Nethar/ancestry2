@@ -289,4 +289,16 @@ export async function newTreeWithPerson() {
   await el(containing("Jan Testovací", "h1"));
 }
 
+/** Otevře nad stromem panel „Vzhled ▾“ (orientace, spojnice, vzhled boxů …), není-li otevřený. */
+export async function treeLook() {
+  if (!(await driver.findElements(By.css('[role="dialog"][aria-label="Vzhled"]'))).length) await click(byText("Vzhled", "button"));
+  await el(By.css('[role="dialog"][aria-label="Vzhled"]'));
+}
+
+/** Strom předků z tlačítka „Předci ▾“: všichni, po meči, nebo po přeslici. */
+export async function ancestorsTree(kind = "Všichni předci") {
+  await click(By.css('button[data-mode="ancestors"]'));
+  await click(By.xpath(`//button[@role="menuitem"][contains(., ${JSON.stringify(kind)})]`));
+}
+
 export { By, Key, until, assert };

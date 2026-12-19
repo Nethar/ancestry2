@@ -21,6 +21,8 @@
   import { viewFromLayout, type ViewData } from "./viewLayout";
   import TreeBox from "./TreeBox.svelte";
   import BoxStyleDialog from "./BoxStyleDialog.svelte";
+  import DropPanel from "./tree/DropPanel.svelte";
+  import ZoomCorner from "./tree/ZoomCorner.svelte";
   import FanChart from "./features/fan-chart/FanChart.svelte";
   import { tx as fanTx } from "./features/fan-chart/texts";
   import {
@@ -57,19 +59,35 @@
 
   /** Druhy stromů z Ancestry 1. */
   type Mode = "relatives" | "family" | "ancestors" | "agnatic" | "cognatic" | "descendants" | "fan";
-  const MODES: { id: Mode; label: string; title: string }[] = [
-    { id: "family", get label() { return t().tree.modeFamily; }, get title() { return t().tree.modeFamilyTitle; } },
-    { id: "relatives", get label() { return t().tree.modeRelatives; }, get title() { return t().tree.modeRelativesTitle; } },
-    { id: "ancestors", get label() { return t().tree.modeAncestors; }, get title() { return t().tree.modeAncestorsTitle; } },
-    { id: "agnatic", get label() { return t().tree.modeAgnatic; }, get title() { return t().tree.modeAgnaticTitle; } },
-    { id: "cognatic", get label() { return t().tree.modeCognatic; }, get title() { return t().tree.modeCognaticTitle; } },
-    { id: "descendants", get label() { return t().tree.modeDescendants; }, get title() { return t().tree.modeDescendantsTitle; } },
+  type ModeInfo = { id: Mode; label: string; title: string };
+  const mode_ = (id: Mode, label: () => string, title: () => string): ModeInfo => ({
+    id,
+    get label() { return label(); },
+    get title() { return title(); },
+  });
+  const MODES: ModeInfo[] = [
+    mode_("family", () => t().tree.modeFamily, () => t().tree.modeFamilyTitle),
+    mode_("relatives", () => t().tree.modeRelatives, () => t().tree.modeRelativesTitle),
+    mode_("ancestors", () => t().tree.modeAncestors, () => t().tree.modeAncestorsTitle),
+    mode_("agnatic", () => t().tree.modeAgnatic, () => t().tree.modeAgnaticTitle),
+    mode_("cognatic", () => t().tree.modeCognatic, () => t().tree.modeCognaticTitle),
+    mode_("descendants", () => t().tree.modeDescendants, () => t().tree.modeDescendantsTitle),
     // vějířový graf má vlastní součást (features/fan-chart), strom ji jen ukáže
-    { id: "fan", get label() { return fanTx().mode; }, get title() { return fanTx().modeTitle; } },
+    mode_("fan", () => fanTx().mode, () => fanTx().modeTitle),
   ];
+  const info = (id: Mode) => MODES.find((m) => m.id === id)!;
+  /** Předci mají tři podoby (všichni, po meči, po přeslici) pod jedním tlačítkem „Předci ▾“. */
+  const ANCESTORS: Mode[] = ["ancestors", "agnatic", "cognatic"];
+  /** Přepínač: Rodina · Příbuzenstvo · Předci ▾ · Potomci · Vějíř. */
+  const SWITCH: Mode[] = ["family", "relatives", "ancestors", "descendants", "fan"];
   // vzhled stromu si okno pamatuje
   const look = JSON.parse(localStorage.getItem("treeLook") ?? "{}");
   let mode = $state<Mode>(MODES.some((m) => m.id === look.mode) ? look.mode : "relatives");
+  /** Naposledy zvolená podoba předků, na kterou přepne tlačítko „Předci“. */
+  let ancestorsMode = $state<Mode>(ANCESTORS.includes(look.mode) ? look.mode : "ancestors");
+  $effect(() => {
+    if (ANCESTORS.includes(mode)) ancestorsMode = mode;
+  });
   let orientation = $state<Orientation>(look.orientation === "horizontal" ? "horizontal" : "vertical");
   let connectors = $state<Connectors>(look.connectors === "slanted" ? "slanted" : "square");
   $effect(() => {
@@ -399,14 +417,52 @@
     } else expand(n, "down");
   }
 
+  // ---- tlačítko „Předci ▾“ ----
+  let ancestorsMenu = $state<{ x: number; y: number } | null>(null);
+  function openAncestors(e: MouseEvent) {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    if (!ANCESTORS.includes(mode)) mode = ancestorsMode;
+    ancestorsMenu = { x: r.left, y: r.bottom + 4 };
+  }
+  const ancestorItems = (): MenuItem[] =>
+    [
+      { id: "ancestors" as Mode, label: t().tree.ancestorsAll },
+      { id: "agnatic" as Mode, label: t().tree.ancestorsAgnatic },
+      { id: "cognatic" as Mode, label: t().tree.ancestorsCognatic },
+    ].map((m) => ({ label: (mode === m.id ? "✓ " : "") + m.label, action: () => (mode = m.id) }));
+
+  function zoomCenter(factor: number) {
+    const r = svg!.getBoundingClientRect();
+    zoomAt(factor, r.width / 2, r.height / 2);
+  }
+  function zoomReset() {
+    zoomCenter(1 / scale);
+  }
+
+  /** Strom jde „dotáhnout“ o generaci, když je za okrajem ještě někdo zapsaný. */
+  const moreUp = $derived(
+    !!layout && showUp && up < 30 && layout.nodes.some((n) => n.hasParents && !n.parentsShown && (n.root || n.ancestor) && !collapsedUp.has(n.person.id)),
+  );
+  const moreDown = $derived(
+    !!layout && showDown && down < 30 && layout.nodes.some((n) => n.hasChildren && !n.childrenShown && !n.ancestor && !n.partner && !collapsedDown.has(n.person.id)),
+  );
 </script>
 
 {#snippet modeSwitch()}
-  <div class="seg">
-    {#each MODES as m (m.id)}
-      <button class:on={mode === m.id} title={m.title} onclick={() => (mode = m.id)}>{m.label}</button>
+  <div class="seg" role="group" aria-label={t().tree.kind}>
+    {#each SWITCH as id (id)}
+      {#if id === "ancestors"}
+        {@const m = info(ANCESTORS.includes(mode) ? mode : ancestorsMode)}
+        <button class="drop" data-mode="ancestors" class:on={ANCESTORS.includes(mode)} title={m.title} aria-haspopup="menu" onclick={openAncestors}>{m.label}</button>
+      {:else}
+        {@const m = info(id)}
+        <button data-mode={id} class:on={mode === id} title={m.title} onclick={() => (mode = id)}>{m.label}</button>
+      {/if}
     {/each}
   </div>
+  {#if ancestorsMenu}
+    <ContextMenu {...ancestorsMenu} items={ancestorItems()} onclose={() => (ancestorsMenu = null)} />
+  {/if}
 {/snippet}
 
 {#if isFan}
@@ -415,14 +471,15 @@
 <div class="tree">
   <div class="toolbar">
     {@render modeSwitch()}
-    {#if showUp}
-      <label>{t().tree.generationsUp} <input type="number" min="1" max="30" bind:value={up} /></label>
-    {/if}
-    {#if showDown}
-      <label>{t().tree.generationsDown} <input type="number" min="1" max="30" bind:value={down} /></label>
-    {/if}
-    {#if mode === "relatives"}
-      <label class="check"><input type="checkbox" bind:checked={siblings} /> {t().tree.siblings}</label>
+    {#if showUp || showDown}
+      <span class="gens" title={t().tree.generations}>
+        {#if showUp}
+          <label title={t().tree.generationsUp}>▲<input type="number" min="1" max="30" bind:value={up} aria-label={t().tree.generationsUp} /></label>
+        {/if}
+        {#if showDown}
+          <label title={t().tree.generationsDown}>▼<input type="number" min="1" max="30" bind:value={down} aria-label={t().tree.generationsDown} /></label>
+        {/if}
+      </span>
     {/if}
     {#if isFamily && unions.length > 1}
       <label>{t().tree.union}
@@ -431,26 +488,27 @@
         </select>
       </label>
     {/if}
-    <div class="seg" role="group" aria-label={t().tree.orientation}>
-      <button class:on={orientation === "vertical"} onclick={() => (orientation = "vertical")} title={t().tree.verticalTitle}>{t().tree.vertical}</button>
-      <button class:on={orientation === "horizontal"} onclick={() => (orientation = "horizontal")} title={t().tree.horizontalTitle}>{t().tree.horizontal}</button>
-    </div>
-    <label>{t().tree.connectors}
-      <select bind:value={connectors}>
-        <option value="square">{t().tree.square}</option>
-        <option value="slanted">{t().tree.slanted}</option>
-      </select>
-    </label>
     <span class="spacer"></span>
-    <button onclick={() => { const r = svg!.getBoundingClientRect(); zoomAt(1 / 1.25, r.width / 2, r.height / 2); }} title={t().tree.zoomOut}>−</button>
-    <button onclick={() => { const r = svg!.getBoundingClientRect(); zoomAt(1.25, r.width / 2, r.height / 2); }} title={t().tree.zoomIn}>+</button>
-    <button onclick={centerOnRoot}>{t().tree.centerPerson}</button>
-    <button onclick={fitAll}>{t().tree.fitAll}</button>
+    <DropPanel label={t().tree.look} title={t().tree.lookTitle}>
+      <div class="seg" role="group" aria-label={t().tree.orientation}>
+        <button class:on={orientation === "vertical"} onclick={() => (orientation = "vertical")} title={t().tree.verticalTitle}>{t().tree.vertical}</button>
+        <button class:on={orientation === "horizontal"} onclick={() => (orientation = "horizontal")} title={t().tree.horizontalTitle}>{t().tree.horizontal}</button>
+      </div>
+      <label>{t().tree.connectors}
+        <select bind:value={connectors}>
+          <option value="square">{t().tree.square}</option>
+          <option value="slanted">{t().tree.slanted}</option>
+        </select>
+      </label>
+      {#if mode === "relatives"}
+        <label class="check"><input type="checkbox" bind:checked={siblings} /> {t().tree.siblings}</label>
+      {/if}
+      <button onclick={() => (editingStyle = true)} title={t().tree.boxStyleTitle}>{t().tree.boxStyle}</button>
+    </DropPanel>
+    <button onclick={() => (printing = true)} disabled={!layout}>{t().tree.printExport}</button>
     {#if onsaveview}
       <button onclick={() => layout && onsaveview(viewFromLayout(layout), printTitle)} disabled={!layout} title={t().tree.saveViewTitle}>{t().tree.saveView}</button>
     {/if}
-    <button onclick={() => (editingStyle = true)} title={t().tree.boxStyleTitle}>{t().tree.boxStyle}</button>
-    <button onclick={() => (printing = true)} disabled={!layout}>{t().tree.printExport}</button>
   </div>
   {#if menu}<ContextMenu {...menu} onclose={() => (menu = null)} />{/if}
   {#if editingStyle}
@@ -460,6 +518,7 @@
     <PrintDialog {layout} defaultTitle={printTitle} onclose={() => (printing = false)} />
   {/if}
 
+  <div class="canvas">
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <svg
     bind:this={svg}
@@ -520,19 +579,38 @@
       </g>
     {/if}
   </svg>
-  <div class="hint">Klik vybere osobu a strom se na ni přenese, dvojklik otevře kartu. Kolečka +/− rozbalí nebo sbalí předky či potomky. Posun tažením, zoom s ⌘/Ctrl a kolečkem.</div>
+  {#if moreUp}
+    <button class="more up" onclick={() => (up = generations(up) + 1)}>{t().tree.moreUp}</button>
+  {/if}
+  {#if moreDown}
+    <button class="more down" onclick={() => (down = generations(down) + 1)}>{t().tree.moreDown}</button>
+  {/if}
+  <ZoomCorner {scale} onzoom={zoomCenter} onreset={zoomReset} onfit={fitAll} oncenter={centerOnRoot} help={t().tree.help} />
+  </div>
 </div>
 {/if}
 
 <style>
   .tree { display: flex; flex-direction: column; height: 100%; min-height: 0; }
-  .toolbar { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); background: var(--panel); flex-wrap: wrap; }
+  .toolbar { display: flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); background: var(--panel); flex-wrap: wrap; }
   /* přepínač: tlačítka v jednom podkladu, zapnuté vystoupí */
   .seg { display: inline-flex; flex-wrap: wrap; padding: 2px; gap: 2px; border-radius: calc(var(--radius) + 2px); background: var(--panel-2); border: 1px solid var(--border); }
-  .seg button { border-color: transparent; background: transparent; padding: 0.25rem 0.65rem; }
+  .seg button { border-color: transparent; background: transparent; padding: 0.25rem 0.5rem; }
   .seg button.on { background: var(--panel); border-color: var(--border-strong); color: var(--accent); font-weight: 600; box-shadow: var(--shadow-sm); }
   label { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: var(--muted); }
   label input { width: 3.5rem; }
+  .gens { display: inline-flex; align-items: center; gap: 0.5rem; }
+  .gens label { gap: 0.15rem; }
+  .gens input { box-sizing: border-box; width: 2.4rem; padding: 0.25rem 0.2rem; text-align: center; appearance: textfield; -moz-appearance: textfield; }
+  .gens input::-webkit-inner-spin-button, .gens input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  .seg button.drop::after { content: " ▾"; font-size: 0.8em; }
+  .canvas { position: relative; flex: 1; min-height: 0; display: flex; }
+  .more {
+    position: absolute; left: 50%; transform: translateX(-50%); z-index: 4;
+    font-size: 0.85rem; color: var(--accent); background: var(--panel); border: 1px dashed var(--border-strong); box-shadow: var(--shadow-sm);
+  }
+  .more.up { top: 0.6rem; }
+  .more.down { bottom: 0.75rem; }
   label.check input { width: auto; }
   .spacer { flex: 1; }
   svg { flex: 1; width: 100%; min-height: 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; background: var(--canvas) radial-gradient(var(--canvas-dots) 1px, transparent 1px) 0 0 / 22px 22px; }
@@ -547,5 +625,4 @@
   .toggle circle { fill: var(--panel); stroke: var(--muted); }
   .toggle:hover circle { stroke: var(--accent); }
   .toggle text { text-anchor: middle; font-size: 13px; font-weight: 600; fill: var(--muted); }
-  .hint { font-size: 0.8rem; color: var(--muted); padding: 0.3rem 0.75rem; border-top: 1px solid var(--border); background: var(--panel); }
 </style>
