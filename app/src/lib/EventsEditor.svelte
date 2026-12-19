@@ -15,20 +15,39 @@
     kinds,
     warnings = [],
     exclude = [],
+    collapsible = false,
   }: {
     events: EventData[];
     kinds: string[];
     warnings?: Warning[];
     /** Druhy upravované jinde (období bydliště, vzdělání a zaměstnání). */
     exclude?: readonly string[];
+    /** Karta osoby: každá událost jeden řádek (druh · datum · místo), klik ji rozbalí. */
+    collapsible?: boolean;
   } = $props();
 
   let adding = $state("");
+  /** Rozbalené události (pořadí v seznamu). */
+  let open = $state(new Set<number>());
+  const isOpen = (i: number) => !collapsible || open.has(i) || warnings.some((w) => w.event === i);
+  function toggle(i: number) {
+    const next = new Set(open);
+    if (next.has(i)) next.delete(i);
+    else next.add(i);
+    open = next;
+  }
 
   function add(kind: string) {
     if (!kind) return;
     events.push(emptyEvent(kind === "__custom" ? "" : kind));
+    open = new Set([...open, events.length - 1]);
     adding = "";
+  }
+
+  function remove(i: number) {
+    events.splice(i, 1);
+    // rozbalené události za odebranou se posunou o jednu výš
+    open = new Set([...open].filter((k) => k !== i).map((k) => (k > i ? k - 1 : k)));
   }
 
   function detailKinds(e: EventData): string[] {
@@ -42,6 +61,21 @@
 <div class="events" use:enterNext>
   {#each events as e, i (i)}
     {#if !exclude.includes(e.kind)}
+    {#if !isOpen(i)}
+      <button class="event summary" title={t().editor.expandEvent} onclick={() => toggle(i)}>
+        <span class="kind">{eventLabel(e.kind) || e.kind}</span>
+        {#if e.date || e.place}
+          <span class="when">{e.date}</span>
+          {#if e.place}<span class="where">{e.place}</span>{/if}
+          {#if e.description}<span class="more">· {e.description}</span>{/if}
+        {:else}
+          <span class="empty">{e.description || t().editor.fillEvent}</span>
+        {/if}
+        {#if e.citations?.length}<span class="badge" title={t().editor.eventSources(e.citations.length)}>📎 {e.citations.length}</span>{/if}
+        {#if e.details.length}<span class="badge">+{e.details.length}</span>{/if}
+        <span class="chev" aria-hidden="true">›</span>
+      </button>
+    {:else}
     <div class="event">
       <div class="row">
         {#if kinds.includes(e.kind)}
@@ -51,7 +85,10 @@
         {/if}
         <DateField bind:value={e.date} bad={warnings.some((w) => w.event === i)} placeholder={t().editor.datePlaceholder} />
         <span class="weekday">{weekdayOf(e.date) ?? ""}</span>
-        <button class="icon" title={t().editor.removeEvent} onclick={() => events.splice(i, 1)}>✕</button>
+        {#if collapsible && !warnings.some((w) => w.event === i)}
+          <button class="icon" title={t().editor.collapseEvent} aria-label={t().editor.collapseEvent} onclick={() => toggle(i)}>⌃</button>
+        {/if}
+        <button class="icon" title={t().editor.removeEvent} onclick={() => remove(i)}>✕</button>
       </div>
       <div class="row indent">
         <input bind:value={e.place} placeholder={t().editor.place} list="places" />
@@ -80,6 +117,7 @@
       {/if}
     </div>
     {/if}
+    {/if}
   {/each}
   <select bind:value={adding} onchange={() => add(adding)}>
     <option value="">{t().editor.addEvent}</option>
@@ -91,6 +129,17 @@
 <style>
   .events { display: flex; flex-direction: column; gap: 0.6rem; }
   .event { display: flex; flex-direction: column; gap: 0.3rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--border); }
+  .summary {
+    display: flex; align-items: baseline; gap: 0.6rem; width: 100%; text-align: left;
+    border: none; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent;
+    padding: 0.15rem 0 0.55rem; flex-direction: row;
+  }
+  .summary:hover .chev, .summary:focus-visible .chev { color: var(--accent); }
+  .summary .when { white-space: nowrap; }
+  .summary .where { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .summary .more, .summary .empty { color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .summary .badge { font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
+  .summary .chev { margin-left: auto; color: var(--muted); }
   .row { display: flex; gap: 0.4rem; align-items: center; }
   .row > input { flex: 1; min-width: 0; }
   .indent { margin-left: 7rem; }
