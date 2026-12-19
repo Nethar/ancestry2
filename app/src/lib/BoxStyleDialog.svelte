@@ -183,11 +183,17 @@
         <label class="check" title={t().boxStyle.autoTitle}><input type="radio" name="box-width" checked={!!draft.auto} onchange={() => setWidth("auto")} /> {t().boxStyle.widthAuto}</label>
         <label class="check"><input type="radio" name="box-width" checked={!draft.auto && !draft.wide} onchange={() => setWidth("normal")} /> {t().boxStyle.widthNormal}</label>
         <label class="check"><input type="radio" name="box-width" checked={!draft.auto && draft.wide} onchange={() => setWidth("wide")} /> {t().boxStyle.widthWide}</label>
+      </div>
+      <div class="row">
         <span class="muted">{t().boxStyle.portrait}</span>
         <label class="check"><input type="radio" bind:group={draft.photo} value="color" /> {t().boxStyle.color}</label>
         <label class="check"><input type="radio" bind:group={draft.photo} value="gray" /> {t().boxStyle.gray}</label>
         <label class="check"><input type="radio" bind:group={draft.photo} value="none" /> {t().boxStyle.none}</label>
-        <label class="check" title={t().boxStyle.portraitTopTitle}><input type="checkbox" bind:checked={draft.portraitTop} disabled={draft.photo === "none"} /> {t().boxStyle.portraitTop}</label>
+      </div>
+      <div class="row">
+        <span class="muted">{t().boxStyle.portraitPlace}</span>
+        <label class="check"><input type="radio" name="portrait-place" checked={!draft.portraitTop} disabled={draft.photo === "none"} onchange={() => (draft.portraitTop = false)} /> {t().boxStyle.portraitLeft}</label>
+        <label class="check" title={t().boxStyle.portraitTopTitle}><input type="radio" name="portrait-place" checked={!!draft.portraitTop} disabled={draft.photo === "none"} onchange={() => (draft.portraitTop = true)} /> {t().boxStyle.portraitTop}</label>
       </div>
 
       <fieldset>
