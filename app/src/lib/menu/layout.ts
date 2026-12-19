@@ -51,7 +51,7 @@ const LAYOUT: Record<"file" | "tree" | "views" | "help", (Slot | string)[]> = {
     "sources", "places", "media", "groups", "person-fields", "-",
     "audit", "duplicates", "bulk",
   ],
-  views: ["search", "-", "map", "timeline", "stats", "anniversaries", "person-list", "#tools", "-", "date-calculator"],
+  views: ["search", "-", "map", "timeline", "stats", "gaps", "anniversaries", "person-list", "#tools", "-", "date-calculator"],
   help: ["help-link", "help", "-", "update-check", "support", "-", "about"],
 };
 

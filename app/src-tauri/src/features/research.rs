@@ -13,3 +13,12 @@ pub(crate) fn online_search(
 ) -> Result<Option<OnlineSearch>, UiError> {
     read_tree(&state, |s| s.online_search(person))
 }
+
+/// Co chybí ve vývodu předků osoby.
+#[tauri::command]
+pub(crate) fn tree_gaps(
+    person: i64,
+    state: State<AppState>,
+) -> Result<Option<atavia_core::research::TreeGaps>, UiError> {
+    read_tree(&state, |s| s.tree_gaps(person))
+}

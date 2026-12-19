@@ -1201,6 +1201,7 @@ pub fn run() {
             features::date_input::date_hint,
             // ── Pátrání po předcích (features/research.rs) ──
             features::research::online_search,
+            features::research::tree_gaps,
             // ── Vějířový graf předků (features/fan.rs) ──
             features::fan::fan_chart,
             // ── konec funkcí ──
