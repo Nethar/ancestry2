@@ -11,6 +11,7 @@
     "dialog:default",
     "core:window:allow-close",
     "core:window:allow-destroy",
+    "core:webview:allow-set-webview-zoom",
     "updater:default",
     "process:allow-restart"
   ]

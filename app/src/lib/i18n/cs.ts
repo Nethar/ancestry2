@@ -42,6 +42,9 @@ export const cs = {
     help: "Nápověda",
     jump: "Rychlý skok…",
     jumpTitle: "Najde osobu i funkci programu podle pár písmen",
+    zoomIn: "Větší písmo",
+    zoomOut: "Menší písmo",
+    zoomReset: "Normální velikost písma",
     // nabídka s tiskem stromu, vějířem, knihou rodu, životopisem, formuláři, webem a výstupy pro sociální sítě
     create: "Vytvořit",
     printTree: "Tisk stromu…",

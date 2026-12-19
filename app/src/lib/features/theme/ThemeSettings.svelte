@@ -5,19 +5,31 @@
   import type { SettingsProps } from "../types";
   import { THEMES, applyTheme, savedTheme, saveTheme, type Theme } from "./theme";
   import { tx } from "./texts";
+  import { FONT_LEVELS, applyFontLevel, font, saveFontLevel, savedFontLevel, type FontLevel } from "./fontSize.svelte";
 
   let { onsave }: SettingsProps = $props();
   const original = savedTheme();
   let theme = $state<Theme>(original);
   let saved = false;
+  const originalFont = savedFontLevel();
+  let fontLevel = $state<FontLevel>(font.level);
 
   untrack(() => onsave)(() => {
     saved = true;
     saveTheme(theme);
+    saveFontLevel(fontLevel);
   });
   onDestroy(() => {
-    if (!saved) applyTheme(original);
+    if (!saved) {
+      applyTheme(original);
+      applyFontLevel(originalFont);
+    }
   });
+
+  function pickFont(l: FontLevel) {
+    fontLevel = l;
+    applyFontLevel(l);
+  }
 
   function pick(t: Theme) {
     theme = t;
@@ -48,7 +60,21 @@
 </div>
 <p class="muted small">{tx().darkHint}</p>
 
+<h4 class="fs-title">{tx().fontSize}</h4>
+<div class="sizes" role="radiogroup" aria-label={tx().fontSize}>
+  {#each FONT_LEVELS as _, l (l)}
+    <button type="button" role="radio" aria-checked={fontLevel === l} class="size" class:on={fontLevel === l} data-font-option={l} onclick={() => pickFont(l as FontLevel)}>
+      {tx().fontNames[l]} <span class="muted small">{Math.round(FONT_LEVELS[l] * 100)} %</span>
+    </button>
+  {/each}
+</div>
+<p class="muted small">{tx().fontHint}</p>
+
 <style>
+  .fs-title { margin: 0.9rem 0 0.3rem; }
+  .sizes { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.3rem 0; }
+  .size { padding: 0.4rem 0.8rem; border: var(--line) solid var(--border); border-radius: var(--radius-lg); background: var(--panel); color: var(--ink); }
+  .size.on { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
   .themes { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0.5rem; margin: 0.3rem 0; }
   /* Každá volba je celá ve svém motivu (data-theme-preview, viz theme.css),
      takže vypadá stejně, ať je v okně zapnutý kterýkoli motiv. */

@@ -6,6 +6,7 @@
 // Nová funkce tedy v nabídce nikdy nechybí; zařazení na lepší místo je jen úprava tohoto souboru.
 import { features } from "$lib/features/registry";
 import type { Feature } from "$lib/features/types";
+import { font } from "$lib/features/theme/fontSize.svelte";
 import { t } from "$lib/i18n";
 import { fileName, folderHint } from "$lib/recent";
 import { tidy, type MenuEntry, type TopMenu } from "./types";
@@ -29,6 +30,8 @@ export interface MenuActions {
   printTree: () => void;
   /** Přepne na strom, druh Vějíř. */
   fanChart: () => void;
+  /** Velikost písma (přiblížení okna): o stupeň větší, menší, normální. */
+  zoom: (dir: "in" | "out" | "reset") => void;
 }
 
 export interface MenuState {
@@ -46,7 +49,7 @@ export interface MenuState {
 }
 
 /** Zvláštní místa v rozložení. */
-type Slot = "-" | "#jump" | "#printTree" | "#fanChart" | "#biography" | "#new" | "#open" | "#recent" | "#saveAs" | "#close" | "#undo" | "#redo" | "#import" | "#export" | "#treeInfo" | "#history" | "#settings" | "#tools";
+type Slot = "-" | "#jump" | "#printTree" | "#fanChart" | "#zoomIn" | "#zoomOut" | "#zoomReset" | "#biography" | "#new" | "#open" | "#recent" | "#saveAs" | "#close" | "#undo" | "#redo" | "#import" | "#export" | "#treeInfo" | "#history" | "#settings" | "#tools";
 
 /** Pořadí položek; "-" je oddělovač, ostatní řetězce jsou id funkcí. */
 const LAYOUT: Record<"file" | "tree" | "create" | "views" | "help", (Slot | string)[]> = {
@@ -59,7 +62,7 @@ const LAYOUT: Record<"file" | "tree" | "create" | "views" | "help", (Slot | stri
   ],
   // vše, co z rodokmenu něco vyrobí k tisku, ukázání nebo sdílení
   create: ["#printTree", "#fanChart", "-", "family-book", "#biography", "person-forms", "-", "web-export", "video-export", "questionnaire"],
-  views: ["#jump", "search", "-", "map", "timeline", "stats", "gaps", "anniversaries", "person-list", "#tools", "-", "date-calculator"],
+  views: ["#jump", "search", "-", "map", "timeline", "stats", "gaps", "anniversaries", "person-list", "#tools", "-", "date-calculator", "-", "#zoomIn", "#zoomOut", "#zoomReset"],
   help: ["help-link", "help", "-", "update-check", "support", "-", "about"],
 };
 
@@ -147,6 +150,12 @@ export function buildMenus(s: MenuState, a: MenuActions): TopMenu[] {
         return [{ label: m.printTree, title: m.printTreeTitle, disabled: !s.hasTree, action: a.printTree }];
       case "#fanChart":
         return [{ label: m.fanChart, title: m.fanChartTitle, disabled: !s.hasTree, action: a.fanChart }];
+      case "#zoomIn":
+        return [{ id: "zoomIn", label: m.zoomIn, shortcut: mod("+"), accel: "CmdOrCtrl+Plus", disabled: font.level >= 2, action: () => a.zoom("in") }];
+      case "#zoomOut":
+        return [{ id: "zoomOut", label: m.zoomOut, shortcut: mod("−"), accel: "CmdOrCtrl+-", disabled: font.level <= 0, action: () => a.zoom("out") }];
+      case "#zoomReset":
+        return [{ id: "zoomReset", label: m.zoomReset, shortcut: mod("0"), accel: "CmdOrCtrl+0", disabled: font.level === 0, action: () => a.zoom("reset") }];
       case "#biography": {
         const f = byId.get("biography");
         return f ? [{ label: m.biography, title: f.title, feature: f.id, disabled: !s.hasTree, action: () => a.feature(f) }] : [];
