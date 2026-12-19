@@ -1,6 +1,6 @@
 // Export webu: nabídka Export → Webové stránky, souhrn a ochrana soukromí.
 import { test } from "node:test";
-import { Key, assert, byText, click, containing, el, gone, inModal, newTreeWithPerson, By, useApp, menu } from "./helpers.mjs";
+import { Key, assert, byText, click, containing, driver, el, gone, inModal, newTreeWithPerson, By, useApp, menu } from "./helpers.mjs";
 
 useApp();
 
@@ -24,5 +24,24 @@ test("Okno exportu webu a ochrana soukromí", async () => {
   assert.equal(await maiden.isSelected(), true);
 
   await (await inModal(By.css('button[aria-label="Zavřít"]'))).click();
+  await gone(By.css("[aria-modal]"));
+});
+
+test("Jeden soubor pro mobil", async () => {
+  const fs = await import("node:fs");
+  const os = await import("node:os");
+  const path = await import("node:path");
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "atavia-mobil-")), "web-mobil.html");
+  // rodokmen s Janem Testovacím zůstal otevřený z předchozího testu
+  await menu("Vytvořit", "Webové stránky…");
+  await el(containing("Web bude mít 1 osobu"));
+  await driver.executeScript(`window.__webSave = ${JSON.stringify(file)}`);
+  await click(byText("Jeden soubor pro mobil…", "button"));
+  await el(containing("uložit do mobilu"));
+  const html = fs.readFileSync(file, "utf8");
+  assert.match(html, /<section class="page" id="index">/);
+  assert.match(html, /<section class="page" id="osoba-\d+">/);
+  assert.doesNotMatch(html, /<script/);
+  await click(byText("Hotovo", "button"));
   await gone(By.css("[aria-modal]"));
 });
