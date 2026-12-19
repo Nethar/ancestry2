@@ -1,1 +1,0 @@
-Seznam osob ukazuje v každém řádku celé jméno i s příjmením a nadpis skupiny příjmení zůstává při rolování nahoře.
