@@ -1089,7 +1089,7 @@
   label { display: inline-flex; align-items: center; gap: 0.4rem; }
   .muted { color: var(--muted); }
   .menu-wrap { position: relative; }
-  .menu { position: absolute; top: 110%; left: 0; z-index: 5; display: grid; grid-template-columns: repeat(4, 1.8rem); gap: 0.3rem; padding: 0.4rem; background: var(--panel); border: 1px solid var(--border); border-radius: 0.4rem; box-shadow: 0 0.4rem 1rem rgb(0 0 0 / 0.15); }
+  .menu { position: absolute; top: 110%; left: 0; /* nad plovoucí lištou a lupou */ z-index: 20; display: grid; grid-template-columns: repeat(4, 1.8rem); gap: 0.3rem; padding: 0.4rem; background: var(--panel); border: 1px solid var(--border); border-radius: 0.4rem; box-shadow: 0 0.4rem 1rem rgb(0 0 0 / 0.15); }
   .menu.list { display: flex; flex-direction: column; gap: 0; padding: 0.25rem; min-width: 10rem; }
   .menu.list button { border: none; background: transparent; text-align: left; padding: 0.3rem 0.6rem; border-radius: 0.3rem; }
   .menu.list button:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
