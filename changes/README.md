@@ -14,3 +14,8 @@ použije je jako poznámky v okně aktualizace a soubory smaže.
 Každý řádek může začínat předponou, podle které ho web zařadí do skupiny:
 `Nová funkce: …`, `Vylepšení: …` (výchozí, když předpona chybí) nebo `Oprava: …`.
 Web (`site/zmeny.js`) ukazuje jen 30 nejnovějších verzí, starší se rozbalí tlačítkem.
+
+Správný druh je důležitý, web podle něj řadí:
+- `Oprava:` je jen oprava chyby, tedy něco, co dřív nefungovalo nebo se chovalo špatně (nekreslilo se, zmizelo, spadlo). Slovo „Opraveno“ ani „Oprava“ se do věty nepíše, předponu web odstraní.
+- `Nová funkce:` je něco, co program dřív neuměl.
+- `Vylepšení:` je změna nebo zlepšení funkce, která už fungovala.

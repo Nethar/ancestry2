@@ -64,7 +64,8 @@ Na programu pracuje souběžně víc větví. Aby se nepotkávaly, platí:
 - **Seznam změn**: PR, který přináší něco nového pro uživatele (funkce, viditelná oprava, změna
   chování), přidá vlastní soubor `changes/<číslo PR>.txt` (nebo jiný krátký název bez lomítek):
   každý neprázdný řádek je jedna věta česky pro uživatele, bez technických podrobností
-  a čísla verze. Do `site/zmeny.html` se řádky nepíšou, takže se PR nepotkávají; oddíly vydaných
+  a čísla verze. Každý řádek začíná druhem změny: `Nová funkce: …`, `Vylepšení: …` nebo `Oprava: …`
+  (oprava = jen chyba, která dřív nefungovala; předpona se na webu odstraní, slovo „Opraveno“ do věty nepsat; viz `changes/README.md`). Do `site/zmeny.html` se řádky nepíšou, takže se PR nepotkávají; oddíly vydaných
   verzí hlídá CI (job „Seznam změn“), opravit je smí jen PR s názvem „Seznam změn: …“. Po vydání automat
   (job `finish` v `nightly.yml`, `.github/scripts/changelog.mjs`) přesune řádky do `site/zmeny.html`
   pod číslo verze, dá je do poznámek v okně aktualizace a soubory smaže. Interní změny (CI, testy,
