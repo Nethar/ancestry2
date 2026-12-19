@@ -10,7 +10,8 @@
   import { today } from "../anniversaries/calendar";
   import PlacesDialog from "../places/PlacesDialog.svelte";
   import type { FeatureProps } from "../types";
-  import { encoder, render } from "./encode";
+  import { encoder, noAudioEncoder, render } from "./encode";
+  import { renderMusic } from "./music";
   import { defaultTitle, emptyReason, prepare, type Scene } from "./scenes";
   import { tx } from "./texts";
   import {
@@ -94,6 +95,36 @@
       })
       .catch((e) => (error = e?.message ?? String(e)));
     return () => (stale = true);
+  });
+
+  // hudba v náhledu: hraje ve smyčce stejně dlouhé jako náhled (video + 1 s pauza)
+  $effect(() => {
+    const s = scene;
+    const kind = options.music;
+    if (!s || image || kind === "none") return;
+    let stale = false;
+    let ctx: AudioContext | null = null;
+    renderMusic(kind, s.duration + 1)
+      .then((buf) => {
+        if (stale) return;
+        ctx = new AudioContext();
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        src.connect(ctx.destination);
+        const at = (((performance.now() - started) / 1000) % buf.duration + buf.duration) % buf.duration;
+        src.start(0, at);
+        // bez předchozího kliknutí může okno zvuk pozdržet; po prvním kliknutí se rozezní
+        if (ctx.state === "suspended") {
+          const c = ctx;
+          window.addEventListener("pointerdown", () => void c.resume(), { once: true });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      stale = true;
+      void ctx?.close().catch(() => {});
+    };
   });
 
   // přehrávání náhledu (u obrázku jen hotový snímek)
@@ -193,7 +224,7 @@
       const done = await render(scene, path, how, (p) => (progress = p), () => cancel, options.music);
       if (done) app.notify(tx().saved(path.split(/[\\/]/).pop() ?? path));
     } catch (e) {
-      error = (e as { message?: string })?.message ?? String(e);
+      error = (e as { message?: string })?.message === noAudioEncoder ? tx().noAudio : ((e as { message?: string })?.message ?? String(e));
     } finally {
       progress = null;
     }

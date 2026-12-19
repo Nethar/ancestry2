@@ -67,6 +67,7 @@ export const tx = localized({
       "Tady program neumí video zakódovat. Nainstaluj ffmpeg (např. sudo apt install ffmpeg) a zkus to znovu.",
     hint: "Video je bez zvuku. Můžeš mu dát hudbu z nabídky Hudba, nebo si ji přidat přímo v Instagramu či TikToku z jejich knihovny.",
     hintMusic: "Hudba se vytvoří přímo v programu, nemá žádná autorská práva a můžeš ji bez obav zveřejnit.",
+    noAudio: "Tady program neumí zakódovat zvuk do videa. Zvol Beze zvuku a hudbu přidej v Instagramu nebo TikToku.",
     music: "Hudba",
     musics: { none: "Beze zvuku", box: "Zvonkohra", pad: "Hřejivé smyčce", piano: "Vzpomínka (klavír)" },
     // ── proč koncept nejde ──
@@ -159,6 +160,7 @@ export const tx = localized({
     noEncoder: "Tu program nevie video zakódovať. Nainštaluj ffmpeg (napr. sudo apt install ffmpeg) a skús to znova.",
     hint: "Video je bez zvuku. Môžeš mu dať hudbu z ponuky Hudba, alebo si ju pridať priamo v Instagrame či TikToku z ich knižnice.",
     hintMusic: "Hudba sa vytvorí priamo v programe, nemá žiadne autorské práva a môžeš ju bez obáv zverejniť.",
+    noAudio: "Tu program nevie zakódovať zvuk do videa. Zvoľ Bez zvuku a hudbu pridaj v Instagrame alebo TikToku.",
     music: "Hudba",
     musics: { none: "Bez zvuku", box: "Zvonkohra", pad: "Hrejivé sláčiky", piano: "Spomienka (klavír)" },
     emptyTree: "Osoba nemá v rodokmeni žiadnych predkov.",
@@ -242,6 +244,7 @@ export const tx = localized({
     noEncoder: "The program can't encode video here. Install ffmpeg (e.g. sudo apt install ffmpeg) and try again.",
     hint: "The video has no sound. Pick a tune from the Music list, or add music right in Instagram or TikTok from their library.",
     hintMusic: "The music is generated inside the program and is free of copyright, so you can post it safely.",
+    noAudio: "The program can't encode sound into video here. Choose No sound and add music in Instagram or TikTok.",
     music: "Music",
     musics: { none: "No sound", box: "Music box", pad: "Warm strings", piano: "Memories (piano)" },
     emptyTree: "This person has no ancestors in the tree.",
