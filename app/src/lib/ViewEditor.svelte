@@ -1042,7 +1042,7 @@
 {#if menu}<ContextMenu {...menu} onclose={() => (menu = null)} />{/if}
 
 {#if editingStyle}
-  <BoxStyleDialog style={boxStyle} allowAuto title={t().views.boxStyleDialog} note={t().boxStyle.scopeView(name)} onapply={applyStyle} onclose={() => (editingStyle = false)} />
+  <BoxStyleDialog style={boxStyle} title={t().views.boxStyleDialog} note={t().boxStyle.scopeView(name)} onapply={applyStyle} onclose={() => (editingStyle = false)} />
 {/if}
 
 {#if printing && layout}

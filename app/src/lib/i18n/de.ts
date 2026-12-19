@@ -570,6 +570,10 @@ const messages: Translation = {
     divorce_place: "scheidungsort",
   },
   boxStyle: {
+    width: "Kästchenbreite:",
+    widthAuto: "nach Text",
+    widthNormal: "normal",
+    widthWide: "breit",
     scopeDefault: "Das ist das Standardaussehen: Es gilt für alle automatischen Bäume und jeder neu angeordnete Baum bekommt es. Bereits in „Meine Bäume“ gespeicherte Bäume bleiben unverändert.",
     scopeView: (name: string) => `Es ändert sich nur das Aussehen dieses angeordneten Baums („${name}“). Das Standardaussehen der übrigen Bäume bleibt.`,
     title: "Aussehen der Kästchen",

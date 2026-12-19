@@ -565,6 +565,10 @@ const messages: Translation = {
     divorce_place: "miesto rozvodu",
   },
   boxStyle: {
+    width: "Šírka boxov:",
+    widthAuto: "podľa textu",
+    widthNormal: "základná",
+    widthWide: "široké",
     scopeDefault: "Toto je predvolený vzhľad: platí pre všetky automatické stromy a dostane ho každý novo upravený strom. Stromy už uložené v Mojich stromoch sa nezmenia.",
     scopeView: (name: string) => `Mení sa len vzhľad tohto upraveného stromu („${name}“). Predvolený vzhľad ostatných stromov zostane, ako je.`,
     title: "Vzhľad boxov",

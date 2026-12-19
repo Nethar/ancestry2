@@ -1,0 +1,1 @@
+V okně Vzhled boxů se šířka vybírá jednou volbou: podle textu, základní, nebo široké.

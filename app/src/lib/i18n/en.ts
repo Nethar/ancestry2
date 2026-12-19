@@ -566,6 +566,10 @@ const messages: Translation = {
     divorce_place: "divorce place",
   },
   boxStyle: {
+    width: "Box width:",
+    widthAuto: "fit to text",
+    widthNormal: "standard",
+    widthWide: "wide",
     scopeDefault: "This is the default look: it applies to all automatic trees and every newly arranged tree gets it. Trees already saved in My trees stay as they are.",
     scopeView: (name: string) => `Only the look of this arranged tree (“${name}”) changes. The default look of other trees stays as it is.`,
     title: "Box style",

@@ -25,7 +25,6 @@
     style,
     title,
     note,
-    allowAuto = false,
     onapply,
     onclose,
   }: {
@@ -34,7 +33,6 @@
     /** Na co se změna vzhledu použije (všechny stromy, nebo jen jeden upravený). */
     note?: string;
     /** Nabídnout proměnnou šířku boxů (jen záložka Strom). */
-    allowAuto?: boolean;
     onapply: (s: BoxStyle) => void;
     onclose: () => void;
   } = $props();
@@ -114,10 +112,14 @@
     residence: "Brno",
     ident: "42",
   };
+  function setWidth(mode: "auto" | "normal" | "wide") {
+    draft.auto = mode === "auto";
+    draft.wide = mode === "wide";
+  }
   const preview = $derived.by(() => {
     const person = { id: 0, name: "Jan Novák", sex: "Male" as const, living: false, birth: "12.3.1901", death: "5.11.1975", portrait: null };
     const size = boxSize(draft);
-    if (allowAuto && draft.auto) {
+    if (draft.auto) {
       const w = autoWidths([person], { people: new Map([[0, sample]]), unions: new Map() }, draft)?.get(0);
       if (w) size.boxW = w;
     }
@@ -175,10 +177,11 @@
       </fieldset>
 
       <div class="row">
-        <label class="check"><input type="checkbox" bind:checked={draft.wide} disabled={allowAuto && draft.auto} /> {t().boxStyle.wide}</label>
-        {#if allowAuto}
-          <label class="check" title={t().boxStyle.autoTitle}><input type="checkbox" bind:checked={draft.auto} /> {t().boxStyle.auto}</label>
-        {/if}
+        <!-- jedna volba šířky: podle textu (proměnná), základní, nebo široké (obě stejně široké) -->
+        <span class="muted">{t().boxStyle.width}</span>
+        <label class="check" title={t().boxStyle.autoTitle}><input type="radio" name="box-width" checked={!!draft.auto} onchange={() => setWidth("auto")} /> {t().boxStyle.widthAuto}</label>
+        <label class="check"><input type="radio" name="box-width" checked={!draft.auto && !draft.wide} onchange={() => setWidth("normal")} /> {t().boxStyle.widthNormal}</label>
+        <label class="check"><input type="radio" name="box-width" checked={!draft.auto && draft.wide} onchange={() => setWidth("wide")} /> {t().boxStyle.widthWide}</label>
         <span class="muted">{t().boxStyle.portrait}</span>
         <label class="check"><input type="radio" bind:group={draft.photo} value="color" /> {t().boxStyle.color}</label>
         <label class="check"><input type="radio" bind:group={draft.photo} value="gray" /> {t().boxStyle.gray}</label>

@@ -570,6 +570,10 @@ const messages: Translation = {
     divorce_place: "lieu de divorce",
   },
   boxStyle: {
+    width: "Largeur des cases :",
+    widthAuto: "selon le texte",
+    widthNormal: "standard",
+    widthWide: "larges",
     scopeDefault: "C’est l’apparence par défaut : elle s’applique à tous les arbres automatiques et à chaque nouvel arbre disposé. Les arbres déjà enregistrés dans Mes arbres ne changent pas.",
     scopeView: (name: string) => `Seule l’apparence de cet arbre disposé (« ${name} ») change. L’apparence par défaut des autres arbres reste inchangée.`,
     title: "Apparence des cases",
