@@ -1,2 +1,0 @@
-Rychlý skok: Ctrl+K (na Macu ⌘K) nebo Přehledy › Rychlý skok otevře pole, které najde osobu i funkci programu podle pár písmen.
-Enter otevře kartu osoby nebo spustí funkci, Ctrl+Enter (⌘+Enter) ukáže strom od osoby; bez psaní nabídne naposledy otevřené.
