@@ -1199,6 +1199,8 @@ pub fn run() {
             features::video::video_ffmpeg_finish,
             // ── Pole data (features/date_input.rs) ──
             features::date_input::date_hint,
+            // ── Vějířový graf předků (features/fan.rs) ──
+            features::fan::fan_chart,
             // ── konec funkcí ──
         ])
         .build(context())
