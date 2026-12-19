@@ -89,6 +89,7 @@ pub fn single_instance<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
 
 /// Při startu: soubory z příkazové řádky (Windows a Linux při dvojkliku).
 pub fn setup<R: Runtime>(app: &AppHandle<R>) {
+    hide_system_edit_items();
     app.manage(PendingFiles::default());
     let args: Vec<String> = std::env::args().collect();
     open_files(
@@ -96,6 +97,27 @@ pub fn setup<R: Runtime>(app: &AppHandle<R>) {
         files_from_args(&args, std::env::current_dir().ok().as_deref()),
     );
 }
+
+/// macOS sám přidává do nabídky Úpravy položky Vyplnit automaticky, Spustit diktování
+/// a Emoji a symboly (anglicky, program je nepotřebuje). Vypnou se hodnotami v nastavení
+/// programu, které systém čte při sestavení nabídky.
+#[cfg(target_os = "macos")]
+fn hide_system_edit_items() {
+    use objc2_foundation::{NSString, NSUserDefaults};
+    let defaults = NSUserDefaults::standardUserDefaults();
+    for key in [
+        "NSDisabledDictationMenuItem",
+        "NSDisabledCharacterPaletteMenuItem",
+        "NSAutoFillHeuristicControllerEnabled",
+    ] {
+        // AutoFill se vypíná hodnotou false, ostatní true
+        let value = key != "NSAutoFillHeuristicControllerEnabled";
+        defaults.setBool_forKey(value, &NSString::from_str(key));
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn hide_system_edit_items() {}
 
 /// Okno se vytváří skryté (`visible: false`), aby při spuštění neblikla bílá plocha
 /// prázdného prohlížeče, než se načte stránka s barvou podle vzhledu systému.
