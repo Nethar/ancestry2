@@ -528,6 +528,9 @@
       <button class="link" onclick={() => startAdd("partner", t().card.addPartner, p.sex === "Male" ? "Female" : p.sex === "Female" ? "Male" : null, primary?.surname ?? "")}>+ {t().card.addPartner}</button>
       {#if card.unions.length === 0}
         <button class="link" onclick={() => startAdd({ child: { family: null } }, t().card.addChild, null, childSurname(null))}>+ {t().card.addChild}</button>
+      {:else}
+        <!-- dítě jen této osobě, bez partnera z některého svazku (druhý rodič neznámý) -->
+        <button class="link" onclick={() => startAdd({ child: { family: null } }, t().card.addChildAlone, null, childSurname(null))}>+ {t().card.addChildAlone}</button>
       {/if}
     </div>
   </section>

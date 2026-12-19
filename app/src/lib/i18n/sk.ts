@@ -259,6 +259,7 @@ const messages: Translation = {
     addChildShort: "+ Dieťa",
     addPartner: "Pridať partnera",
     addChild: "Pridať dieťa",
+    addChildAlone: "Dieťa s neznámym partnerom",
     otherDetails: "Ďalšie údaje",
     writeEmail: "Napísať e-mail",
     call: "Zavolať",

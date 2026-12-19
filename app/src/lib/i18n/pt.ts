@@ -260,6 +260,7 @@ const messages: Translation = {
     addChildShort: "+ Filho",
     addPartner: "Adicionar cônjuge",
     addChild: "Adicionar filho",
+    addChildAlone: "Filho com parceiro desconhecido",
     otherDetails: "Outros dados",
     writeEmail: "Escrever e-mail",
     call: "Telefonar",

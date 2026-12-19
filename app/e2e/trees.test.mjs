@@ -96,3 +96,15 @@ test("počet generací jde naklikat tlačítky − a +", async () => {
   await click(By.css('button[aria-label="O generaci předků méně"]'));
   await driver.wait(async () => (await value()) === before, 3000);
 });
+
+test("dítě jen hlavní osobě, i když má partnera", async () => {
+  // Jan z prvního testu má partnerku Evu
+  await click(byText("Karta osoby", "button"));
+  await el(byText("+ Dítě s neznámým partnerem", "button"));
+  const unions = async () => (await driver.findElements(By.css("section .union"))).length;
+  const before = await unions();
+  await addRelative("+ Dítě s neznámým partnerem", "Karel");
+  // dítě je v novém svazku bez partnera, ne u Evy
+  await driver.wait(async () => (await unions()) === before + 1, 10000);
+  await el(By.xpath("//div[contains(@class,'union')][not(.//*[contains(., 'Eva')])]//*[contains(., 'Karel')]"));
+});
