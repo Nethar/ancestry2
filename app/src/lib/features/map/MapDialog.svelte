@@ -8,6 +8,7 @@
     selected: number | null;
     byYear: boolean;
     year: number;
+    span: number;
     view: MapViewState | null;
   } | null = null;
 </script>
@@ -31,6 +32,8 @@
 
   type Who = "all" | "ancestors" | "descendants" | "family" | `group:${number}`;
   const KIND_KEYS = [...Object.keys(KIND_GROUPS), "other"];
+  /** Rozsah posuvníku roku: vše do roku, nebo jen okno kolem roku (±let). */
+  const SPANS = [0, 10, 25];
 
   // okno si pamatuje, kde uživatel skončil (po přechodu na osobu se zavře)
   const m = memory;
@@ -49,6 +52,9 @@
   // posuvník roku: jen události do zvoleného roku, přehrávání po letech
   let byYear = $state(m?.byYear ?? false);
   let year = $state(m?.year ?? 0);
+  /** 0 = všechno do zvoleného roku, jinak jen události ± tolik let kolem něj. */
+  let span = $state(m?.span ?? Number(localStorage.getItem("mapYearSpan") ?? 0));
+  $effect(() => localStorage.setItem("mapYearSpan", String(span)));
   let view: MapViewState | null = m?.view ?? null;
   let playing = $state(false);
   let timer: ReturnType<typeof setInterval> | null = null;
@@ -63,7 +69,12 @@
     const all = data?.places ?? [];
     if (!byYear) return all;
     return all
-      .map((p) => ({ ...p, events: p.events.filter((e) => e.year !== null && e.year <= year) }))
+      .map((p) => ({
+        ...p,
+        events: p.events.filter(
+          (e) => e.year !== null && e.year <= year + span && (span === 0 || e.year >= year - span),
+        ),
+      }))
       .filter((p) => p.events.length > 0);
   });
 
@@ -172,7 +183,7 @@
   }
 
   function goTo(id: number) {
-    memory = { who, kinds: [...kinds], showPaths, selected, byYear, year, view };
+    memory = { who, kinds: [...kinds], showPaths, selected, byYear, year, span, view };
     onclose();
     app.go(id);
   }
@@ -207,6 +218,9 @@
           disabled={!byYear && !playing}
         />
         <strong class="year" data-testid="map-year">{byYear ? year : ""}</strong>
+        <select bind:value={span} aria-label={tx().spanLabel} title={tx().spanTitle}>
+          {#each SPANS as s (s)}<option value={s}>{s === 0 ? tx().spanAll : tx().spanAround(s)}</option>{/each}
+        </select>
         <button onclick={play} title={playing ? tx().stop : tx().play} aria-label={playing ? tx().stop : tx().play}>{playing ? "■" : "▶"}</button>
       </span>
     {/if}

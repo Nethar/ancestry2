@@ -1,0 +1,1 @@
+Na mapě jde u posuvníku roku zvolit, že se ukážou jen události ± 10 nebo ± 25 let kolem zvoleného roku.
