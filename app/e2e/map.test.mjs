@@ -92,6 +92,24 @@ test("posuvník roku", async () => {
   await driver.wait(async () => (await (await el(By.css('[data-testid="map-year"]'))).getText()) === "1960", 5000);
   await driver.wait(async () => (await driver.findElements(By.css(".map circle.place"))).length === 1, 5000);
   assert.equal((await driver.findElements(By.css(".map line.path"))).length, 0);
+  // okno ± 10 let kolem roku 1970: Olomouc (1950) zmizí, zůstane jen Zlín
+  await driver.executeScript(`
+    const r = document.querySelector('input[aria-label="Rok"]');
+    r.value = "1970";
+    r.dispatchEvent(new Event("input", { bubbles: true }));
+    const s = document.querySelector('select[aria-label="Rozsah"]');
+    s.value = "10";
+    s.dispatchEvent(new Event("change", { bubbles: true }));
+  `);
+  await driver.wait(async () => (await driver.findElements(By.css(".map circle.place"))).length === 1, 5000);
+  await el(By.css('.map circle[aria-label="Zlín"]'));
+  // zpět na „i dřívější“: do roku 1970 obě místa
+  await driver.executeScript(`
+    const s = document.querySelector('select[aria-label="Rozsah"]');
+    s.value = "0";
+    s.dispatchEvent(new Event("change", { bubbles: true }));
+  `);
+  await driver.wait(async () => (await driver.findElements(By.css(".map circle.place"))).length === 2, 5000);
   // vypnutím posuvníku se vrátí všechna místa
   await (await inModal(By.xpath('.//label[contains(., "do roku")]/input'))).click();
   await driver.wait(async () => (await driver.findElements(By.css(".map circle.place"))).length === 2, 5000);
