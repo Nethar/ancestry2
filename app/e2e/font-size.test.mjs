@@ -23,7 +23,9 @@ test("velikost písma jde změnit v Nastavení, v nabídce i zkratkou", async ()
   const option = await inModal(By.css("[data-font-option='1']"));
   await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' }); arguments[0].click()", option);
   await widthBelow(w0 * 0.9);
-  await (await inModal(By.xpath(".//button[normalize-space(.)='Zavřít']"))).click();
+  // po přiblížení WebDriver na Linuxu míří myší vedle, proto klik skriptem
+  const close = await inModal(By.xpath(".//button[normalize-space(.)='Zavřít']"));
+  await driver.executeScript("arguments[0].click()", close);
   await gone(By.css("[aria-modal]"));
   assert.equal(await level(), "1");
   const w1 = await width();
