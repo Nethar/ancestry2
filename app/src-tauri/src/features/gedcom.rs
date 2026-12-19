@@ -9,13 +9,17 @@ use tauri::State;
 use crate::{AppState, TreeOverview, UiError, read_tree, replace_tree, ui_error};
 
 /// Načte GEDCOM (`.ged`, `.gdz`) jako nový, zatím neuložený rodokmen.
+/// Běží mimo hlavní vlákno, aby okno u velkých souborů nezamrzlo a ukázalo, že načítá.
 #[tauri::command]
-pub fn gedcom_import(
+pub async fn gedcom_import(
     path: String,
     options: GedcomImportOptions,
-    state: State<AppState>,
+    state: State<'_, AppState>,
 ) -> Result<TreeOverview, UiError> {
-    let (store, report) = gedcom::import_file(&path, &options)?;
+    let (store, report) =
+        tauri::async_runtime::spawn_blocking(move || gedcom::import_file(&path, &options))
+            .await
+            .map_err(|e| ui_error(e.to_string()))??;
     replace_tree(store, Some(report), &state)
 }
 

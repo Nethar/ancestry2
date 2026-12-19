@@ -14,6 +14,7 @@ export const tx = localized({
     mediaAsLinks: "fotky a soubory jen jako odkazy na soubory na disku",
     keepIds: "převzít identifikátory osob ze souboru",
     loading: "Načítám…",
+    busy: "Načítám rodokmen, u velkých souborů to může chvíli trvat…",
     choose: "Vybrat soubor…",
   },
   sk: {
@@ -28,6 +29,7 @@ export const tx = localized({
     mediaAsLinks: "fotografie a súbory len ako odkazy na súbory na disku",
     keepIds: "prevziať identifikátory osôb zo súboru",
     loading: "Načítavam…",
+    busy: "Načítavam rodokmeň, pri veľkých súboroch to môže chvíľu trvať…",
     choose: "Vybrať súbor…",
   },
   en: {
@@ -42,6 +44,7 @@ export const tx = localized({
     mediaAsLinks: "keep photos and files as links to files on disk",
     keepIds: "keep the person IDs from the file",
     loading: "Loading…",
+    busy: "Loading the family tree, large files can take a while…",
     choose: "Choose file…",
   },
   de: {
@@ -56,6 +59,7 @@ export const tx = localized({
     mediaAsLinks: "Fotos und Dateien nur als Verweise auf Dateien auf der Festplatte",
     keepIds: "Kennungen der Personen aus der Datei übernehmen",
     loading: "Wird eingelesen…",
+    busy: "Stammbaum wird eingelesen, große Dateien können etwas dauern…",
     choose: "Datei wählen…",
   },
   fr: {
@@ -70,6 +74,7 @@ export const tx = localized({
     mediaAsLinks: "photos et fichiers seulement comme liens vers les fichiers du disque",
     keepIds: "reprendre les numéros des personnes du fichier",
     loading: "Importation…",
+    busy: "Importation de l’arbre, les gros fichiers peuvent prendre un moment…",
     choose: "Choisir un fichier…",
   },
   pl: {
@@ -84,6 +89,7 @@ export const tx = localized({
     mediaAsLinks: "zdjęcia i pliki tylko jako odnośniki do plików na dysku",
     keepIds: "przejmij identyfikatory osób z pliku",
     loading: "Wczytywanie…",
+    busy: "Wczytywanie drzewa, duże pliki mogą chwilę potrwać…",
     choose: "Wybierz plik…",
   },
   pt: {
@@ -98,6 +104,7 @@ export const tx = localized({
     mediaAsLinks: "fotografias e ficheiros só como ligações a ficheiros no disco",
     keepIds: "manter os identificadores das pessoas do ficheiro",
     loading: "A importar…",
+    busy: "A importar a árvore, ficheiros grandes podem demorar um pouco…",
     choose: "Escolher ficheiro…",
   },
 });
