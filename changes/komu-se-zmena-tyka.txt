@@ -1,4 +1,0 @@
-Nová funkce: Při odebrání nebo přidání otce či matky osobě se sourozenci se program zeptá, zda změna platí jen pro ni, nebo i pro sourozence, takže jde zapsat i sestru s jiným otcem.
-Nová funkce: Při přidání partnera ke svazku s dětmi, odebrání partnera nebo odpojení dítěte se program zeptá, koho se změna týká (děti, jeden nebo oba rodiče).
-Oprava: Správa míst najde obec i u názvu s čárkami, třeba „Šebestov 111, Stachy, CZ“, a to i při ručním hledání obce.
-Vylepšení: Prázdné pole souřadnic ve Správě míst ukazuje příklad s „např.“, aby se nepletl se skutečnými souřadnicemi.
