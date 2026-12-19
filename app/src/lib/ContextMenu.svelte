@@ -27,7 +27,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="backdrop" onpointerdown={onclose} oncontextmenu={(e) => { e.preventDefault(); onclose(); }}></div>
 <div class="menu" role="menu" bind:this={menu} style:left="{pos.left}px" style:top="{pos.top}px">
-  {#each items as item (item.label)}
+  {#each items as item, i (i)}
     {#if item.separator}<hr />{/if}
     <button
       role="menuitem"

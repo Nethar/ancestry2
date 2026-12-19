@@ -62,7 +62,8 @@ test("uložené zobrazení", async () => {
   await click(byText("Strom", "button"));
   await driver.wait(async () => (await driver.findElements(By.css("svg g.node"))).length >= 2, 10000);
   await click(byText("Upravit rozložení", "button"));
-  // otevře se záložka Zobrazení s oběma osobami
+  // strom se uloží do Moje stromy pod jménem osoby a druhu a otevře k úpravám s oběma osobami
+  await el(By.xpath("//button[contains(@class,'my-trees')][contains(., ', ')]"));
   await el(byText("+ Komentář…", "button"));
   await driver.wait(async () => (await driver.findElements(By.css("svg g.node"))).length === 2, 10000);
   const edges = await driver.findElements(By.css("svg path.edge"));
@@ -96,7 +97,7 @@ test("uložené zobrazení", async () => {
     }, 5000);
   };
   await gone(By.css(".toast"));
-  await click(byText("Celé zobrazení", "button"));
+  await click(byText("Celý strom", "button"));
   const before = await transform();
   await clickBox();
   await driver.wait(async () => (await driver.findElements(By.css("svg g.node.selected"))).length === 1, 5000);
@@ -111,6 +112,9 @@ test("uložené zobrazení", async () => {
   await clickBox();
   await click(byText("Odebrat", "button"));
   await driver.wait(async () => (await driver.findElements(By.css("svg g.node"))).length === 1, 5000);
+  // Hotovo vrátí automatický strom
+  await click(byText("Hotovo", "button"));
+  await el(byText("Upravit rozložení", "button"));
   await click(byText("Karta osoby", "button"));
   await el(containing("2 z 2 osob"));
 });

@@ -1,7 +1,7 @@
 // Přidání osoby do zobrazení: dvojklik v seznamu, místo kliknutí místní nabídky,
 // nový box vždy ve viditelné části plochy a bez překrytí.
 import { test } from "node:test";
-import { assert, By, byText, click, containing, driver, el, gone, inModal, modal, newTreeWithPerson, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, inModal, modal, newTreeWithPerson, useApp, newEmptyTree } from "./helpers.mjs";
 
 useApp();
 
@@ -31,12 +31,7 @@ test("přidání osoby do zobrazení dvojklikem a na místo kliknutí", async ()
     await addPerson(g);
   }
 
-  await click(byText("Zobrazení", "button"));
-  await click(byText("Nové zobrazení…", "button"));
-  await (await inModal(By.css("input"))).sendKeys("Přidávání");
-  await (await inModal(byText("Vytvořit", "button"))).click();
-  await gone(By.css("[aria-modal]"));
-  await el(byText("+ Komentář…", "button"));
+  await newEmptyTree("Přidávání");
 
   // plocha se po načtení přizpůsobí oknu; klik před tím by mířil jinam
   const canvas = await el(By.css(".views svg[data-ready]"));

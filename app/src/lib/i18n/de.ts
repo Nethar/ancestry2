@@ -109,7 +109,7 @@ const messages: Translation = {
     backToTree: "Zurück zum Stammbaum",
     undone: (step) => `Rückgängig gemacht: ${step}`,
     redone: (step) => `Wiederholt: ${step}`,
-    savedAsView: "Der Baum ist als Ansicht gespeichert. Die Kästchen lassen sich jetzt verschieben.",
+    savedAsView: "Der Baum ist unter „Meine Bäume“ gespeichert. Sie können jetzt Kästchen verschieben, einfärben und Kommentare hinzufügen.",
     savedNotice: "Gespeichert. Jede weitere Änderung wird automatisch in der Datei gespeichert.",
     updateFailed: (e) => `Die Aktualisierung ist fehlgeschlagen: ${e}`,
     filterTrees: "Stammbäume",
@@ -600,6 +600,12 @@ const messages: Translation = {
     apply: "Übernehmen",
   },
   views: {
+    newEmpty: "Neuer leerer Baum…",
+    myTrees: "Meine Bäume",
+    myTreesTitle: "Selbst angeordnete Bäume: eigene Anordnung, Kommentare und Farben",
+    doneTitle: "Fertig, zurück zum automatischen Baum",
+    /** Název ručně upraveného stromu z automatického: „Antonín Dvořák, příbuzenstvo“. */
+    autoName: (name: string, kind: string) => `${name}, ${kind.toString()}`,
     defaultName: "Ansicht",
     deleteQuestion: (name) => `Ansicht „${name}“ löschen? Die Personen im Stammbaum bleiben unverändert.`,
     deleteTitle: "Ansicht löschen",

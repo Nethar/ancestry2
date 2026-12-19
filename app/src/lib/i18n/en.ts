@@ -109,7 +109,7 @@ const messages: Translation = {
     backToTree: "Back to the tree",
     undone: (step) => `Undone: ${step}`,
     redone: (step) => `Redone: ${step}`,
-    savedAsView: "The tree has been saved as a view. You can now move the boxes around.",
+    savedAsView: "The tree is saved in My trees. You can now move boxes, colour them and add comments.",
     savedNotice: "Saved. From now on every change is saved to the file automatically.",
     updateFailed: (e) => `The update failed: ${e}`,
     filterTrees: "Family trees",
@@ -596,6 +596,12 @@ const messages: Translation = {
     apply: "Apply",
   },
   views: {
+    newEmpty: "New empty tree…",
+    myTrees: "My trees",
+    myTreesTitle: "Hand-arranged trees: your own layout, comments and colours",
+    doneTitle: "Done, back to the automatic tree",
+    /** Název ručně upraveného stromu z automatického: „Antonín Dvořák, příbuzenstvo“. */
+    autoName: (name: string, kind: string) => `${name}, ${kind.toLocaleLowerCase("en")}`,
     defaultName: "View",
     deleteQuestion: (name) => `Delete the view “${name}”? The people in the tree stay unchanged.`,
     deleteTitle: "Delete view",

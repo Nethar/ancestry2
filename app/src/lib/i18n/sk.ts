@@ -108,7 +108,7 @@ const messages: Translation = {
     backToTree: "Späť k rodokmeňu",
     undone: (step) => `Vrátené: ${step}`,
     redone: (step) => `Znova vykonané: ${step}`,
-    savedAsView: "Strom je uložený ako zobrazenie. Boxy teraz môžete presúvať.",
+    savedAsView: "Strom je uložený v Moje stromy. Boxy teraz môžete presúvať, farbiť a pridávať komentáre.",
     savedNotice: "Uložené. Každá ďalšia zmena sa do súboru uloží sama.",
     updateFailed: (e) => `Aktualizácia sa nepodarila: ${e}`,
     filterTrees: "Rodokmene",
@@ -595,6 +595,12 @@ const messages: Translation = {
     apply: "Použiť",
   },
   views: {
+    newEmpty: "Nový prázdny strom…",
+    myTrees: "Moje stromy",
+    myTreesTitle: "Ručne upravené stromy: vlastné rozmiestnenie, komentáre a farby",
+    doneTitle: "Hotovo, späť na automatický strom",
+    /** Název ručně upraveného stromu z automatického: „Antonín Dvořák, příbuzenstvo“. */
+    autoName: (name: string, kind: string) => `${name}, ${kind.toLocaleLowerCase("sk")}`,
     defaultName: "Zobrazenie",
     deleteQuestion: (name) => `Vymazať zobrazenie „${name}“? Osoby v rodokmeni zostanú bez zmeny.`,
     deleteTitle: "Vymazať zobrazenie",

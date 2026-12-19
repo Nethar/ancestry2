@@ -178,6 +178,24 @@
     else go(target);
   }
 
+  // Strom › Moje stromy: nový prázdný strom se pojmenuje hned po otevření
+  let newViewRequest = $state(false);
+  // záložka Strom vrátí automatický strom, nebo ručně upravený, byl-li otevřený naposledy
+  let lastTreeView = $state<"tree" | "views">("tree");
+  $effect(() => {
+    if (view === "tree" || view === "views") lastTreeView = view;
+  });
+
+  /** Z ručně upraveného stromu zpět na automatický (Hotovo nebo druh stromu). */
+  function autoTree(mode?: string) {
+    if (mode === "fan") treeRequest.fan = true;
+    else if (mode) {
+      const look = JSON.parse(localStorage.getItem("treeLook") ?? "{}");
+      localStorage.setItem("treeLook", JSON.stringify({ ...look, mode }));
+    }
+    view = "tree";
+  }
+
   async function saveTreeAsView(data: ViewData, name: string) {
     try {
       const edited = await invoke<Edited<number>>("save_view", { id: null, name, data });
@@ -918,8 +936,8 @@
       {#if tree.people.length}
         <div class="tabs">
           <button class:on={view === "card" && !showInfo} onclick={() => ((view = "card"), (showInfo = false))}>{t().tabs.card}</button>
-          <button class:on={view === "tree" && !showInfo} onclick={() => ((view = "tree"), (showInfo = false))}>{t().tabs.tree}</button>
-          <button class:on={view === "views" && !showInfo} onclick={() => ((view = "views"), (showInfo = false))} title={t().tabs.viewsTitle}>{t().tabs.views}</button>
+          <!-- ručně upravené stromy (dřív záložka Zobrazení) jsou pod Strom › Moje stromy -->
+          <button class:on={(view === "tree" || view === "views") && !showInfo} onclick={() => ((view = lastTreeView), (showInfo = false))}>{t().tabs.tree}</button>
         </div>
       {/if}
       {#if view === "views" && tree.people.length && !showInfo}
@@ -934,6 +952,8 @@
           }}
           onchanged={applyEdited}
           onerror={(m) => (error = m)}
+          bind:requestNew={newViewRequest}
+          onautotree={autoTree}
         />
       {:else if view === "tree" && selected !== null && !showInfo}
         <TreeView
@@ -945,6 +965,8 @@
             view = "card";
           }}
           onsaveview={saveTreeAsView}
+          onopenview={(id) => ((currentView = id), (view = "views"))}
+          onnewview={() => ((newViewRequest = true), (view = "views"))}
           people={tree.people}
           customLabels={tree.custom_labels}
           onedited={(e) => applyEdited(e)}

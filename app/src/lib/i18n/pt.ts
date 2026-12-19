@@ -110,7 +110,7 @@ const messages: Translation = {
     backToTree: "Voltar à árvore",
     undone: (step) => `Anulado: ${step}`,
     redone: (step) => `Refeito: ${step}`,
-    savedAsView: "A árvore foi guardada como vista. Agora pode mover as caixas.",
+    savedAsView: "A árvore foi guardada em «As minhas árvores». Pode agora mover as caixas, colori-las e acrescentar comentários.",
     savedNotice: "Guardado. Cada alteração seguinte será guardada no ficheiro automaticamente.",
     updateFailed: (e) => `Não foi possível atualizar: ${e}`,
     filterTrees: "Árvores genealógicas",
@@ -596,6 +596,12 @@ const messages: Translation = {
     apply: "Aplicar",
   },
   views: {
+    newEmpty: "Nova árvore vazia…",
+    myTrees: "As minhas árvores",
+    myTreesTitle: "Árvores organizadas à mão: disposição própria, comentários e cores",
+    doneTitle: "Concluído, voltar à árvore automática",
+    /** Název ručně upraveného stromu z automatického: „Antonín Dvořák, příbuzenstvo“. */
+    autoName: (name: string, kind: string) => `${name}, ${kind.toLocaleLowerCase("pt")}`,
     defaultName: "Vista",
     deleteQuestion: (name) => `Eliminar a vista «${name}»? As pessoas da árvore ficam inalteradas.`,
     deleteTitle: "Eliminar vista",

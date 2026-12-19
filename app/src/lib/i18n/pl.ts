@@ -117,7 +117,7 @@ const messages: Translation = {
     backToTree: "Wróć do drzewa",
     undone: (step) => `Cofnięto: ${step}`,
     redone: (step) => `Ponowiono: ${step}`,
-    savedAsView: "Drzewo zapisano jako widok. Teraz można przesuwać ramki.",
+    savedAsView: "Drzewo zapisano w „Moje drzewa”. Możesz teraz przesuwać pola, kolorować je i dodawać komentarze.",
     savedNotice: "Zapisano. Każda kolejna zmiana zapisze się w pliku automatycznie.",
     updateFailed: (e) => `Aktualizacja nie powiodła się: ${e}`,
     filterTrees: "Drzewa genealogiczne",
@@ -603,6 +603,12 @@ const messages: Translation = {
     apply: "Zastosuj",
   },
   views: {
+    newEmpty: "Nowe puste drzewo…",
+    myTrees: "Moje drzewa",
+    myTreesTitle: "Drzewa ułożone ręcznie: własny układ, komentarze i kolory",
+    doneTitle: "Gotowe, wróć do drzewa automatycznego",
+    /** Název ručně upraveného stromu z automatického: „Antonín Dvořák, příbuzenstvo“. */
+    autoName: (name: string, kind: string) => `${name}, ${kind.toLocaleLowerCase("pl")}`,
     defaultName: "Widok",
     deleteQuestion: (name) => `Usunąć widok „${name}”? Osoby w drzewie pozostaną bez zmian.`,
     deleteTitle: "Usuń widok",
