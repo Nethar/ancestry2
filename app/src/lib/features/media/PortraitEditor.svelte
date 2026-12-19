@@ -21,7 +21,9 @@
 
   let { data = $bindable() }: { data: PersonData } = $props();
 
-  const original = data.person?.portrait ?? null;
+  // portrét uložený u osoby; na kartě se po každém uložení data načtou znovu (bez nového vytvoření
+  // komponenty), proto se musí číst z aktuálních dat, ne jen jednou při otevření
+  const original = $derived(data.person?.portrait ?? null);
   let preview = $state<string | null>(null);
   let error = $state("");
   let choosing = $state<MediaItem[] | null>(null);
