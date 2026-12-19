@@ -37,3 +37,19 @@ test("rodič, partner a dítě se přidají přímo ve stromu", async () => {
   await click(By.css('button[title^="Zpět:"]'));
   await driver.wait(async () => (await nodes()) === 3, 10000);
 });
+
+test("po najetí myší jde přidávat i k jiné osobě než hlavní", async () => {
+  // strom z předchozího testu: Jan, otec Josef, partnerka Eva
+  const josef = await el(By.xpath("//*[name()='g'][contains(@class,'node')][contains(., 'Josef')]//*[name()='rect']"));
+  await driver.actions().move({ origin: josef }).perform();
+  // Josef rodiče nemá: nabídne i rodiče
+  await el(By.css('svg g[data-hover-add="parent"]'));
+  await clickSvg(await el(By.css('svg g[data-hover-add="partner"] circle')));
+  await modal();
+  await (await inModal(By.css('input[placeholder="Jméno"]'))).sendKeys("Marie");
+  await (await inModal(byText("Přidat", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+  await el(By.xpath("//ul[contains(@class,'people')]//button[contains(., 'Marie')]"));
+  // hlavní osoba stromu zůstala stejná
+  await el(By.xpath("//*[name()='g'][contains(@class,'node')][contains(@class,'root')][contains(., 'Jan')]"));
+});

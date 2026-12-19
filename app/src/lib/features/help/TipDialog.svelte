@@ -4,11 +4,13 @@
   import Modal from "$lib/Modal.svelte";
   import { nextTipIndex, openHelp, setTipsAtStart, tipsAtStart } from "./help";
   import { tips, tx } from "./texts";
+  import { anyTipSeen, resetTips } from "$lib/tips/tips.svelte";
 
   let { onclose }: { onclose: () => void } = $props();
 
   let index = $state(untrack(() => nextTipIndex(tips().length)));
   let atStart = $state(tipsAtStart());
+  let reset = $state(false);
 
   function move(step: number) {
     index = (index + step + tips().length) % tips().length;
@@ -26,6 +28,11 @@
     <input type="checkbox" bind:checked={atStart} onchange={() => setTipsAtStart(atStart)} />
     {tx().showAtStart}
   </label>
+  {#if anyTipSeen()}
+    <p class="small"><button class="link" onclick={() => { resetTips(); reset = true; }}>{tx().resetTips}</button></p>
+  {:else if reset}
+    <p class="small muted">{tx().tipsReset}</p>
+  {/if}
   {#snippet footer()}
     <button class="link" onclick={() => openHelp("")}>{tx().moreHelp}</button>
     <button onclick={() => move(-1)}>{tx().previous}</button>

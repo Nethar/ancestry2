@@ -896,6 +896,13 @@
               </button>
             </li>
             {/if}
+          {:else}
+            {#if query.trim()}
+              <li class="no-match small">
+                <span class="muted">{t().list.noMatch}</span>
+                <button class="link" onclick={() => (query = "")}>{t().list.clearSearch}</button>
+              </li>
+            {/if}
           {/each}
         </ul>
         <KinLegend />
@@ -1133,6 +1140,7 @@
   .search { flex: 1; min-width: 0; }
   .sep { width: 1px; height: 1.2rem; margin: 0 0.35rem; background: var(--border); }
   .empty-tree { text-align: center; margin-top: 4rem; }
+  .no-match { display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; padding: 0.75rem; }
   .link { border: none; background: transparent; text-decoration: underline; color: inherit; padding: 0 0.3rem; }
   .toast {
     position: fixed; bottom: 1.25rem; left: 50%; transform: translateX(-50%); z-index: 30;

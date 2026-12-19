@@ -13,6 +13,8 @@ export const tx = localized({
     previous: "← Předchozí",
     next: "Další tip →",
     close: "Zavřít",
+    resetTips: "Znovu ukázat tipy v oknech",
+    tipsReset: "Tipy se znovu ukážou u míst, kterých se týkají.",
     moreHelp: "Celá nápověda",
   },
   sk: {
@@ -26,6 +28,8 @@ export const tx = localized({
     previous: "← Predchádzajúci",
     next: "Ďalší tip →",
     close: "Zavrieť",
+    resetTips: "Znova ukázať tipy v oknách",
+    tipsReset: "Tipy sa znova ukážu pri miestach, ktorých sa týkajú.",
     moreHelp: "Celý pomocník",
   },
   en: {
@@ -39,6 +43,8 @@ export const tx = localized({
     previous: "← Previous",
     next: "Next tip →",
     close: "Close",
+    resetTips: "Show in-window tips again",
+    tipsReset: "Tips will appear again next to the places they explain.",
     moreHelp: "Full help",
   },
   de: {
@@ -52,6 +58,8 @@ export const tx = localized({
     previous: "← Zurück",
     next: "Nächster Tipp →",
     close: "Schließen",
+    resetTips: "Hinweise im Fenster wieder anzeigen",
+    tipsReset: "Die Hinweise erscheinen wieder an den Stellen, die sie erklären.",
     moreHelp: "Ganze Hilfe",
   },
   fr: {
@@ -65,6 +73,8 @@ export const tx = localized({
     previous: "← Précédente",
     next: "Astuce suivante →",
     close: "Fermer",
+    resetTips: "Réafficher les astuces dans les fenêtres",
+    tipsReset: "Les astuces réapparaîtront à côté des éléments qu’elles expliquent.",
     moreHelp: "Toute l’aide",
   },
   pl: {
@@ -78,6 +88,8 @@ export const tx = localized({
     previous: "← Poprzednia",
     next: "Następna porada →",
     close: "Zamknij",
+    resetTips: "Pokaż znowu wskazówki w oknach",
+    tipsReset: "Wskazówki znów pojawią się przy miejscach, których dotyczą.",
     moreHelp: "Pełna pomoc",
   },
   pt: {
@@ -91,6 +103,8 @@ export const tx = localized({
     previous: "← Anterior",
     next: "Dica seguinte →",
     close: "Fechar",
+    resetTips: "Mostrar de novo as dicas nas janelas",
+    tipsReset: "As dicas voltam a aparecer junto dos elementos que explicam.",
     moreHelp: "Ajuda completa",
   },
 });

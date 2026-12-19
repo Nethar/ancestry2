@@ -6,6 +6,9 @@ const pessoas = (n: number) => (Math.abs(n) === 1 ? "pessoa" : "pessoas");
 
 const messages: Translation = {
   common: {
+    tip: "Dica",
+    gotIt: "Entendi",
+    tipLater: "Esta ajuda também está em «?» no canto inferior direito.",
     close: "Fechar",
     done: "Concluído",
     cancel: "Cancelar",
@@ -135,6 +138,8 @@ const messages: Translation = {
     addMale: "Adicionar homem",
     addFemale: "Adicionar mulher",
     addPersonSex: "Adicionar homem ou mulher",
+    noMatch: "Nada corresponde à pesquisa.",
+    clearSearch: "Limpar pesquisa",
     count: (shown, total) => `${shown} de ${total} ${pessoas(total)}`,
     sortTitle: "Ordenação da lista",
     sortName: "por apelido",
@@ -664,7 +669,7 @@ const messages: Translation = {
     italic: "Itálico",
     removeLine: "Apagar linha",
     lineBendTitle: "Arraste para mover a dobra da linha",
-    emptyHint: "A vista está vazia. Adicione uma pessoa com o botão «+ Pessoa…».",
+    emptyHint: "A vista está vazia. Adicione a primeira pessoa ou arraste-a da lista à esquerda.",
     help:
       "Para adicionar uma pessoa, arraste-a da lista à esquerda. Arraste as caixas para as mover; Shift+clique ou Shift+arrastar seleciona várias, as setas deslocam as selecionadas. " +
       "Duplo clique abre a ficha da pessoa ou edita o comentário. Delete remove da vista. Cada alteração é guardada de imediato e pode ser anulada (⌘Z).",
