@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Nápověda – Atavia 2 (dříve Ancestry)</title>
-  <meta name="description" content="Nápověda k programu Atavia 2 s obrázky: karta osoby, úpravy, příbuzní, stromy, tisk, hledání, export, zálohy a nastavení." />
+  <meta name="description" content="Nápověda k programu Atavia 2 s obrázky: karta osoby, úpravy, příbuzní, stromy, Moje stromy, tisk, rychlý skok, hledání, export, zálohy a nastavení." />
   <link rel="stylesheet" href="style.css?v=7" />
   <link rel="icon" href="favicon.ico?v=2" sizes="32x32" />
   <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml" />
@@ -30,6 +30,7 @@
       <a href="#instalace">Instalace</a>
       <a href="#otevreni">Otevření rodokmenu</a>
       <a href="#okno">Hlavní okno</a>
+      <a href="#rychly-skok">Rychlý skok (Ctrl K)</a>
       <span class="toc-group">Osoby</span>
       <a href="#karta">Karta osoby</a>
       <a href="#upravy">Úpravy osoby</a>
@@ -41,7 +42,7 @@
       <a href="#vztahy">Příbuzní a vztahy</a>
       <span class="toc-group">Stromy a tisk</span>
       <a href="#stromy">Stromy</a>
-      <a href="#zobrazeni">Uložená zobrazení</a>
+      <a href="#zobrazeni">Moje stromy</a>
       <a href="#tisk">Tisk a PDF</a>
       <a href="#zivotopis">Životopis a kniha rodu</a>
       <a href="#hledat-online">Hledat předka online</a>
@@ -112,60 +113,99 @@
 
       <h2 id="okno">Hlavní okno</h2>
       <p>Nahoře v okně je hlavní lišta s nabídkami a tlačítky pro celý rodokmen:</p>
-      <figure class="fig"><a href="img/napoveda/lista.webp"><img src="img/napoveda/lista.webp" width="800" height="57" alt="Hlavní lišta programu s očíslovanými skupinami tlačítek" loading="lazy" decoding="async" /></a></figure>
+      <figure class="fig"><a href="img/napoveda/lista.webp"><img src="img/napoveda/lista.webp" width="800" height="37" alt="Hlavní lišta programu s očíslovanými skupinami tlačítek" loading="lazy" decoding="async" /></a></figure>
       <ol class="legend">
-        <li>Nabídky <strong>Soubor</strong>, <strong>Rodokmen</strong>, <strong>Přehledy</strong>
-          a <strong>Nápověda</strong> (viz níže).</li>
+        <li>Nabídky <strong>Soubor</strong>, <strong>Rodokmen</strong>, <strong>Vytvořit</strong>,
+          <strong>Přehledy</strong> a <strong>Nápověda</strong> (viz níže).</li>
         <li>Zahnuté šipky <strong>Zpět</strong> a <strong>Znovu</strong>
           (viz <a href="#zpet">Zpět a znovu</a>).</li>
-        <li><strong>+ Muž</strong> a <strong>+ Žena</strong> založí novou osobu bez vazeb a jméno
-          rovnou napíšete do její karty. <strong>Hledat</strong> skočí do hledání v seznamu osob.</li>
         <li>Rovné šipky vás vrátí na osobu, kterou jste prohlíželi před chvílí, a zase zpět.</li>
         <li>Název rodokmenu a značka <strong>✓ Uloženo</strong>: všechny změny jsou už v souboru.</li>
+        <li><strong>Najít</strong> otevře <a href="#rychly-skok">rychlý skok</a>: osobu i funkci programu
+          najdete podle pár písmen.</li>
         <li>Ozubené kolečko otevře <a href="#nastaveni">Nastavení</a>.</li>
       </ol>
+      <p>Novou osobu bez vazeb založíte tlačítkem <strong>+ Osoba</strong> nad seznamem osob; šipkou vedle
+        něj rovnou zvolíte muže, nebo ženu. Jméno pak napíšete do její karty. Příbuzné přidáváte
+        na kartě nebo ve stromu (viz <a href="#pribuzni">Přidání příbuzných</a>).</p>
       <p>V nabídkách je vše, co se týká celého rodokmenu:</p>
       <ul>
         <li><strong>Soubor</strong>: nový, otevřít, naposledy otevřené, uložit jako a zavřít rodokmen,
-          <strong>Importovat</strong> (GEDCOM, spojení s jiným rodokmenem), <strong>Exportovat</strong>
-          (GEDCOM, webové stránky, video, tabulka, formuláře osob, kniha rodu), nový rodokmen z vybraných osob,
+          <strong>Importovat</strong> (GEDCOM, spojení s jiným rodokmenem, odpovědi z dotazníku),
+          <strong>Exportovat</strong> (GEDCOM, tabulka pro Excel), nový rodokmen z vybraných osob,
           heslo k rodokmenu a nastavení.</li>
         <li><strong>Rodokmen</strong>: zpět a znovu, údaje o rodokmenu (název, autor, souhrn, zálohy), historie změn,
           prameny, místa, fotky a soubory, skupiny, názvy vlastních údajů, a úklid: kontrola rodokmenu,
           možné duplicity a hromadné mazání.</li>
-        <li><strong>Přehledy</strong>: hledání, mapa, časová osa, statistika, výročí a kalendář, seznam osob
-          po generacích a kalkulačka dat.</li>
+        <li><strong>Vytvořit</strong>: vše, co z rodokmenu vyrobí něco k tisku, ukázání nebo sdílení:
+          tisk stromu, vějířový graf, kniha rodu, životopis osoby, formuláře osob, webové stránky,
+          video a obrázky pro sociální sítě a dotazník pro příbuzné.</li>
+        <li><strong>Přehledy</strong>: rychlý skok, hledání, mapa, časová osa, statistika, co mi chybí,
+          výročí a kalendář, seznam osob po generacích a kalkulačka dat.</li>
         <li><strong>Nápověda</strong>: tato nápověda, tip dne, kontrola aktualizací, podpora programu
           a údaje o programu včetně čísla verze.</li>
       </ul>
-      <figure class="fig"><a href="img/napoveda/nabidky.webp"><img src="img/napoveda/nabidky.webp" width="907" height="455" alt="Otevřené nabídky Soubor, Rodokmen a Přehledy" loading="lazy" decoding="async" /></a></figure>
+      <figure class="fig"><a href="img/napoveda/nabidky.webp"><img src="img/napoveda/nabidky.webp" width="800" height="370" alt="Otevřené nabídky Soubor, Vytvořit a Přehledy" loading="lazy" decoding="async" /></a></figure>
       <p><strong>Na Macu</strong> jsou tytéž nabídky nahoře v systémové liště obrazovky, jak je na Macu
         zvykem, spolu s nabídkami Úpravy a Okno.</p>
+      <p><strong>Tipy:</strong> když poprvé otevřete místo, které má svá skrytá ovládání (třeba strom),
+        program k němu jednou ukáže krátkou radu v bublině. Tlačítkem <strong>Rozumím</strong> ji zavřete
+        a už se neukáže; najdete ji pak pod otazníkem <strong>?</strong> vpravo dole. Všechny bubliny
+        znovu zapnete v <strong>Nápověda → Tip dne…</strong> tlačítkem <strong>Znovu ukázat tipy v oknech</strong>.</p>
+
+      <h2 id="rychly-skok">Rychlý skok (Ctrl K)</h2>
+      <p>Klávesou <kbd>Ctrl K</kbd> (na Macu <kbd>⌘ K</kbd>), tlačítkem <strong>Najít</strong> v liště nebo
+        z <strong>Přehledy → Rychlý skok…</strong> otevřete pole, které najde osobu i funkci programu:</p>
+      <figure class="fig"><a href="img/napoveda/rychly-skok.webp"><img src="img/napoveda/rychly-skok.webp" width="578" height="359" alt="Rychlý skok: na „ka“ našel osoby Karel a Kateřina a funkce Kalkulačka dat, Tabulka a další" loading="lazy" decoding="async" /></a></figure>
+      <p>Stačí napsat pár písmen jména, příjmení nebo roku („jar 1910“) nebo názvu funkce („mapa“,
+        „tisk“). Šipkami vyberete řádek a <kbd>Enter</kbd> otevře kartu osoby nebo funkci; u funkce je vpravo
+        vidět, ve které nabídce ji najdete příště. <kbd>Ctrl Enter</kbd> (na Macu <kbd>⌘ Enter</kbd>)
+        otevře rovnou strom od vybrané osoby. Bez psaní pole nabídne osoby a funkce, které jste přes rychlý skok otevřeli naposledy.</p>
 
       <h2 id="karta">Karta osoby</h2>
       <figure class="fig"><a href="img/napoveda/okno.webp"><img src="img/napoveda/okno.webp" width="800" height="500" alt="Celé okno programu: hlavní lišta, seznam osob vlevo a karta vybrané osoby vpravo" loading="lazy" decoding="async" /></a></figure>
       <ol class="legend">
         <li><strong>Hlavní lišta</strong> s nabídkami a tlačítky pro celý rodokmen.</li>
-        <li><strong>Seznam osob.</strong> Nahoře je pole pro hledání; při hledání nezáleží na diakritice
-          ani velkých písmenech. Pod ním zvolíte, které osoby se mají ukázat a jak je seřadit:
-          <strong>podle příjmení</strong> (současného), <strong>podle rodného příjmení</strong> (vdané ženy
-          tak najdete u rodiny, ze které pocházejí), podle narození, podle ID nebo podle vyplnění; šipka
-          obrací pořadí. Kdo má jen jedno z příjmení, řadí se v obou případech podle něj. Ve stejné nabídce
-          lze u osob zobrazit ID a procento vyplnění. Jména se řadí podle české abecedy (Č za C, Ch za H).</li>
-        <li><strong>Záložky</strong> Karta osoby, Strom a Zobrazení.</li>
-        <li><strong>Karta vybrané osoby:</strong> nahoře rodiče a sourozenci, uprostřed osoba s portrétem
-          a tlačítky, níže události, partneři a děti, další údaje, poznámky, matriky a fotky.</li>
-        <li><strong>Údaje osoby</strong> upravujete přímo na kartě (viz <a href="#upravy">Úpravy osoby</a>).</li>
+        <li><strong>Hledání v seznamu osob</strong> a tlačítko <strong>+ Osoba</strong> pro novou osobu.</li>
+        <li><strong>Řazení seznamu</strong> a zobrazované údaje (viz níže).</li>
+        <li><strong>Záložky</strong> Karta osoby a <a href="#stromy">Strom</a>.</li>
+        <li><strong>Tlačítka karty:</strong> Strom, Příbuzní a vztahy, Životopis a nabídka <strong>⋯ Další</strong>.</li>
+        <li><strong>Údaje osoby</strong> upravujete přímo na kartě, každá událost je na jednom řádku
+          (viz <a href="#upravy">Úpravy osoby</a>).</li>
       </ol>
-      <p>Kliknutím na kteréhokoli příbuzného přejdete na jeho kartu. Kliknutím na fotku ji zvětšíte.
-        Pod jménem jsou tlačítka <strong>Shrnutí</strong>,
-        <strong>Příbuzní a vztahy</strong>, <strong>Životopis</strong>, <strong>Hledat online</strong>
-        (viz <a href="#hledat-online">Hledat předka online</a>), <strong>Sdílet</strong>
-        (viz <a href="#video">Video a obrázky pro sítě</a>), <strong>Formulář</strong>
-        (k tisku a ručnímu doplnění), <strong>Sloučit s…</strong> (když je osoba v rodokmenu dvakrát)
-        a <strong>Smazat osobu</strong>.</p>
-      <p>Na osobu v seznamu, na příbuzného na kartě i na osobu ve výsledcích hledání můžete klepnout
-        <strong>pravým tlačítkem</strong> myši. Nabídka otevře její kartu, ukáže ji ve stromu, přidá jí
+      <p><strong>Seznam osob</strong> vlevo je seskupený podle příjmení. Do pole nahoře napište, koho hledáte;
+        nezáleží na diakritice ani velkých písmenech a můžete zadat i víc slov najednou, třeba jméno
+        a rok nebo místo narození („josef 18“, „dvořák telč“). Nalezená slova se v seznamu zvýrazní.
+        U osob stejného jména program připíše otce, aby se nepletly. Kurzor do hledání skočí zkratkou
+        <kbd>Ctrl F</kbd> (<kbd>⌘ F</kbd>).</p>
+      <figure class="fig"><a href="img/napoveda/seznam.webp"><img src="img/napoveda/seznam.webp" width="366" height="240" alt="Seznam osob: hledání „josef 18“ našlo dva Josefy Dvořáky, u každého je jeho otec" loading="lazy" decoding="async" /></a></figure>
+      <ol class="legend">
+        <li>Hledání po slovech.</li>
+        <li>Skupina podle příjmení s počtem osob.</li>
+        <li>Rozlišení stejnojmenných osob podle otce.</li>
+        <li>Tlačítko řazení (třeba <strong>Příjmení ↑ ▾</strong>) otevře nabídku: řadit <strong>podle příjmení</strong>
+          (současného), <strong>podle rodného příjmení</strong> (vdané ženy tak najdete u rodiny, ze které pocházejí),
+          podle narození, podle ID nebo podle vyplnění; dalším kliknutím na zvolené řazení ho obrátíte.
+          Ve stejné nabídce zapnete u osob rodné příjmení, ID, procento vyplnění a barvy příbuzných
+          vybrané osoby (rodiče, prarodiče, sourozenci …, vysvětlivka je pod seznamem).</li>
+      </ol>
+      <p>Jména se řadí podle české abecedy (Č za C, Ch za H). Kdo má jen jedno z příjmení, řadí se v obou
+        případech podle něj. Nad seznamem jde zvolit i jen osoby jedné skupiny.</p>
+      <p>Kliknutím na kteréhokoli příbuzného na kartě přejdete na jeho kartu. Kliknutím na fotku ji zvětšíte.
+        Pod jménem jsou tři hlavní tlačítka a nabídka s dalšími akcemi:</p>
+      <figure class="fig"><a href="img/napoveda/karta-dalsi.webp"><img src="img/napoveda/karta-dalsi.webp" width="800" height="336" alt="Tlačítka pod jménem osoby a otevřená nabídka Další" loading="lazy" decoding="async" /></a></figure>
+      <ol class="legend">
+        <li><strong>Strom</strong> nakreslí strom od této osoby, <strong>Příbuzní a vztahy</strong> vypíše
+          její příbuzné (viz <a href="#vztahy">Příbuzní a vztahy</a>) a <strong>Životopis</strong> sestaví
+          souvislý text o jejím životě (viz <a href="#zivotopis">Životopis</a>).</li>
+        <li><strong>⋯ Další</strong>: <strong>Shrnutí</strong> (údaje osoby jako text k uložení nebo tisku),
+          <strong>Hledat online</strong> (viz <a href="#hledat-online">Hledat předka online</a>),
+          <strong>Sdílet</strong> (viz <a href="#video">Video a obrázky pro sítě</a>), <strong>Formulář</strong>
+          (k tisku a ručnímu doplnění), <strong>Sloučit s…</strong> (když je osoba v rodokmenu dvakrát)
+          a <strong>Smazat osobu</strong>. Stejná nabídka se otevře i pravým tlačítkem myši na jménu.</li>
+      </ol>
+      <p>Na osobu v seznamu, na příbuzného na kartě, na box ve stromu i na osobu ve výsledcích hledání můžete
+        klepnout <strong>pravým tlačítkem</strong> myši. Nabídka otevře její kartu, ukáže ji ve stromu, přidá jí
         rodiče, partnera nebo dítě, nebo ji smaže:</p>
       <figure class="fig"><a href="img/napoveda/nabidka-osoby.webp"><img src="img/napoveda/nabidka-osoby.webp" width="400" height="290" alt="Nabídka po klepnutí pravým tlačítkem na osobu v seznamu" loading="lazy" decoding="async" /></a></figure>
       <p>Dole na kartě je <strong>ID</strong> osoby, krátké číslo, kterým se na ni můžete odkázat v poznámkách
@@ -175,7 +215,7 @@
       <h2 id="upravy">Úpravy osoby</h2>
       <p>Údaje osoby upravujete přímo na kartě, pod jménem a tlačítky. Stačí kliknout do políčka
         a psát:</p>
-      <figure class="fig"><a href="img/napoveda/editor.webp"><img src="img/napoveda/editor.webp" width="800" height="526" alt="Údaje osoby na kartě s vyznačenými poli a tlačítkem kalendáře u data" loading="lazy" decoding="async" /></a></figure>
+      <figure class="fig"><a href="img/napoveda/editor.webp"><img src="img/napoveda/editor.webp" width="800" height="839" alt="Údaje osoby na kartě: příznaky, jméno, portrét a události, každá na jednom řádku" loading="lazy" decoding="async" /></a></figure>
       <ol class="legend">
         <li>Příznak <strong>žijící</strong> (s vyplněným úmrtím nebo velmi starým datem narození se zruší sám)
           a <strong>uzamčeno</strong>: uzamčenou osobu nejde změnit vůbec, políčka zešednou, takže ji
@@ -185,13 +225,15 @@
           i ty, které už v rodokmenu jsou. Tlačítkem <strong>+ Další jméno…</strong> přidáte rodné příjmení,
           příjmení po sňatku nebo přezdívku.</li>
         <li><strong>Portrét</strong> vyberete ze souboru na disku nebo z fotek, které už v rodokmenu jsou.</li>
-        <li><strong>Události</strong>: datum, místo a popis. Datum napíšete, nebo ho tlačítkem
-          s kalendářem vyberete z kalendáře (v jakémkoli roce). Vedle data program ukáže den v týdnu.
-          Ke křtu zapíšete kmotry, k úmrtí příčinu, ke každé události pramen. Další události
-          (křest, bydliště, povolání, vzdělání …) přidáte tlačítkem <strong>+ Přidat událost…</strong>.</li>
-        <li>Každá změna se <strong>uloží sama</strong>, jakmile políčko opustíte. Vrátit ji jde tlačítkem
-          <a href="#zpet">Zpět</a>.</li>
+        <li><strong>Události</strong>: každá je na jednom řádku (druh, datum, místo). Kliknutím na řádek
+          událost rozbalíte a upravíte datum, místo, popis a další údaje; dalším kliknutím na šipku ji zase
+          sbalíte. Událost s upozorněním je rozbalená sama. Datum napíšete, nebo ho tlačítkem s kalendářem
+          vyberete z kalendáře (viz <a href="#datum">Zápis dat</a>). Ke křtu zapíšete kmotry, k úmrtí příčinu,
+          ke každé události pramen. Další události přidáte tlačítkem <strong>+ Přidat událost…</strong>,
+          bydliště, vzdělání a zaměstnání odkazem <strong>+ Přidat</strong> pod událostmi.</li>
       </ol>
+      <p>Každá změna se <strong>uloží sama</strong>, jakmile políčko opustíte. Vrátit ji jde tlačítkem
+        <a href="#zpet">Zpět</a>.</p>
       <p>Níže na kartě jsou další údaje (vyznání, národnost, kontakty, vlastní pole), poznámky,
         matriky a prameny. Při psaní místa program nabízí místa, která už v rodokmenu jsou. Přidané
         prázdné políčko (třeba svědek nebo další jméno) počká, až ho vyplníte.</p>
@@ -203,12 +245,25 @@
         křížkem, klávesou <kbd>Esc</kbd> i klikem vedle.</p>
 
       <h2 id="pribuzni">Přidání příbuzných</h2>
-      <p>Příbuzné přidáváte přímo na kartě osoby. Tlačítka se znaménkem „+“ jsou u každé skupiny:</p>
-      <figure class="fig"><a href="img/napoveda/pribuzni.webp"><img src="img/napoveda/pribuzni.webp" width="800" height="674" alt="Karta osoby s vyznačenými tlačítky Přidat otce, Přidat matku, Přidat sourozence, Dítě a Přidat partnera" loading="lazy" decoding="async" /></a></figure>
-      <p>Nahoře <strong>+ Přidat otce</strong>, <strong>+ Přidat matku</strong> a
-        <strong>+ Přidat sourozence</strong>, dole u svazku <strong>+ Dítě</strong> a pod svazky
-        <strong>+ Přidat partnera</strong>. Odkazem <strong>upravit</strong> u svazku změníte druh svazku
-        (manželství, partneři, rozvedené manželství) a zapíšete sňatek s oddávajícím a svědky nebo rozvod.</p>
+      <p>Příbuzné přidáváte na kartě osoby, ve stromu nebo z nabídky pravého tlačítka na osobě.
+        Na kartě jsou tlačítka se znaménkem „+“ u každé skupiny:</p>
+      <figure class="fig"><a href="img/napoveda/pribuzni.webp"><img src="img/napoveda/pribuzni.webp" width="800" height="593" alt="Karta osoby s vyznačenými tlačítky Přidat otce, Přidat matku, Přidat sourozence, Dítě, Přidat partnera a odkazem upravit u svazku" loading="lazy" decoding="async" /></a></figure>
+      <ol class="legend">
+        <li><strong>+ Přidat otce</strong> a <strong>+ Přidat matku</strong>. Odkazem <strong>otec neznámý</strong>
+          zapíšete, že otec není známý (třeba u nemanželského dítěte), ne jen nevyplněný.</li>
+        <li><strong>+ Přidat sourozence</strong> (i nevlastního po otci nebo po matce).</li>
+        <li><strong>+ Dítě</strong> u svazku.</li>
+        <li><strong>+ Přidat partnera</strong> pod svazky.</li>
+        <li>Odkazem <strong>upravit</strong> u svazku změníte druh svazku (manželství, partneři, rozvedené
+          manželství) a zapíšete sňatek s oddávajícím a svědky nebo rozvod.</li>
+      </ol>
+      <p><strong>Ve stromu</strong> přidáváte příbuzné rovnou tam, kde mají být:</p>
+      <figure class="fig"><a href="img/napoveda/strom-pridat.webp"><img src="img/napoveda/strom-pridat.webp" width="592" height="354" alt="Strom s čárkovaným boxem Přidat rodiče a kolečky plus u boxů" loading="lazy" decoding="async" /></a></figure>
+      <ol class="legend">
+        <li>Nemá-li vybraná osoba rodiče, je nad ní čárkovaný box <strong>+ Přidat rodiče</strong>.</li>
+        <li>Kolečka <strong>+</strong> v pravých rozích jejího boxu přidají partnera (nahoře) a dítě (dole).</li>
+        <li>Stejná kolečka se ukážou u kteréhokoli boxu, na který najedete myší.</li>
+      </ol>
       <figure class="fig"><a href="img/napoveda/pridat-otce.webp"><img src="img/napoveda/pridat-otce.webp" width="800" height="687" alt="Okno Přidat otce s předvyplněným příjmením" loading="lazy" decoding="async" /></a></figure>
       <ol class="legend">
         <li>Na záložce <strong>Nová osoba</strong> zapíšete nového člověka. Na záložce
@@ -221,11 +276,11 @@
       <p>Když najedete myší na příbuzného, objeví se v jeho rohu malý křížek:</p>
       <figure class="fig"><a href="img/napoveda/odpojit.webp"><img src="img/napoveda/odpojit.webp" width="490" height="125" alt="Křížek v rohu dítěte, kterým se dítě odpojí z rodiny" loading="lazy" decoding="async" /></a></figure>
       <p>Křížek zruší jen vazbu (například dítě odpojí z rodiny), osoba v rodokmenu zůstane.
-        Celou osobu smažete tlačítkem <strong>Smazat osobu</strong> na kartě nebo z nabídky pravého
+        Celou osobu smažete v nabídce <strong>⋯ Další → Smazat osobu</strong> na kartě nebo z nabídky pravého
         tlačítka myši. Program se neptá a osobu smaže hned; dole v okně se ukáže oznámení
         s tlačítkem <strong>Zpět</strong>, kterým smazání vrátíte:</p>
       <figure class="fig"><a href="img/napoveda/smazano.webp"><img src="img/napoveda/smazano.webp" width="319" height="69" alt="Oznámení Smazáno s tlačítkem Zpět" loading="lazy" decoding="async" /></a></figure>
-      <p>Stejně se mažou zobrazení, fotky, skupiny, prameny i místa. Smazání jde vrátit i později
+      <p>Stejně se mažou stromy v Moje stromy, fotky, skupiny, prameny i místa. Smazání jde vrátit i později
         přes <a href="#zpet">Zpět</a> nebo historii změn.</p>
 
       <h2 id="fotky">Fotky a dokumenty</h2>
@@ -266,6 +321,15 @@
         <li><code>mezi 1880 a 1890</code>, <code>od 1910 do 1950</code> (např. bydliště nebo povolání)</li>
         <li><code>odhadem 1890</code>, <code>vypočteno 1890</code></li>
       </ul>
+      <p>Když je v poli data kurzor, program pod ním ukáže, jak datum pochopil:</p>
+      <figure class="fig"><a href="img/napoveda/datum.webp"><img src="img/napoveda/datum.webp" width="800" height="142" alt="Pole data s kurzorem: pod ním štítky přesně, okolo, před, po, mezi, odhadem a text Rozumím: 12. března 1885" loading="lazy" decoding="async" /></a></figure>
+      <ol class="legend">
+        <li>Datum píšete rukou, tlačítkem s kalendářem vedle ho vyberete. Za polem je den v týdnu.</li>
+        <li>Štítky <strong>přesně</strong>, <strong>okolo</strong>, <strong>před</strong>, <strong>po</strong>,
+          <strong>mezi</strong> a <strong>odhadem</strong> datum jedním kliknutím upřesní („1890“ → „okolo 1890“),
+          nemusíte je psát.</li>
+        <li><strong>Rozumím:</strong> datum slovy, jak ho program pochopil (třeba „12. března 1885“).</li>
+      </ol>
       <p>Jiný text se uloží tak, jak je, ale nepoužije se pro řazení ani kontroly. Program na to pod polem
         upozorní. Rozdíl mezi dvěma daty nebo den v týdnu spočítá <strong>Přehledy → Kalkulačka dat</strong>.</p>
 
@@ -285,66 +349,92 @@
         sourozence, bratrance a další příbuzné. Na záložce <strong>Vztah k jiné osobě</strong>
         vyberete vlevo druhou osobu a program popíše, jak jsou spřízněné, i s cestou přes společného předka:</p>
       <figure class="fig"><a href="img/napoveda/vztah.webp"><img src="img/napoveda/vztah.webp" width="800" height="597" alt="Okno Příbuzní a vztahy: Božena Šimková je teta z otcovy strany, s cestou přes rodokmen" loading="lazy" decoding="async" /></a></figure>
-      <p>Tlačítkem <strong>Uložit jako zobrazení</strong> si cestu mezi oběma osobami uložíte jako
-        obrázek stromu, který jde vytisknout.</p>
+      <p>Tlačítkem <strong>Uložit jako zobrazení</strong> si cestu mezi oběma osobami uložíte jako strom
+        do <a href="#zobrazeni">Moje stromy</a>, kde ho můžete upravit a vytisknout.</p>
 
       <h2 id="stromy">Stromy</h2>
-      <p>Záložka <strong>Strom</strong> nakreslí strom vybrané osoby:</p>
-      <figure class="fig"><a href="img/napoveda/strom-vyvod.webp"><img src="img/napoveda/strom-vyvod.webp" width="800" height="552" alt="Záložka Strom s vývodem a vyznačenými tlačítky" loading="lazy" decoding="async" /></a></figure>
+      <p>Záložka <strong>Strom</strong> (nebo tlačítko <strong>Strom</strong> na kartě osoby) nakreslí strom
+        vybrané osoby. Všechna nastavení jsou v liště nad stromem:</p>
+      <figure class="fig"><a href="img/napoveda/strom-vyvod.webp"><img src="img/napoveda/strom-vyvod.webp" width="800" height="630" alt="Záložka Strom s příbuzenstvem a vyznačenými tlačítky" loading="lazy" decoding="async" /></a></figure>
       <ol class="legend">
-        <li>Druh stromu: <strong>Rodina</strong> jednoho svazku, <strong>Příbuzenstvo</strong>,
-          <strong>Vývod</strong> (předkové), <strong>Agnátní</strong> a <strong>Kognátní</strong> vývod
-          (jen po meči nebo po přeslici) a <strong>Rozrod</strong> (potomci). Vedle nastavíte počet generací.</li>
-        <li>Vývod a rozrod můžete kreslit <strong>na výšku</strong> i <strong>na šířku</strong>,
-          s kolmými nebo šikmými spojnicemi.</li>
-        <li>Zmenšení a zvětšení, <strong>Na osobu</strong> (vrátí pohled na vybranou osobu) a
-          <strong>Celý strom</strong> (vejde se celý do okna).</li>
-        <li><strong>Uložit jako zobrazení</strong>: strom, který můžete dál upravovat
-          (viz <a href="#zobrazeni">Uložená zobrazení</a>).</li>
+        <li>Druh stromu: <strong>Rodina</strong> jednoho svazku, <strong>Příbuzenstvo</strong> (předci,
+          sourozenci a potomci), <strong>Potomci</strong> (rozrod) a <strong>Vějíř</strong> (vějířový graf).</li>
+        <li><strong>Předci ▾</strong> nabídne všechny předky (vývod), jen předky <strong>po meči</strong>
+          (agnátní vývod) nebo jen <strong>po přeslici</strong> (kognátní vývod).</li>
+        <li><strong>Moje stromy ▾</strong>: stromy, které jste si upravili podle sebe
+          (viz <a href="#zobrazeni">Moje stromy</a>).</li>
+        <li>Počet generací: <strong>▲</strong> předků a <strong>▼</strong> potomků. Tlačítky
+          <strong>−</strong> a <strong>+</strong> ubíráte a přidáváte po jedné generaci.</li>
+        <li><strong>Vzhled ▾</strong>: strom <strong>na výšku</strong> nebo <strong>na šířku</strong>, kolmé
+          nebo šikmé spojnice, u příbuzenstva sourozenci, a tlačítko <strong>Vzhled boxů…</strong>, kterým
+          zvolíte, které údaje se v boxech ukazují.</li>
         <li><strong>Tisk a export…</strong> (viz <a href="#tisk">Tisk a PDF</a>).</li>
+        <li><strong>Upravit rozložení</strong> udělá ze stromu váš vlastní strom, ve kterém boxy přesouváte
+          a barvíte (viz <a href="#zobrazeni">Moje stromy</a>).</li>
+        <li>Lupa v rohu jako v mapách: <strong>−</strong> a <strong>+</strong> zmenší a zvětší strom,
+          procento vrátí skutečnou velikost, <strong>Celý strom</strong> ho vejde do okna,
+          <strong>Na osobu</strong> vrátí pohled na vybranou osobu. Otazník <strong>?</strong> připomene,
+          jak se strom ovládá myší.</li>
       </ol>
       <p>Strom posouváte tažením myší, přibližujete kolečkem myši se stisknutou klávesou
         <kbd>Ctrl</kbd> (na Macu <kbd>⌘</kbd>) nebo gestem. Kliknutím na osobu se na ni strom přenese,
         dvojklikem otevřete její kartu. Kolečky +/− u boxů rozbalíte nebo sbalíte předky či potomky.
-        Tlačítkem <strong>Vzhled boxů…</strong> zvolíte, které údaje se v boxech ukazují.</p>
+        Příbuzné přidáte přímo ve stromu (viz <a href="#pribuzni">Přidání příbuzných</a>).
+        Stejný strom otevře i <strong>Vytvořit → Tisk stromu…</strong>, rovnou s oknem tisku.</p>
+      <p><strong>Vějíř</strong> (také <strong>Vytvořit → Vějířový graf…</strong>) ukáže předky v mezikružích
+        kolem osoby. V jeho nabídce <strong>Vzhled ▾</strong> zvolíte počet generací, tvar (půlkruh, tři čtvrtě
+        kruhu nebo celý kruh) a barvy podle linie (otcova a matčina) nebo podle země narození.
+        Kliknutím na výseč se vějíř přenese na osobu; vytisknout ho jde i jako plakát.</p>
 
-      <h2 id="zobrazeni">Uložená zobrazení</h2>
-      <p>Uložené zobrazení je strom, který si upravíte podle sebe. Najdete ho na záložce
-        <strong>Zobrazení</strong>:</p>
-      <figure class="fig"><a href="img/napoveda/zobrazeni.webp"><img src="img/napoveda/zobrazeni.webp" width="800" height="547" alt="Záložka Zobrazení s nabídkou barev a vyznačenými tlačítky" loading="lazy" decoding="async" /></a></figure>
+      <h2 id="zobrazeni">Moje stromy</h2>
+      <p>Automatický strom si můžete upravit podle sebe: rozmístit boxy, obarvit je, doplnit komentáře
+        a vlastní čáry. Nad stromem klikněte na <strong>Upravit rozložení</strong>. Strom se hned uloží
+        do <strong>Moje stromy</strong> pod jménem osoby a druhem stromu (třeba „Jindřich Dvořák, příbuzenstvo“)
+        a otevře se k úpravám:</p>
+      <figure class="fig"><a href="img/napoveda/zobrazeni.webp"><img src="img/napoveda/zobrazeni.webp" width="800" height="630" alt="Upravený strom s vybraným boxem a plovoucí lištou pro přidání příbuzných" loading="lazy" decoding="async" /></a></figure>
       <ol class="legend">
-        <li><strong>+ Osoba…</strong> přidá do zobrazení kohokoli z rodokmenu. Osobu můžete také
-          přetáhnout myší ze seznamu vlevo. Vedle je <strong>+ Komentář…</strong> pro vlastní text.</li>
-        <li>K vybranému boxu přidáte jedním kliknutím jeho <strong>rodiče</strong>,
-          <strong>partnery</strong>, <strong>děti</strong> nebo <strong>sourozence</strong>.</li>
-        <li><strong>Barva</strong> obarví pozadí, rámeček nebo písmo vybraných boxů.</li>
+        <li><strong>Moje stromy ▾</strong> ukazuje název otevřeného stromu. V nabídce přepnete na jiný
+          upravený strom, založíte <strong>Nový prázdný strom…</strong>, nebo otevřený strom přejmenujete,
+          zkopírujete či smažete.</li>
+        <li><strong>+ Osoba…</strong> přidá kohokoli z rodokmenu (osobu můžete také přetáhnout myší
+          ze seznamu vlevo), <strong>+ Komentář…</strong> přidá vlastní text.</li>
+        <li><strong>Barva ▾</strong> obarví pozadí, rámeček nebo písmo vybraných boxů. Vedle jsou
+          <strong>Čára ▾</strong> (vlastní čára mezi dvěma vybranými boxy) a <strong>Vybrat ▾</strong>
+          (vybere třeba všechny ženy nebo komentáře).</li>
+        <li>Nad vybraným boxem se ukáže lišta: jedním kliknutím přidáte jeho <strong>rodiče</strong>,
+          <strong>partnery</strong>, <strong>děti</strong> nebo <strong>sourozence</strong>,
+          nebo box <strong>odeberete</strong> (osoba v rodokmenu zůstane).</li>
+        <li><strong>Hotovo</strong> vás vrátí k automatickému stromu. Úpravy jsou uložené průběžně.</li>
       </ol>
       <p>Boxy přesouváte myší nebo šipkami na klávesnici. Spojnice se kreslí samy. Víc boxů vyberete
-        se stisknutou klávesou <kbd>Shift</kbd>. Zobrazení z Ancestry 1 se převedou s rodokmenem.</p>
+        se stisknutou klávesou <kbd>Shift</kbd>. Upravené stromy otevřete kdykoli z <strong>Moje stromy ▾</strong>
+        nad stromem. Zobrazení z Ancestry 1 se převedou s rodokmenem a najdete je tam také.
+        Vějíř upravit nejde, má jen svá nastavení ve <strong>Vzhled ▾</strong>.</p>
 
       <h2 id="tisk">Tisk a PDF</h2>
-      <p>Strom, zobrazení i formulář osoby vytisknete nebo uložíte do PDF. U stromu a zobrazení
-        k tomu slouží tlačítko <strong>Tisk a export…</strong>:</p>
+      <p>Strom, vějíř, upravený strom z Moje stromy i formulář osoby vytisknete nebo uložíte do PDF. Nad stromem
+        k tomu slouží tlačítko <strong>Tisk a export…</strong>, v nabídce <strong>Vytvořit → Tisk stromu…</strong>:</p>
       <figure class="fig"><a href="img/napoveda/tisk.webp"><img src="img/napoveda/tisk.webp" width="574" height="461" alt="Okno Tisk a export stromu s volbou rozložení, papíru a orientace" loading="lazy" decoding="async" /></a></figure>
       <p>Strom se vejde na jednu stránku, rozdělí se na více listů ke slepení, nebo se vytiskne jako
         plakát na jednu velkou stránku. Uložit ho jde i jako obrázek PNG nebo SVG.
         Prázdné nebo vyplněné formuláře osob k ručnímu doplnění najdete v nabídce
-        <strong>Soubor → Exportovat → Formuláře osob (PDF)…</strong>.</p>
+        <strong>Vytvořit → Formuláře osob (PDF)…</strong>, formulář jedné osoby na kartě
+        v <strong>⋯ Další → Formulář</strong>.</p>
 
       <h2 id="zivotopis">Životopis a kniha rodu</h2>
-      <p>Tlačítko <strong>Životopis</strong> na kartě osoby sestaví z údajů rodokmenu souvislý text:
+      <p>Tlačítko <strong>Životopis</strong> na kartě osoby (nebo <strong>Vytvořit → Životopis osoby…</strong>) sestaví z údajů rodokmenu souvislý text:
         narození a rodiče, křest a kmotři, povolání, bydliště, sňatky a děti, úmrtí a pohřeb.</p>
       <figure class="fig"><a href="img/zivotopis.webp"><img src="img/zivotopis.webp" width="834" height="700" alt="Okno Životopis se souvislým textem o životě osoby" loading="lazy" decoding="async" /></a></figure>
       <p>Pod textem je časová osa života (i s narozením dětí a úmrtím blízkých) a seznam pramenů,
         na které odkazují čísla v textu. Text jde zkopírovat, uložit, nebo uložit a vytisknout jako
         PDF s portrétem.</p>
       <figure class="fig"><a href="img/napoveda/kniha.webp"><img src="img/napoveda/kniha.webp" width="574" height="534" alt="Okno Kniha rodu s volbou počtu generací a obsahu knihy" loading="lazy" decoding="async" /></a></figure>
-      <p><strong>Soubor → Exportovat → Kniha rodu (PDF)…</strong> spojí do jednoho PDF životopisy vybrané osoby
+      <p><strong>Vytvořit → Kniha rodu (PDF)…</strong> spojí do jednoho PDF životopisy vybrané osoby
         a jejích potomků po generacích, s fotkami a volitelně s časovou osou. Každá osoba má číslo
         (1.2.3) a u dětí je odkaz, kde se o nich píše dál. Údaje žijících osob jde skrýt.</p>
 
       <h2 id="hledat-online">Hledat předka online</h2>
-      <p>Tlačítko <strong>Hledat online</strong> na kartě osoby poradí, kde osobu hledat na internetu.</p>
+      <p><strong>Hledat online</strong> v nabídce <strong>⋯ Další</strong> na kartě osoby poradí, kde osobu hledat na internetu.</p>
       <ul>
         <li><strong>Matriky:</strong> podle místa narození (nebo křtu) Atavia pozná kraj a ukáže archiv,
           který má matriky té oblasti digitalizované, třeba pro Horní Sloupnice Státní oblastní archiv
@@ -374,13 +464,14 @@
 
       <h2 id="prehledy">Hledání, výročí, statistika</h2>
       <p>Přehledy nad celým rodokmenem najdete v nabídce <strong>Přehledy</strong>:</p>
-      <figure class="fig"><a href="img/napoveda/prehledy.webp"><img src="img/napoveda/prehledy.webp" width="276" height="288" alt="Otevřená nabídka Přehledy" loading="lazy" decoding="async" /></a></figure>
+      <figure class="fig"><a href="img/napoveda/prehledy.webp"><img src="img/napoveda/prehledy.webp" width="264" height="334" alt="Otevřená nabídka Přehledy" loading="lazy" decoding="async" /></a></figure>
       <h3 id="hledani">Hledání</h3>
-      <p><strong>Přehledy → Hledat…</strong> se otevře v levém sloupci místo seznamu osob. Hledá ve jménech,
+      <p>Osobu podle jména nejrychleji najdete v seznamu osob nebo <a href="#rychly-skok">rychlým skokem</a>.
+        <strong>Přehledy → Hledat…</strong> hledá ve všech údajích a otevře se v levém sloupci místo seznamu osob. Hledá ve jménech,
         místech, povoláních, poznámkách i dalších údajích. Pod <strong>Hledat v</strong> zaškrtnete, kde se
         má hledat (<strong>Vybrat vše</strong> zaškrtne vše). Při více slovech musí osoba obsahovat všechna.
         Na záložce <strong>Data</strong> hledáte podle data, například všechny narozené mezi lety 1850 a 1900.</p>
-      <figure class="fig"><a href="img/napoveda/hledat.webp"><img src="img/napoveda/hledat.webp" width="800" height="500" alt="Hledání v levém sloupci: slovo Telč našlo pět osob, vpravo je karta vybrané z nich" loading="lazy" decoding="async" /></a></figure>
+      <figure class="fig"><a href="img/napoveda/hledat.webp"><img src="img/napoveda/hledat.webp" width="800" height="500" alt="Hledání v levém sloupci: slovo Telč našlo deset osob, vpravo je karta vybrané z nich" loading="lazy" decoding="async" /></a></figure>
       <ol class="legend">
         <li>Co hledáte, potvrdíte klávesou Enter nebo tlačítkem <strong>Hledat</strong>.</li>
         <li>Výsledky i s údaji, ve kterých se slovo našlo.</li>
@@ -456,7 +547,7 @@
         načtete soubor <code>.ged</code> z jiného programu (verze 5.5, 5.5.1 i 7.0, také zabalený
         do zipu nebo GEDZIP). Program si poradí i se staršími kódováními a na konci ukáže,
         co případně nepřevedl.</p>
-      <figure class="fig"><a href="img/napoveda/export-menu.webp"><img src="img/napoveda/export-menu.webp" width="542" height="437" alt="Otevřená nabídka Soubor s podnabídkou Exportovat" loading="lazy" decoding="async" /></a></figure>
+      <figure class="fig"><a href="img/napoveda/export-menu.webp"><img src="img/napoveda/export-menu.webp" width="528" height="346" alt="Otevřená nabídka Soubor s podnabídkou Exportovat: GEDCOM a Tabulka" loading="lazy" decoding="async" /></a></figure>
       <p>Přes <strong>Soubor → Exportovat → GEDCOM…</strong> rodokmen uložíte pro jiné programy:</p>
       <figure class="fig"><a href="img/napoveda/gedcom.webp"><img src="img/napoveda/gedcom.webp" width="574" height="506" alt="Okno Export GEDCOM s volbou verze a fotek" loading="lazy" decoding="async" /></a></figure>
       <p>Zvolíte verzi 5.5.1 (nejrozšířenější) nebo 7.0, zda se mají přibalit fotky a dokumenty
@@ -464,7 +555,7 @@
         jen jméno a vazby.</p>
 
       <h2 id="web">Webové stránky</h2>
-      <p><strong>Soubor → Exportovat → Webové stránky…</strong> vytvoří z rodokmenu hotový web: stránky osob,
+      <p><strong>Vytvořit → Webové stránky…</strong> vytvoří z rodokmenu hotový web: stránky osob,
         rody, interaktivní strom, místa s mapou, fotky, statistiku a hledání.</p>
       <figure class="fig"><a href="img/napoveda/web.webp"><img src="img/napoveda/web.webp" width="800" height="771" alt="Okno Webové stránky s nadpisem, vzhledem a ochranou soukromí" loading="lazy" decoding="async" /></a></figure>
       <p>Vlevo zapíšete nadpis a úvodní text, vyberete vzhled (pět barevných motivů) a části webu.
@@ -489,7 +580,7 @@
         nahoře změníte jejich pořadí. Vpravo hned vidíte náhled tabulky.</p>
 
       <h2 id="video">Video a obrázky pro sítě</h2>
-      <p>Tlačítko <strong>Sdílet</strong> na kartě osoby (nebo <strong>Soubor → Exportovat → Pro sociální
+      <p><strong>Sdílet</strong> v nabídce <strong>⋯ Další</strong> na kartě osoby (nebo <strong>Vytvořit → Pro sociální
         sítě…</strong>) vytvoří krátké animované video nebo obrázek, které můžete poslat rodině nebo sdílet
         na sociálních sítích. Nahoře zvolíte <strong>Video</strong>, nebo <strong>Obrázek</strong>:</p>
       <figure class="fig"><a href="img/napoveda/video.webp"><img src="img/napoveda/video.webp" width="800" height="670" alt="Okno Pro sociální sítě s náhledem rostoucího stromu" loading="lazy" decoding="async" /></a></figure>
@@ -585,16 +676,21 @@
         nastavením systému.</p>
       <p><strong>Hůř vidíte?</strong> Zvolte motiv <strong>Čitelný</strong>. Má větší písmo,
         výraznější kontrast, tmavé rámečky a podtržené odkazy:</p>
-      <figure class="fig"><a href="img/napoveda/citelny.webp"><img src="img/napoveda/citelny.webp" width="800" height="483" alt="Karta osoby v motivu Čitelný s větším písmem a výrazným kontrastem" loading="lazy" decoding="async" /></a></figure>
+      <figure class="fig"><a href="img/napoveda/citelny.webp"><img src="img/napoveda/citelny.webp" width="800" height="500" alt="Karta osoby v motivu Čitelný s větším písmem a výrazným kontrastem" loading="lazy" decoding="async" /></a></figure>
 
       <h2 id="zkratky">Klávesové zkratky</h2>
       <ul>
         <li><kbd>⌘ Z</kbd> / <kbd>Ctrl Z</kbd> zpět, <kbd>⇧ ⌘ Z</kbd> / <kbd>Ctrl Y</kbd> znovu</li>
         <li><kbd>Alt ←</kbd> a <kbd>Alt →</kbd> předchozí a další prohlížená osoba</li>
+        <li><kbd>⌘ K</kbd> / <kbd>Ctrl K</kbd> <a href="#rychly-skok">rychlý skok</a> na osobu nebo funkci,
+          v něm <kbd>⌘ Enter</kbd> / <kbd>Ctrl Enter</kbd> otevře strom od osoby</li>
         <li><kbd>⌘ F</kbd> / <kbd>Ctrl F</kbd> hledání v seznamu osob</li>
+        <li><kbd>⌘ N</kbd> / <kbd>Ctrl N</kbd> nový rodokmen, <kbd>⌘ O</kbd> / <kbd>Ctrl O</kbd> otevřít rodokmen,
+          <kbd>⌘ ,</kbd> / <kbd>Ctrl ,</kbd> Nastavení</li>
         <li><kbd>Ctrl W</kbd> (i na Macu) nebo <kbd>Alt X</kbd> jako v Ancestry 1 zavře rodokmen</li>
         <li><kbd>F1</kbd> nápověda k otevřenému oknu</li>
         <li><kbd>F9</kbd> až <kbd>F12</kbd> vloží do pole vlastní text nastavený v Nastavení</li>
+        <li>Šipky na klávesnici posouvají vybrané boxy v Moje stromy, <kbd>Delete</kbd> je odebere</li>
         <li><kbd>Esc</kbd> zavře okno nebo zvětšenou fotku</li>
       </ul>
 

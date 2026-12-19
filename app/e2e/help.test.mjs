@@ -1,6 +1,6 @@
 // Nápověda (F1 podle otevřeného okna) a Tip dne v nabídce Nápověda.
 import { test } from "node:test";
-import { assert, byText, click, containing, driver, el, gone, inModal, newTreeWithPerson, By, Key, useApp, menu } from "./helpers.mjs";
+import { assert, byText, click, containing, driver, el, gone, inModal, newTreeWithPerson, newEmptyTree, By, Key, useApp, menu } from "./helpers.mjs";
 
 useApp();
 
@@ -36,6 +36,16 @@ test("F1 otevře nápovědu k aktuálnímu oknu a Tip dne jde vypnout", async ()
   assert.deepEqual(await opened(), [`${HELP}#hledani`]);
   await click(By.css("[data-panel] button[aria-label='Zavřít']"));
   await gone(By.css("[data-panel]"));
+
+  // strom a ručně upravený strom (Moje stromy) mají každý svou kapitolu
+  await click(byText("Strom", "button"));
+  await el(By.css(".tree svg"));
+  await pressF1();
+  assert.deepEqual(await opened(), [`${HELP}#stromy`]);
+  await newEmptyTree("Ukázka");
+  await pressF1();
+  assert.deepEqual(await opened(), [`${HELP}#zobrazeni`]);
+  await click(byText("Karta osoby", "button"));
 
   await menu("Nápověda", "Nápověda (F1)");
   assert.deepEqual(await opened(), [HELP]);
