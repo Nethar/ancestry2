@@ -20,7 +20,7 @@ test("velikost písma jde změnit v Nastavení, v nabídce i zkratkou", async ()
 
   // Nastavení › Vzhled › Větší, uloží se zavřením okna
   await click(By.css("header button[title='Nastavení']"));
-  const option = await el(By.css("[data-font-option='1']"));
+  const option = await inModal(By.css("[data-font-option='1']"));
   await driver.executeScript("arguments[0].scrollIntoView({ block: 'center' }); arguments[0].click()", option);
   await widthBelow(w0 * 0.9);
   await (await inModal(By.xpath(".//button[normalize-space(.)='Zavřít']"))).click();
