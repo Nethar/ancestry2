@@ -1072,6 +1072,9 @@
     background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
   }
   .empty-view p { margin: 0 0 0.75rem; color: var(--muted); }
+  /* přetažení osoby ze seznamu projde bublinou až na plochu */
+  .empty-view { pointer-events: none; }
+  .empty-view button { pointer-events: auto; }
   .hint { font-size: 0.8rem; color: var(--muted); padding: 0.3rem 0.75rem; border-top: 1px solid var(--border); background: var(--panel); }
   .hint strong { color: inherit; font-weight: 600; }
   .empty { margin: 4rem auto; max-width: 32rem; text-align: center; }
