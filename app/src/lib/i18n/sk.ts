@@ -592,6 +592,8 @@ const messages: Translation = {
     color: "farebne",
     gray: "čiernobielo",
     none: "bez",
+    portraitTop: "hore",
+    portraitTopTitle: "Portrét nad menom: boxy sú užšie a vyššie, strom s mnohými osobami sa toľko neroztiahne do šírky",
     wedding: "Popisok sobáša pri partneroch",
     weddingLine: (n) => `Popisok sobáša, riadok ${n}`,
     preview: "Náhľad",

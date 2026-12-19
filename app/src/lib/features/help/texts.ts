@@ -132,6 +132,7 @@ const tipsCs: string[] = [
   "Soubor → Exportovat → Tabulka uloží osoby do Excelu nebo CSV a sloupce si vyberete sami.",
   "GEDCOM je společný formát programů pro rodokmeny. Atavia 2 ho umí načíst i uložit (verze 5.5.1 i 7.0).",
   "Ctrl K (na Macu ⌘ K) otevře rychlý skok: napište pár písmen jména nebo funkce (třeba „mapa“) a Enter vás tam přenese.",
+  "Výřez z matriky nebo rodný list mezi fotkami připojíte k prameni: v okně fotky klikněte na + Pramen a vyberte osobu a událost.",
 ];
 
 /** Tipps des Tages (Deutsch), gleiche Reihenfolge wie tipsCs. */
@@ -157,6 +158,7 @@ const tipsDe: string[] = [
   "Datei → Exportieren → Tabelle speichert die Personen für Excel oder als CSV, die Spalten wählen Sie selbst.",
   "GEDCOM ist das gemeinsame Format der Genealogieprogramme. Atavia 2 kann es lesen und schreiben (Version 5.5.1 und 7.0).",
   "Strg K (auf dem Mac ⌘ K) öffnet die Schnellsuche: ein paar Buchstaben eines Namens oder einer Funktion (etwa „Karte“) eintippen, Enter bringt Sie hin.",
+  "Einen Kirchenbuchauszug oder eine Urkunde unter den Fotos verbinden Sie mit einer Quelle: im Fotofenster auf + Quelle klicken und Person und Ereignis wählen.",
 ];
 
 /** Astuces du jour (français), même ordre que tipsCs. */
@@ -182,6 +184,7 @@ const tipsFr: string[] = [
   "Fichier → Exporter → Tableau enregistre les personnes pour Excel ou en CSV, avec les colonnes de votre choix.",
   "GEDCOM est le format commun des logiciels de généalogie. Atavia 2 sait le lire et l’écrire (versions 5.5.1 et 7.0).",
   "Ctrl K (⌘ K sur Mac) ouvre l’accès rapide : tapez quelques lettres d’un nom ou d’une fonction (par exemple « carte ») et Entrée vous y emmène.",
+  "Un extrait de registre ou un acte parmi les photos se joint à une source : dans la fenêtre de la photo, cliquez sur + Source et choisissez la personne et l’événement.",
 ];
 
 /** Porady dnia po polsku (ta sama kolejność co po czesku). */
@@ -207,6 +210,7 @@ const tipsPl: string[] = [
   "Plik → Eksportuj → Tabela zapisuje osoby do Excela lub CSV, a kolumny wybierasz sam.",
   "GEDCOM to wspólny format programów genealogicznych. Atavia 2 potrafi go wczytać i zapisać (wersje 5.5.1 i 7.0).",
   "Ctrl K (na Macu ⌘ K) otwiera szybki skok: wpisz kilka liter imienia lub funkcji (np. „mapa”), a Enter cię tam przeniesie.",
+  "Wycinek z księgi metrykalnej lub akt wśród zdjęć dołączysz do źródła: w oknie zdjęcia kliknij + Źródło i wybierz osobę i wydarzenie.",
 ];
 
 /** Dicas do dia em português europeu (mesma ordem que em checo). */
@@ -232,6 +236,7 @@ const tipsPt: string[] = [
   "Ficheiro → Exportar → Tabela guarda as pessoas em Excel ou CSV, com as colunas que escolher.",
   "O GEDCOM é o formato comum dos programas de genealogia. A Atavia 2 sabe importá-lo e exportá-lo (versões 5.5.1 e 7.0).",
   "Ctrl K (⌘ K no Mac) abre o salto rápido: escreva algumas letras de um nome ou de uma função (por exemplo «mapa») e Enter leva-o lá.",
+  "Um extrato de registo ou uma certidão entre as fotos junta-se a uma fonte: na janela da foto clique em + Fonte e escolha a pessoa e o evento.",
 ];
 
 /**
@@ -263,6 +268,7 @@ const tipsByLang: Partial<Record<Lang, string[]>> = {
     "Súbor → Exportovať → Tabuľka uloží osoby do Excelu alebo CSV a stĺpce si vyberiete sami.",
     "GEDCOM je spoločný formát programov na rodokmene. Atavia 2 ho vie načítať aj uložiť (verzie 5.5.1 aj 7.0).",
     "Ctrl K (na Macu ⌘ K) otvorí rýchly skok: napíšte pár písmen mena alebo funkcie (napríklad „mapa“) a Enter vás tam prenesie.",
+    "Výrez z matriky alebo rodný list medzi fotkami pripojíte k prameňu: v okne fotky kliknite na + Prameň a vyberte osobu a udalosť.",
   ],
   en: [
     "F1 opens help for the window you are working in.",
@@ -286,6 +292,7 @@ const tipsByLang: Partial<Record<Lang, string[]>> = {
     "File → Export → Spreadsheet saves people to Excel or CSV with the columns of your choice.",
     "GEDCOM is the common file format of genealogy programs. Atavia 2 can both import and export it (versions 5.5.1 and 7.0).",
     "Ctrl K (⌘ K on a Mac) opens Quick jump: type a few letters of a name or a feature (such as “map”) and Enter takes you there.",
+    "A register extract or birth certificate among your photos can be attached to a source: in the photo window click + Source and choose the person and event.",
   ],
   pl: tipsPl,
   pt: tipsPt,
@@ -319,6 +326,7 @@ export const helpAnchors: [string, string][] = [
   ["Vložit", "fotky"],
   ["Přiřadit osobě", "fotky"],
   ["Lidé na fotce", "obliceje"],
+  ["Obrázek jako pramen", "pramen-z-fotky"],
   ["Přidat osobu do zobrazení", "zobrazeni"],
   ["Aktualizace", "instalace"],
   ["Změna identifikátoru", "karta"],
@@ -374,6 +382,7 @@ export const helpAnchors: [string, string][] = [
   ["Vložiť", "fotky"],
   ["Priradiť osobe", "fotky"],
   ["Ľudia na fotke", "obliceje"],
+  ["Obrázok ako prameň", "pramen-z-fotky"],
   ["Pridať osobu do zobrazenia", "zobrazeni"],
   ["Aktualizácie", "instalace"],
   ["Zmena identifikátora", "karta"],
@@ -412,6 +421,7 @@ export const helpAnchors: [string, string][] = [
   ["Add to", "fotky"],
   ["Attach to", "fotky"],
   ["People in photo", "obliceje"],
+  ["Image as a source", "pramen-z-fotky"],
   ["Add a person to the view", "zobrazeni"],
   ["Updates", "instalace"],
   ["Change ID", "karta"],

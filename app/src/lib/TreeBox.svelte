@@ -5,45 +5,68 @@
   // a řádky podle šablony boxu. Rámeček a reakce na myš řeší rodič.
   import { mediaUrl } from "./labels";
   import { splitName, years, type NodeBox } from "./treeLayout";
+  import { boxGeometry } from "./boxStyle";
 
   let {
     node,
     w,
     h,
     photo = "color",
+    portraitTop = false,
+    sample = false,
     clipId,
-  }: { node: NodeBox; w: number; h: number; photo?: "color" | "gray" | "none"; clipId: string } = $props();
+  }: {
+    node: NodeBox;
+    w: number;
+    h: number;
+    photo?: "color" | "gray" | "none";
+    /** Portrét nad řádky (užší a vyšší box). */
+    portraitTop?: boolean;
+    /** Náhled vzhledu: místo chybějícího portrétu šedá silueta. */
+    sample?: boolean;
+    clipId: string;
+  } = $props();
 
   const portrait = $derived(photo !== "none" && node.person.portrait !== null);
   const lines = $derived.by(() => {
     // prázdné řádky se vynechají, zbytek je svisle uprostřed boxu
     if (node.lines) return node.lines.filter((l) => l.text);
-    const [given, surname] = splitName(node.person.name, portrait);
+    const [given, surname] = splitName(node.person.name, portrait && !portraitTop);
     return [{ text: given }, { text: surname, bold: true }, { text: years(node.person) }];
   });
-  const tx = $derived(portrait ? 58 : 14);
-  /** Řádky svisle uprostřed boxu. */
-  const top = $derived((h - (lines.length * 16 - 4)) / 2 + 9);
+  /** Kde je portrét a řádky (řádky svisle uprostřed boxu, případně pod portrétem). */
+  const geo = $derived(boxGeometry(w, h, lines.length, portrait, portraitTop));
 </script>
 
 <g>
 <rect width={w} height={h} rx="8" class="box" style:fill={node.color} style:stroke={node.border} />
 <rect width="4" height={h - 16} x="0" y="8" class="bar" />
-{#if portrait}
-  <clipPath id={clipId}><circle cx="30" cy={h / 2} r="20" /></clipPath>
+{#if geo.image}
+  {@const im = geo.image}
+  <clipPath id={clipId}>
+    {#if im.round}<circle cx={im.x + im.w / 2} cy={im.y + im.h / 2} r={im.w / 2} />{:else}<rect x={im.x} y={im.y} width={im.w} height={im.h} rx="6" />{/if}
+  </clipPath>
+  {#if sample}
+    <g clip-path="url(#{clipId})" class="sample">
+      <rect x={im.x} y={im.y} width={im.w} height={im.h} />
+      <circle cx={im.x + im.w / 2} cy={im.y + im.h * 0.4} r={im.w * 0.2} class="figure" />
+      <ellipse cx={im.x + im.w / 2} cy={im.y + im.h * 1.02} rx={im.w * 0.38} ry={im.h * 0.36} class="figure" />
+    </g>
+  {:else}
   <image
     href={mediaUrl(node.person.portrait!)}
-    x="10"
-    y={h / 2 - 20}
-    width="40"
-    height="40"
+    x={im.x}
+    y={im.y}
+    width={im.w}
+    height={im.h}
     clip-path="url(#{clipId})"
     preserveAspectRatio="xMidYMid slice"
     class:gray={photo === "gray"}
   />
+  {/if}
 {/if}
 {#each lines as l, i}
-  <text x={tx} y={top + i * 16} class:bold={l.bold} style:fill={node.ink} style:font-weight={node.bold ? 700 : undefined} style:font-style={node.italic ? "italic" : undefined}>{l.text}</text>
+  <text x={geo.textX} y={geo.firstY + i * 16} text-anchor={geo.anchor} class:bold={l.bold} style:fill={node.ink} style:font-weight={node.bold ? 700 : undefined} style:font-style={node.italic ? "italic" : undefined}>{l.text}</text>
 {/each}
 <title>{node.person.name}{node.person.birth ? `\n* ${node.person.birth}` : ""}{node.person.death ? `\n† ${node.person.death}` : ""}</title>
 </g>
@@ -61,4 +84,6 @@
   :global(.node.colored) text { fill: #4b5058; }
   :global(.node.colored) text.bold { fill: #1d2025; }
   .gray { filter: grayscale(1); }
+  .sample rect { fill: color-mix(in srgb, var(--muted) 22%, var(--panel)); }
+  .sample .figure { fill: color-mix(in srgb, var(--muted) 45%, var(--panel)); }
 </style>

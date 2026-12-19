@@ -107,6 +107,8 @@ export interface Layout {
   flipped?: boolean;
   /** Portréty v boxech: barevně (výchozí), černobíle, nebo bez. */
   photo?: "color" | "gray" | "none";
+  /** Portrét nad řádky s údaji (viz boxStyle). */
+  portraitTop?: boolean;
 }
 
 export type TreeLine = "all" | "agnatic" | "cognatic";

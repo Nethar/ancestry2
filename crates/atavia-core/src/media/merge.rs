@@ -1717,11 +1717,28 @@ fn apply(
 
     // prameny a osoby propojené u událostí (kmotři, svědci …)
     let mut sources = crate::sources::SourceCopier::new(other_conn);
+    // obrázky u citací (výřezy z matrik) se převezmou s nimi
+    let mut cited_media = |m: MediaId| media.copy(conn, m);
     for (target, origin) in event_origins {
-        crate::sources::copy_event_links(conn, other_conn, target, origin, &ids, &mut sources)?;
+        crate::sources::copy_event_links(
+            conn,
+            other_conn,
+            target,
+            origin,
+            &ids,
+            &mut sources,
+            &mut cited_media,
+        )?;
     }
     for (o, t) in &ids {
-        crate::sources::copy_person_citations(conn, other_conn, *t, *o, &mut sources)?;
+        crate::sources::copy_person_citations(
+            conn,
+            other_conn,
+            *t,
+            *o,
+            &mut sources,
+            &mut cited_media,
+        )?;
     }
     sources.copy_unused(conn)?;
     // typ, souřadnice, jiné názvy a nadřazená místa míst

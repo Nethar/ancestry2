@@ -318,12 +318,21 @@ impl<'a> Ctx<'a> {
         for c in n.children_with("NOTE").chain(n.children_with("SNOTE")) {
             notes.push(self.note_text(c));
         }
+        // obrázek u citace (výřez z matriky …); jen první
+        let mut media = None;
+        for o in n.children_with("OBJE") {
+            if let Some((m, _)) = self.media(w, o)? {
+                media = Some(m);
+                break;
+            }
+        }
         let c = crate::sources::Citation {
             id: None,
             source,
             page: n.value_of("PAGE").trim().to_string(),
             url: Self::url_of(n),
             note: notes.join("\n"),
+            media,
         };
         crate::sources::add_citation(&w.tx, column, owner, &c)
     }

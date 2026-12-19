@@ -100,5 +100,6 @@ test("rodokmen z Ancestry 1 se uloží, úpravy zůstanou i po znovuotevření",
   await driver.executeScript(
     "localStorage.removeItem('openLastOnStart'); localStorage.removeItem('recentFiles');",
   );
-  rmSync(dir, { recursive: true, force: true });
+  // na Windows program soubor po zavření ještě chvíli drží: smazání se zkusí znovu
+  rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
 });

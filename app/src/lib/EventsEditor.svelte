@@ -7,6 +7,7 @@
   import DateField from "./features/date-input/DateField.svelte";
   import CitationsEditor from "./features/sources/CitationsEditor.svelte";
   import PersonLink from "./features/sources/PersonLink.svelte";
+  import { imageUrl } from "./features/media/api";
   import { EVENT_DETAILS, detailLabel, eventLabel } from "./labels";
   import type { EventData, Warning } from "./types";
 
@@ -72,6 +73,10 @@
           <span class="empty">{e.description || t().editor.fillEvent}</span>
         {/if}
         {#if e.citations?.length}<span class="badge" title={t().editor.eventSources(e.citations.length)}>📎 {e.citations.length}</span>{/if}
+        <!-- obrázek u pramene (výřez z matriky) už v zavřeném řádku; zvětší se po rozbalení -->
+        {#each (e.citations ?? []).filter((c) => c.media != null).slice(0, 3) as c, k (k)}
+          <img class="cite-thumb" src={imageUrl(c.media!)} alt="" onerror={(ev) => ((ev.currentTarget as HTMLElement).style.display = "none")} />
+        {/each}
         {#if e.details.length}<span class="badge">+{e.details.length}</span>{/if}
         <span class="chev" aria-hidden="true">›</span>
       </button>
@@ -147,6 +152,7 @@
   .detail-label { width: 6rem; color: var(--muted); font-size: 0.85rem; }
   .add-detail { gap: 0.75rem; }
   .citations { display: flex; flex-direction: column; gap: 0.3rem; }
+  .cite-thumb { align-self: center; width: 1.9rem; height: 1.4rem; object-fit: cover; border-radius: 0.2rem; border: 1px solid var(--border); flex: none; }
   .icon { border: none; background: transparent; color: var(--muted); padding: 0.2rem 0.4rem; }
   .link { border: none; background: transparent; color: var(--accent); padding: 0; font-size: 0.85rem; }
   select { align-self: flex-start; }

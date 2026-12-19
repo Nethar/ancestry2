@@ -1495,6 +1495,9 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("bio.col.event", "Událost"),
     ("bio.col.detail", "Podrobnosti"),
     // ── prameny a citace ──
+    ("sources.no_media", "Obrázek už v rodokmenu není."),
+    ("sources.no_event", "Událost u této osoby není."),
+    ("history.source_image", "pramen s obrázkem u osoby {name}"),
     ("sources.title_required", "Vyplňte název pramene."),
     ("sources.no_source", "Pramen neexistuje."),
     // kroky historie; {name} je název pramene (např. „Matrika N 1784–1830“)

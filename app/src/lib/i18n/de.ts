@@ -597,6 +597,8 @@ const messages: Translation = {
     color: "farbig",
     gray: "schwarz-weiß",
     none: "ohne",
+    portraitTop: "oben",
+    portraitTopTitle: "Porträt über dem Namen: schmalere, höhere Kästchen, ein großer Stammbaum wird nicht so breit",
     wedding: "Beschriftung der Heirat bei Partnern",
     weddingLine: (n) => `Beschriftung der Heirat, Zeile ${n}`,
     preview: "Vorschau",

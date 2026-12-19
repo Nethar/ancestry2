@@ -1340,6 +1340,15 @@ pub const TEXTS: &[(&str, &str)] = &[
     ),
     ("history.merge_persons", "merge {remove} into {keep}"),
     // prameny
+    (
+        "sources.no_media",
+        "The image is no longer in the family tree.",
+    ),
+    (
+        "sources.no_event",
+        "This event does not belong to the person.",
+    ),
+    ("history.source_image", "source with image for {name}"),
     ("sources.title_required", "Enter the source title."),
     ("sources.no_source", "The source does not exist."),
     ("history.source_create", "create source {name}"),

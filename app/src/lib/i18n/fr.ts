@@ -597,6 +597,8 @@ const messages: Translation = {
     color: "en couleur",
     gray: "en noir et blanc",
     none: "aucun",
+    portraitTop: "en haut",
+    portraitTopTitle: "Portrait au-dessus du nom : cases plus étroites et plus hautes, un grand arbre s’étale moins en largeur",
     wedding: "Légende du mariage entre conjoints",
     weddingLine: (n) => `Légende du mariage, ligne ${n}`,
     preview: "Aperçu",

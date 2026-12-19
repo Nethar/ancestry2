@@ -1431,6 +1431,12 @@ pub const TEXTS: &[(&str, &str)] = &[
         "import.own_parent",
         "Die Person Nummer {number} war in der Datei als ihr eigener Elternteil angegeben; diese Verknüpfung wurde ausgelassen.",
     ),
+    ("sources.no_media", "Das Bild ist nicht mehr im Stammbaum."),
+    (
+        "sources.no_event",
+        "Dieses Ereignis gehört nicht zu der Person.",
+    ),
+    ("history.source_image", "Quelle mit Bild bei {name}"),
     (
         "sources.title_required",
         "Bitte geben Sie den Titel der Quelle ein.",

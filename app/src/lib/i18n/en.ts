@@ -593,6 +593,8 @@ const messages: Translation = {
     color: "colour",
     gray: "black and white",
     none: "none",
+    portraitTop: "on top",
+    portraitTopTitle: "Portrait above the name: narrower, taller boxes, so a large tree does not spread out so much",
     wedding: "Marriage label between partners",
     weddingLine: (n) => `Marriage label, line ${n}`,
     preview: "Preview",

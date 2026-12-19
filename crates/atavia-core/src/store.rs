@@ -9,7 +9,12 @@ use crate::date::{DateQualifier, GenDate};
 use crate::model::{Name, NameKind, Person, PersonId, PersonSummary, Sex, TreeStats};
 use crate::web::data::cmp_cs;
 
-/// Verze schématu databáze. Zvyšuje se při každé změně tabulek.
+/// Verze schématu databáze. Zvyšuje se při změně tabulek, kterou by starší verze
+/// programu nezvládla. Soubor s vyšší verzí starší program odmítne otevřít.
+///
+/// Doplňky, které starší verze bez potíží přehlédne (nový sloupec s výchozí hodnotou,
+/// který starší kód nečte), verzi nezvyšují: založí je `ensure_additions` při každém
+/// otevření, takže rodokmen dál otevře i starší verze programu.
 pub const SCHEMA_VERSION: i64 = 7;
 
 /// Identifikace souboru programu v hlavičce SQLite (`PRAGMA application_id`, „ANC2“).
@@ -269,7 +274,19 @@ fn migrate(conn: &Connection, from: i64) -> Result<(), StoreError> {
     }
 }
 
-fn has_column(conn: &Connection, table: &str, column: &str) -> Result<bool, StoreError> {
+/// Doplňky schématu, které starší verze programu přehlédne (viz `SCHEMA_VERSION`).
+/// Spouští se při každém otevření; co už v souboru je, se znovu nezakládá.
+fn ensure_additions(conn: &Connection) -> Result<(), StoreError> {
+    // obrázek (výřez z matriky …) z fotek rodokmenu u citace pramene
+    if !has_column(conn, "citation", "media_id")? {
+        conn.execute_batch(
+            "ALTER TABLE citation ADD COLUMN media_id INTEGER REFERENCES media(id) ON DELETE SET NULL",
+        )?;
+    }
+    Ok(())
+}
+
+pub(crate) fn has_column(conn: &Connection, table: &str, column: &str) -> Result<bool, StoreError> {
     let mut stmt = conn.prepare(&format!("PRAGMA table_info({table})"))?;
     let names = stmt
         .query_map([], |r| r.get::<_, String>(1))?
@@ -368,6 +385,7 @@ impl Store {
         } else if version < SCHEMA_VERSION {
             migrate(&conn, version)?;
         }
+        ensure_additions(&conn)?;
         Ok(Self {
             conn,
             history: Default::default(),
