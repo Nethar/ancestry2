@@ -1,3 +1,12 @@
+<script lang="ts" module>
+  /** Jiný obsah než strom (např. vějířový graf): rozměry bez okrajů a nadpisu a SVG k tisku. */
+  export interface PrintSource {
+    width: number;
+    height: number;
+    svg: (opt: { title: string }) => string;
+  }
+</script>
+
 <script lang="ts">
   import { t } from "$lib/i18n";
   // Tisk a export stromu: PDF na jednu stránku, na více stránek k slepení
@@ -10,9 +19,11 @@
 
   let {
     layout,
+    source,
     defaultTitle,
     onclose,
-  }: { layout: Layout; defaultTitle: string; onclose: () => void } = $props();
+  }: { layout?: Layout; source?: PrintSource; defaultTitle: string; onclose: () => void } = $props();
+  const size = $derived<{ width: number; height: number }>(source ?? layout!);
 
   type Paper = "A4" | "A3" | "A5" | "Letter";
   type Orientation = "auto" | "portrait" | "landscape";
@@ -52,8 +63,8 @@
     if (mode !== "tiled") return null;
     const scale = Math.max(5, scalePct) / 100;
     const titleH = title.trim() ? 40 : 0;
-    const w = (layout.width + 48) * PT_PER_PX * scale;
-    const h = (layout.height + 48 + titleH) * PT_PER_PX * scale;
+    const w = (size.width + 48) * PT_PER_PX * scale;
+    const h = (size.height + 48 + titleH) * PT_PER_PX * scale;
     let [pw, ph] = PAPER_MM[paper].map((v) => v * PT_PER_MM);
     const landscape = orientation === "auto" ? w > h : orientation === "landscape";
     if (landscape) [pw, ph] = [ph, pw];
@@ -67,7 +78,7 @@
     if (mode !== "poster") return null;
     const scale = Math.max(5, scalePct) / 100;
     const mm = (px: number) => Math.round((px * PT_PER_PX * scale) / PT_PER_MM + 2 * marginMm);
-    return [mm(layout.width + 48), mm(layout.height + 48 + (title.trim() ? 40 : 0))];
+    return [mm(size.width + 48), mm(size.height + 48 + (title.trim() ? 40 : 0))];
   });
 
   function options() {
@@ -83,7 +94,8 @@
 
   function svg(forFile = false) {
     // do souboru SVG portréty nejdou (jsou uložené v rodokmenu)
-    return treeSvg(layout, { title: title.trim(), portraits: portraits && !forFile });
+    if (source) return source.svg({ title: title.trim() });
+    return treeSvg(layout!, { title: title.trim(), portraits: portraits && !forFile });
   }
 
   async function run(action: () => Promise<void>) {
@@ -161,7 +173,9 @@
       <label>{t().tree.margin} <span class="num"><input type="number" min="0" max="50" bind:value={margin} /> mm</span></label>
     </div>
 
-    <label class="check"><input type="checkbox" bind:checked={portraits} /> {t().tree.portraits}</label>
+    {#if !source}
+      <label class="check"><input type="checkbox" bind:checked={portraits} /> {t().tree.portraits}</label>
+    {/if}
 
     {#if pages}
       <p class="note">{t().tree.pages(pages[0] * pages[1], pages[0], pages[1])}</p>
