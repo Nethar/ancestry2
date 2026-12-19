@@ -17,12 +17,14 @@
   } from "./treeLayout";
   import PrintDialog from "./PrintDialog.svelte";
   import ContextMenu, { type MenuItem } from "./ContextMenu.svelte";
-  import type { PersonRef, TreeGraph } from "./types";
+  import type { Edited, PersonRef, PersonSummary, TreeGraph } from "./types";
   import { viewFromLayout, type ViewData } from "./viewLayout";
   import TreeBox from "./TreeBox.svelte";
   import BoxStyleDialog from "./BoxStyleDialog.svelte";
   import DropPanel from "./tree/DropPanel.svelte";
   import ZoomCorner from "./tree/ZoomCorner.svelte";
+  import TreeAdd from "./tree/TreeAdd.svelte";
+  import type { AddAction } from "./addRelative";
   import FanChart from "./features/fan-chart/FanChart.svelte";
   import { tx as fanTx } from "./features/fan-chart/texts";
   import {
@@ -47,6 +49,10 @@
     onselect,
     onopen,
     onsaveview,
+    people,
+    customLabels = [],
+    onedited,
+    onerror,
   }: {
     root: number;
     /** Mění se po úpravě rodokmenu, aby se strom načetl znovu. */
@@ -55,7 +61,16 @@
     onopen: (id: number) => void;
     /** Uloží strom, jak je právě rozvinutý, jako zobrazení k úpravám. */
     onsaveview?: (data: ViewData, name: string) => void;
+    /** Pro přidávání příbuzných přímo ve stromu (bez nich strom jen ukazuje). */
+    people?: PersonSummary[];
+    customLabels?: string[];
+    onedited?: (edited: Edited<unknown>) => void;
+    onerror?: (message: string) => void;
   } = $props();
+
+  /** Přidávání příbuzného ze stromu: komu a koho. */
+  let adding = $state<{ id: number; action: AddAction } | null>(null);
+  const canAdd = $derived(!!(people && onedited && onerror));
 
   /** Druhy stromů z Ancestry 1. */
   type Mode = "relatives" | "family" | "ancestors" | "agnatic" | "cognatic" | "descendants" | "fan";
@@ -358,9 +373,23 @@
         ...(n.hasChildren && showDown && !n.ancestor && !n.partner
           ? [{ label: n.childrenShown ? t().tree.collapseDescendants : t().tree.showDescendants, action: () => toggleDown(n) }]
           : []),
-        { label: t().tree.fitWindow, action: fitAll },
+        ...(canAdd
+          ? [
+              { label: t().personMenu.addParent, separator: true, action: () => (adding = { id, action: "parent" }) },
+              { label: t().personMenu.addPartner, action: () => (adding = { id, action: "partner" }) },
+              { label: t().personMenu.addChild, action: () => (adding = { id, action: "child" }) },
+            ]
+          : []),
+        { label: t().tree.fitWindow, separator: canAdd, action: fitAll },
       ],
     };
+  }
+
+  /** Místo pro rodiče nad osobou (vlevo či vpravo u stromu na šířku), když žádné nemá. */
+  function parentSlot(n: NodeBox): [number, number] {
+    const w = n.w ?? boxW;
+    if (orientation !== "horizontal") return [n.x, n.y - boxH - 36];
+    return layout?.flipped ? [n.x + w + 50, n.y] : [n.x - w - 50, n.y];
   }
 
   function clickNode(n: NodeBox) {
@@ -514,6 +543,17 @@
   {#if editingStyle}
     <BoxStyleDialog style={boxStyle} allowAuto onapply={applyStyle} onclose={() => (editingStyle = false)} />
   {/if}
+  {#if adding && people && onedited && onerror}
+    <TreeAdd
+      person={adding.id}
+      action={adding.action}
+      {people}
+      {customLabels}
+      onedited={(e) => onedited(e)}
+      {onerror}
+      onclose={() => (adding = null)}
+    />
+  {/if}
   {#if printing && layout}
     <PrintDialog {layout} defaultTitle={printTitle} onclose={() => (printing = false)} />
   {/if}
@@ -576,6 +616,26 @@
             </g>
           {/if}
         {/each}
+        {#if canAdd}
+          {@const n = layout.nodes.find((m) => m.root)}
+          {#if n}
+            {@const w = n.w ?? boxW}
+            {#if !n.hasParents}
+              {@const [px, py] = parentSlot(n)}
+              <!-- svelte-ignore a11y_click_events_have_key_events -->
+              <g class="add-slot" transform="translate({px} {py})" role="button" tabindex="-1" data-add="parent" onclick={(e) => { e.stopPropagation(); adding = { id: n.person.id, action: "parent" }; }}>
+                <rect width={w} height={boxH} rx="8" /><text x={w / 2} y={boxH / 2 + 4}>+ {t().personMenu.addParent}</text>
+              </g>
+            {/if}
+            {#each [{ action: "partner" as AddAction, x: n.x + w, y: n.y, title: t().personMenu.addPartner }, { action: "child" as AddAction, x: n.x + w, y: n.y + boxH, title: t().personMenu.addChild }] as h (h.action)}
+              <!-- svelte-ignore a11y_click_events_have_key_events -->
+              <g class="add" transform="translate({h.x} {h.y})" role="button" tabindex="-1" data-add={h.action} onclick={(e) => { e.stopPropagation(); adding = { id: n.person.id, action: h.action }; }}>
+                <circle r="9" /><text y="4">+</text>
+                <title>{h.title}</title>
+              </g>
+            {/each}
+          {/if}
+        {/if}
       </g>
     {/if}
   </svg>
@@ -624,5 +684,14 @@
   .toggle { cursor: pointer; }
   .toggle circle { fill: var(--panel); stroke: var(--muted); }
   .toggle:hover circle { stroke: var(--accent); }
+  .add { cursor: pointer; }
+  .add circle { fill: var(--accent); stroke: var(--panel); stroke-width: 2; opacity: 0.85; }
+  .add:hover circle { opacity: 1; }
+  .add text { text-anchor: middle; font-size: 14px; font-weight: 700; fill: var(--accent-ink); }
+  .add-slot { cursor: pointer; }
+  .add-slot rect { fill: transparent; stroke: var(--border-strong); stroke-dasharray: 5 4; }
+  .add-slot:hover rect { stroke: var(--accent); fill: var(--panel); }
+  .add-slot text { text-anchor: middle; font-size: 12.5px; fill: var(--muted); }
+  .add-slot:hover text { fill: var(--accent); }
   .toggle text { text-anchor: middle; font-size: 13px; font-weight: 600; fill: var(--muted); }
 </style>

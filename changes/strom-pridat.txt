@@ -1,0 +1,2 @@
+Příbuzné jde přidávat přímo ve stromu: nad vybranou osobou bez rodičů je místo „+ Přidat rodiče“ a u jejího boxu tlačítka „+“ pro partnera a dítě.
+Přidat rodiče, partnera nebo dítě jde i z nabídky na pravém tlačítku u kterékoli osoby ve stromu.
