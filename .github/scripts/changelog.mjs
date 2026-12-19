@@ -3,6 +3,8 @@
 // řádek = jedna věta pro uživatele), takže se PR v seznamu změn nepotkávají. Starší způsob,
 // řádek <li>…</li> ve skrytém oddílu „Připravuje se“ (id="dalsi"), dál funguje.
 // Po vydání verze job finish v nightly.yml přesune řádky, které byly v sestaveném stavu main,
+// Řádek může začínat „Nová funkce: “, „Vylepšení: “ nebo „Oprava: “ (bez předpony je to vylepšení);
+// web (site/zmeny.js) podle toho řadí změny verze do skupin.
 // pod číslo této verze a soubory changes/ z tohoto stavu smaže. Verze, jejíž sestavení se
 // nedokončilo, tak v seznamu není a její řádky dostane další vydaná verze.
 // Použití: node changelog.mjs release <verze> <sestavený stav> [kořen repozitáře]
@@ -25,6 +27,19 @@ export function pendingItems(html) {
   return m[2].match(/<li>[\s\S]*?<\/li>/g) ?? [];
 }
 
+/** Druhy změn: řádek v changes/*.txt může začínat „Nová funkce: “, „Vylepšení: “ nebo „Oprava: “. */
+const KATEGORIE = [
+  [/^nov[áa] funkce\s*:\s*/i, "nova"],
+  [/^vylep[šs]en[ií]\s*:\s*/i, "vylepseni"],
+  [/^oprav[ay]( chyb[yy]?)?\s*:\s*/i, "oprava"],
+];
+
+/** Rozdělí řádek na druh a text; bez předpony je to vylepšení. */
+export function kategorie(line) {
+  for (const [re, kat] of KATEGORIE) if (re.test(line)) return [kat, line.replace(re, "")];
+  return ["vylepseni", line];
+}
+
 const escape = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /** Soubory changes/*.txt (seřazené podle čísla PR) a jejich řádky jako <li>. */
@@ -39,7 +54,10 @@ export function changeFiles(dir) {
         .split(/\r?\n/)
         .map((line) => line.trim())
         .filter(Boolean)
-        .map((line) => `<li>${escape(line)}</li>`),
+        .map((line) => {
+          const [kat, text] = kategorie(line);
+          return `<li class="${kat}">${escape(text)}</li>`;
+        }),
     }));
 }
 

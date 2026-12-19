@@ -71,8 +71,8 @@ function repo(items, files) {
 test("soubory changes/ podle čísla PR, prázdné řádky a HTML znaky", () => {
   const dir = repo([], { "150.txt": "Druhá\n\n", "99.txt": "První <b> & spol.\r\nDalší věta\n" });
   assert.deepEqual(changeFiles(join(dir, "changes")), [
-    { name: "99.txt", items: ["<li>První &lt;b&gt; &amp; spol.</li>", "<li>Další věta</li>"] },
-    { name: "150.txt", items: ["<li>Druhá</li>"] },
+    { name: "99.txt", items: ["<li class=\"vylepseni\">První &lt;b&gt; &amp; spol.</li>", "<li class=\"vylepseni\">Další věta</li>"] },
+    { name: "150.txt", items: ["<li class=\"vylepseni\">Druhá</li>"] },
   ]);
   assert.deepEqual(changeFiles(join(dir, "neni")), []);
 });
@@ -84,7 +84,7 @@ test("vydání ze souborů changes/: zmeny.html, poznámky, smazání jen sestav
   assert.equal(out, "- Starý způsob\n- Nová věta\n");
   execFileSync("node", [script, "release", "2.0.2", built, main]);
   const html = readFileSync(join(main, "site/zmeny.html"), "utf8");
-  assert.match(html, /id="v2\.0\.2">[\s\S]*<li>Starý způsob<\/li>\s*<li>Nová věta<\/li>/);
+  assert.match(html, /id="v2\.0\.2">[\s\S]*<li>Starý způsob<\/li>\s*<li class="vylepseni">Nová věta<\/li>/);
   assert.deepEqual(pendingItems(html), ["<li>Přidáno po sestavení</li>"]);
   assert.ok(!existsSync(join(main, "changes/150.txt")));
   assert.ok(existsSync(join(main, "changes/151.txt")));
@@ -105,4 +105,12 @@ test("hlídání vydaných verzí: změna v Připravuje se projde, ve vydané ve
   assert.notEqual(released(base.replace("<h2>2.0.1</h2>", "<h2>2.0.1</h2><li>B</li>")), released(base));
   // jen jiné odsazení nevadí
   assert.equal(released(base.replace("\n    <section", "\n  <section")), released(base));
+});
+
+test("druh změny podle předpony řádku", async () => {
+  const { kategorie } = await import("./changelog.mjs");
+  assert.deepEqual(kategorie("Oprava: Něco"), ["oprava", "Něco"]);
+  assert.deepEqual(kategorie("Nová funkce: Něco"), ["nova", "Něco"]);
+  assert.deepEqual(kategorie("Vylepšení: Něco"), ["vylepseni", "Něco"]);
+  assert.deepEqual(kategorie("Něco"), ["vylepseni", "Něco"]);
 });
