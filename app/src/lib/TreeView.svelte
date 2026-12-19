@@ -519,10 +519,20 @@
     {#if showUp || showDown}
       <span class="gens" title={t().tree.generations}>
         {#if showUp}
-          <label title={t().tree.generationsUp}>▲<input type="number" min="1" max="30" bind:value={up} aria-label={t().tree.generationsUp} /></label>
+          <span class="stepper" title={t().tree.generationsUp}>
+            <span class="arrow" aria-hidden="true">▲</span>
+            <button onclick={() => (up = Math.max(1, generations(up) - 1))} disabled={generations(up) <= 1} aria-label={t().tree.fewerUp}>−</button>
+            <input type="number" min="1" max="30" bind:value={up} aria-label={t().tree.generationsUp} />
+            <button onclick={() => (up = Math.min(30, generations(up) + 1))} disabled={generations(up) >= 30} aria-label={t().tree.moreUpGen}>+</button>
+          </span>
         {/if}
         {#if showDown}
-          <label title={t().tree.generationsDown}>▼<input type="number" min="1" max="30" bind:value={down} aria-label={t().tree.generationsDown} /></label>
+          <span class="stepper" title={t().tree.generationsDown}>
+            <span class="arrow" aria-hidden="true">▼</span>
+            <button onclick={() => (down = Math.max(1, generations(down) - 1))} disabled={generations(down) <= 1} aria-label={t().tree.fewerDown}>−</button>
+            <input type="number" min="1" max="30" bind:value={down} aria-label={t().tree.generationsDown} />
+            <button onclick={() => (down = Math.min(30, generations(down) + 1))} disabled={generations(down) >= 30} aria-label={t().tree.moreDownGen}>+</button>
+          </span>
         {/if}
       </span>
     {/if}
@@ -676,8 +686,11 @@
   label { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: var(--muted); }
   label input { width: 3.5rem; }
   .gens { display: inline-flex; align-items: center; gap: 0.5rem; }
-  .gens label { gap: 0.15rem; }
-  .gens input { box-sizing: border-box; width: 2.4rem; padding: 0.25rem 0.2rem; text-align: center; appearance: textfield; -moz-appearance: textfield; }
+  .stepper { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); }
+  .stepper .arrow { padding: 0 0.15rem 0 0.4rem; color: var(--muted); font-size: 0.8rem; }
+  .stepper button { border: none; background: transparent; padding: 0.2rem 0.45rem; min-width: 1.6rem; }
+  .stepper button:hover:not(:disabled) { background: var(--panel-2); }
+  .gens input { border: none; background: transparent; box-sizing: border-box; width: 1.9rem; padding: 0.25rem 0; text-align: center; appearance: textfield; -moz-appearance: textfield; }
   .gens input::-webkit-inner-spin-button, .gens input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   .seg button.drop::after { content: " ▾"; font-size: 0.8em; }
   .canvas { position: relative; flex: 1; min-height: 0; display: flex; }
