@@ -1,0 +1,148 @@
+<script lang="ts">
+  // Co mi v rodokmenu chybí: úplnost vývodu vybrané osoby po generacích, kde
+  // linie předků končí (s archivem, kde hledat rodiče) a komu chybí datum, místo
+  // nebo pramen. Přehled je v levém sloupci, klik na osobu ukáže její kartu.
+  // Výchozí osoba se pamatuje, takže klikání na předky přehled nepřepočítá.
+  import { t } from "$lib/i18n";
+  import { invoke } from "@tauri-apps/api/core";
+  import { untrack } from "svelte";
+  import Panel from "$lib/Panel.svelte";
+  import { displayName, lifespan } from "$lib/labels";
+  import type { FeatureProps } from "../types";
+  import { tx } from "./texts";
+  import { GAP_LISTS, type GapList, type TreeGaps } from "./types";
+
+  let { app, onclose }: FeatureProps = $props();
+
+  let root = $state<number | null>(untrack(() => app.selected));
+  let gaps = $state<TreeGaps | null>(null);
+  let list = $state<GapList>("ends");
+  let error = $state("");
+
+  $effect(() => {
+    const person = root;
+    void app.version;
+    if (person === null) {
+      gaps = null;
+      return;
+    }
+    invoke<TreeGaps | null>("tree_gaps", { person })
+      .then((g) => (gaps = g))
+      .catch((e) => (error = e?.message ?? String(e)));
+  });
+
+  const count = (g: TreeGaps, l: GapList) => g[l].length;
+  const people = $derived(gaps && list !== "ends" ? gaps[list] : []);
+  const percent = (known: number, expected: number) => Math.round((known / expected) * 100);
+</script>
+
+<Panel title={tx().title} {onclose}>
+  {#if root === null}
+    <p class="muted">{tx().noPerson}</p>
+  {:else if error}
+    <p class="error">{error}</p>
+  {:else if gaps}
+    <div class="row">
+      <span>{tx().rootLine(displayName(gaps.root), gaps.ancestors)}</span>
+      <span class="spacer"></span>
+      {#if app.selected !== null && app.selected !== root}
+        <button class="small-btn" onclick={() => (root = app.selected)} title={tx().useSelectedTitle}>{tx().useSelected}</button>
+      {/if}
+    </div>
+
+    <table class="gens">
+      <tbody>
+        {#each gaps.generations as g (g.generation)}
+          <tr>
+            <td class="gen">{tx().generation(g.generation)}</td>
+            <td class="num">{g.known} / {g.expected}</td>
+            <td class="bar"><span style="width: {percent(g.known, g.expected)}%"></span></td>
+            <td class="num pct">{percent(g.known, g.expected)} %</td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+
+    <div class="row">
+      <select bind:value={list} aria-label={tx().listLabel}>
+        {#each GAP_LISTS as l (l)}
+          <option value={l}>{tx().lists[l]} ({count(gaps, l)})</option>
+        {/each}
+      </select>
+    </div>
+
+    {#if list === "ends"}
+      {#if gaps.ends.length === 0}
+        <p class="ok">{tx().noEnds}</p>
+      {:else}
+        <ul class="items">
+          {#each gaps.ends as e (e.person.id)}
+            <li>
+              <button onclick={() => app.go(e.person.id)} title={tx().showCard}>
+                <span class="who">
+                  <span class="sex {e.person.sex}"></span>
+                  {displayName(e.person)} <span class="muted small">{lifespan(e.person)}</span>
+                </span>
+                <span class="msg">
+                  <span class="kind small">{e.missing_father && e.missing_mother ? tx().missingBoth : e.missing_father ? tx().missingFather : tx().missingMother}</span>
+                  {tx().generationShort(e.generation)}
+                </span>
+                <span class="tip small">{tx().tip(e.birth_year, e.place, e.archive?.name ?? null)}</span>
+              </button>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    {:else if people.length === 0}
+      <p class="ok">{tx().allFilled}</p>
+    {:else}
+      <ul class="items">
+        {#each people as p (p.id)}
+          <li>
+            <button onclick={() => app.go(p.id)} title={tx().showCard}>
+              <span class="who">
+                <span class="sex {p.sex}"></span>
+                {displayName(p)} <span class="muted small">{lifespan(p)}</span>
+              </span>
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    <p class="muted small">{tx().hint}</p>
+  {/if}
+  {#snippet footer()}
+    <button onclick={onclose}>{t().common.close}</button>
+  {/snippet}
+</Panel>
+
+<style>
+  .row { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+  .spacer { flex: 1; }
+  .small-btn { font-size: 0.8rem; padding: 0.15rem 0.5rem; }
+  .gens { width: 100%; border-collapse: collapse; margin-bottom: 0.75rem; font-size: 0.88rem; }
+  .gens td { padding: 0.15rem 0.3rem; }
+  .gen { white-space: nowrap; }
+  .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .pct { width: 3.2rem; color: var(--muted); }
+  .bar { width: 40%; }
+  .bar span { display: block; height: 0.55rem; border-radius: 0.3rem; background: var(--accent); min-width: 1px; }
+  .items { list-style: none; margin: 0; padding: 0; max-height: 26rem; overflow-y: auto; border: 1px solid var(--border); border-radius: 0.4rem; }
+  .items button {
+    width: 100%; text-align: left; border: none; border-radius: 0; background: transparent; padding: 0.4rem 0.6rem;
+    display: flex; flex-direction: column; gap: 0.1rem;
+  }
+  .items li + li button { border-top: 1px solid var(--border); }
+  .items button:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .who { display: flex; align-items: center; gap: 0.4rem; font-weight: 600; }
+  .msg { font-size: 0.9rem; }
+  .tip { color: var(--muted); }
+  .kind { display: inline-block; padding: 0 0.35rem; margin-right: 0.3rem; border-radius: 0.3rem; background: var(--warn-bg); color: var(--warn-ink); }
+  .sex { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--unknown); }
+  .sex.Male { background: var(--male); }
+  .sex.Female { background: var(--female); }
+  .muted { color: var(--muted); font-weight: normal; }
+  .small { font-size: 0.8rem; }
+  .ok { color: var(--ok); }
+  .error { color: var(--danger); }
+</style>
