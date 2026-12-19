@@ -1,0 +1,280 @@
+// Rozvržení vějířového grafu: výseče mezikruží podle Kekuleho čísel a texty v nich.
+// Stejné rozvržení kreslí okno (FanChart.svelte) i tisk a export (fanSvg.ts).
+import { years } from "$lib/treeLayout";
+import type { PersonRef } from "$lib/types";
+
+export interface FanSlot {
+  number: number;
+  person: PersonRef;
+  given: string;
+  surname: string;
+  country: string | null;
+  has_parents: boolean;
+}
+
+export interface FanChartData {
+  root: number;
+  generations: number;
+  slots: FanSlot[];
+}
+
+/** Rozpětí vějíře ve stupních. */
+export type FanSpan = 180 | 270 | 360;
+export type FanColors = "line" | "country" | "none";
+
+export interface FanLine {
+  text: string;
+  bold: boolean;
+  size: number;
+  /** Svislá poloha účaří v pootočené soustavě výseče. */
+  y: number;
+}
+
+export interface FanSegment {
+  key: string;
+  number: number;
+  generation: number;
+  slot: FanSlot | null;
+  d: string;
+  fill: string;
+  /** Střed textu a jeho pootočení (ve stupních). */
+  x: number;
+  y: number;
+  angle: number;
+  lines: FanLine[];
+}
+
+export interface FanLegendItem {
+  label: string;
+  color: string;
+}
+
+export interface FanLayout {
+  segments: FanSegment[];
+  minX: number;
+  minY: number;
+  width: number;
+  height: number;
+  /** Barvy zemí (jen u barev podle země narození). */
+  legend: FanLegendItem[];
+}
+
+/** Poloměr kruhu s osobou uprostřed. */
+const CENTER_R = 72;
+
+/** Šířka mezikruží generace: vnitřní mají text napříč, vnější podél poloměru. */
+export function ringWidth(generation: number): number {
+  return generation <= 3 ? 84 : 124;
+}
+
+function innerRadius(generation: number): number {
+  let r = CENTER_R;
+  for (let g = 1; g < generation; g++) r += ringWidth(g);
+  return r;
+}
+
+const rad = (deg: number) => (deg * Math.PI) / 180;
+const pt = (r: number, deg: number): [number, number] => [r * Math.cos(rad(deg)), r * Math.sin(rad(deg))];
+const f = (n: number) => Math.round(n * 100) / 100;
+
+/** Obrys výseče mezikruží (úhly ve stupních, 0 = vpravo, po směru hodin). */
+function sector(r1: number, r2: number, a1: number, a2: number): string {
+  if (a2 - a1 >= 359.99) {
+    // celé mezikruží (nebo kruh) dvěma půlkruhy
+    const ring = (r: number, sweep: 0 | 1) =>
+      `M ${f(r)} 0 A ${f(r)} ${f(r)} 0 1 ${sweep} ${f(-r)} 0 A ${f(r)} ${f(r)} 0 1 ${sweep} ${f(r)} 0 Z`;
+    return r1 > 0 ? `${ring(r2, 1)} ${ring(r1, 0)}` : ring(r2, 1);
+  }
+  const large = a2 - a1 > 180 ? 1 : 0;
+  const [x1, y1] = pt(r2, a1);
+  const [x2, y2] = pt(r2, a2);
+  if (r1 <= 0) return `M 0 0 L ${f(x1)} ${f(y1)} A ${f(r2)} ${f(r2)} 0 ${large} 1 ${f(x2)} ${f(y2)} Z`;
+  const [x3, y3] = pt(r1, a2);
+  const [x4, y4] = pt(r1, a1);
+  return `M ${f(x1)} ${f(y1)} A ${f(r2)} ${f(r2)} 0 ${large} 1 ${f(x2)} ${f(y2)} L ${f(x3)} ${f(y3)} A ${f(r1)} ${f(r1)} 0 ${large} 0 ${f(x4)} ${f(y4)} Z`;
+}
+
+/** Přibližná šířka textu v písmu Noto Sans. */
+const textWidth = (s: string, size: number, bold: boolean) => s.length * size * (bold ? 0.6 : 0.56);
+
+function cut(s: string, size: number, bold: boolean, max: number): string {
+  if (textWidth(s, size, bold) <= max) return s;
+  const n = Math.max(1, Math.floor(max / (size * (bold ? 0.6 : 0.56))) - 1);
+  return s.length > n ? s.slice(0, n) + "…" : s;
+}
+
+/**
+ * Řádky textu do obdélníku `length` × `height` (délka řádku × výška pro řádky):
+ * jméno, příjmení a roky, když se vejdou, jinak méně řádků menším písmem.
+ */
+function fitLines(slot: FanSlot, length: number, height: number, maxSize: number): FanLine[] {
+  const given = slot.given || (slot.surname ? "" : slot.person.name);
+  const surname = slot.surname;
+  const life = years(slot.person);
+  const full = [given, surname].filter(Boolean).join(" ");
+  const variants: { text: string; bold: boolean; scale: number }[][] = [
+    [
+      { text: given, bold: false, scale: 1 },
+      { text: surname, bold: true, scale: 1 },
+      { text: life, bold: false, scale: 0.85 },
+    ].filter((l) => l.text),
+    [
+      { text: full, bold: true, scale: 1 },
+      { text: life, bold: false, scale: 0.85 },
+    ].filter((l) => l.text),
+    [{ text: full, bold: true, scale: 1 }].filter((l) => l.text),
+  ];
+  for (const [i, lines] of variants.entries()) {
+    if (!lines.length) continue;
+    const byHeight = height / lines.reduce((s, l) => s + l.scale * 1.22, 0);
+    const byLength = Math.min(...lines.map((l) => length / (textWidth(l.text, 1, l.bold) * l.scale || 1)));
+    const size = Math.min(maxSize, byHeight, byLength);
+    const min = i === variants.length - 1 ? 0 : i === 0 ? 8 : 7;
+    if (size >= min) return place(lines, Math.max(size, Math.min(4, byHeight)), length);
+  }
+  return [];
+}
+
+function place(lines: { text: string; bold: boolean; scale: number }[], size: number, length: number): FanLine[] {
+  const heights = lines.map((l) => l.scale * size * 1.22);
+  const total = heights.reduce((a, b) => a + b, 0);
+  let y = -total / 2;
+  return lines.map((l, i) => {
+    const s = f(l.scale * size);
+    const line = { text: cut(l.text, s, l.bold, length), bold: l.bold, size: s, y: f(y + heights[i] / 2 + s * 0.35) };
+    y += heights[i];
+    return line;
+  });
+}
+
+/** Světlé barvy zemí (tmavý text na nich zůstane čitelný). */
+const COUNTRY_COLORS = [
+  "#bcd4f6", "#f6c9b9", "#c8e6c0", "#f3e2a4", "#dcc8ef", "#b9e4e0",
+  "#f4c4da", "#d9dcb0", "#c9d0db", "#f0d0a8", "#c4dcef", "#e2c4c4",
+];
+const UNKNOWN = "#e9eaec";
+
+function generationOf(n: number): number {
+  return Math.floor(Math.log2(n));
+}
+
+export function fanLayout(
+  data: FanChartData,
+  opt: { span: FanSpan; colors: FanColors; unknownCountry: string; paternal: string; maternal: string },
+): FanLayout {
+  const span = opt.span;
+  const start = -90 - span / 2;
+  const slots = new Map(data.slots.map((s) => [s.number, s]));
+  const G = data.generations;
+
+  // barvy zemí podle četnosti
+  const countries = new Map<string, number>();
+  for (const s of data.slots) if (s.country) countries.set(s.country, (countries.get(s.country) ?? 0) + 1);
+  const order = [...countries.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map((e) => e[0]);
+  const countryColor = new Map(order.map((c, i) => [c, COUNTRY_COLORS[i % COUNTRY_COLORS.length]]));
+
+  function fill(n: number, slot: FanSlot | null): string {
+    if (!slot) return "#f6f6f7";
+    if (opt.colors === "none") return n === 1 ? "#fff4cc" : "#ffffff";
+    if (opt.colors === "country") return slot.country ? countryColor.get(slot.country)! : UNKNOWN;
+    if (n === 1) return "#fff4cc";
+    const g = generationOf(n);
+    const paternal = n >> (g - 1) === 2;
+    // vnitřní generace sytější, vnější světlejší
+    const light = Math.min(93, 70 + (g - 1) * (23 / Math.max(1, G - 1)));
+    return paternal ? `hsl(212 62% ${light}%)` : `hsl(342 58% ${light}%)`;
+  }
+
+  const segments: FanSegment[] = [];
+  // osoba uprostřed
+  const root = slots.get(1);
+  if (root) {
+    const full = span === 360;
+    const lines = fitLines(root, CENTER_R * (full ? 1.7 : 1.5), CENTER_R * (full ? 1.2 : 0.8), 15);
+    const [x, y] = full ? [0, 0] : pt(CENTER_R * (span === 180 ? 0.48 : 0.25), -90);
+    segments.push({
+      key: "1",
+      number: 1,
+      generation: 0,
+      slot: root,
+      d: sector(0, CENTER_R, start, start + span),
+      fill: fill(1, root),
+      x: f(x),
+      y: f(y),
+      angle: 0,
+      lines,
+    });
+  }
+  for (let g = 1; g <= G; g++) {
+    const r1 = innerRadius(g);
+    const w = ringWidth(g);
+    const r2 = r1 + w;
+    const count = 2 ** g;
+    const step = span / count;
+    for (let i = 0; i < count; i++) {
+      const n = count + i;
+      const slot = slots.get(n) ?? null;
+      // prázdná výseč jen tam, kde je dítě (chybějící předek)
+      if (!slot && !slots.has(n >> 1)) continue;
+      const a1 = start + i * step;
+      const a2 = a1 + step;
+      const mid = (a1 + a2) / 2;
+      const rm = r1 + w / 2;
+      const arc = rad(step) * rm;
+      let angle: number;
+      let lines: FanLine[] = [];
+      const norm = ((mid % 360) + 360) % 360;
+      if (arc >= w * 1.05) {
+        // text napříč výsečí (podél oblouku); dole otočený, aby nebyl vzhůru nohama
+        angle = norm > 0 && norm < 180 ? mid - 90 : mid + 90;
+        if (slot) lines = fitLines(slot, Math.min(arc, rad(step) * r1 + 20) * 0.9, w * 0.82, 14);
+      } else {
+        // text podél poloměru; vlevo otočený o 180°, aby se četl zleva doprava
+        angle = norm > 90 && norm < 270 ? mid + 180 : mid;
+        if (slot) lines = fitLines(slot, w - 10, rad(step) * (r1 + w * 0.3) * 0.88, 13);
+      }
+      const [x, y] = pt(rm, mid);
+      segments.push({
+        key: String(n),
+        number: n,
+        generation: g,
+        slot,
+        d: sector(r1, r2, a1, a2),
+        fill: fill(n, slot),
+        x: f(x),
+        y: f(y),
+        angle: f(angle),
+        lines,
+      });
+    }
+  }
+
+  // rozměry: střed, okraje osoby uprostřed a body na vnějším oblouku
+  const R = innerRadius(Math.max(0, ...segments.map((s) => s.generation)) + 1);
+  const points: [number, number][] = [[0, 0], pt(CENTER_R, start), pt(CENTER_R, start + span), pt(R, start + span)];
+  for (let a = start; a < start + span; a += 2) points.push(pt(R, a));
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  const minX = Math.min(...xs);
+  const minY = Math.min(...ys);
+  const legend: FanLegendItem[] =
+    opt.colors === "country"
+      ? [
+          ...order.map((c) => ({ label: c, color: countryColor.get(c)! })),
+          ...(data.slots.some((s) => !s.country) ? [{ label: opt.unknownCountry, color: UNKNOWN }] : []),
+        ]
+      : opt.colors === "line" && data.slots.length > 1
+        ? [
+            { label: opt.paternal, color: "hsl(212 62% 76%)" },
+            { label: opt.maternal, color: "hsl(342 58% 76%)" },
+          ]
+        : [];
+  return {
+    segments,
+    minX: f(minX),
+    minY: f(minY),
+    width: f(Math.max(...xs) - minX),
+    height: f(Math.max(...ys) - minY),
+    legend,
+  };
+}

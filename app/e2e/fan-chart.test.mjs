@@ -1,0 +1,54 @@
+// Vějířový graf předků: přepínač u stromu, přenesení na předka, tisk a export.
+import { test } from "node:test";
+import { assert, By, byText, click, clickSvg, containing, driver, el, gone, inModal, modal, newTreeWithPerson, useApp } from "./helpers.mjs";
+
+useApp();
+
+/** Přidá k zobrazené osobě rodiče tlačítkem na kartě. */
+async function addParent(button, given) {
+  await click(byText(button, "button"));
+  await modal();
+  await (await inModal(By.css('input[placeholder="Jméno"]'))).sendKeys(given);
+  await (await inModal(byText("Přidat", "button"))).click();
+  await gone(By.css("[aria-modal]"));
+}
+
+const filled = async () => (await driver.findElements(By.css("svg g.segment:not(.empty)"))).length;
+
+test("vějířový graf ukáže předky a přenese se na ně", async () => {
+  await newTreeWithPerson();
+  await addParent("+ Přidat otce", "Josef");
+  await addParent("+ Přidat matku", "Marie");
+  await click(byText("Strom", "button"));
+  await click(byText("Vějíř", "button"));
+  // Jan uprostřed, otec a matka v prvním mezikruží
+  await driver.wait(async () => (await filled()) === 3, 10000);
+  const father = await el(By.css('svg g.segment[data-number="2"]'));
+  assert.match(await father.getText(), /Josef/);
+  // prarodiče chybí: prázdné výseče nad oběma rodiči
+  assert.equal((await driver.findElements(By.css("svg g.segment.empty"))).length, 4);
+
+  // klik na otce: vějíř se přenese na něj (rodiče nemá)
+  await clickSvg(await father.findElement(By.css("path")));
+  await driver.wait(async () => (await filled()) === 1, 10000);
+  assert.match(await (await el(By.css('svg g.segment[data-number="1"]'))).getText(), /Josef/);
+  await el(containing("nemá zapsané žádné předky"));
+});
+
+test("barvy podle země narození a tisk vějíře", async () => {
+  const colors = await el(By.xpath("//label[contains(., 'Barvy')]/select"));
+  // výběr položky přímo (psaní do výběru by se spletlo s „podle linie“)
+  await driver.executeScript("arguments[0].value = 'country'; arguments[0].dispatchEvent(new Event('change'))", colors);
+  await el(containing("neuvedeno"));
+  await click(byText("Tisk a export…", "button"));
+  await modal();
+  const title = await inModal(By.css("input"));
+  assert.match(await title.getAttribute("value"), /Vějířový graf předků/);
+  // portréty se ve vějíři nekreslí
+  assert.equal((await driver.findElements(containing("Portréty"))).length, 0);
+  await (await inModal(By.css("header button.close"))).click();
+  await gone(By.css("[aria-modal]"));
+  // zpět na běžný strom
+  await click(byText("Vývod", "button"));
+  await driver.wait(async () => (await driver.findElements(By.css("svg g.node"))).length > 0, 10000);
+});
