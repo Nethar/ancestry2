@@ -23,6 +23,7 @@
     sexLock = null,
     onedited,
     lockFreezes = false,
+    collapsibleEvents = false,
   }: {
     data: PersonData;
     customLabels?: string[];
@@ -35,6 +36,8 @@
     onedited?: (edited: Edited<unknown>) => void;
     /** Zaškrtnutí Uzamčeno zamkne údaje hned (karta ukládá každou změnu zvlášť). */
     lockFreezes?: boolean;
+    /** Události na jeden řádek, rozbalí se klikem (úpravy přímo na kartě). */
+    collapsibleEvents?: boolean;
   } = $props();
   let naming = $state<number | null | false>(false);
   const original = data.sex;
@@ -187,7 +190,7 @@
 
   <section>
     <h3>{t().editor.events}</h3>
-    <EventsEditor bind:events={data.events} kinds={PERSON_EVENT_KINDS} {warnings} exclude={compact ? [] : PERIOD_KINDS} />
+    <EventsEditor bind:events={data.events} kinds={PERSON_EVENT_KINDS} {warnings} exclude={compact ? [] : PERIOD_KINDS} collapsible={collapsibleEvents} />
   </section>
 
   {#if !compact}

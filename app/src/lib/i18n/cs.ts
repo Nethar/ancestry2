@@ -398,6 +398,10 @@ export const cs = {
     eventKind: "Druh události",
     datePlaceholder: "Datum (např. 12.3.1890, okolo 1900)",
     removeEvent: "Odebrat událost",
+    expandEvent: "Klik ukáže všechny údaje události",
+    collapseEvent: "Sbalit na jeden řádek",
+    fillEvent: "doplnit",
+    eventSources: (n: number) => `${n} ${pluralCs(n, "pramen", "prameny", "pramenů")}`,
     place: "Místo",
     /** Popis události podle druhu: u povolání název povolání, u vzdělání škola. */
     occupation: "Povolání",

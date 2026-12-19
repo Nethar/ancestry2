@@ -7,6 +7,12 @@ useApp({ inlineCard: true });
 
 const editor = "//div[contains(@class,'card-editor')]";
 
+/** Rozbalí událost na kartě (sbalená je jeden řádek: druh · datum · místo). */
+async function openEvent(kind) {
+  const summary = await driver.findElements(By.xpath(`${editor}//button[contains(@class,'summary')][.//span[normalize-space(.)='${kind}']]`));
+  if (summary.length) await summary[0].click();
+}
+
 test("údaje osoby se upravují přímo na kartě a ukládají samy", async () => {
   await newTreeWithPerson();
   assert.equal((await driver.findElements(byText("Upravit", "button"))).length, 0, "karta je bez tlačítka Upravit");
@@ -19,6 +25,7 @@ test("údaje osoby se upravují přímo na kartě a ukládají samy", async () =
   await el(containing("Josef Testovací", "h1"));
 
   // datum úmrtí do připraveného řádku: osoba už nežije
+  await openEvent("Úmrtí");
   const death = await el(
     By.xpath(`${editor}//div[contains(concat(' ',@class,' '),' event ')][.//span[normalize-space(.)='Úmrtí']]//input[contains(@class,'date')]`),
   );
@@ -80,6 +87,7 @@ test("+ příčina u úmrtí přidá políčko, karta neposkočí a příčina s
   // pokračuje na osobě z předchozích testů (odemčená, bez úmrtí)
   await driver.manage().window().setRect({ width: 1000, height: 500 });
   const death = `${editor}//div[contains(concat(' ',@class,' '),' event ')][.//span[normalize-space(.)='Úmrtí']]`;
+  await openEvent("Úmrtí");
   const add = await el(By.xpath(`${death}//button[normalize-space(.)='+ příčina']`));
   await driver.executeScript("arguments[0].scrollIntoView({block:'center'})", add);
   await driver.sleep(300);
@@ -98,4 +106,16 @@ test("+ příčina u úmrtí přidá políčko, karta neposkočí a příčina s
   await driver.sleep(1000);
   const saved = await el(By.xpath(`${death}//div[contains(@class,'row')][.//span[normalize-space(.)='příčina']]//input`));
   assert.equal(await saved.getAttribute("value"), "tuberkulóza");
+});
+
+test("událost na kartě se sbalí na jeden řádek a klikem zase rozbalí", async () => {
+  const death = `${editor}//div[contains(concat(' ',@class,' '),' event ')][.//span[normalize-space(.)='Úmrtí']]`;
+  await openEvent("Úmrtí");
+  await click(By.xpath(`${death}//button[@title='Sbalit na jeden řádek']`));
+  const summary = By.xpath(`${editor}//button[contains(@class,'summary')][.//span[normalize-space(.)='Úmrtí']]`);
+  // příčina je drobná značka „+1“, datum zatím chybí
+  assert.match(await (await el(summary)).getText(), /\+1/);
+  await gone(By.xpath(`${death}//input[contains(@class,'date')]`));
+  await click(summary);
+  await el(By.xpath(`${death}//input[contains(@class,'date')]`));
 });

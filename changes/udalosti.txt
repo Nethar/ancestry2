@@ -1,0 +1,1 @@
+Události na kartě osoby jsou na jeden řádek (druh, datum, místo) a podrobnosti se rozbalí kliknutím.
