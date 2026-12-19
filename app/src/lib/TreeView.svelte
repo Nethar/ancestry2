@@ -592,16 +592,17 @@
 
 <style>
   .tree { display: flex; flex-direction: column; height: 100%; min-height: 0; }
-  .toolbar { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); background: var(--panel); flex-wrap: wrap; }
+  .toolbar { display: flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); background: var(--panel); flex-wrap: wrap; }
   /* přepínač: tlačítka v jednom podkladu, zapnuté vystoupí */
   .seg { display: inline-flex; flex-wrap: wrap; padding: 2px; gap: 2px; border-radius: calc(var(--radius) + 2px); background: var(--panel-2); border: 1px solid var(--border); }
-  .seg button { border-color: transparent; background: transparent; padding: 0.25rem 0.6rem; }
+  .seg button { border-color: transparent; background: transparent; padding: 0.25rem 0.5rem; }
   .seg button.on { background: var(--panel); border-color: var(--border-strong); color: var(--accent); font-weight: 600; box-shadow: var(--shadow-sm); }
   label { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: var(--muted); }
   label input { width: 3.5rem; }
   .gens { display: inline-flex; align-items: center; gap: 0.5rem; }
   .gens label { gap: 0.15rem; }
-  .gens input { width: 2.6rem; padding-right: 0.2rem; }
+  .gens input { box-sizing: border-box; width: 2.4rem; padding: 0.25rem 0.2rem; text-align: center; appearance: textfield; -moz-appearance: textfield; }
+  .gens input::-webkit-inner-spin-button, .gens input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   .seg button.drop::after { content: " ▾"; font-size: 0.8em; }
   .canvas { position: relative; flex: 1; min-height: 0; display: flex; }
   .more {
