@@ -136,6 +136,8 @@ const messages: Translation = {
     sortBirth: "według daty urodzenia",
     sortId: "według ID",
     sortFilled: "według kompletności",
+    sortShort: { name: "Nazwisko", birthName: "Nazwisko rodowe", birth: "Urodzenie", id: "ID", filled: "Kompletność" },
+    father: (name: string) => `ojciec ${name}`,
     descending: "Malejąco",
     ascending: "Rosnąco",
     columnsTitle: "Wyświetlane dane",

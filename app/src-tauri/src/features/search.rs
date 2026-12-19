@@ -19,6 +19,14 @@ pub(crate) fn search_text(
     read_tree(&state, |s| s.search_text(&query))
 }
 
+/// Místo narození a otec pro seznam osob vlevo (hledání, stejnojmenné osoby).
+#[tauri::command]
+pub(crate) fn list_extras(
+    state: State<AppState>,
+) -> Result<Vec<atavia_core::search::list_extras::ListExtra>, UiError> {
+    read_tree(&state, |s| s.list_extras())
+}
+
 /// Hledání podle dat událostí.
 #[tauri::command]
 pub(crate) fn search_dates(

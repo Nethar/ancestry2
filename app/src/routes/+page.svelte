@@ -42,6 +42,8 @@
   import { applyPeopleDelta, newPersonData } from "$lib/edit";
   import { inlineCardEditing } from "$lib/features/card-edit/prefs.svelte";
   import { lifespan } from "$lib/labels";
+  import { highlight, matches, sameNames, searchWords, withGroups, type ListExtra } from "$lib/peopleList";
+  import KinLegend from "$lib/features/highlight/KinLegend.svelte";
   import { locale, preferredLanguage, setLanguage, t } from "$lib/i18n";
   import { compareIdent } from "$lib/features/other-settings/prefs.svelte";
   import type {
@@ -313,12 +315,7 @@
 
   let filtered = $derived.by(() => {
     if (!tree) return [];
-    const q = fold(query.trim());
-    let list = q
-      ? tree.people.filter((p) =>
-          fold(`${p.given} ${p.surname} ${p.birth_surname} ${p.birth ?? ""} ${p.ident}`).includes(q),
-        )
-      : [...tree.people];
+    let list = words.length ? tree.people.filter((p) => matches(p, words, placeOf(p.id))) : [...tree.people];
     if (listFilter.ids) list = list.filter((p) => listFilter.ids!.has(p.id));
     if (sortBy === "id") {
       list.sort((a, b) => compareIdent(a.ident, b.ident));
@@ -352,6 +349,40 @@
     }
     return list;
   });
+
+  // slova hledání; seznam podle příjmení má nadpisy skupin a pod nimi jen křestní jména
+  const words = $derived(searchWords(query));
+  const grouped = $derived(sortBy === "name" || sortBy === "birthName");
+  const rows = $derived(
+    grouped
+      ? withGroups(filtered, (p) =>
+          sortBy === "birthName" ? p.birth_surname || p.surname : p.surname || p.birth_surname,
+        )
+      : filtered.map((p) => ({ person: p, key: `p${p.id}` })),
+  );
+  const twins = $derived(tree ? sameNames(tree.people, fullName) : new Set<number>());
+  // místo narození a otec se načtou zvlášť, jen když je seznam potřebuje
+  let extras = $state(new Map<number, ListExtra>());
+  const needExtras = $derived(words.length > 0 || twins.size > 0);
+  $effect(() => {
+    void tree?.people;
+    void treeVersion;
+    if (!tree || !needExtras) return;
+    invoke<ListExtra[]>("list_extras")
+      .then((list) => (extras = new Map(list.map((e) => [e.id, e]))))
+      .catch(() => {});
+  });
+  const fatherOf = (id: number) => extras.get(id)?.father ?? "";
+  const placeOf = (id: number) => extras.get(id)?.birth_place ?? "";
+  /** Místo narození se ukáže, jen když v něm hledání něco našlo. */
+  const placeHit = (p: PersonSummary) => !!placeOf(p.id) && words.some((w) => fold(placeOf(p.id)).includes(w));
+  const SORTS: { id: SortBy; label: () => string }[] = [
+    { id: "name", label: () => t().list.sortName },
+    { id: "birthName", label: () => t().list.sortBirthName },
+    { id: "birth", label: () => t().list.sortBirth },
+    { id: "id", label: () => t().list.sortId },
+    { id: "filled", label: () => t().list.sortFilled },
+  ];
 
   const kin = $derived(kinOf(card));
 
@@ -751,18 +782,26 @@
         <div class="list-tools muted small">
           <span>{t().list.count(filtered.length, tree.people.length)}</span>
           <span class="spacer"></span>
-          <select bind:value={sortBy} title={t().list.sortTitle}>
-            <option value="name">{t().list.sortName}</option>
-            <option value="birthName">{t().list.sortBirthName}</option>
-            <option value="birth">{t().list.sortBirth}</option>
-            <option value="id">{t().list.sortId}</option>
-            <option value="filled">{t().list.sortFilled}</option>
-          </select>
-          <button class="icon" onclick={() => (sortDesc = !sortDesc)} title={sortDesc ? t().list.descending : t().list.ascending}>{sortDesc ? "↓" : "↑"}</button>
-          <button class="icon" onclick={() => (listMenu = !listMenu)} title={t().list.columnsTitle} aria-expanded={listMenu}>⋯</button>
+          <button class="sort-button" onclick={() => (listMenu = !listMenu)} title={t().list.sortTitle} aria-expanded={listMenu}>
+            {t().list.sortShort[sortBy]} {sortDesc ? "↓" : "↑"} ▾
+          </button>
         </div>
         {#if listMenu}
           <div class="list-menu small">
+            <div class="menu-head">{t().list.sortTitle}</div>
+            {#each SORTS as s (s.id)}
+              <button
+                class="sort-option"
+                class:on={sortBy === s.id}
+                onclick={() => {
+                  if (sortBy === s.id) sortDesc = !sortDesc;
+                  else (sortBy = s.id), (sortDesc = false);
+                }}
+              >
+                {s.label()}{#if sortBy === s.id}<span class="dir" title={sortDesc ? t().list.descending : t().list.ascending}>{sortDesc ? "↓" : "↑"}</span>{/if}
+              </button>
+            {/each}
+            <div class="menu-head">{t().list.columnsTitle}</div>
             <label><input type="checkbox" bind:checked={showBirthSurname} /> {t().list.birthSurname}</label>
             <label><input type="checkbox" bind:checked={showId} /> {t().list.id}</label>
             <label><input type="checkbox" bind:checked={showFilled} /> {t().list.filled}</label>
@@ -770,15 +809,26 @@
           </div>
         {/if}
         <ul class="people" bind:this={peopleList} use:listKeys={{ select: (id) => { showInfo = false; go(id); } }}>
-          {#each filtered as p (p.id)}
+          {#snippet hl(text: string)}{#each highlight(text, words) as piece}{#if piece.hit}<mark>{piece.text}</mark>{:else}{piece.text}{/if}{/each}{/snippet}
+          {#each rows as row (row.key)}
+            {#if "group" in row}
+              <li class="group small" aria-hidden="true"><span>{@render hl(row.group || t().common.noName)}</span><span>{row.count}</span></li>
+            {:else}
+            {@const p = row.person}
             <li>
-              <button data-id={p.id} class:active={p.id === selected} style={kinStyle(kin, p.id)} title={kinTitle(kin, p.id)} onclick={() => { showInfo = false; go(p.id); }} oncontextmenu={(e) => openPersonMenu(e, p.id)} use:personDrag={p.id}>
+              <button data-id={p.id} data-name={fullName(p)} class:active={p.id === selected} style={kinStyle(kin, p.id)} title={kinTitle(kin, p.id)} onclick={() => { showInfo = false; go(p.id); }} oncontextmenu={(e) => openPersonMenu(e, p.id)} use:personDrag={p.id}>
                 <span class="sex {p.sex}"></span>
                 <span class="name">
-                  {#if sortBy === "birthName" && p.birth_surname && p.surname && p.birth_surname !== p.surname}
-                    {[p.birth_surname, p.given].filter(Boolean).join(" ")}{" "}<span class="muted small">({p.surname})</span>
+                  {#if grouped}
+                    <!-- příjmení je v nadpisu skupiny; skryté zůstává pro čtečky obrazovky a hledání v seznamu -->
+                    <span class="sr">{(sortBy === "birthName" ? p.birth_surname || p.surname : p.surname || p.birth_surname) + " "}</span>{@render hl(p.given || t().common.noName)}
+                    {#if sortBy === "birthName" && p.birth_surname && p.surname && p.birth_surname !== p.surname}
+                      {" "}<span class="muted small">({p.surname})</span>
+                    {:else if sortBy === "name" && showBirthSurname && p.birth_surname && p.surname && p.birth_surname !== p.surname}
+                      {" "}<span class="muted small">{t().list.born} {p.birth_surname}</span>
+                    {/if}
                   {:else}
-                    {fullName(p)}{#if showBirthSurname && p.birth_surname && p.surname && p.birth_surname !== p.surname}{" "}<span class="muted small">{t().list.born} {p.birth_surname}</span>{/if}
+                    {@render hl(fullName(p))}{#if showBirthSurname && p.birth_surname && p.surname && p.birth_surname !== p.surname}{" "}<span class="muted small">{t().list.born} {p.birth_surname}</span>{/if}
                   {/if}
                 </span>
                 {#if showId || showFilled}
@@ -787,11 +837,13 @@
                     {#if showFilled}<span class="filled" class:low={p.filled < 50} title={t().list.filledTitle(p.filled)}>{p.filled} %</span>{/if}
                   </span>
                 {/if}
-                <span class="dates muted small">{lifespan(p)}</span>
+                <span class="dates muted small">{@render hl(lifespan(p))}{#if twins.has(p.id) && fatherOf(p.id)}{" · "}{t().list.father(fatherOf(p.id))}{/if}{#if placeHit(p)}{" · "}{@render hl(placeOf(p.id))}{/if}</span>
               </button>
             </li>
+            {/if}
           {/each}
         </ul>
+        <KinLegend />
         {/if}
       </aside>
       {#if openFeature?.panel}
@@ -1032,8 +1084,14 @@
   .count { padding: 0 0.75rem 0.25rem; }
   .list-tools { display: flex; align-items: center; gap: 0.3rem; padding: 0 0.5rem 0.3rem 0.75rem; }
   .list-tools .spacer { flex: 1; }
-  .list-tools select { font-size: 0.8rem; padding: 0.1rem 0.2rem; }
-  .list-tools .icon { padding: 0.1rem 0.4rem; font-size: 0.85rem; }
+  .sort-button { font-size: 0.8rem; padding: 0.1rem 0.5rem; border: 1px solid var(--border); background: transparent; border-radius: var(--radius); white-space: nowrap; }
+  .menu-head { font-weight: 600; color: var(--muted); margin-top: 0.25rem; }
+  .sort-option { text-align: left; border: none; background: transparent; padding: 0.15rem 0.3rem; border-radius: var(--radius); display: flex; justify-content: space-between; color: inherit; }
+  .sort-option:hover { background: var(--hover); }
+  .sort-option.on { color: var(--accent); font-weight: 600; }
+  aside li.group { display: flex; justify-content: space-between; padding: 0.5rem 0.6rem 0.1rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  aside mark { background: var(--warn-bg, #ffe28a); color: inherit; border-radius: 2px; }
   .list-menu { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.3rem 0.75rem 0.5rem; }
   .id { font-variant-numeric: tabular-nums; }
   .filled { font-variant-numeric: tabular-nums; color: var(--ok); }

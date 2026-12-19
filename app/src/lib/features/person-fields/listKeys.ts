@@ -86,7 +86,7 @@ export function listKeys(node: HTMLElement, options: ListKeysOptions) {
   /** První osoba, jejíž jméno (jak je v seznamu) začíná napsaným textem. */
   function findTyped(list: HTMLButtonElement[], from: number): number | null {
     const q = fold(typed);
-    const name = (b: HTMLButtonElement) => fold(b.querySelector(".name")?.textContent?.trim() ?? b.textContent ?? "");
+    const name = (b: HTMLButtonElement) => fold(b.dataset.name ?? b.querySelector(".name")?.textContent?.trim() ?? b.textContent ?? "");
     // opakované stisknutí stejného písmene projde osoby na toto písmeno postupně
     const repeat = q.length > 1 && [...q].every((c) => c === q[0]);
     const needle = repeat ? q[0] : q;

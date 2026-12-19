@@ -1,0 +1,5 @@
+Seznam osob hledá po slovech v libovolném pořadí, třeba „petr 1872“ nebo „dvořák brno“, a nalezené zvýrazní; hledá se i v místě narození.
+Seznam řazený podle příjmení je rozdělený do skupin s počtem osob, pod příjmením jsou už jen křestní jména.
+U osob se stejným jménem se v seznamu ukáže i otec, aby šly snadno rozlišit.
+Řazení i zobrazované údaje (ID, rodné příjmení, vyplnění, zvýraznění příbuzných) jsou v jedné nabídce nad seznamem.
+Pod seznamem je vysvětlivka barev, když je zvýraznění příbuzných zapnuté.
