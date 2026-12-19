@@ -352,9 +352,10 @@
   .choice span { display: flex; flex-direction: column; }
   .choice small { color: var(--muted); }
   label { display: flex; align-items: center; gap: 0.45rem; }
-  .row { justify-content: space-between; }
-  .row input[type="text"], .row select { flex: 1; max-width: 16rem; }
-  .num { width: 4.5rem; }
+  /* popisky v jednom sloupci a ovládací prvky pod sebou, všechny stejně široké */
+  .row { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 0.45rem; }
+  .row input[type="text"], .row select { width: 100%; box-sizing: border-box; }
+  .row .num { width: 4.5rem; }
   .note { color: var(--muted); font-size: 0.9rem; margin: 0; }
   .coords {
     font-size: 0.9rem; padding: 0.5rem 0.7rem; border-radius: var(--radius);
