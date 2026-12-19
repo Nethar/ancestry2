@@ -9,7 +9,8 @@ export const HELP_URL = "https://atavia.nethar.cz/napoveda.html";
 /** Kapitola nápovědy k otevřenému oknu, záložce nebo úvodní obrazovce. */
 export function helpAnchor(doc: Document = document): string {
   const dialogs = doc.querySelectorAll<HTMLElement>("[aria-modal]");
-  const top = dialogs[dialogs.length - 1];
+  // přehledy v levém sloupci (hledání, kontrola, výročí …) nejsou okna, ale mají titulek stejně
+  const top = dialogs[dialogs.length - 1] ?? doc.querySelector<HTMLElement>("[data-panel]");
   if (top) {
     // kapitoly se párují podle českých titulků; v jiném jazyce se titulek převede zpět
     const title = toCzech(top.getAttribute("aria-label") ?? "");

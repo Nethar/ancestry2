@@ -29,6 +29,14 @@ test("F1 otevře nápovědu k aktuálnímu oknu a Tip dne jde vypnout", async ()
   await (await inModal(By.css('button[aria-label="Zavřít"]'))).click();
   await gone(By.css("[aria-modal]"));
 
+  // přehled v levém sloupci (není to okno) má vlastní kapitolu
+  await menu("Přehledy", "Hledat…");
+  await el(By.css("[data-panel]"));
+  await pressF1();
+  assert.deepEqual(await opened(), [`${HELP}#hledani`]);
+  await click(By.css("[data-panel] button[aria-label='Zavřít']"));
+  await gone(By.css("[data-panel]"));
+
   await menu("Nápověda", "Nápověda (F1)");
   assert.deepEqual(await opened(), [HELP]);
 
