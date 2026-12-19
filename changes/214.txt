@@ -1,1 +1,1 @@
-Při importu GEDCOM z programů, které neoznačují hlavní fotku (třeba Gramps), se portrétem osoby stane její první fotka, takže jsou fotky vidět i ve stromu.
+Vylepšení: Při importu GEDCOM z programů, které neoznačují hlavní fotku (třeba Gramps), se portrétem osoby stane její první fotka, takže jsou fotky vidět i ve stromu.

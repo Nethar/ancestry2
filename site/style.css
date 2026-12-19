@@ -238,6 +238,8 @@ footer nav { margin: 0; gap: 1.2rem; }
 .changes { border-top: 1px solid var(--border); padding: 1.2rem 0 0.5rem; }
 .changes h2 { display: flex; align-items: baseline; gap: 0.8rem; flex-wrap: wrap; }
 .changes .date { font-size: 1rem; font-weight: 400; color: var(--muted); }
+.changes h3 { font-size: 1rem; margin: 1rem 0 0.2rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.changes-more { margin: 1.2rem 0; }
 
 /* Ukázky videa z rodokmenu */
 .video-band { background: #0f2126; color: #eef2f1; }
