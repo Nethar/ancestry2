@@ -12,7 +12,6 @@
   import TreeBox from "./TreeBox.svelte";
   import ZoomCorner from "./tree/ZoomCorner.svelte";
   import MyTrees from "./tree/MyTrees.svelte";
-  import { setTreeStyle, treeStyle } from "./tree/treeStyle.svelte";
   import { tx as fanTx } from "./features/fan-chart/texts";
   import BoxStyleDialog from "./BoxStyleDialog.svelte";
   import {
@@ -23,6 +22,7 @@
     loadDetails,
     needsDetails,
     autoWidths,
+    LEGACY_VIEW_BOX,
     unionGap,
     unionLines,
     type BoxStyle,
@@ -155,14 +155,16 @@
       .catch(fail);
   });
 
-  // vzhled boxů: stejný jako u ostatních stromů (dřívější vlastní vzhled zobrazení se nepoužije)
-  const boxStyle = $derived<BoxStyle>(treeStyle());
+  // vzhled boxů: vlastní v zobrazení (nové ho dostane při založení ze vzhledu stromů);
+  // starší zobrazení bez něj mají pevný původní vzhled, aby je změna u stromů nezměnila
+  const boxStyle = $derived<BoxStyle>(data?.options.box ?? LEGACY_VIEW_BOX);
   const BOX_W = $derived(boxSize(boxStyle).boxW);
   const BOX_H = $derived(boxSize(boxStyle).boxH);
   let editingStyle = $state(false);
   function applyStyle(style: BoxStyle) {
     editingStyle = false;
-    setTreeStyle(style);
+    if (!data) return;
+    commit({ ...data, options: { ...data.options, box: style } });
   }
 
   let details = $state<Details>(emptyDetails());
@@ -1040,7 +1042,7 @@
 {#if menu}<ContextMenu {...menu} onclose={() => (menu = null)} />{/if}
 
 {#if editingStyle}
-  <BoxStyleDialog style={boxStyle} allowAuto onapply={applyStyle} onclose={() => (editingStyle = false)} />
+  <BoxStyleDialog style={boxStyle} allowAuto title={t().views.boxStyleDialog} note={t().boxStyle.scopeView(name)} onapply={applyStyle} onclose={() => (editingStyle = false)} />
 {/if}
 
 {#if printing && layout}

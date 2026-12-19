@@ -682,6 +682,8 @@ export const cs = {
 
   /** Okno Vzhled boxů. */
   boxStyle: {
+    scopeDefault: "Toto je výchozí vzhled: platí pro všechny automatické stromy a dostane ho každý nově upravený strom. Stromy už uložené v Moje stromy se nezmění.",
+    scopeView: (name: string) => `Mění se jen vzhled tohoto upraveného stromu („${name}“). Výchozí vzhled ostatních stromů zůstane, jak je.`,
     title: "Vzhled boxů",
     presets: "Hotové šablony:",
     presetNameYears: "Jméno a roky",
@@ -769,7 +771,7 @@ export const cs = {
     zoomIn: "Zvětšit",
     fitAll: "Celé zobrazení",
     boxStyle: "Vzhled boxů…",
-    boxStyleTitle: "Které údaje boxy ukazují ve všech stromech, portréty a popisky svateb",
+    boxStyleTitle: "Které údaje boxy v tomto zobrazení ukazují, portréty a popisky svateb",
     printExport: "Tisk a export…",
     plusPerson: "+ Osoba…",
     plusComment: "+ Komentář…",

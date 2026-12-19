@@ -24,12 +24,15 @@
   let {
     style,
     title,
+    note,
     allowAuto = false,
     onapply,
     onclose,
   }: {
     style: BoxStyle;
     title?: string;
+    /** Na co se změna vzhledu použije (všechny stromy, nebo jen jeden upravený). */
+    note?: string;
     /** Nabídnout proměnnou šířku boxů (jen záložka Strom). */
     allowAuto?: boolean;
     onapply: (s: BoxStyle) => void;
@@ -138,6 +141,7 @@
 </script>
 
 <Modal title={title ?? t().boxStyle.title} onclose={close} wide>
+  {#if note}<p class="scope">{note}</p>{/if}
   <div class="cols">
     <div class="form">
       <div class="presets">
@@ -227,6 +231,7 @@
 </Modal>
 
 <style>
+  .scope { margin: 0 0 0.8rem; padding: 0.5rem 0.7rem; border-radius: 6px; background: var(--accent-soft, var(--panel)); border: 1px solid var(--border); }
   .cols { display: grid; grid-template-columns: 1fr auto; gap: 1rem; align-items: start; }
   .form { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
   fieldset { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.5rem 0.75rem; display: flex; flex-direction: column; gap: 0.4rem; }

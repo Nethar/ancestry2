@@ -570,6 +570,8 @@ const messages: Translation = {
     divorce_place: "scheidungsort",
   },
   boxStyle: {
+    scopeDefault: "Das ist das Standardaussehen: Es gilt für alle automatischen Bäume und jeder neu angeordnete Baum bekommt es. Bereits in „Meine Bäume“ gespeicherte Bäume bleiben unverändert.",
+    scopeView: (name: string) => `Es ändert sich nur das Aussehen dieses angeordneten Baums („${name}“). Das Standardaussehen der übrigen Bäume bleibt.`,
     title: "Aussehen der Kästchen",
     presets: "Fertige Vorlagen:",
     presetNameYears: "Name und Jahre",
@@ -650,7 +652,7 @@ const messages: Translation = {
     zoomIn: "Vergrößern",
     fitAll: "Ganze Ansicht",
     boxStyle: "Aussehen der Kästchen…",
-    boxStyleTitle: "Welche Angaben die Kästchen in allen Bäumen zeigen, Porträts und Beschriftung der Heirat",
+    boxStyleTitle: "Welche Angaben die Kästchen in dieser Ansicht zeigen, Porträts und Beschriftung der Heirat",
     printExport: "Drucken und Export…",
     plusPerson: "+ Person…",
     plusComment: "+ Kommentar…",

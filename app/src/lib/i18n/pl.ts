@@ -573,6 +573,8 @@ const messages: Translation = {
     divorce_place: "miejsce rozwodu",
   },
   boxStyle: {
+    scopeDefault: "To jest wygląd domyślny: obowiązuje we wszystkich drzewach automatycznych i dostaje go każde nowo ułożone drzewo. Drzewa już zapisane w Moich drzewach się nie zmienią.",
+    scopeView: (name: string) => `Zmienia się tylko wygląd tego ułożonego drzewa („${name}”). Domyślny wygląd pozostałych drzew zostaje bez zmian.`,
     title: "Wygląd ramek",
     presets: "Gotowe szablony:",
     presetNameYears: "Imię i lata",
@@ -653,7 +655,7 @@ const messages: Translation = {
     zoomIn: "Powiększ",
     fitAll: "Cały widok",
     boxStyle: "Wygląd ramek…",
-    boxStyleTitle: "Jakie dane pokazują ramki we wszystkich drzewach, portrety i opisy ślubów",
+    boxStyleTitle: "Jakie dane pokazują ramki w tym widoku, portrety i opisy ślubów",
     printExport: "Druk i eksport…",
     plusPerson: "+ Osoba…",
     plusComment: "+ Komentarz…",

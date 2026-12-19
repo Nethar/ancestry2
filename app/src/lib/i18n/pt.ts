@@ -566,6 +566,8 @@ const messages: Translation = {
     divorce_place: "local de divórcio",
   },
   boxStyle: {
+    scopeDefault: "Este é o aspeto predefinido: aplica-se a todas as árvores automáticas e cada nova árvore organizada recebe-o. As árvores já guardadas em As minhas árvores não mudam.",
+    scopeView: (name: string) => `Muda apenas o aspeto desta árvore organizada (“${name}”). O aspeto predefinido das outras árvores mantém-se.`,
     title: "Aspeto das caixas",
     presets: "Modelos prontos:",
     presetNameYears: "Nome e anos",
@@ -646,7 +648,7 @@ const messages: Translation = {
     zoomIn: "Ampliar",
     fitAll: "Vista inteira",
     boxStyle: "Aspeto das caixas…",
-    boxStyleTitle: "Que dados mostram as caixas em todas as árvores, retratos e legendas de casamento",
+    boxStyleTitle: "Que dados mostram as caixas nesta vista, retratos e legendas de casamento",
     printExport: "Imprimir e exportar…",
     plusPerson: "+ Pessoa…",
     plusComment: "+ Comentário…",

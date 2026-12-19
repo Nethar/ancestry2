@@ -565,6 +565,8 @@ const messages: Translation = {
     divorce_place: "miesto rozvodu",
   },
   boxStyle: {
+    scopeDefault: "Toto je predvolený vzhľad: platí pre všetky automatické stromy a dostane ho každý novo upravený strom. Stromy už uložené v Mojich stromoch sa nezmenia.",
+    scopeView: (name: string) => `Mení sa len vzhľad tohto upraveného stromu („${name}“). Predvolený vzhľad ostatných stromov zostane, ako je.`,
     title: "Vzhľad boxov",
     presets: "Hotové šablóny:",
     presetNameYears: "Meno a roky",
@@ -645,7 +647,7 @@ const messages: Translation = {
     zoomIn: "Zväčšiť",
     fitAll: "Celé zobrazenie",
     boxStyle: "Vzhľad boxov…",
-    boxStyleTitle: "Ktoré údaje boxy ukazujú vo všetkých stromoch, portréty a popisky sobášov",
+    boxStyleTitle: "Ktoré údaje boxy v tomto zobrazení ukazujú, portréty a popisky sobášov",
     printExport: "Tlač a export…",
     plusPerson: "+ Osoba…",
     plusComment: "+ Komentár…",

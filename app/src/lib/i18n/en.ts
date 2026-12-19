@@ -566,6 +566,8 @@ const messages: Translation = {
     divorce_place: "divorce place",
   },
   boxStyle: {
+    scopeDefault: "This is the default look: it applies to all automatic trees and every newly arranged tree gets it. Trees already saved in My trees stay as they are.",
+    scopeView: (name: string) => `Only the look of this arranged tree (“${name}”) changes. The default look of other trees stays as it is.`,
     title: "Box style",
     presets: "Ready-made templates:",
     presetNameYears: "Name and years",
@@ -646,7 +648,7 @@ const messages: Translation = {
     zoomIn: "Zoom in",
     fitAll: "Whole view",
     boxStyle: "Box style…",
-    boxStyleTitle: "What the boxes show in all trees, portraits and marriage labels",
+    boxStyleTitle: "What the boxes in this view show, portraits and marriage labels",
     printExport: "Print and export…",
     plusPerson: "+ Person…",
     plusComment: "+ Comment…",

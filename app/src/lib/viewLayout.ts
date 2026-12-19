@@ -1,6 +1,6 @@
 // Uložená zobrazení stromů: volně rozmístěné boxy osob a komentáře,
 // spojnice mezi osobami se kreslí samy podle vazeb v rodokmenu.
-import { boxSize, normalizeStyle, type BoxStyle } from "./boxStyle";
+import { boxSize, normalizeStyle, savedTreeStyle, type BoxStyle } from "./boxStyle";
 import { t } from "./i18n";
 import { BOX_H as DEFAULT_H, BOX_W as DEFAULT_W, type BendHandle, type Edge, type Layout, type LayoutComment, type NodeBox } from "./treeLayout";
 import type { TreeGraph } from "./types";
@@ -50,7 +50,7 @@ export interface ViewLine {
 export interface ViewOptions {
   /** Pravoúhlé, nebo přímé spojnice. */
   lines: LineStyle;
-  /** Dřívější vlastní vzhled boxů zobrazení (už se nepoužívá, platí vzhled všech stromů). */
+  /** Vlastní vzhled boxů zobrazení (bez něj vzhled stromů). */
   box?: BoxStyle;
 }
 
@@ -102,8 +102,9 @@ export const GAP_X = 18;
 export const GAP_Y = 64;
 export const GRID = 8;
 
+/** Nové zobrazení dostane vzhled boxů, který je právě nastavený u stromů, a ten si pak drží. */
 export function emptyView(): ViewData {
-  return { version: 1, boxes: [], comments: [], options: { lines: "square" } };
+  return { version: 1, boxes: [], comments: [], options: { lines: "square", box: savedTreeStyle() } };
 }
 
 /** Data ze souboru do tvaru, se kterým pracuje editor (chybějící části doplní). */

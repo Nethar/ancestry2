@@ -31,6 +31,9 @@ export const DEFAULT_BOX: BoxStyle = {
   wedding: [],
 };
 
+/** Vzhled starších uložených zobrazení, která vlastní vzhled nemají (pevná šířka). */
+export const LEGACY_VIEW_BOX: BoxStyle = { ...DEFAULT_BOX, auto: false };
+
 /** Údaje, které jdou vložit do šablony boxu osoby. */
 export const PERSON_TOKENS: { token: string; key: string }[] = [
   { token: "jméno", key: "given" },

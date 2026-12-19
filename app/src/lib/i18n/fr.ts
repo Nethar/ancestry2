@@ -570,6 +570,8 @@ const messages: Translation = {
     divorce_place: "lieu de divorce",
   },
   boxStyle: {
+    scopeDefault: "C’est l’apparence par défaut : elle s’applique à tous les arbres automatiques et à chaque nouvel arbre disposé. Les arbres déjà enregistrés dans Mes arbres ne changent pas.",
+    scopeView: (name: string) => `Seule l’apparence de cet arbre disposé (« ${name} ») change. L’apparence par défaut des autres arbres reste inchangée.`,
     title: "Apparence des cases",
     presets: "Modèles prêts à l’emploi :",
     presetNameYears: "Nom et années",
@@ -650,7 +652,7 @@ const messages: Translation = {
     zoomIn: "Agrandir",
     fitAll: "Vue entière",
     boxStyle: "Apparence des cases…",
-    boxStyleTitle: "Informations affichées dans les cases de tous les arbres, portraits et légendes de mariage",
+    boxStyleTitle: "Informations affichées dans les cases de cette vue, portraits et légendes de mariage",
     printExport: "Impression et export…",
     plusPerson: "+ Personne…",
     plusComment: "+ Commentaire…",
