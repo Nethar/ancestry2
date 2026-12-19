@@ -943,6 +943,7 @@
             onerror={(m) => (error = m)}
             onsaveview={saveTreeAsView}
             onfeature={(f) => (openFeature = f)}
+            onshowtree={() => (view = "tree")}
           />
         {:else if tree.people.length === 0 && !showInfo}
           <div class="empty-tree">

@@ -1,6 +1,6 @@
 // Možné duplicity: nalezení dvojice Jan / Johann, sloučení, Zpět a „Sloučit s…“ z karty osoby.
 import { test } from "node:test";
-import { By, byText, click, containing, el, gone, inModal, modal, useApp } from "./helpers.mjs";
+import { By, byText, click, containing, el, gone, inModal, modal, useApp, cardMore } from "./helpers.mjs";
 import { familyTree, openTool } from "./search-data.mjs";
 
 useApp();
@@ -53,7 +53,7 @@ test("sloučit s… z karty osoby a nejsou totožné", async () => {
 
   const name = await (await el(By.css("h1"))).getText();
   const other = name.includes("Johann") ? "Jan" : "Johann";
-  await click(byText("Sloučit s…", "button"));
+  await cardMore("Sloučit s…");
   await modal();
   await (await inModal(By.css('input[type="search"]'))).sendKeys(other);
   await (await inModal(By.xpath(`.//li/button[contains(., '${other}')]`))).click();

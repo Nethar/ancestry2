@@ -3,7 +3,7 @@
 // strom, shrnutí, nastavení a klávesy F9–F12. Vše se syntetickými daty.
 // Testy samostatných funkcí jsou ve vlastních souborech e2e/<funkce>.test.mjs.
 import { test } from "node:test";
-import { assert, By, byText, click, clickSvg, containing, driver, el, gone, inModal, Key, modal, type, useApp, menu, newTree } from "./helpers.mjs";
+import { assert, By, byText, click, clickSvg, containing, driver, el, gone, inModal, Key, modal, type, useApp, menu, newTree, cardMore } from "./helpers.mjs";
 
 useApp();
 
@@ -42,7 +42,7 @@ test("Zpět a Znovu", async () => {
 
 test("shrnutí osoby", async () => {
   await click(containing("Testovací Jan", "button"));
-  await click(byText("Shrnutí", "button"));
+  await cardMore("Shrnutí");
   const area = await inModal(By.css("textarea"));
   await driver.wait(async () => (await area.getAttribute("value")).includes("otec: Josef Testovací"), 5000);
   await (await inModal(byText("Zavřít", "button"))).click();

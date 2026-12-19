@@ -13,13 +13,14 @@ import {
   modal,
   newTreeWithPerson,
   useApp,
+  cardMore,
 } from "./helpers.mjs";
 
 useApp();
 
 test("video z karty osoby: koncepty, náhled a formát", async () => {
   await newTreeWithPerson();
-  await click(byText("Sdílet", "button"));
+  await cardMore("Sdílet");
   // okno pamatuje volbu video/obrázek, proto se video zvolí výslovně
   await (await inModal(By.xpath(".//label[contains(@class, 'seg') and contains(., 'Video')]"))).click();
   await modal();
