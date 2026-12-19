@@ -325,6 +325,8 @@ export const cs = {
     addChildShort: "+ Dítě",
     addPartner: "Přidat partnera",
     addChild: "Přidat dítě",
+    /** Karta, pod svazky: dítě jen této osobě, bez partnera ze svazku. */
+    addChildAlone: "Dítě s neznámým partnerem",
     otherDetails: "Další údaje",
     writeEmail: "Napsat e-mail",
     call: "Zavolat",
