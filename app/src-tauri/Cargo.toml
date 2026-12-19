@@ -30,6 +30,8 @@ tauri-plugin-single-instance = "2"
 # velikost a poloha okna se pamatují mezi spuštěními (jako v Ancestry 1)
 tauri-plugin-window-state = "2"
 # dlaždice mapy (stejné verze jako u tauri-plugin-updater, nic navíc se nestahuje)
+# porovnání verzí nabídnutých z GitHubu a z vlastní domény (features/updates.rs)
+semver = "1"
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
 rustls = { version = "0.23", default-features = false, features = ["ring"] }
 

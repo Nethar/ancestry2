@@ -243,7 +243,7 @@ jobs:
               echo "Mažu $name"
               gh release delete-asset nightly "$name" --repo "$GITHUB_REPOSITORY" --yes
             done
-      - name: Seznam změn na webu
+      - name: Seznam změn a latest.json na webu
         # Řádky ze souborů changes/ a z oddílu „Připravuje se“ v site/zmeny.html, které byly
         # v sestaveném stavu, přesune pod číslo právě vydané verze a ty soubory changes/ smaže
         # (pozdější zůstanou pro další verzi). Push s GITHUB_TOKEN workflow Web nespustí,
@@ -257,15 +257,21 @@ jobs:
           cp site/zmeny.html "$RUNNER_TEMP/sestaveno/site/"
           cp -r changes/. "$RUNNER_TEMP/sestaveno/changes/" 2>/dev/null || true
           cp .github/scripts/changelog.mjs "$RUNNER_TEMP/changelog.mjs"
+          # stejný obsah jako latest.json; jeho stažení se nepočítá ve statistikách jako spuštění
+          gh release download nightly --repo "$GITHUB_REPOSITORY" --pattern latest-hourly.json --dir "$RUNNER_TEMP" --clobber
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for attempt in 1 2 3 4 5; do
             git fetch --depth=1 origin main
             git reset --hard FETCH_HEAD
             node "$RUNNER_TEMP/changelog.mjs" release "$version" "$RUNNER_TEMP/sestaveno" .
-            git add -A site/zmeny.html changes
+            # záloha latest.json na vlastní doméně: druhá adresa pro aktualizace
+            # (tauri.conf.json, features/updates.rs), kdyby GitHub neodpovídal
+            mkdir -p site/update
+            cp "$RUNNER_TEMP/latest-hourly.json" site/update/latest.json
+            git add -A site/zmeny.html site/update changes
             if git diff --cached --quiet; then exit 0; fi
-            git commit -qm "Seznam změn: verze $version"
+            git commit -qm "Web: verze $version"
             if git push origin HEAD:main; then
               gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
               exit 0

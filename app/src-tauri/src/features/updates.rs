@@ -1,18 +1,27 @@
-//! Průběžná kontrola nové verze během práce (jednou za hodinu).
+//! Kontrola nové verze: po spuštění a pak jednou za hodinu během práce.
 //!
-//! Při spuštění se program ptá na `latest.json` (podle `tauri.conf.json`) a počet jeho
-//! stažení na GitHubu slouží ve statistikách jako počet spuštění. Hodinová kontrola se proto
-//! ptá na stejný obsah pod jiným jménem (`latest-hourly.json`), aby spuštění nezkreslovala.
-//! Výsledek předá rozhraní ve stejném tvaru jako `check()` pluginu updater, takže tlačítko
-//! „Aktualizovat“ a instalace fungují stejně jako po spuštění.
+//! Program se ptá vždy na dvě místa: nejdřív GitHub (počet stažení jeho `latest.json` slouží
+//! ve statistikách jako počet spuštění; hodinová kontrola se ptá na stejný obsah pod jiným
+//! jménem `latest-hourly.json`, aby spuštění nezkreslovala), potom kopii na vlastní doméně
+//! (`DOMAIN_ENDPOINT`, zapisuje ji job finish v `nightly.yml`). Plugin updater by při více
+//! adresách přešel na další jen při chybě spojení nebo stavu HTTP, ne když první adresa
+//! vrátí nesmysl, prázdnou odpověď nebo starou verzi. Proto se ptá na každou zvlášť a
+//! rozhraní dostane všechny nalezené nabídky od nejnovější: když se jedna nestáhne nebo
+//! neprojde kontrolou podpisu, zkusí se další (`update-check/offers.ts`).
+//! Výsledek má stejný tvar jako `check()` pluginu updater.
 
 use serde::Serialize;
 use tauri::{Manager, Runtime, Url, Webview};
 use tauri_plugin_updater::UpdaterExt;
 
-/// Adresa souboru pro hodinovou kontrolu (sestavuje ho `.github/scripts/latest-json.mjs`).
+/// `latest.json` na GitHubu (stejná adresa je první v `tauri.conf.json`).
+pub const GITHUB_ENDPOINT: &str =
+    "https://github.com/nethar/atavia/releases/download/nightly/latest.json";
+/// Totéž pro hodinovou kontrolu (sestavuje `.github/scripts/latest-json.mjs`).
 pub const HOURLY_ENDPOINT: &str =
     "https://github.com/nethar/atavia/releases/download/nightly/latest-hourly.json";
+/// Kopie `latest.json` na vlastní doméně (web nemá statistiky stažení, stačí jeden soubor).
+pub const DOMAIN_ENDPOINT: &str = "https://atavia.nethar.cz/update/latest.json";
 
 /// Stejné údaje, jaké vrací `check()` pluginu updater (`UpdateMetadata` v JS).
 #[derive(Serialize)]
@@ -26,29 +35,130 @@ pub struct UpdateMetadata {
     raw_json: serde_json::Value,
 }
 
-/// Zjistí, jestli nevyšla nová verze; bez připojení vrátí chybu, kterou rozhraní tiše přejde.
+/// Výsledek dotazu na jednu adresu: chyba, žádná novější verze, nebo nabídka s verzí.
+type Answer<T> = Result<Option<(String, T)>, String>;
+
+/// Nabídky od nejnovější verze (stejná verze v pořadí adres). Chyba jen tehdy, když
+/// selhaly všechny adresy; když aspoň jedna odpověděla, že novější verze není, je to `Ok`.
+fn offers<T>(answers: Vec<Answer<T>>) -> Result<Vec<T>, String> {
+    let mut found = Vec::new();
+    let mut errors = Vec::new();
+    let mut answered = false;
+    for answer in answers {
+        match answer {
+            Ok(Some((version, offer))) => match semver::Version::parse(&version) {
+                Ok(v) => found.push((v, offer)),
+                Err(e) => errors.push(e.to_string()),
+            },
+            Ok(None) => answered = true,
+            Err(e) => errors.push(e),
+        }
+    }
+    if found.is_empty() && !answered && !errors.is_empty() {
+        return Err(errors.join("; "));
+    }
+    // stabilní řazení: při stejné verzi zůstane dřív GitHub
+    found.sort_by(|a, b| b.0.cmp(&a.0));
+    Ok(found.into_iter().map(|(_, o)| o).collect())
+}
+
+/// Zeptá se na každou adresu zvlášť a vrátí nalezené nabídky od nejnovější.
+async fn check_all<R: Runtime>(
+    webview: &Webview<R>,
+    endpoints: &[&str],
+) -> Result<Vec<UpdateMetadata>, String> {
+    let mut answers = Vec::new();
+    for endpoint in endpoints {
+        let answer: Answer<UpdateMetadata> = async {
+            let url = Url::parse(endpoint).map_err(|e| e.to_string())?;
+            let updater = webview
+                .updater_builder()
+                .endpoints(vec![url])
+                .and_then(|b| b.build())
+                .map_err(|e| e.to_string())?;
+            let Some(update) = updater.check().await.map_err(|e| e.to_string())? else {
+                return Ok(None);
+            };
+            // datum vydání ve stejném tvaru, jak je v souboru (RFC 3339)
+            let date = update.raw_json["pub_date"].as_str().map(str::to_owned);
+            let version = update.version.clone();
+            let meta = UpdateMetadata {
+                current_version: update.current_version.clone(),
+                version: update.version.clone(),
+                date,
+                body: update.body.clone(),
+                raw_json: update.raw_json.clone(),
+                // plugin si aktualizaci najde podle čísla v tabulce zdrojů okna (downloadAndInstall)
+                rid: webview.resources_table().add(update),
+            };
+            Ok(Some((version, meta)))
+        }
+        .await;
+        answers.push(answer);
+    }
+    offers(answers)
+}
+
+/// Kontrola po spuštění (`hourly` = false) nebo hodinová během práce. Bez připojení vrátí
+/// chybu, kterou rozhraní tiše přejde.
 #[tauri::command]
-pub async fn update_check_hourly<R: Runtime>(
+pub async fn update_check<R: Runtime>(
     webview: Webview<R>,
-) -> Result<Option<UpdateMetadata>, String> {
-    let url = Url::parse(HOURLY_ENDPOINT).map_err(|e| e.to_string())?;
-    let updater = webview
-        .updater_builder()
-        .endpoints(vec![url])
-        .and_then(|b| b.build())
-        .map_err(|e| e.to_string())?;
-    let Some(update) = updater.check().await.map_err(|e| e.to_string())? else {
-        return Ok(None);
+    hourly: bool,
+) -> Result<Vec<UpdateMetadata>, String> {
+    let github = if hourly {
+        HOURLY_ENDPOINT
+    } else {
+        GITHUB_ENDPOINT
     };
-    // datum vydání ve stejném tvaru, jak je v souboru (RFC 3339)
-    let date = update.raw_json["pub_date"].as_str().map(str::to_owned);
-    Ok(Some(UpdateMetadata {
-        current_version: update.current_version.clone(),
-        version: update.version.clone(),
-        date,
-        body: update.body.clone(),
-        raw_json: update.raw_json.clone(),
-        // plugin si aktualizaci najde podle čísla v tabulce zdrojů okna (downloadAndInstall)
-        rid: webview.resources_table().add(update),
-    }))
+    check_all(&webview, &[github, DOMAIN_ENDPOINT]).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn newer_offer_first_and_errors_ignored() {
+        // GitHub vrátí místo souboru stránku HTML (chyba), doména novou verzi
+        let got = offers(vec![
+            Err("error decoding response body".into()),
+            Ok(Some(("2.0.120".into(), "doména"))),
+        ]);
+        assert_eq!(got, Ok(vec!["doména"]));
+        // GitHub nabízí starou verzi, doména novější: novější první, stará jako záloha
+        let got = offers(vec![
+            Ok(Some(("2.0.118".into(), "github"))),
+            Ok(Some(("2.0.120".into(), "doména"))),
+        ]);
+        assert_eq!(got, Ok(vec!["doména", "github"]));
+        // stejná verze: GitHub první (statistiky, nic se nemění)
+        let got = offers(vec![
+            Ok(Some(("2.1.0".into(), "github"))),
+            Ok(Some(("2.1.0".into(), "doména"))),
+        ]);
+        assert_eq!(got, Ok(vec!["github", "doména"]));
+        // 2.0.10 je novější než 2.0.9 (ne podle textu)
+        let got = offers(vec![
+            Ok(Some(("2.0.9".into(), "a"))),
+            Ok(Some(("2.0.10".into(), "b"))),
+        ]);
+        assert_eq!(got, Ok(vec!["b", "a"]));
+    }
+
+    #[test]
+    fn no_update_or_all_failed() {
+        // jedna adresa odpoví „nic nového“, druhá selže: žádná aktualizace, ne chyba
+        let got: Result<Vec<&str>, String> = offers(vec![Ok(None), Err("timeout".into())]);
+        assert_eq!(got, Ok(vec![]));
+        // obě selžou: chyba (rozhraní ji tiše přejde)
+        let got: Result<Vec<&str>, String> = offers(vec![Err("a".into()), Err("b".into())]);
+        assert_eq!(got, Err("a; b".into()));
+        // nečitelné číslo verze se nepoužije
+        let got = offers(vec![
+            Ok(Some(("nesmysl".into(), "x"))),
+            Ok(Some(("2.0.1".into(), "y"))),
+        ]);
+        assert_eq!(got, Ok(vec!["y"]));
+    }
 }
