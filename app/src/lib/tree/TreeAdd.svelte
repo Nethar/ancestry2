@@ -1,0 +1,71 @@
+<script lang="ts">
+  // Přidání rodiče, partnera nebo dítěte přímo ze stromu: stejné okno a stejné úpravy jako
+  // na kartě osoby (add_relative), takže funguje Zpět i historie změn.
+  import { invoke } from "@tauri-apps/api/core";
+  import RelativeDialog from "$lib/RelativeDialog.svelte";
+  import { relativeRequest, type AddAction, type AddRequest } from "$lib/addRelative";
+  import type { Edited, PersonCard, PersonData, PersonSummary, RelativeSource, Warning } from "$lib/types";
+
+  let {
+    person,
+    action,
+    people,
+    customLabels,
+    onedited,
+    onerror,
+    onclose,
+  }: {
+    person: number;
+    action: AddAction;
+    people: PersonSummary[];
+    customLabels: string[];
+    /** Po přidání: změny rodokmenu a nová osoba. */
+    onedited: (edited: Edited<unknown>, added: number) => void;
+    onerror: (message: string) => void;
+    onclose: () => void;
+  } = $props();
+
+  let request = $state<AddRequest | null>(null);
+  $effect(() => {
+    const id = person;
+    const a = action;
+    invoke<PersonCard | null>("person_card", { id })
+      .then((card) => {
+        if (!card) return onclose();
+        const r = relativeRequest(card, a);
+        if (typeof r === "string") {
+          onerror(r);
+          onclose();
+        } else request = r;
+      })
+      .catch((e) => {
+        onerror((e as { message?: string }).message ?? String(e));
+        onclose();
+      });
+  });
+
+  async function save(source: RelativeSource) {
+    if (!request) return;
+    try {
+      const edited = await invoke<Edited<number>>("add_relative", { anchor: person, relative: request.relative, source });
+      onedited(edited as Edited<unknown>, edited.value);
+      onclose();
+    } catch (e) {
+      onerror((e as { message?: string }).message ?? String(e));
+    }
+  }
+</script>
+
+{#if request}
+  <RelativeDialog
+    title={request.title}
+    initial={request.initial}
+    {people}
+    exclude={[person]}
+    {customLabels}
+    check={(data: PersonData) => invoke<Warning[]>("check_person", { id: null, data, anchor: person, relative: request!.relative })}
+    checkLink={(other) => invoke<string[]>("check_link", { anchor: person, relative: request!.relative, other })}
+    onsave={save}
+    {onclose}
+  />
+{/if}

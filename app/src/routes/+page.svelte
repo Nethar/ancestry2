@@ -883,6 +883,10 @@
             view = "card";
           }}
           onsaveview={saveTreeAsView}
+          people={tree.people}
+          customLabels={tree.custom_labels}
+          onedited={(e) => applyEdited(e)}
+          onerror={(m) => (error = m)}
         />
       {:else}
       <section class="detail">

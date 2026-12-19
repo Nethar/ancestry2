@@ -24,10 +24,10 @@
   import { linkify } from "./linkify";
   import RelativeDialog from "./RelativeDialog.svelte";
   import AssignChildrenDialog from "./AssignChildrenDialog.svelte";
-  import { surnamePrefill } from "./features/surname-rules/rules";
-  import { cardToData, newPersonData } from "./edit";
+  import { cardToData } from "./edit";
   import { personMenu } from "./personMenu.svelte";
   import ContextMenu, { type MenuItem } from "./ContextMenu.svelte";
+  import { addRequest, childSurname as childSurnameOf, familySurname as familySurnameOf, relativeRequest } from "./addRelative";
   import { announceDeleted } from "./deleted.svelte";
   import { tick } from "svelte";
   import {
@@ -214,8 +214,7 @@
 
   function startAdd(relative: Relative, title: string, sex: Sex | null, surname = "") {
     // pravidla předvyplnění příjmení z nastavení (features/surname-rules)
-    const who = relative === "parent" ? "parent" : relative === "partner" ? "partner" : "child";
-    adding = { relative, title, initial: newPersonData(sex, surnamePrefill(surname, sex, who)) };
+    adding = addRequest(relative, title, sex, surname);
   }
 
   /** Doplnit partnera do svazku s neznámým partnerem, nebo ho vyměnit (Ancestry 1 „Změň partnera“). */
@@ -243,40 +242,14 @@
         );
       return;
     }
-    if (locked) {
-      onerror(t().card.lockedTitle);
-      return;
-    }
-    if (r.action === "parent") {
-      const fam = card.parents[0];
-      if (!fam?.father) startAdd("parent", t().card.addFather, "Male", familySurname());
-      else if (!fam.mother) startAdd("parent", t().card.addMother, "Female", familySurname());
-      else onerror(t().personMenu.hasParents);
-    } else if (r.action === "partner") {
-      startAdd("partner", t().card.addPartner, p.sex === "Male" ? "Female" : p.sex === "Female" ? "Male" : null, primary?.surname ?? "");
-    } else {
-      const u = card.unions.length === 1 ? card.unions[0] : null;
-      startAdd({ child: { family: u?.family_id ?? null } }, t().card.addChild, null, childSurname(u));
-    }
+    const req = relativeRequest(card, r.action);
+    if (typeof req === "string") onerror(req);
+    else adding = req;
   });
 
-  /** Příjmení, se kterým se osoba narodila (rodné, jinak hlavní). */
-  function ownBirthSurname(): string {
-    return card.names.find((n) => n.kind === "Birth" && n.surname)?.surname ?? primary?.surname ?? "";
-  }
+  const familySurname = () => familySurnameOf(card);
+  const childSurname = (u: Union | null) => childSurnameOf(card, u);
 
-  /** Příjmení po otci pro rodiče a sourozence (tvar podle pohlaví doplní surnamePrefill). */
-  function familySurname(): string {
-    const father = card.parents[0]?.father;
-    if (p.sex === "Male") return ownBirthSurname();
-    return father?.name.split(" ").slice(1).join(" ") || ownBirthSurname();
-  }
-
-  function childSurname(u: Union | null): string {
-    if (p.sex === "Male") return primary?.surname ?? "";
-    const partnerName = u?.partner?.sex === "Male" ? u.partner.name.split(" ").slice(1).join(" ") : "";
-    return partnerName || primary?.surname || "";
-  }
 
   async function saveRelative(source: RelativeSource) {
     if (!adding) return;
