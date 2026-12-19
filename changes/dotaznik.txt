@@ -1,2 +1,0 @@
-Nový dotazník pro příbuzné: program připraví stránku, ve které příbuzný v prohlížeči opraví a doplní údaje o rodině a odpovědi pošle e-mailem.
-Odpovědi z dotazníku se načtou přes Soubor › Importovat › Odpovědi z dotazníku…, každou změnu před zapsáním uvidíte a vyberete.

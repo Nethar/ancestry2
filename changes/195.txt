@@ -1,3 +1,0 @@
-Záložka Zobrazení zmizela: ručně upravené stromy jsou ve stromu pod tlačítkem „Moje stromy ▾“, kde jde založit i nový prázdný strom.
-Tlačítko Upravit rozložení uloží strom pod jménem osoby a druhu stromu a otevře ho k úpravám na stejném místě; Hotovo vrátí automatický strom.
-Akce s vybraným boxem (přidat rodiče, partnery, děti, sourozence, odebrat) jsou v malé liště přímo nad ním.
