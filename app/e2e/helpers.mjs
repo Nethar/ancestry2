@@ -307,4 +307,10 @@ export async function cardMore(label) {
   await click(By.xpath(`//button[@role="menuitem"][normalize-space(.)=${JSON.stringify(label)}]`));
 }
 
+/** Nová žena tlačítkem „+ Osoba ▾“ u seznamu osob. */
+export async function addWoman() {
+  await click(By.css(".split button.add-sex"));
+  await click(By.xpath('//button[@role="menuitem"][normalize-space(.)="Přidat ženu"]'));
+}
+
 export { By, Key, until, assert };

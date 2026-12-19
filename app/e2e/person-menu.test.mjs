@@ -1,7 +1,7 @@
 // Jednotné ovládání: nová osoba rovnou na kartě, nabídka na pravém tlačítku u osoby,
 // Zpět v nabídce Rodokmen a mazání bez dotazu s tlačítkem Zpět v oznámení. Syntetická data.
 import { test } from "node:test";
-import { assert, By, byText, click, containing, driver, el, gone, Key, menu, newTreeWithPerson, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, containing, driver, el, gone, Key, menu, newTreeWithPerson, useApp, addWoman } from "./helpers.mjs";
 
 useApp({ inlineCard: true });
 
@@ -15,7 +15,7 @@ async function personMenu(name, item) {
 
 test("nová osoba se založí rovnou a jméno se píše do karty", async () => {
   await newTreeWithPerson();
-  await click(byText("+ Žena", "button"));
+  await addWoman();
   await driver.wait(
     async () => (await driver.switchTo().activeElement().getAttribute("placeholder")) === "Jméno",
     5000,

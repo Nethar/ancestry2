@@ -104,6 +104,8 @@ export const cs = {
     addWomanTitle: "Přidat novou ženu bez vazeb",
     search: "Hledat",
     searchTitle: "Hledat osobu v seznamu (⌘F)",
+    find: "Najít",
+    findTitle: "Najít osobu nebo funkci (Ctrl+K, na Macu ⌘K)",
     /** Procházení naposledy zobrazených osob (jako v prohlížeči). */
     backTitle: "Zpět (Alt+←)",
     forwardTitle: "Vpřed (Alt+→)",
@@ -165,6 +167,9 @@ export const cs = {
     searchPlaceholder: "Hledat osobu…",
     addPerson: "+ Osoba",
     addPersonTitle: "Přidat osobu bez vazeb",
+    addMale: "Přidat muže",
+    addFemale: "Přidat ženu",
+    addPersonSex: "Přidat muže, nebo ženu",
     /** Počet zobrazených osob z celkového počtu, např. „12 z 340 osob“. */
     count: (shown: number, total: number) => `${shown} z ${total} osob`,
     sortTitle: "Řazení seznamu",
