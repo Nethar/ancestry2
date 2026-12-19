@@ -566,6 +566,10 @@ const messages: Translation = {
     divorce_place: "local de divórcio",
   },
   boxStyle: {
+    width: "Largura das caixas:",
+    widthAuto: "conforme o texto",
+    widthNormal: "normal",
+    widthWide: "largas",
     scopeDefault: "Este é o aspeto predefinido: aplica-se a todas as árvores automáticas e cada nova árvore organizada recebe-o. As árvores já guardadas em As minhas árvores não mudam.",
     scopeView: (name: string) => `Muda apenas o aspeto desta árvore organizada (“${name}”). O aspeto predefinido das outras árvores mantém-se.`,
     title: "Aspeto das caixas",

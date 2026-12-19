@@ -582,7 +582,7 @@
   </div>
   {#if menu}<ContextMenu {...menu} onclose={() => (menu = null)} />{/if}
   {#if editingStyle}
-    <BoxStyleDialog style={boxStyle} allowAuto note={t().boxStyle.scopeDefault} onapply={applyStyle} onclose={() => (editingStyle = false)} />
+    <BoxStyleDialog style={boxStyle} note={t().boxStyle.scopeDefault} onapply={applyStyle} onclose={() => (editingStyle = false)} />
   {/if}
   {#if adding && people && onedited && onerror}
     <TreeAdd

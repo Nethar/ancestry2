@@ -682,6 +682,10 @@ export const cs = {
 
   /** Okno Vzhled boxů. */
   boxStyle: {
+    width: "Šířka boxů:",
+    widthAuto: "podle textu",
+    widthNormal: "základní",
+    widthWide: "široké",
     scopeDefault: "Toto je výchozí vzhled: platí pro všechny automatické stromy a dostane ho každý nově upravený strom. Stromy už uložené v Moje stromy se nezmění.",
     scopeView: (name: string) => `Mění se jen vzhled tohoto upraveného stromu („${name}“). Výchozí vzhled ostatních stromů zůstane, jak je.`,
     title: "Vzhled boxů",
