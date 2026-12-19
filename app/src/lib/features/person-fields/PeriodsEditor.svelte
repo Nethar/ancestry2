@@ -4,6 +4,8 @@
   // text, od, do, hlavní položka, ruční pořadí, přidání a odebrání.
   import { emptyEvent } from "../../edit";
   import type { EventData, Warning } from "../../types";
+  import CitationsEditor from "../sources/CitationsEditor.svelte";
+  import CitationImage from "../sources/CitationImage.svelte";
   import {
     MAIN_FIELD,
     indexesOf,
@@ -31,6 +33,15 @@
     const p = splitPeriod(events[i].date);
     p[part] = value;
     events[i].date = joinPeriod(p.from, p.to);
+  }
+
+  /** Řádky s rozbalenými prameny (pořadí v seznamu událostí). */
+  let citing = $state(new Set<number>());
+  function toggleCiting(i: number) {
+    const next = new Set(citing);
+    if (next.has(i)) next.delete(i);
+    else next.add(i);
+    citing = next;
   }
 
   let focusNext: number | null = null;
@@ -85,6 +96,13 @@
         aria-label={tx().toLabel}
         oninput={(e) => setPeriod(i, "to", e.currentTarget.value)}
       />
+      <button
+        class="icon cite"
+        class:on={citing.has(i)}
+        title={tx().sources}
+        aria-expanded={citing.has(i)}
+        onclick={() => toggleCiting(i)}>📎{#if events[i].citations?.length}&nbsp;{events[i].citations.length}{/if}</button
+      >
       <button class="icon" title={tx().moveUp} disabled={n === 0} onclick={() => move(events, i, -1)}>▲</button>
       <button class="icon" title={tx().moveDown} disabled={n === rows.length - 1} onclick={() => move(events, i, 1)}>▼</button>
       <button class="icon" title={tx().remove} onclick={() => events.splice(i, 1)}>✕</button>
@@ -92,6 +110,17 @@
     <div class="row second">
       <input bind:value={events[i][second]} placeholder={tx().secondPlaceholder[kind]} list={secondList} />
     </div>
+    {#if citing.has(i)}
+      <div class="second citations">
+        <CitationsEditor bind:citations={events[i].citations} />
+      </div>
+    {:else if events[i].citations?.some((c) => c.media != null)}
+      <div class="row second thumbs">
+        {#each events[i].citations.filter((c) => c.media != null) as c, k (k)}
+          <CitationImage media={c.media!} onerror={() => {}} />
+        {/each}
+      </div>
+    {/if}
     {#each warnings.filter((w) => w.event === i) as w}
       <div class="row second warning">⚠ {w.message}</div>
     {/each}
@@ -113,5 +142,9 @@
   .icon { border: none; background: transparent; color: var(--muted); padding: 0.2rem 0.3rem; }
   .icon:disabled { opacity: 0.3; }
   .warning { color: #9a6700; font-size: 0.85rem; }
+  .cite { font-size: 0.8rem; white-space: nowrap; }
+  .cite.on { color: var(--accent); }
+  .citations { display: flex; flex-direction: column; gap: 0.3rem; }
+  .thumbs { flex-wrap: wrap; }
   .link { border: none; background: transparent; color: var(--accent); padding: 0; font-size: 0.85rem; }
 </style>
