@@ -1,2 +1,1 @@
 Bydliště, vzdělání a zaměstnání na kartě ukazují své prameny i obrázky z nich a prameny jde u nich přidávat tlačítkem 📎.
-Ve Vzhledu boxů je umístění portrétu (vlevo, nebo nahoře nad jménem) samostatnou volbou s popiskem.
