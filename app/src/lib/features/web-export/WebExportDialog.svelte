@@ -127,6 +127,24 @@
     });
   };
 
+  /** Jeden soubor HTML pro mobil (bez stromu a hledání, obrázky uvnitř). */
+  let mobile = $state(false);
+  const toMobile = async () => {
+    // Testy ovládání podstrčí cestu, nativní okno uložení se v nich ovládat nedá.
+    const hook = window as unknown as { __webSave?: string };
+    const path = hook.__webSave ?? await save({
+      defaultPath: `${safeFileName(app.tree?.name ?? "", "web")}-mobil.html`,
+      filters: [{ name: tx().mobileFilter, extensions: ["html"] }],
+    });
+    if (!path) return;
+    await run(tx().saving, async () => {
+      done = await invoke<WebExportResult>("web_export_save", {
+        options: $state.snapshot(options), path, zip: false, single: true,
+      });
+      mobile = true;
+    });
+  };
+
   const SECTIONS: (keyof SiteOptions["sections"])[] = [
     "hierarchy", "table", "tree", "places", "map", "statistics", "photos", "documents", "files",
   ];
@@ -136,7 +154,9 @@
   {#if done}
     <div class="done">
       <p><strong>{tx().saved}</strong> {tx().contains(done.people, done.media)}</p>
-      {#if done.index}
+      {#if mobile}
+        <p class="note">{tx().mobileNote}</p>
+      {:else if done.index}
         <p class="note">{tx().folderNote}</p>
       {:else}
         <p class="note">{tx().zipNote}</p>
@@ -230,6 +250,7 @@
       <button class="primary" onclick={onclose}>{tx().finish}</button>
     {:else}
       <button onclick={preview} disabled={!!busy}>{tx().preview}</button>
+      <button onclick={toMobile} disabled={!!busy} title={tx().mobileTitle}>{tx().saveMobile}</button>
       <button onclick={toZip} disabled={!!busy}>{tx().saveZip}</button>
       <button class="primary" onclick={toFolder} disabled={!!busy}>{busy || tx().saveFolder}</button>
     {/if}

@@ -22,7 +22,7 @@ fn l10n_sex(key: &str, sex: Sex) -> String {
     h(crate::i18n::text_sex(key, Some(sex)))
 }
 
-const STYLE: &str = include_str!("assets/style.css");
+pub(crate) const STYLE: &str = include_str!("assets/style.css");
 const SCRIPT: &str = include_str!("assets/app.js");
 
 /// Cesta k souboru média na webu.

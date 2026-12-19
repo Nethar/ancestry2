@@ -151,18 +151,23 @@ pub struct WebExportResult {
     index: Option<String>,
 }
 
-/// Uloží web do složky, nebo jako archiv ZIP (`zip` = true, `path` je soubor).
+/// Uloží web do složky, jako archiv ZIP (`zip` = true, `path` je soubor), nebo jako jediný
+/// soubor HTML pro mobil (`single` = true, `path` je soubor).
 #[tauri::command]
 pub async fn web_export_save(
     options: SiteOptions,
     path: String,
     zip: bool,
+    single: Option<bool>,
     state: State<'_, AppState>,
 ) -> Result<WebExportResult, UiError> {
     let site = read_tree(&state, |s| web::generate(s, &options))?;
     let target = Path::new(&path);
     let io = |e: std::io::Error| ui_error(atavia_core::tr!("app.web_failed", detail = e));
-    let index = if zip {
+    let index = if single.unwrap_or(false) {
+        write_file(&path, &site.to_single_html(&options))?;
+        Some(path.clone())
+    } else if zip {
         let folder = target
             .file_stem()
             .map(|s| s.to_string_lossy().into_owned())

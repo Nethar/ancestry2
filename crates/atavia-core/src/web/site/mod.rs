@@ -10,6 +10,7 @@ mod html;
 mod model;
 mod pages;
 pub mod privacy;
+mod single;
 mod stats;
 
 use std::io::{Cursor, Write};
@@ -279,6 +280,12 @@ impl Site {
         Ok(())
     }
 
+    /// Web jako jediný soubor HTML pro mobil (stránky jako oddíly, obrázky uvnitř,
+    /// bez interaktivního stromu a hledání).
+    pub fn to_single_html(&self, options: &SiteOptions) -> Vec<u8> {
+        single::single_html(self, options, pages::STYLE)
+    }
+
     /// Web jako archiv ZIP (vše ve složce `folder`).
     pub fn to_zip(&self, folder: &str) -> std::io::Result<Vec<u8>> {
         let mut buf = Cursor::new(Vec::new());
@@ -377,5 +384,28 @@ mod tests {
         assert!(has(&site, &format!("medium-{a}.html")));
         assert!(!has(&site, &format!("medium-{b}.html")));
         assert!(!has(&site, &format!("media/{b}.jpg")));
+    }
+
+    #[test]
+    fn single_file() {
+        let mut s = Store::in_memory().unwrap();
+        let a = person(&mut s, "Starý", false);
+        let b = person(&mut s, "Mladý", false);
+        let pic = photo(&s, "Spolu", &[a, b]);
+        let site = generate(&s, &SiteOptions::default()).unwrap();
+        let html = String::from_utf8(site.to_single_html(&SiteOptions::default())).unwrap();
+        assert!(html.starts_with("<!DOCTYPE html>"));
+        assert!(html.contains(r#"<section class="page" id="index">"#));
+        assert!(html.contains(&format!(r#"<section class="page" id="osoba-{a}">"#)));
+        assert!(html.contains(&format!(r#"<section class="page" id="medium-{pic}">"#)));
+        assert!(html.contains(&format!(r##"href="#osoba-{b}""##)));
+        assert!(html.contains("data:image/jpeg;base64,/9j/2Q=="));
+        // žádné odkazy na samostatné stránky ani soubory, žádné skripty
+        if let Some(i) = html.find(".html\"") {
+            panic!("odkaz na stránku: {}", &html[i.saturating_sub(200)..i + 10]);
+        }
+        assert!(!html.contains("src=\"media/"));
+        assert!(!html.contains("<script"));
+        assert!(!html.contains(r#"id="strom""#));
     }
 }
