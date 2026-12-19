@@ -31,7 +31,7 @@ export function pendingItems(html) {
 const KATEGORIE = [
   [/^nov[áa] funkce\s*:\s*/i, "nova"],
   [/^vylep[šs]en[ií]\s*:\s*/i, "vylepseni"],
-  [/^oprav[ay]( chyb[yy]?)?\s*:\s*/i, "oprava"],
+  [/^oprav(a|y|eno)( chyb[yy]?)?\s*:\s*/i, "oprava"],
 ];
 
 /** Rozdělí řádek na druh a text; bez předpony je to vylepšení. */

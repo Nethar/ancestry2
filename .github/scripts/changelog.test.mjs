@@ -110,6 +110,7 @@ test("hlídání vydaných verzí: změna v Připravuje se projde, ve vydané ve
 test("druh změny podle předpony řádku", async () => {
   const { kategorie } = await import("./changelog.mjs");
   assert.deepEqual(kategorie("Oprava: Něco"), ["oprava", "Něco"]);
+  assert.deepEqual(kategorie("Opraveno: Něco"), ["oprava", "Něco"]);
   assert.deepEqual(kategorie("Nová funkce: Něco"), ["nova", "Něco"]);
   assert.deepEqual(kategorie("Vylepšení: Něco"), ["vylepseni", "Něco"]);
   assert.deepEqual(kategorie("Něco"), ["vylepseni", "Něco"]);
