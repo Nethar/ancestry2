@@ -1199,6 +1199,8 @@ pub fn run() {
             features::video::video_ffmpeg_finish,
             // ── Pátrání po předcích (features/research.rs) ──
             features::research::online_search,
+            // ── Vějířový graf předků (features/fan.rs) ──
+            features::fan::fan_chart,
             // ── konec funkcí ──
         ])
         .build(context())

@@ -1,0 +1,3 @@
+Nový vějířový graf předků: u stromu přibyl druh Vějíř, který ukáže předky vybrané osoby v půlkruhu, tři čtvrtě kruhu nebo celém kruhu až do 10 generací.
+Výseče vějíře lze obarvit podle otcovy a matčiny linie nebo podle země narození; kliknutím na výseč se vějíř přenese na danou osobu a dvojklikem se otevře její karta.
+Vějíř jde vytisknout nebo uložit jako plakát do PDF, obrázek PNG nebo SVG.

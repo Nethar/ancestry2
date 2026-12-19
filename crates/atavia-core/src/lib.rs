@@ -30,6 +30,7 @@ pub mod views;
 // Samostatné funkce vyvíjené souběžně, každá ve vlastním adresáři (viz CLAUDE.md).
 pub mod biography;
 pub mod calendar;
+pub mod fan;
 pub mod gedcom;
 pub mod media;
 pub mod person_fields;
