@@ -26,6 +26,8 @@
   import { buildMenus } from "$lib/menu/layout";
   import { treeRequest } from "$lib/tree/treeRequest.svelte";
   import QuickJump from "$lib/palette/QuickJump.svelte";
+  import type { Command } from "$lib/palette/jump";
+  import { tx as jumpTx } from "$lib/palette/texts";
   import { nativeMenus, nativeOutline, nativeShortcut, setNativeMenus } from "$lib/menu/nativeMenu";
   import ContextMenu from "$lib/ContextMenu.svelte";
   import { openPersonMenu, personMenu, type CardAction } from "$lib/personMenu.svelte";
@@ -34,7 +36,7 @@
   import { listFilter } from "$lib/features/groups/state.svelte";
   import KinSettings from "$lib/features/highlight/KinSettings.svelte";
   import { kinOf, kinStyle, kinTitle } from "$lib/features/highlight/kin.svelte";
-  import { backgrounds, featureAfterOpen } from "$lib/features/registry";
+  import { backgrounds, featureAfterOpen, featuresIn } from "$lib/features/registry";
   import { hasFilesToOpen } from "$lib/features/open-files";
   import type { AppApi, Feature } from "$lib/features/types";
   import TreeView from "$lib/TreeView.svelte";
@@ -678,6 +680,23 @@
       { label: m.delete, separator: true, action: () => personAction(id, "card", "delete") },
     ];
   });
+  /** Akce karty vybrané osoby pro rychlý skok (Ctrl+K): přidání příbuzných, smazání a funkce karty. */
+  const personCommands = $derived.by<Command[]>(() => {
+    const id = selected;
+    if (id === null || !tree) return [];
+    const p = tree.people.find((x) => x.id === id);
+    if (!p) return [];
+    const m = t().personMenu;
+    const path = `${jumpTx().cardPath} › ${[p.given, p.surname].filter(Boolean).join(" ")}`;
+    const cmd = (label: string, action: () => void): Command => ({ label, path, action });
+    return [
+      cmd(m.addParent, () => personAction(id, "card", "parent")),
+      cmd(m.addPartner, () => personAction(id, "card", "partner")),
+      cmd(m.addChild, () => personAction(id, "card", "child")),
+      ...featuresIn("person", true).map((f) => cmd(f.label, () => { showInfo = false; view = "card"; openFeature = f; })),
+      cmd(m.delete, () => personAction(id, "card", "delete")),
+    ];
+  });
   const app: AppApi = {
     get tree() {
       return tree;
@@ -785,6 +804,7 @@
     <QuickJump
       people={tree?.people ?? []}
       {menus}
+      extra={personCommands}
       onperson={(id, toTree) => {
         if (!openFeature?.panel) openFeature = null;
         showInfo = false;
