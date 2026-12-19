@@ -16,6 +16,7 @@ import {
   menu,
   Key,
   settled,
+  treeLook,
   until,
   useApp,
 } from "./helpers.mjs";
@@ -187,7 +188,7 @@ test(
     }
 
     await click(byText("Strom", "button"));
-    for (const kind of ["Vývod", "Rozrod", "Příbuzenstvo", "Rodina"]) {
+    for (const kind of ["Předci", "Potomci", "Příbuzenstvo", "Rodina"]) {
       const buttons = await driver.findElements(byText(kind, "button"));
       if (!buttons.length) {
         found.push(`strom: chybí tlačítko ${kind}`);
@@ -196,6 +197,9 @@ test(
       await buttons[0].click();
       await settled();
       found.push(...(await problems(`strom ${kind}`)));
+      // nabídka předků se zavře, orientace je v panelu Vzhled
+      await driver.actions().sendKeys(Key.ESCAPE).perform();
+      await treeLook();
       for (const dirLabel of ["Na šířku", "Na výšku"]) {
         const b = await driver.findElements(byText(dirLabel, "button"));
         if (b.length) {
@@ -210,10 +214,11 @@ test(
       "strom má osoby",
     );
     // prázdné a desetinné pole počtu generací nesmí skončit chybou
-    await (await driver.findElements(byText("Vývod", "button")))[0].click();
+    await (await driver.findElements(byText("Předci", "button")))[0].click();
+    await driver.actions().sendKeys(Key.ESCAPE).perform();
     for (const value of ["", "2.5"]) {
       const input = await driver.findElement(
-        By.xpath("//label[contains(., 'Generace předků')]//input"),
+        By.css('input[aria-label="Generace předků"]'),
       );
       await input.sendKeys(Key.chord(Key.CONTROL, "a"), Key.BACK_SPACE, value);
       await settled();

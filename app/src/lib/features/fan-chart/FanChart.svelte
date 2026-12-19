@@ -10,6 +10,8 @@
   import PrintDialog, { type PrintSource } from "$lib/PrintDialog.svelte";
   import { fanLayout, type FanChartData, type FanColors, type FanSegment, type FanSpan } from "./fanLayout";
   import { fanSvg, legendHeight } from "./fanSvg";
+  import DropPanel from "$lib/tree/DropPanel.svelte";
+  import ZoomCorner from "$lib/tree/ZoomCorner.svelte";
   import { tx } from "./texts";
 
   let {
@@ -159,29 +161,28 @@
 <div class="fan">
   <div class="toolbar">
     {@render lead?.()}
-    <label>{tx().generations}
-      <select bind:value={generations}>
-        {#each GENERATIONS as g (g)}<option value={g}>{g}</option>{/each}
-      </select>
-    </label>
-    <label>{tx().span}
-      <select bind:value={span}>
-        <option value={180}>{tx().span180}</option>
-        <option value={270}>{tx().span270}</option>
-        <option value={360}>{tx().span360}</option>
-      </select>
-    </label>
-    <label>{tx().colors}
-      <select bind:value={colors}>
-        <option value="line">{tx().byLine}</option>
-        <option value="country">{tx().byCountry}</option>
-        <option value="none">{tx().noColor}</option>
-      </select>
-    </label>
     <span class="spacer"></span>
-    <button onclick={() => zoomCenter(1 / 1.25)} title={t().tree.zoomOut}>−</button>
-    <button onclick={() => zoomCenter(1.25)} title={t().tree.zoomIn}>+</button>
-    <button onclick={fitAll}>{t().tree.fitAll}</button>
+    <DropPanel label={t().tree.look} title={tx().lookTitle}>
+      <label>{tx().generations}
+        <select bind:value={generations}>
+          {#each GENERATIONS as g (g)}<option value={g}>{g}</option>{/each}
+        </select>
+      </label>
+      <label>{tx().span}
+        <select bind:value={span}>
+          <option value={180}>{tx().span180}</option>
+          <option value={270}>{tx().span270}</option>
+          <option value={360}>{tx().span360}</option>
+        </select>
+      </label>
+      <label>{tx().colors}
+        <select bind:value={colors}>
+          <option value="line">{tx().byLine}</option>
+          <option value="country">{tx().byCountry}</option>
+          <option value="none">{tx().noColor}</option>
+        </select>
+      </label>
+    </DropPanel>
     <button onclick={() => (printing = true)} disabled={!layout}>{t().tree.printExport}</button>
   </div>
   {#if menu}<ContextMenu {...menu} onclose={() => (menu = null)} />{/if}
@@ -239,15 +240,16 @@
     {#if data && data.slots.length === 1}
       <p class="empty-note">{tx().empty}</p>
     {/if}
+    <ZoomCorner {scale} onzoom={zoomCenter} onreset={() => zoomCenter(1 / scale)} onfit={fitAll} help={tx().hint} />
   </div>
-  <div class="hint">{tx().hint}</div>
 </div>
 
 <style>
   .fan { display: flex; flex-direction: column; height: 100%; min-height: 0; }
   .toolbar { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); background: var(--panel); flex-wrap: wrap; }
-  label { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: var(--muted); }
+  label { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; font-size: 0.85rem; color: var(--muted); }
   .spacer { flex: 1; }
+  label select { width: 11rem; }
   .canvas { position: relative; flex: 1; min-height: 0; display: flex; }
   svg { flex: 1; width: 100%; min-height: 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; background: var(--canvas) radial-gradient(var(--canvas-dots) 1px, transparent 1px) 0 0 / 22px 22px; }
   svg.dragging { cursor: grabbing; }
@@ -263,5 +265,4 @@
   .legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
   .legend i { width: 0.8rem; height: 0.8rem; border-radius: 3px; border: 1px solid var(--border-strong); }
   .empty-note { position: absolute; top: 0.75rem; left: 50%; transform: translateX(-50%); margin: 0; padding: 0.3rem 0.7rem; font-size: 0.85rem; color: var(--muted); background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
-  .hint { font-size: 0.8rem; color: var(--muted); padding: 0.3rem 0.75rem; border-top: 1px solid var(--border); background: var(--panel); }
 </style>

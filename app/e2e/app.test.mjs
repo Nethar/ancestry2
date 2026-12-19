@@ -52,7 +52,7 @@ test("shrnutí osoby", async () => {
 test("strom", async () => {
   await click(byText("Strom", "button"));
   await driver.wait(async () => (await driver.findElements(By.css("svg g.node"))).length >= 2, 10000);
-  await click(byText("Rozrod", "button"));
+  await click(byText("Potomci", "button"));
   await click(byText("Příbuzenstvo", "button"));
   await driver.wait(async () => (await driver.findElements(By.css("svg g.node"))).length >= 2, 10000);
   await click(byText("Karta osoby", "button"));
@@ -61,7 +61,7 @@ test("strom", async () => {
 test("uložené zobrazení", async () => {
   await click(byText("Strom", "button"));
   await driver.wait(async () => (await driver.findElements(By.css("svg g.node"))).length >= 2, 10000);
-  await click(byText("Uložit jako zobrazení", "button"));
+  await click(byText("Upravit rozložení", "button"));
   // otevře se záložka Zobrazení s oběma osobami
   await el(byText("+ Komentář…", "button"));
   await driver.wait(async () => (await driver.findElements(By.css("svg g.node"))).length === 2, 10000);

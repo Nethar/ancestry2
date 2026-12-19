@@ -1,6 +1,6 @@
 // Vějířový graf předků: přepínač u stromu, přenesení na předka, tisk a export.
 import { test } from "node:test";
-import { assert, By, byText, click, clickSvg, containing, driver, el, gone, inModal, modal, newTreeWithPerson, useApp } from "./helpers.mjs";
+import { assert, By, byText, click, clickSvg, containing, driver, el, gone, inModal, modal, newTreeWithPerson, treeLook, ancestorsTree, useApp } from "./helpers.mjs";
 
 useApp();
 
@@ -36,6 +36,7 @@ test("vějířový graf ukáže předky a přenese se na ně", async () => {
 });
 
 test("barvy podle země narození a tisk vějíře", async () => {
+  await treeLook();
   const colors = await el(By.xpath("//label[contains(., 'Barvy')]/select"));
   // výběr položky přímo (psaní do výběru by se spletlo s „podle linie“)
   await driver.executeScript("arguments[0].value = 'country'; arguments[0].dispatchEvent(new Event('change'))", colors);
@@ -49,6 +50,6 @@ test("barvy podle země narození a tisk vějíře", async () => {
   await (await inModal(By.css("header button.close"))).click();
   await gone(By.css("[aria-modal]"));
   // zpět na běžný strom
-  await click(byText("Vývod", "button"));
+  await ancestorsTree();
   await driver.wait(async () => (await driver.findElements(By.css("svg g.node"))).length > 0, 10000);
 });
