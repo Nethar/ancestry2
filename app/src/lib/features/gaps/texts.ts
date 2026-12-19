@@ -1,0 +1,243 @@
+// Texty přehledu Co mi v rodokmenu chybí (nabídka Přehledy).
+import { localized, pluralCs, pluralPl } from "$lib/i18n";
+
+const born = (year: number | null, place: string, word: string) =>
+  [year !== null ? `${word} ${year}` : "", place].filter(Boolean).join(", ");
+
+export const tx = localized({
+  cs: {
+    /** Položka nabídky Přehledy. */
+    menu: "Co mi chybí",
+    menuTitle: "Jak úplný je vývod vybrané osoby po generacích, kde linie předků končí a komu chybí datum, místo nebo pramen",
+    title: "Co mi v rodokmenu chybí",
+    noPerson: "Nejdřív vyberte v seznamu osobu, jejíž předky chcete projít.",
+    rootLine: (name: string, n: number) =>
+      `Předkové osoby ${name}: ${n} ${pluralCs(n, "známý", "známí", "známých")}`,
+    useSelected: "Pro vybranou osobu",
+    useSelectedTitle: "Projít předky osoby, která je teď vybraná",
+    generation: (g: number) =>
+      g === 1 ? "Rodiče" : g === 2 ? "Prarodiče" : g === 3 ? "Praprarodiče" : `${g}. generace`,
+    generationShort: (g: number) => (g === 0 ? "výchozí osoba" : `${g}. generace předků`),
+    listLabel: "Co zobrazit",
+    lists: {
+      ends: "Kde linie končí",
+      no_birth_date: "Bez data narození",
+      no_birth_place: "Bez místa narození",
+      no_death_date: "Bez data úmrtí",
+      no_sources: "Bez pramene",
+    },
+    missingBoth: "chybí otec i matka",
+    missingFather: "chybí otec",
+    missingMother: "chybí matka",
+    tip: (year: number | null, place: string, archive: string | null) => {
+      const b = born(year, place, "nar.");
+      if (archive) return `Rodiče hledejte v matrikách: ${archive}${b ? ` (${b})` : ""}.`;
+      if (b) return `${b}.`;
+      return "Doplňte datum a místo narození, pak půjde poradit, kde hledat.";
+    },
+    noEnds: "Všechny linie pokračují až do nejvzdálenější sledované generace.",
+    allFilled: "Tento údaj mají všichni předkové vyplněný.",
+    showCard: "Ukázat kartu osoby",
+    hint: "Opakovaný předek (sňatky mezi příbuznými) se ve vývodu počítá na každém svém místě. Kde hledat matriky ukáže i tlačítko Hledat online na kartě osoby.",
+  },
+  sk: {
+    menu: "Čo mi chýba",
+    menuTitle: "Aký úplný je vývod vybranej osoby po generáciách, kde línie predkov končia a komu chýba dátum, miesto alebo prameň",
+    title: "Čo mi v rodokmeni chýba",
+    noPerson: "Najprv vyberte v zozname osobu, ktorej predkov chcete prejsť.",
+    rootLine: (name: string, n: number) =>
+      `Predkovia osoby ${name}: ${n} ${pluralCs(n, "známy", "známi", "známych")}`,
+    useSelected: "Pre vybranú osobu",
+    useSelectedTitle: "Prejsť predkov osoby, ktorá je teraz vybraná",
+    generation: (g: number) =>
+      g === 1 ? "Rodičia" : g === 2 ? "Starí rodičia" : g === 3 ? "Prastarí rodičia" : `${g}. generácia`,
+    generationShort: (g: number) => (g === 0 ? "východisková osoba" : `${g}. generácia predkov`),
+    listLabel: "Čo zobraziť",
+    lists: {
+      ends: "Kde línie končia",
+      no_birth_date: "Bez dátumu narodenia",
+      no_birth_place: "Bez miesta narodenia",
+      no_death_date: "Bez dátumu úmrtia",
+      no_sources: "Bez prameňa",
+    },
+    missingBoth: "chýba otec aj matka",
+    missingFather: "chýba otec",
+    missingMother: "chýba matka",
+    tip: (year: number | null, place: string, archive: string | null) => {
+      const b = born(year, place, "nar.");
+      if (archive) return `Rodičov hľadajte v matrikách: ${archive}${b ? ` (${b})` : ""}.`;
+      if (b) return `${b}.`;
+      return "Doplňte dátum a miesto narodenia, potom sa dá poradiť, kde hľadať.";
+    },
+    noEnds: "Všetky línie pokračujú až do najvzdialenejšej sledovanej generácie.",
+    allFilled: "Tento údaj majú všetci predkovia vyplnený.",
+    showCard: "Ukázať kartu osoby",
+    hint: "Opakovaný predok (sobáše medzi príbuznými) sa vo vývode počíta na každom svojom mieste. Kde hľadať matriky ukáže aj tlačidlo Hľadať online na karte osoby.",
+  },
+  en: {
+    menu: "What's missing",
+    menuTitle: "How complete the selected person's pedigree is by generation, where ancestral lines end and who lacks a date, place or source",
+    title: "What's missing in my tree",
+    noPerson: "First select the person whose ancestors you want to review.",
+    rootLine: (name: string, n: number) => `Ancestors of ${name}: ${n} known`,
+    useSelected: "For selected person",
+    useSelectedTitle: "Review the ancestors of the person selected now",
+    generation: (g: number) =>
+      g === 1 ? "Parents" : g === 2 ? "Grandparents" : g === 3 ? "Great-grandparents" : `Generation ${g}`,
+    generationShort: (g: number) => (g === 0 ? "starting person" : `ancestor generation ${g}`),
+    listLabel: "Show",
+    lists: {
+      ends: "Where lines end",
+      no_birth_date: "No birth date",
+      no_birth_place: "No birthplace",
+      no_death_date: "No death date",
+      no_sources: "No source",
+    },
+    missingBoth: "father and mother missing",
+    missingFather: "father missing",
+    missingMother: "mother missing",
+    tip: (year: number | null, place: string, archive: string | null) => {
+      const b = born(year, place, "b.");
+      if (archive) return `Look for the parents in the parish registers of: ${archive}${b ? ` (${b})` : ""}.`;
+      if (b) return `${b}.`;
+      return "Add the date and place of birth to get a hint on where to search.";
+    },
+    noEnds: "All lines continue up to the furthest generation reviewed.",
+    allFilled: "All ancestors have this filled in.",
+    showCard: "Show the person's card",
+    hint: "An ancestor who appears more than once (marriages between relatives) is counted in every position. The Search online button on the person card also shows where the registers are.",
+  },
+  de: {
+    menu: "Was mir fehlt",
+    menuTitle: "Wie vollständig die Ahnentafel der gewählten Person je Generation ist, wo Ahnenlinien enden und wem Datum, Ort oder Quelle fehlen",
+    title: "Was in meinem Stammbaum fehlt",
+    noPerson: "Wählen Sie zuerst die Person, deren Vorfahren Sie durchgehen möchten.",
+    rootLine: (name: string, n: number) => `Vorfahren von ${name}: ${n} bekannt`,
+    useSelected: "Für gewählte Person",
+    useSelectedTitle: "Die Vorfahren der jetzt gewählten Person durchgehen",
+    generation: (g: number) =>
+      g === 1 ? "Eltern" : g === 2 ? "Großeltern" : g === 3 ? "Urgroßeltern" : `${g}. Generation`,
+    generationShort: (g: number) => (g === 0 ? "Ausgangsperson" : `${g}. Vorfahrengeneration`),
+    listLabel: "Anzeigen",
+    lists: {
+      ends: "Wo Linien enden",
+      no_birth_date: "Ohne Geburtsdatum",
+      no_birth_place: "Ohne Geburtsort",
+      no_death_date: "Ohne Sterbedatum",
+      no_sources: "Ohne Quelle",
+    },
+    missingBoth: "Vater und Mutter fehlen",
+    missingFather: "Vater fehlt",
+    missingMother: "Mutter fehlt",
+    tip: (year: number | null, place: string, archive: string | null) => {
+      const b = born(year, place, "geb.");
+      if (archive) return `Die Eltern in den Kirchenbüchern suchen: ${archive}${b ? ` (${b})` : ""}.`;
+      if (b) return `${b}.`;
+      return "Ergänzen Sie Geburtsdatum und -ort, dann gibt es einen Hinweis, wo man sucht.";
+    },
+    noEnds: "Alle Linien reichen bis zur entferntesten erfassten Generation.",
+    allFilled: "Diese Angabe haben alle Vorfahren ausgefüllt.",
+    showCard: "Personenkarte zeigen",
+    hint: "Ein mehrfach vorkommender Vorfahre (Ahnenschwund) wird an jeder seiner Stellen gezählt. Wo die Kirchenbücher liegen, zeigt auch die Schaltfläche Online suchen auf der Personenkarte.",
+  },
+  pl: {
+    menu: "Czego mi brakuje",
+    menuTitle: "Jak kompletny jest wywód przodków wybranej osoby w każdym pokoleniu, gdzie kończą się linie i komu brakuje daty, miejsca lub źródła",
+    title: "Czego brakuje w moim drzewie",
+    noPerson: "Najpierw wybierz osobę, której przodków chcesz przejrzeć.",
+    rootLine: (name: string, n: number) =>
+      `Przodkowie osoby ${name}: ${n} ${pluralPl(n, "znany", "znanych", "znanych")}`,
+    useSelected: "Dla wybranej osoby",
+    useSelectedTitle: "Przejrzyj przodków osoby wybranej teraz",
+    generation: (g: number) =>
+      g === 1 ? "Rodzice" : g === 2 ? "Dziadkowie" : g === 3 ? "Pradziadkowie" : `${g}. pokolenie`,
+    generationShort: (g: number) => (g === 0 ? "osoba wyjściowa" : `${g}. pokolenie przodków`),
+    listLabel: "Pokaż",
+    lists: {
+      ends: "Gdzie kończą się linie",
+      no_birth_date: "Bez daty urodzenia",
+      no_birth_place: "Bez miejsca urodzenia",
+      no_death_date: "Bez daty zgonu",
+      no_sources: "Bez źródła",
+    },
+    missingBoth: "brak ojca i matki",
+    missingFather: "brak ojca",
+    missingMother: "brak matki",
+    tip: (year: number | null, place: string, archive: string | null) => {
+      const b = born(year, place, "ur.");
+      if (archive) return `Rodziców szukaj w księgach metrykalnych: ${archive}${b ? ` (${b})` : ""}.`;
+      if (b) return `${b}.`;
+      return "Uzupełnij datę i miejsce urodzenia, wtedy podpowiemy, gdzie szukać.";
+    },
+    noEnds: "Wszystkie linie sięgają najdalszego przeglądanego pokolenia.",
+    allFilled: "Wszyscy przodkowie mają to uzupełnione.",
+    showCard: "Pokaż kartę osoby",
+    hint: "Przodek występujący wielokrotnie (małżeństwa między krewnymi) jest liczony na każdym swoim miejscu. Gdzie są księgi, pokaże też przycisk Szukaj online na karcie osoby.",
+  },
+  fr: {
+    menu: "Ce qui me manque",
+    menuTitle: "Degré de complétude de l'ascendance de la personne choisie par génération, où s'arrêtent les lignées et à qui il manque une date, un lieu ou une source",
+    title: "Ce qui manque dans mon arbre",
+    noPerson: "Sélectionnez d'abord la personne dont vous voulez parcourir l'ascendance.",
+    rootLine: (name: string, n: number) => `Ascendants de ${name} : ${n} ${n > 1 ? "connus" : "connu"}`,
+    useSelected: "Pour la personne choisie",
+    useSelectedTitle: "Parcourir l'ascendance de la personne choisie maintenant",
+    generation: (g: number) =>
+      g === 1 ? "Parents" : g === 2 ? "Grands-parents" : g === 3 ? "Arrière-grands-parents" : `Génération ${g}`,
+    generationShort: (g: number) => (g === 0 ? "personne de départ" : `génération d'ascendants ${g}`),
+    listLabel: "Afficher",
+    lists: {
+      ends: "Où s'arrêtent les lignées",
+      no_birth_date: "Sans date de naissance",
+      no_birth_place: "Sans lieu de naissance",
+      no_death_date: "Sans date de décès",
+      no_sources: "Sans source",
+    },
+    missingBoth: "père et mère manquants",
+    missingFather: "père manquant",
+    missingMother: "mère manquante",
+    tip: (year: number | null, place: string, archive: string | null) => {
+      const b = born(year, place, "naiss.");
+      if (archive) return `Cherchez les parents dans les registres paroissiaux : ${archive}${b ? ` (${b})` : ""}.`;
+      if (b) return `${b}.`;
+      return "Ajoutez la date et le lieu de naissance pour savoir où chercher.";
+    },
+    noEnds: "Toutes les lignées remontent jusqu'à la génération la plus lointaine examinée.",
+    allFilled: "Tous les ascendants ont cette donnée.",
+    showCard: "Afficher la fiche de la personne",
+    hint: "Un ancêtre qui apparaît plusieurs fois (implexe) est compté à chacune de ses places. Le bouton Rechercher en ligne de la fiche indique aussi où sont les registres.",
+  },
+  pt: {
+    menu: "O que me falta",
+    menuTitle: "Quão completa está a ascendência da pessoa escolhida por geração, onde terminam as linhas e a quem falta data, local ou fonte",
+    title: "O que falta na minha árvore",
+    noPerson: "Selecione primeiro a pessoa cujos antepassados quer rever.",
+    rootLine: (name: string, n: number) => `Antepassados de ${name}: ${n} ${n === 1 ? "conhecido" : "conhecidos"}`,
+    useSelected: "Para a pessoa escolhida",
+    useSelectedTitle: "Rever os antepassados da pessoa escolhida agora",
+    generation: (g: number) =>
+      g === 1 ? "Pais" : g === 2 ? "Avós" : g === 3 ? "Bisavós" : `${g}.ª geração`,
+    generationShort: (g: number) => (g === 0 ? "pessoa inicial" : `${g}.ª geração de antepassados`),
+    listLabel: "Mostrar",
+    lists: {
+      ends: "Onde terminam as linhas",
+      no_birth_date: "Sem data de nascimento",
+      no_birth_place: "Sem local de nascimento",
+      no_death_date: "Sem data de óbito",
+      no_sources: "Sem fonte",
+    },
+    missingBoth: "faltam pai e mãe",
+    missingFather: "falta o pai",
+    missingMother: "falta a mãe",
+    tip: (year: number | null, place: string, archive: string | null) => {
+      const b = born(year, place, "n.");
+      if (archive) return `Procure os pais nos registos paroquiais: ${archive}${b ? ` (${b})` : ""}.`;
+      if (b) return `${b}.`;
+      return "Preencha a data e o local de nascimento para saber onde procurar.";
+    },
+    noEnds: "Todas as linhas chegam à geração mais distante analisada.",
+    allFilled: "Todos os antepassados têm este dado preenchido.",
+    showCard: "Mostrar a ficha da pessoa",
+    hint: "Um antepassado que aparece várias vezes (casamentos entre parentes) conta em cada posição. O botão Pesquisar online na ficha também mostra onde estão os registos.",
+  },
+});

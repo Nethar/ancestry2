@@ -985,6 +985,18 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("gdate.between", "between {from} and {to}"),
     ("gdate.from", "from {date}"),
     ("gdate.to", "to {date}"),
+    // ── nápověda pod polem data: jak program datum pochopil ──
+    ("datehint.month", "{month} {year}"),
+    ("datehint.year", "the year {year}"),
+    ("datehint.about", "{date}, approximately"),
+    ("datehint.estimated", "{date}, estimated"),
+    ("datehint.calculated", "{date}, calculated"),
+    ("datehint.before", "{date} or earlier"),
+    ("datehint.after", "{date} or later"),
+    ("datehint.between", "sometime between {from} and {to}"),
+    ("datehint.period", "from {from} to {to}"),
+    ("datehint.period_from", "period starting {date}"),
+    ("datehint.period_to", "period ending {date}"),
     // ── GEDCOM ──
     ("gedcom.encoding", "The file was encoded in {encoding}."),
     (

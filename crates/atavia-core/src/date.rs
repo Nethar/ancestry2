@@ -188,7 +188,10 @@ impl GenDate {
             Some(&("mezi" | "bet" | "between" | "medzi" | "zwischen" | "miedzy" | "entre"))
         ) {
             let rest = words[1..].join(" ");
-            for sep in [" a ", " and ", " und ", " et ", " e "] {
+            // „mezi 1885-1890“, „mezi 1885–1890“
+            for sep in [
+                " a ", " and ", " und ", " et ", " e ", "-", "–", " – ", " - ",
+            ] {
                 if let Some((a, b)) = rest.split_once(sep)
                     && let (Some(from), Some(to)) = (parse_simple(a), parse_simple(b))
                 {
@@ -226,8 +229,8 @@ impl GenDate {
                 to: Some(to),
             });
         }
-        // X – Y (tak období zapisuje import ze staré verze)
-        for sep in [" – ", " - ", " — "] {
+        // X – Y (tak období zapisuje import ze staré verze), i bez mezer „1885–1890“
+        for sep in [" – ", " - ", " — ", "–", "—", "-"] {
             if let Some((a, b)) = folded.split_once(sep)
                 && let (Some(from), Some(to)) = (parse_simple(a), parse_simple(b))
             {
@@ -271,9 +274,9 @@ impl GenDate {
                 Some(DateQualifier::After)
             }
             Some(
-                &("okolo" | "asi" | "cca" | "cca." | "kolem" | "priblizne" | "abt" | "about"
-                | "um" | "etwa" | "ca" | "ca." | "ok." | "vers" | "env." | "environ" | "cerca"
-                | "c."),
+                &("okolo" | "asi" | "cca" | "cca." | "kolem" | "kol." | "kol" | "priblizne"
+                | "abt" | "about" | "um" | "etwa" | "ca" | "ca." | "ok." | "vers" | "env."
+                | "environ" | "cerca" | "c."),
             ) => Some(DateQualifier::About),
             Some(
                 &("odhadem" | "odhadom" | "est" | "estimated" | "geschatzt" | "estime"
@@ -465,6 +468,30 @@ mod legacy_tests {
                 "{lang:?} {text}"
             );
         }
+    }
+
+    #[test]
+    fn reads_common_shortcuts() {
+        assert_eq!(
+            single("kol. 1890"),
+            (PartialDate::year(1890), DateQualifier::About)
+        );
+        let between = Some(GenDate::Between {
+            from: PartialDate::year(1885),
+            to: PartialDate::year(1890),
+        });
+        assert_eq!(GenDate::parse_legacy("mezi 1885-1890"), between);
+        assert_eq!(GenDate::parse_legacy("mezi 1885–1890"), between);
+        let period = Some(GenDate::Period {
+            from: Some(PartialDate::year(1885)),
+            to: Some(PartialDate::year(1890)),
+        });
+        assert_eq!(GenDate::parse_legacy("1885-1890"), period);
+        assert_eq!(GenDate::parse_legacy("1885–1890"), period);
+        assert_eq!(
+            GenDate::parse_legacy("12-3-1890"),
+            Some(GenDate::Text("12-3-1890".into()))
+        );
     }
 
     #[test]

@@ -1,4 +1,4 @@
-// Texty kalendáře pro výběr data u pole data.
+// Texty pole data: kalendář pro výběr data a nápověda pod polem.
 import { localized } from "$lib/i18n";
 
 export const tx = localized({
@@ -9,6 +9,17 @@ export const tx = localized({
     month: "Měsíc",
     year: "Rok",
     today: "Dnes",
+    chips: "Upřesnění data",
+    understood: "Rozumím:",
+    /** Štítky pod polem data, která přepíšou upřesnění. */
+    kind: {
+      exact: "přesně",
+      about: "okolo",
+      before: "před",
+      after: "po",
+      between: "mezi",
+      estimated: "odhadem",
+    },
   },
   sk: {
     pick: "Vybrať dátum z kalendára",
@@ -17,6 +28,16 @@ export const tx = localized({
     month: "Mesiac",
     year: "Rok",
     today: "Dnes",
+    chips: "Spresnenie dátumu",
+    understood: "Rozumiem:",
+    kind: {
+      exact: "presne",
+      about: "okolo",
+      before: "pred",
+      after: "po",
+      between: "medzi",
+      estimated: "odhadom",
+    },
   },
   en: {
     pick: "Pick a date from the calendar",
@@ -25,6 +46,16 @@ export const tx = localized({
     month: "Month",
     year: "Year",
     today: "Today",
+    chips: "Date qualifier",
+    understood: "Understood as:",
+    kind: {
+      exact: "exact",
+      about: "about",
+      before: "before",
+      after: "after",
+      between: "between",
+      estimated: "estimated",
+    },
   },
   de: {
     pick: "Datum im Kalender auswählen",
@@ -33,6 +64,16 @@ export const tx = localized({
     month: "Monat",
     year: "Jahr",
     today: "Heute",
+    chips: "Genauigkeit des Datums",
+    understood: "Verstanden als:",
+    kind: {
+      exact: "genau",
+      about: "um",
+      before: "vor",
+      after: "nach",
+      between: "zwischen",
+      estimated: "geschätzt",
+    },
   },
   pl: {
     pick: "Wybierz datę z kalendarza",
@@ -41,6 +82,16 @@ export const tx = localized({
     month: "Miesiąc",
     year: "Rok",
     today: "Dzisiaj",
+    chips: "Dokładność daty",
+    understood: "Rozumiem:",
+    kind: {
+      exact: "dokładnie",
+      about: "około",
+      before: "przed",
+      after: "po",
+      between: "między",
+      estimated: "szacunkowo",
+    },
   },
   fr: {
     pick: "Choisir la date dans le calendrier",
@@ -49,6 +100,16 @@ export const tx = localized({
     month: "Mois",
     year: "Année",
     today: "Aujourd’hui",
+    chips: "Précision de la date",
+    understood: "Compris comme :",
+    kind: {
+      exact: "exacte",
+      about: "vers",
+      before: "avant",
+      after: "après",
+      between: "entre",
+      estimated: "estimée",
+    },
   },
   pt: {
     pick: "Escolher a data no calendário",
@@ -57,5 +118,15 @@ export const tx = localized({
     month: "Mês",
     year: "Ano",
     today: "Hoje",
+    chips: "Precisão da data",
+    understood: "Entendido como:",
+    kind: {
+      exact: "exata",
+      about: "cerca de",
+      before: "antes de",
+      after: "depois de",
+      between: "entre",
+      estimated: "estimada",
+    },
   },
 });

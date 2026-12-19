@@ -1135,6 +1135,18 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("gdate.between", "mezi {from} a {to}"),
     ("gdate.from", "od {date}"),
     ("gdate.to", "do {date}"),
+    // ── nápověda pod polem data: jak program datum pochopil ──
+    ("datehint.month", "{month} {year}"),
+    ("datehint.year", "rok {year}"),
+    ("datehint.about", "{date}, přibližně"),
+    ("datehint.estimated", "{date}, odhadem"),
+    ("datehint.calculated", "{date}, vypočteno"),
+    ("datehint.before", "{date} nebo dříve"),
+    ("datehint.after", "{date} nebo později"),
+    ("datehint.between", "někdy v rozmezí {from} až {to}"),
+    ("datehint.period", "období {from} až {to}"),
+    ("datehint.period_from", "začátek období: {date}"),
+    ("datehint.period_to", "konec období: {date}"),
     // ── import a export GEDCOM ──
     // upozornění po importu
     ("gedcom.encoding", "Soubor byl v kódování {encoding}."),

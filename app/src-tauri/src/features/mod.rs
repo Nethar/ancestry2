@@ -7,12 +7,14 @@
 
 pub mod biography;
 pub mod calendar;
+pub mod date_input;
 pub mod faces;
 pub mod fan;
 pub mod gedcom;
 pub mod media;
 pub mod person;
 pub mod places;
+pub mod research;
 pub mod search;
 pub mod sources;
 pub mod support;
