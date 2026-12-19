@@ -1,0 +1,226 @@
+// Texty okna Hledat online (karta osoby). Názvy archivů jsou úřední české názvy
+// a přicházejí z jádra; servery se jmenují stejně ve všech jazycích.
+import { localized } from "$lib/i18n";
+
+type Range = [number, number] | null;
+
+export const tx = localized({
+  cs: {
+    /** Tlačítko na kartě osoby. */
+    menu: "Hledat online",
+    menuTitle: "Kde osobu hledat na internetu: matriky archivu podle místa narození a rodopisné servery s vyplněným jménem",
+    title: "Hledat online",
+    noPerson: "Nejdřív vyberte osobu.",
+    noName: "Osoba bez jména",
+    born: (from: number, to: number) => (from === to ? `nar. ${from}` : `nar. ${from}–${to}`),
+    registers: "Matriky",
+    archiveFor: (municipality: string, area: string) =>
+      `Matriky pro obec ${municipality}${area ? ` (${area})` : ""} má digitalizované archiv:`,
+    archiveHint: (municipality: string, range: Range) =>
+      `V portálu archivu najděte knihy fary, kam patřila obec ${municipality}` +
+      (range ? `, a v nich narození z let ${range[0]}–${range[1]}.` : ".") +
+      " Prohlížení je zdarma, některé portály chtějí bezplatnou registraci.",
+    openRegisters: "Otevřít matriky",
+    borderHint: "Obce u hranic krajů mohou mít matriky v sousedním archivu.",
+    slovakia: (municipality: string) =>
+      `Slovenské matriky${municipality ? ` (i pro obec ${municipality})` : ""} jsou digitalizované na FamilySearch, odkaz je níže.`,
+    noPlace: "Místo narození ani křtu není vyplněné, takže nejde určit archiv. Hledat můžete na serverech níže.",
+    unknownPlace: (place: string) =>
+      `Místo „${place}“ není v seznamu obcí Česka a Slovenska, takže archiv nejde určit. Matriky bývají v archivu kraje, kam místo patřilo.`,
+    sitesHeading: "Rodopisné servery",
+    privacy: "Odkaz obsahuje jen jméno, roky a místo hledané osoby a otevře se v prohlížeči.",
+    sites: {
+      familysearch: { name: "FamilySearch", about: "přepsané matriky a sčítání z celého světa, zdarma s registrací" },
+      "familysearch-sk": { name: "Matriky Slovenska", about: "digitalizované slovenské matriky na FamilySearch" },
+      myheritage: { name: "MyHeritage", about: "rodokmeny ostatních uživatelů, část záznamů je placená" },
+      geni: { name: "Geni", about: "společný rodokmen celého světa" },
+      kdejsme: { name: "Kde jsme", about: "kde v Česku dnes žijí lidé s tímto příjmením" },
+    },
+  },
+  sk: {
+    menu: "Hľadať online",
+    menuTitle: "Kde osobu hľadať na internete: matriky archívu podľa miesta narodenia a genealogické servery s vyplneným menom",
+    title: "Hľadať online",
+    noPerson: "Najprv vyberte osobu.",
+    noName: "Osoba bez mena",
+    born: (from: number, to: number) => (from === to ? `nar. ${from}` : `nar. ${from}–${to}`),
+    registers: "Matriky",
+    archiveFor: (municipality: string, area: string) =>
+      `Matriky pre obec ${municipality}${area ? ` (${area})` : ""} má digitalizované archív:`,
+    archiveHint: (municipality: string, range: Range) =>
+      `Na portáli archívu nájdite knihy fary, kam patrila obec ${municipality}` +
+      (range ? `, a v nich narodenia z rokov ${range[0]}–${range[1]}.` : ".") +
+      " Prezeranie je zadarmo, niektoré portály chcú bezplatnú registráciu.",
+    openRegisters: "Otvoriť matriky",
+    borderHint: "Obce pri hraniciach krajov môžu mať matriky v susednom archíve.",
+    slovakia: (municipality: string) =>
+      `Slovenské matriky${municipality ? ` (aj pre obec ${municipality})` : ""} sú digitalizované na FamilySearch, odkaz je nižšie.`,
+    noPlace: "Miesto narodenia ani krstu nie je vyplnené, takže sa nedá určiť archív. Hľadať môžete na serveroch nižšie.",
+    unknownPlace: (place: string) =>
+      `Miesto „${place}“ nie je v zozname obcí Česka a Slovenska, takže archív sa nedá určiť. Matriky bývajú v archíve kraja, kam miesto patrilo.`,
+    sitesHeading: "Genealogické servery",
+    privacy: "Odkaz obsahuje len meno, roky a miesto hľadanej osoby a otvorí sa v prehliadači.",
+    sites: {
+      familysearch: { name: "FamilySearch", about: "prepísané matriky a sčítania z celého sveta, zadarmo s registráciou" },
+      "familysearch-sk": { name: "Matriky Slovenska", about: "digitalizované slovenské matriky na FamilySearch" },
+      myheritage: { name: "MyHeritage", about: "rodokmene ostatných používateľov, časť záznamov je platená" },
+      geni: { name: "Geni", about: "spoločný rodokmeň celého sveta" },
+      kdejsme: { name: "Kde jsme", about: "kde v Česku dnes žijú ľudia s týmto priezviskom" },
+    },
+  },
+  en: {
+    menu: "Search online",
+    menuTitle: "Where to look for this person online: parish registers in the archive for the place of birth and genealogy sites with the name filled in",
+    title: "Search online",
+    noPerson: "Select a person first.",
+    noName: "Unnamed person",
+    born: (from: number, to: number) => (from === to ? `b. ${from}` : `b. ${from}–${to}`),
+    registers: "Parish registers",
+    archiveFor: (municipality: string, area: string) =>
+      `The parish registers for ${municipality}${area ? ` (${area})` : ""} are digitised by:`,
+    archiveHint: (municipality: string, range: Range) =>
+      `In the archive's portal, find the books of the parish that ${municipality} belonged to` +
+      (range ? ` and look for births in ${range[0]}–${range[1]}.` : ".") +
+      " Viewing is free; some portals ask for a free registration.",
+    openRegisters: "Open parish registers",
+    borderHint: "Villages near regional borders may have their registers in the neighbouring archive.",
+    slovakia: (municipality: string) =>
+      `Slovak parish registers${municipality ? ` (including ${municipality})` : ""} are digitised on FamilySearch; the link is below.`,
+    noPlace: "No place of birth or baptism is filled in, so the archive cannot be determined. You can still search the sites below.",
+    unknownPlace: (place: string) =>
+      `“${place}” is not in the list of Czech and Slovak municipalities, so the archive cannot be determined. Registers are usually kept by the archive of the region the place belonged to.`,
+    sitesHeading: "Genealogy sites",
+    privacy: "The link contains only the person's name, years and place, and opens in your browser.",
+    sites: {
+      familysearch: { name: "FamilySearch", about: "indexed parish registers and censuses worldwide, free with registration" },
+      "familysearch-sk": { name: "Slovak registers", about: "digitised Slovak parish registers on FamilySearch" },
+      myheritage: { name: "MyHeritage", about: "other users' family trees; some records are paid" },
+      geni: { name: "Geni", about: "a shared world family tree" },
+      kdejsme: { name: "Kde jsme", about: "where people with this surname live in Czechia today" },
+    },
+  },
+  de: {
+    menu: "Online suchen",
+    menuTitle: "Wo man die Person im Internet sucht: Kirchenbücher im Archiv des Geburtsorts und Genealogie-Seiten mit ausgefülltem Namen",
+    title: "Online suchen",
+    noPerson: "Wählen Sie zuerst eine Person aus.",
+    noName: "Person ohne Namen",
+    born: (from: number, to: number) => (from === to ? `geb. ${from}` : `geb. ${from}–${to}`),
+    registers: "Kirchenbücher",
+    archiveFor: (municipality: string, area: string) =>
+      `Die Kirchenbücher für ${municipality}${area ? ` (${area})` : ""} hat folgendes Archiv digitalisiert:`,
+    archiveHint: (municipality: string, range: Range) =>
+      `Suchen Sie im Portal des Archivs die Bücher der Pfarrei, zu der ${municipality} gehörte` +
+      (range ? `, und darin die Geburten der Jahre ${range[0]}–${range[1]}.` : ".") +
+      " Die Einsicht ist kostenlos, manche Portale verlangen eine kostenlose Registrierung.",
+    openRegisters: "Kirchenbücher öffnen",
+    borderHint: "Orte nahe einer Bezirksgrenze können ihre Kirchenbücher im Nachbararchiv haben.",
+    slovakia: (municipality: string) =>
+      `Die slowakischen Kirchenbücher${municipality ? ` (auch für ${municipality})` : ""} sind bei FamilySearch digitalisiert, der Link steht unten.`,
+    noPlace: "Geburts- oder Taufort fehlt, daher lässt sich das Archiv nicht bestimmen. Auf den Seiten unten können Sie trotzdem suchen.",
+    unknownPlace: (place: string) =>
+      `„${place}“ steht nicht im Ortsverzeichnis Tschechiens und der Slowakei, daher lässt sich das Archiv nicht bestimmen. Kirchenbücher liegen meist im Archiv der Region, zu der der Ort gehörte.`,
+    sitesHeading: "Genealogie-Seiten",
+    privacy: "Der Link enthält nur Name, Jahre und Ort der Person und öffnet sich im Browser.",
+    sites: {
+      familysearch: { name: "FamilySearch", about: "indexierte Kirchenbücher und Volkszählungen weltweit, kostenlos mit Registrierung" },
+      "familysearch-sk": { name: "Slowakische Kirchenbücher", about: "digitalisierte slowakische Kirchenbücher bei FamilySearch" },
+      myheritage: { name: "MyHeritage", about: "Stammbäume anderer Nutzer, ein Teil der Datensätze ist kostenpflichtig" },
+      geni: { name: "Geni", about: "ein gemeinsamer Weltstammbaum" },
+      kdejsme: { name: "Kde jsme", about: "wo in Tschechien heute Menschen mit diesem Familiennamen leben" },
+    },
+  },
+  pl: {
+    menu: "Szukaj online",
+    menuTitle: "Gdzie szukać osoby w internecie: księgi metrykalne w archiwum właściwym dla miejsca urodzenia i serwisy genealogiczne z wpisanym nazwiskiem",
+    title: "Szukaj online",
+    noPerson: "Najpierw wybierz osobę.",
+    noName: "Osoba bez imienia",
+    born: (from: number, to: number) => (from === to ? `ur. ${from}` : `ur. ${from}–${to}`),
+    registers: "Księgi metrykalne",
+    archiveFor: (municipality: string, area: string) =>
+      `Księgi metrykalne dla miejscowości ${municipality}${area ? ` (${area})` : ""} zdigitalizowało archiwum:`,
+    archiveHint: (municipality: string, range: Range) =>
+      `W portalu archiwum znajdź księgi parafii, do której należała miejscowość ${municipality}` +
+      (range ? `, a w nich urodzenia z lat ${range[0]}–${range[1]}.` : ".") +
+      " Przeglądanie jest bezpłatne, niektóre portale wymagają bezpłatnej rejestracji.",
+    openRegisters: "Otwórz księgi metrykalne",
+    borderHint: "Miejscowości przy granicach krajów mogą mieć księgi w sąsiednim archiwum.",
+    slovakia: (municipality: string) =>
+      `Słowackie księgi metrykalne${municipality ? ` (także dla miejscowości ${municipality})` : ""} są zdigitalizowane w FamilySearch, link jest poniżej.`,
+    noPlace: "Nie wpisano miejsca urodzenia ani chrztu, więc nie da się ustalić archiwum. Możesz szukać w serwisach poniżej.",
+    unknownPlace: (place: string) =>
+      `Miejscowości „${place}” nie ma w wykazie gmin Czech i Słowacji, więc nie da się ustalić archiwum. Księgi zwykle przechowuje archiwum regionu, do którego należała.`,
+    sitesHeading: "Serwisy genealogiczne",
+    privacy: "Link zawiera tylko imię, lata i miejsce szukanej osoby i otwiera się w przeglądarce.",
+    sites: {
+      familysearch: { name: "FamilySearch", about: "zindeksowane księgi i spisy z całego świata, bezpłatnie po rejestracji" },
+      "familysearch-sk": { name: "Księgi Słowacji", about: "zdigitalizowane słowackie księgi metrykalne w FamilySearch" },
+      myheritage: { name: "MyHeritage", about: "drzewa innych użytkowników, część rekordów jest płatna" },
+      geni: { name: "Geni", about: "wspólne drzewo genealogiczne całego świata" },
+      kdejsme: { name: "Kde jsme", about: "gdzie w Czechach żyją dziś osoby o tym nazwisku" },
+    },
+  },
+  fr: {
+    menu: "Rechercher en ligne",
+    menuTitle: "Où chercher cette personne en ligne : registres paroissiaux aux archives du lieu de naissance et sites de généalogie avec le nom prérempli",
+    title: "Rechercher en ligne",
+    noPerson: "Sélectionnez d'abord une personne.",
+    noName: "Personne sans nom",
+    born: (from: number, to: number) => (from === to ? `naiss. ${from}` : `naiss. ${from}–${to}`),
+    registers: "Registres paroissiaux",
+    archiveFor: (municipality: string, area: string) =>
+      `Les registres paroissiaux de ${municipality}${area ? ` (${area})` : ""} sont numérisés par :`,
+    archiveHint: (municipality: string, range: Range) =>
+      `Dans le portail des archives, cherchez les registres de la paroisse dont dépendait ${municipality}` +
+      (range ? `, puis les naissances des années ${range[0]}–${range[1]}.` : ".") +
+      " La consultation est gratuite ; certains portails demandent une inscription gratuite.",
+    openRegisters: "Ouvrir les registres",
+    borderHint: "Les communes proches d'une limite régionale peuvent avoir leurs registres aux archives voisines.",
+    slovakia: (municipality: string) =>
+      `Les registres paroissiaux slovaques${municipality ? ` (y compris ${municipality})` : ""} sont numérisés sur FamilySearch ; le lien est ci-dessous.`,
+    noPlace: "Ni le lieu de naissance ni celui du baptême n'est renseigné : impossible de déterminer les archives. Vous pouvez chercher sur les sites ci-dessous.",
+    unknownPlace: (place: string) =>
+      `« ${place} » ne figure pas dans la liste des communes tchèques et slovaques : impossible de déterminer les archives. Les registres sont en général conservés aux archives de la région dont dépendait le lieu.`,
+    sitesHeading: "Sites de généalogie",
+    privacy: "Le lien ne contient que le nom, les années et le lieu de la personne et s'ouvre dans le navigateur.",
+    sites: {
+      familysearch: { name: "FamilySearch", about: "registres et recensements indexés du monde entier, gratuit avec inscription" },
+      "familysearch-sk": { name: "Registres slovaques", about: "registres paroissiaux slovaques numérisés sur FamilySearch" },
+      myheritage: { name: "MyHeritage", about: "arbres d'autres utilisateurs, une partie des actes est payante" },
+      geni: { name: "Geni", about: "un arbre généalogique mondial partagé" },
+      kdejsme: { name: "Kde jsme", about: "où vivent aujourd'hui en Tchéquie les porteurs de ce nom" },
+    },
+  },
+  pt: {
+    menu: "Pesquisar online",
+    menuTitle: "Onde procurar esta pessoa na internet: registos paroquiais no arquivo do local de nascimento e sites de genealogia com o nome preenchido",
+    title: "Pesquisar online",
+    noPerson: "Selecione primeiro uma pessoa.",
+    noName: "Pessoa sem nome",
+    born: (from: number, to: number) => (from === to ? `n. ${from}` : `n. ${from}–${to}`),
+    registers: "Registos paroquiais",
+    archiveFor: (municipality: string, area: string) =>
+      `Os registos paroquiais de ${municipality}${area ? ` (${area})` : ""} foram digitalizados pelo arquivo:`,
+    archiveHint: (municipality: string, range: Range) =>
+      `No portal do arquivo, procure os livros da paróquia a que pertencia ${municipality}` +
+      (range ? ` e, neles, os nascimentos de ${range[0]}–${range[1]}.` : ".") +
+      " A consulta é gratuita; alguns portais pedem um registo gratuito.",
+    openRegisters: "Abrir registos paroquiais",
+    borderHint: "Localidades perto dos limites regionais podem ter os registos no arquivo vizinho.",
+    slovakia: (municipality: string) =>
+      `Os registos paroquiais eslovacos${municipality ? ` (incluindo ${municipality})` : ""} estão digitalizados no FamilySearch; a ligação está abaixo.`,
+    noPlace: "O local de nascimento ou de batismo não está preenchido, por isso não é possível determinar o arquivo. Pode pesquisar nos sites abaixo.",
+    unknownPlace: (place: string) =>
+      `“${place}” não consta da lista de localidades da Chéquia e da Eslováquia, por isso não é possível determinar o arquivo. Os registos costumam estar no arquivo da região a que o local pertencia.`,
+    sitesHeading: "Sites de genealogia",
+    privacy: "A ligação contém apenas o nome, os anos e o local da pessoa e abre no navegador.",
+    sites: {
+      familysearch: { name: "FamilySearch", about: "registos paroquiais e censos indexados de todo o mundo, grátis com registo" },
+      "familysearch-sk": { name: "Registos eslovacos", about: "registos paroquiais eslovacos digitalizados no FamilySearch" },
+      myheritage: { name: "MyHeritage", about: "árvores de outros utilizadores; parte dos registos é paga" },
+      geni: { name: "Geni", about: "uma árvore genealógica mundial partilhada" },
+      kdejsme: { name: "Kde jsme", about: "onde vivem hoje na Chéquia pessoas com este apelido" },
+    },
+  },
+});

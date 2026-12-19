@@ -1,0 +1,36 @@
+// Typy hledání osoby online (jádro: atavia_core::research::online).
+
+export interface Archive {
+  id: string;
+  name: string;
+  url: string;
+}
+
+export interface OnlineLink {
+  /** familysearch, familysearch-sk, myheritage, geni, kdejsme */
+  id: string;
+  url: string;
+}
+
+export interface OnlineSearch {
+  given: string;
+  surname: string;
+  birth_surname: string;
+  birth_year: number | null;
+  birth_approx: boolean;
+  death_year: number | null;
+  place: string;
+  municipality: string;
+  district: string;
+  region: string;
+  country: string;
+  archive: Archive | null;
+  links: OnlineLink[];
+}
+
+/** Rozmezí let narození, ve kterém se hledá (stejně jako v jádru). */
+export function yearRange(s: OnlineSearch): [number, number] | null {
+  if (s.birth_year === null) return null;
+  const spread = s.birth_approx ? 5 : 2;
+  return [s.birth_year - spread, s.birth_year + spread];
+}
