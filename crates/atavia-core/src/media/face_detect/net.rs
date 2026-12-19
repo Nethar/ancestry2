@@ -126,10 +126,7 @@ fn push_ints(out: &mut Vec<i64>, v: Value) -> Result<(), NetError> {
 fn push_floats(out: &mut Vec<f32>, v: Value) -> Result<(), NetError> {
     match v {
         Value::Fixed32(x) => out.push(f32::from_bits(x)),
-        Value::Bytes(b) => out.extend(
-            b.chunks_exact(4)
-                .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])),
-        ),
+        Value::Bytes(b) => out.extend(b.as_chunks::<4>().0.iter().map(|c| f32::from_le_bytes(*c))),
         _ => return err("chybný seznam čísel v modelu"),
     }
     Ok(())
@@ -211,8 +208,10 @@ fn parse_tensor(b: &[u8]) -> Result<(String, Init), NetError> {
         7 => {
             if let Some(raw) = raw {
                 ints = raw
-                    .chunks_exact(8)
-                    .map(|c| i64::from_le_bytes(c.try_into().unwrap_or([0; 8])))
+                    .as_chunks::<8>()
+                    .0
+                    .iter()
+                    .map(|c| i64::from_le_bytes(*c))
                     .collect();
             }
             Init::Int(ints)
