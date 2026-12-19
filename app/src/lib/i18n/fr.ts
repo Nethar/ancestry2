@@ -23,6 +23,8 @@ const messages: Translation = {
     tree: "Arbre",
     views: "Rapports",
     help: "Aide",
+    jump: "Accès rapide…",
+    jumpTitle: "Trouve une personne ou une fonction en quelques lettres",
     create: "Créer",
     printTree: "Imprimer l’arbre…",
     printTreeTitle: "Arbre de la personne choisie à imprimer ou en PDF et image",

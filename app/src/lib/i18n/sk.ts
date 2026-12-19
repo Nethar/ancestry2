@@ -23,6 +23,8 @@ const messages: Translation = {
     tree: "Rodokmeň",
     views: "Prehľady",
     help: "Pomocník",
+    jump: "Rýchly skok…",
+    jumpTitle: "Nájde osobu aj funkciu programu podľa pár písmen",
     create: "Vytvoriť",
     printTree: "Tlač stromu…",
     printTreeTitle: "Strom vybranej osoby na tlač alebo do PDF a obrázka",

@@ -24,6 +24,7 @@
   import MenuBar from "$lib/menu/MenuBar.svelte";
   import { buildMenus } from "$lib/menu/layout";
   import { treeRequest } from "$lib/tree/treeRequest.svelte";
+  import QuickJump from "$lib/palette/QuickJump.svelte";
   import { nativeMenus, nativeOutline, nativeShortcut, setNativeMenus } from "$lib/menu/nativeMenu";
   import ContextMenu from "$lib/ContextMenu.svelte";
   import { openPersonMenu, personMenu, type CardAction } from "$lib/personMenu.svelte";
@@ -437,6 +438,12 @@
     const cmd = (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey;
     if (cmd && !busy && !document.querySelector("[aria-modal]")) {
       const key = e.key.toLowerCase();
+      // rychlý skok na osobu nebo funkci
+      if (key === "k") {
+        e.preventDefault();
+        jumpOpen = true;
+        return;
+      }
       const run = key === "n" ? newTree : key === "o" ? openTree : key === "," ? () => (settingsOpen = true) : null;
       if (run) {
         e.preventDefault();
@@ -503,11 +510,13 @@
         history: () => (historyOpen = true),
         settings: () => (settingsOpen = true),
         feature: (f) => (openFeature = f),
+        jump: () => (jumpOpen = true),
         printTree: () => showTreeFor("print"),
         fanChart: () => showTreeFor("fan"),
       },
     ),
   );
+  let jumpOpen = $state(false);
   /** Nabídka Vytvořit: strom vybrané osoby s tiskem, nebo vějíř (vyřídí TreeView). */
   function showTreeFor(what: "print" | "fan") {
     if (!openFeature?.panel) openFeature = null;
@@ -713,6 +722,19 @@
         applyEdited(edited);
         if (message) notify(message);
       }}
+    />
+  {/if}
+  {#if jumpOpen}
+    <QuickJump
+      people={tree?.people ?? []}
+      {menus}
+      onperson={(id, toTree) => {
+        if (!openFeature?.panel) openFeature = null;
+        showInfo = false;
+        go(id);
+        view = toTree ? "tree" : "card";
+      }}
+      onclose={() => (jumpOpen = false)}
     />
   {/if}
   {#each backgrounds as Background, i (i)}<Background {app} />{/each}
