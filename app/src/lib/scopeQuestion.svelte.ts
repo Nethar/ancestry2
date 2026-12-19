@@ -1,6 +1,6 @@
 // Otázka „komu se úprava týká“: změna rodičů jen jedné osobě, nebo i sourozencům,
 // partner i jako rodič dětí … Program se ptá jen tehdy, když by úprava změnila
-// i někoho dalšího. Okno (ScopeChoice.svelte) je v hlavním okně jen jednou.
+// i někoho dalšího. Okno (ScopeChoice.svelte; soubor se jmenuje jinak kvůli Windows, kde velikost písmen nerozlišuje) je v hlavním okně jen jednou.
 
 export interface ScopeOption {
   label: string;

@@ -3,7 +3,7 @@
 // rodina sourozenců; v Ancestry 1 měl rodiče každý zvlášť, proto musí jít změnit
 // i jen jedné osobě. Bez dalších dotčených osob se neptá.
 import { t } from "$lib/i18n";
-import { chooseScope, names } from "./scopeChoice.svelte";
+import { chooseScope, names } from "./scopeQuestion.svelte";
 import type { ParentFamily, PersonCard, PersonRef, PersonSummary, RelativeSource, Union } from "./types";
 
 type Call = { cmd: string; args: Record<string, unknown> } | null;

@@ -1,8 +1,8 @@
 <script lang="ts">
-  // Okno otázky „komu se úprava týká“ (viz scopeChoice.svelte.ts).
+  // Okno otázky „komu se úprava týká“ (viz scopeQuestion.svelte.ts).
   import Modal from "./Modal.svelte";
   import { t } from "$lib/i18n";
-  import { scopeChoice } from "./scopeChoice.svelte";
+  import { scopeChoice } from "./scopeQuestion.svelte";
 
   function pick(i: number | null) {
     const q = scopeChoice.open;
