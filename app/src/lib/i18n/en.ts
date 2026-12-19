@@ -600,6 +600,8 @@ const messages: Translation = {
     newEmpty: "New empty tree…",
     myTrees: "My trees",
     myTreesTitle: "Hand-arranged trees: your own layout, comments and colours",
+    rearrange: "Rearrange",
+    rearrangeTitle: "Lays out the same people again by generation so nothing overlaps and marriage labels fit (colours and comments stay)",
     doneTitle: "Done, back to the automatic tree",
     /** Název ručně upraveného stromu z automatického: „Antonín Dvořák, příbuzenstvo“. */
     autoName: (name: string, kind: string) => `${name}, ${kind.toLocaleLowerCase("en")}`,
@@ -644,7 +646,7 @@ const messages: Translation = {
     zoomIn: "Zoom in",
     fitAll: "Whole view",
     boxStyle: "Box style…",
-    boxStyleTitle: "What the boxes in this view show, portraits and marriage labels",
+    boxStyleTitle: "What the boxes show in all trees, portraits and marriage labels",
     printExport: "Print and export…",
     plusPerson: "+ Person…",
     plusComment: "+ Comment…",

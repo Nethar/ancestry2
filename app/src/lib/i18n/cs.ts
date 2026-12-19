@@ -720,6 +720,8 @@ export const cs = {
     newEmpty: "Nový prázdný strom…",
     myTrees: "Moje stromy",
     myTreesTitle: "Ručně upravené stromy: vlastní rozmístění, komentáře a barvy",
+    rearrange: "Znovu rozmístit",
+    rearrangeTitle: "Seřadí stejné osoby znovu po generacích, aby se nic nepřekrývalo a byly vidět popisky svateb (barvy a komentáře zůstanou)",
     doneTitle: "Hotovo, zpět na automatický strom",
     /** Název ručně upraveného stromu z automatického: „Antonín Dvořák, příbuzenstvo“. */
     autoName: (name: string, kind: string) => `${name}, ${kind.toLocaleLowerCase("cs")}`,
@@ -767,7 +769,7 @@ export const cs = {
     zoomIn: "Zvětšit",
     fitAll: "Celé zobrazení",
     boxStyle: "Vzhled boxů…",
-    boxStyleTitle: "Které údaje boxy v tomto zobrazení ukazují, portréty a popisky svateb",
+    boxStyleTitle: "Které údaje boxy ukazují ve všech stromech, portréty a popisky svateb",
     printExport: "Tisk a export…",
     plusPerson: "+ Osoba…",
     plusComment: "+ Komentář…",

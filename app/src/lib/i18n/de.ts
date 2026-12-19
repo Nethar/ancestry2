@@ -604,6 +604,8 @@ const messages: Translation = {
     newEmpty: "Neuer leerer Baum…",
     myTrees: "Meine Bäume",
     myTreesTitle: "Selbst angeordnete Bäume: eigene Anordnung, Kommentare und Farben",
+    rearrange: "Neu anordnen",
+    rearrangeTitle: "Ordnet dieselben Personen wieder nach Generationen an, sodass sich nichts überdeckt und die Heiratsangaben Platz haben (Farben und Kommentare bleiben)",
     doneTitle: "Fertig, zurück zum automatischen Baum",
     /** Název ručně upraveného stromu z automatického: „Antonín Dvořák, příbuzenstvo“. */
     autoName: (name: string, kind: string) => `${name}, ${kind.toString()}`,
@@ -648,7 +650,7 @@ const messages: Translation = {
     zoomIn: "Vergrößern",
     fitAll: "Ganze Ansicht",
     boxStyle: "Aussehen der Kästchen…",
-    boxStyleTitle: "Welche Angaben die Kästchen in dieser Ansicht zeigen, Porträts und Beschriftung der Heirat",
+    boxStyleTitle: "Welche Angaben die Kästchen in allen Bäumen zeigen, Porträts und Beschriftung der Heirat",
     printExport: "Drucken und Export…",
     plusPerson: "+ Person…",
     plusComment: "+ Kommentar…",

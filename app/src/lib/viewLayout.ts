@@ -50,7 +50,7 @@ export interface ViewLine {
 export interface ViewOptions {
   /** Pravoúhlé, nebo přímé spojnice. */
   lines: LineStyle;
-  /** Vzhled boxů zobrazení (bez něj vzhled ze záložky Strom). */
+  /** Dřívější vlastní vzhled boxů zobrazení (už se nepoužívá, platí vzhled všech stromů). */
   box?: BoxStyle;
 }
 
@@ -202,8 +202,10 @@ export function layoutComment(c: ViewComment): LayoutComment {
 }
 
 /** Rozvržení uloženého zobrazení pro plochu, tisk i export. */
-export function viewLayout(data: ViewData, graph: TreeGraph | null, style?: BoxStyle): Layout {
+export function viewLayout(data: ViewData, graph: TreeGraph | null, style?: BoxStyle, widths?: Map<number, number>): Layout {
   const { boxW: BOX_W, boxH: BOX_H } = style ? boxSize(style) : { boxW: DEFAULT_W, boxH: DEFAULT_H };
+  /** Šířka boxu (při proměnné šířce podle textu osoby). */
+  const W = (n: NodeBox) => n.w ?? BOX_W;
   const people = new Map((graph?.people ?? []).map((p) => [p.id, p]));
   const nodes: NodeBox[] = [];
   const at = new Map<number, NodeBox>();
@@ -220,6 +222,7 @@ export function viewLayout(data: ViewData, graph: TreeGraph | null, style?: BoxS
       hasChildren: false,
       parentsShown: false,
       childrenShown: false,
+      ...(widths?.has(b.person) ? { w: widths.get(b.person) } : {}),
       color: b.color || undefined,
       ...(b.border ? { border: b.border } : {}),
       ...(b.ink ? { ink: b.ink } : {}),
@@ -240,7 +243,7 @@ export function viewLayout(data: ViewData, graph: TreeGraph | null, style?: BoxS
     let bend: BendHandle | undefined;
     if (parents.length === 2) {
       const [a, b] = parents[0].x <= parents[1].x ? parents : [parents[1], parents[0]];
-      const ax = a.x + BOX_W;
+      const ax = a.x + W(a);
       const ay = a.y + BOX_H / 2;
       const bx = b.x;
       const by = b.y + BOX_H / 2;
@@ -248,8 +251,8 @@ export function viewLayout(data: ViewData, graph: TreeGraph | null, style?: BoxS
       if (bx < ax) {
         // boxy nad sebou či přes sebe: spojnice mezi středy spodní a horní hrany
         const [t, u] = a.y <= b.y ? [a, b] : [b, a];
-        d = `M${t.x + BOX_W / 2},${t.y + BOX_H} L${u.x + BOX_W / 2},${u.y}`;
-        ox = (t.x + u.x) / 2 + BOX_W / 2;
+        d = `M${t.x + W(t) / 2},${t.y + BOX_H} L${u.x + W(u) / 2},${u.y}`;
+        ox = (t.x + W(t) / 2 + u.x + W(u) / 2) / 2;
         oy = (t.y + BOX_H + u.y) / 2;
       } else if (straight || ay === by) {
         d = `M${ax},${ay} L${bx},${by}`;
@@ -265,11 +268,11 @@ export function viewLayout(data: ViewData, graph: TreeGraph | null, style?: BoxS
       }
       edges.push({ key: `u${f.id}`, d, union: true, family: f.id, mid: [ox, oy], ...(bend ? { bend } : {}) });
     } else {
-      ox = parents[0].x + BOX_W / 2;
+      ox = parents[0].x + W(parents[0]) / 2;
       oy = parents[0].y + BOX_H;
     }
     if (!kids.length) continue;
-    const tops = kids.map((k) => [k.x + BOX_W / 2, k.y] as const);
+    const tops = kids.map((k) => [k.x + W(k) / 2, k.y] as const);
     let d = "";
     let barBend: BendHandle | undefined;
     if (straight) {
@@ -298,7 +301,7 @@ export function viewLayout(data: ViewData, graph: TreeGraph | null, style?: BoxS
   let minY = Infinity;
   let maxX = -Infinity;
   let maxY = -Infinity;
-  for (const r of [...nodes.map((n) => ({ x: n.x, y: n.y, w: BOX_W, h: BOX_H })), ...comments]) {
+  for (const r of [...nodes.map((n) => ({ x: n.x, y: n.y, w: W(n), h: BOX_H })), ...comments]) {
     minX = Math.min(minX, r.x);
     minY = Math.min(minY, r.y);
     maxX = Math.max(maxX, r.x + r.w);
@@ -318,7 +321,7 @@ export const MANUAL_BEND = "m:";
 /** Ručně přidané čáry: vedou mezi středy boxů a komentářů jako v Ancestry 1 (boxy je zakryjí). */
 function manualEdges(data: ViewData, nodes: NodeBox[], comments: LayoutComment[], w: number, h: number): Edge[] {
   const centers = new Map<string, [number, number]>();
-  for (const n of nodes) centers.set(n.key, [n.x + w / 2, n.y + h / 2]);
+  for (const n of nodes) centers.set(n.key, [n.x + (n.w ?? w) / 2, n.y + h / 2]);
   for (const c of comments) centers.set(c.key, [c.x + c.w / 2, c.y + c.h / 2]);
   const out: Edge[] = [];
   for (const l of data.lines ?? []) {
@@ -401,4 +404,172 @@ export function freeSpot(x: number, y: number, boxes: { x: number; y: number }[]
 
 export function snap(v: number): number {
   return Math.round(v / GRID) * GRID;
+}
+
+/** Mezera mezi skupinami osob (rodinami) v jedné generaci při novém rozmístění. */
+const GAP_UNIT = 2 * GAP_X;
+
+/**
+ * Nové rozmístění zobrazení (jako „znovuvytvoření“ pohledu v Ancestry 1): stejné osoby
+ * po generacích v řádcích, partneři vedle sebe s místem na popisek svatby, rodiče
+ * nad dětmi, nic se nepřekrývá. Pořadí osob v řádku vychází z dosavadního rozmístění,
+ * barvy, komentáře a ručně přidané čáry zůstanou.
+ */
+export function rearrangeView(
+  data: ViewData,
+  graph: TreeGraph,
+  width: (person: number) => number,
+  boxH: number,
+  unionGap = GAP_X,
+): ViewData {
+  const boxes = new Map(data.boxes.map((b) => [b.person, b]));
+  if (boxes.size < 2) return data;
+  const ids = [...boxes.keys()];
+  const parentsOf = new Map<number, number[]>();
+  const childrenOf = new Map<number, number[]>();
+  const partnersOf = new Map<number, number[]>();
+  const push = (m: Map<number, number[]>, k: number, v: number) => {
+    if (!m.has(k)) m.set(k, []);
+    if (!m.get(k)!.includes(v)) m.get(k)!.push(v);
+  };
+  for (const f of graph.families) {
+    const ps = [f.partner1, f.partner2].filter((p): p is number => p !== null && boxes.has(p));
+    if (ps.length === 2) {
+      push(partnersOf, ps[0], ps[1]);
+      push(partnersOf, ps[1], ps[0]);
+    }
+    for (const c of f.children) {
+      if (!boxes.has(c)) continue;
+      for (const p of ps) {
+        push(parentsOf, c, p);
+        push(childrenOf, p, c);
+      }
+    }
+  }
+
+  // generace: od osoby nejvýš na ploše, rodiče o řádek výš, partneři v řádku, děti níž
+  const level = new Map<number, number>();
+  const comps: number[][] = [];
+  for (const start of [...ids].sort((a, b) => boxes.get(a)!.y - boxes.get(b)!.y || boxes.get(a)!.x - boxes.get(b)!.x)) {
+    if (level.has(start)) continue;
+    const comp: number[] = [];
+    level.set(start, 0);
+    const queue = [start];
+    while (queue.length) {
+      const id = queue.shift()!;
+      comp.push(id);
+      const l = level.get(id)!;
+      const next: [number[], number][] = [
+        [partnersOf.get(id) ?? [], l],
+        [parentsOf.get(id) ?? [], l - 1],
+        [childrenOf.get(id) ?? [], l + 1],
+      ];
+      for (const [list, nl] of next) {
+        for (const o of list) {
+          if (level.has(o)) continue;
+          level.set(o, nl);
+          queue.push(o);
+        }
+      }
+    }
+    const min = Math.min(...comp.map((c) => level.get(c)!));
+    for (const c of comp) level.set(c, level.get(c)! - min);
+    comps.push(comp);
+  }
+
+  const cx = (id: number) => boxes.get(id)!.x + width(id) / 2;
+  const pos = new Map<number, number>();
+  const rowH = boxH + GAP_Y;
+  let offset = 0;
+  // samostatné skupiny osob (bez vazby mezi sebou) vedle sebe v dosavadním pořadí
+  comps.sort((a, b) => Math.min(...a.map((i) => boxes.get(i)!.x)) - Math.min(...b.map((i) => boxes.get(i)!.x)));
+  for (const comp of comps) {
+    const inComp = new Set(comp);
+    const maxL = Math.max(...comp.map((c) => level.get(c)!));
+    // řádky ze skupin partnerů (osoba s více partnery je spojí do jedné skupiny)
+    const rows: number[][][] = [];
+    for (let l = 0; l <= maxL; l++) {
+      const inRow = comp.filter((c) => level.get(c) === l).sort((a, b) => cx(a) - cx(b));
+      const units: number[][] = [];
+      const unitOf = new Map<number, number[]>();
+      for (const id of inRow) {
+        if (unitOf.has(id)) continue;
+        const unit: number[] = [];
+        const stack = [id];
+        while (stack.length) {
+          const p = stack.pop()!;
+          if (unitOf.has(p) || level.get(p) !== l) continue;
+          unitOf.set(p, unit);
+          unit.push(p);
+          stack.push(...(partnersOf.get(p) ?? []));
+        }
+        unit.sort((a, b) => cx(a) - cx(b));
+        units.push(unit);
+      }
+      rows.push(units);
+    }
+    const unitW = (u: number[]) => u.reduce((sum, id) => sum + width(id), 0) + (u.length - 1) * Math.max(GAP_X, unionGap);
+    const place = (u: number[], left: number) => {
+      let x = left;
+      for (const id of u) {
+        pos.set(id, x);
+        x += width(id) + Math.max(GAP_X, unionGap);
+      }
+    };
+    const center = (u: number[]) => (pos.get(u[0])! + pos.get(u[u.length - 1])! + width(u[u.length - 1])) / 2;
+    // výchozí: řádky natěsno v dosavadním pořadí
+    for (const units of rows) {
+      let x = 0;
+      for (const u of units) {
+        place(u, x);
+        x += unitW(u) + GAP_UNIT;
+      }
+    }
+    // několikrát dolů a nahoru: děti pod rodiče, rodiče nad děti (bez překrytí, pořadí podle cíle)
+    const target = (u: number[], rel: Map<number, number[]>): number | undefined => {
+      const xs = u.flatMap((id) => (rel.get(id) ?? []).filter((o) => inComp.has(o))).map((o) => pos.get(o)! + width(o) / 2);
+      return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : undefined;
+    };
+    const settle = (units: number[][], rel: Map<number, number[]>) => {
+      const want = units.map((u) => ({ u, w: unitW(u), c: target(u, rel) ?? center(u) }));
+      want.sort((a, b) => a.c - b.c);
+      // nejbližší rozmístění v daném pořadí bez překrytí (izotonická regrese)
+      const blocks: { start: number; n: number; sum: number }[] = [];
+      let off = 0;
+      const offs: number[] = [];
+      want.forEach((w, i) => {
+        offs.push(off);
+        let b = { start: i, n: 1, sum: w.c - w.w / 2 - off };
+        while (blocks.length && blocks[blocks.length - 1].sum / blocks[blocks.length - 1].n >= b.sum / b.n) {
+          const p = blocks.pop()!;
+          b = { start: p.start, n: p.n + b.n, sum: p.sum + b.sum };
+        }
+        blocks.push(b);
+        off += w.w + GAP_UNIT;
+      });
+      for (const b of blocks) {
+        const base = b.sum / b.n;
+        for (let i = b.start; i < b.start + b.n; i++) place(want[i].u, base + offs[i]);
+      }
+      units.splice(0, units.length, ...want.map((w) => w.u));
+    };
+    for (let pass = 0; pass < 4; pass++) {
+      for (let l = 1; l <= maxL; l++) settle(rows[l], parentsOf);
+      for (let l = maxL - 1; l >= 0; l--) settle(rows[l], childrenOf);
+    }
+    const minX = Math.min(...comp.map((c) => pos.get(c)!));
+    const maxX = Math.max(...comp.map((c) => pos.get(c)! + width(c)));
+    for (const c of comp) pos.set(c, pos.get(c)! - minX + offset);
+    offset += maxX - minX + 3 * GAP_UNIT;
+  }
+
+  // plocha zůstane, kde byla (levý horní roh)
+  const x0 = Math.min(...data.boxes.map((b) => b.x));
+  const y0 = Math.min(...data.boxes.map((b) => b.y));
+  // zlomy čar spočítané pro staré rozmístění by nové zkřivily
+  const { bends: _, ...rest } = data;
+  return {
+    ...rest,
+    boxes: data.boxes.map((b) => ({ ...b, x: snap(x0 + pos.get(b.person)!), y: snap(y0 + level.get(b.person)! * rowH) })),
+  };
 }

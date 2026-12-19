@@ -67,5 +67,27 @@ test("přidání osoby do zobrazení dvojklikem a na místo kliknutí", async ()
       assert.ok(p[2] <= q[0] || q[2] <= p[0] || p[3] <= q[1] || q[3] <= p[1], "boxy se překrývají");
     }
 
+});
+
+test("znovu rozmístit: partneři v jedné řadě, nic se nepřekrývá, jeden krok Zpět", async () => {
+  // zobrazení z předchozího testu: Jan a jeho tři partnerky
+  const before = await boxes();
+  await click(byText("Znovu rozmístit", "button"));
+  await driver.wait(async () => {
+    const b = await boxes();
+    return b.length === 4 && b.every((r) => Math.abs(r[1] - b[0][1]) < 2);
+  }, 5000, "partneři nejsou v jedné řadě");
+  const b = await boxes();
+  for (let i = 0; i < b.length; i++)
+    for (let j = i + 1; j < b.length; j++) {
+      const [p, q] = [b[i], b[j]];
+      assert.ok(p[2] <= q[0] || q[2] <= p[0] || p[3] <= q[1] || q[3] <= p[1], "boxy se překrývají");
+    }
+  await click(By.css('button[title^="Zpět:"]'));
+  await driver.wait(async () => {
+    const a = await boxes();
+    return a.some((r) => Math.abs(r[1] - a[0][1]) >= 2) === before.some((r) => Math.abs(r[1] - before[0][1]) >= 2);
+  }, 5000, "Zpět nevrátilo rozmístění");
+
   await click(byText("Karta osoby", "button"));
 });

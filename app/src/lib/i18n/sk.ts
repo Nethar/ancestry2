@@ -599,6 +599,8 @@ const messages: Translation = {
     newEmpty: "Nový prázdny strom…",
     myTrees: "Moje stromy",
     myTreesTitle: "Ručne upravené stromy: vlastné rozmiestnenie, komentáre a farby",
+    rearrange: "Znovu rozmiestniť",
+    rearrangeTitle: "Zoradí tie isté osoby znovu po generáciách, aby sa nič neprekrývalo a boli vidieť popisky sobášov (farby a komentáre zostanú)",
     doneTitle: "Hotovo, späť na automatický strom",
     /** Název ručně upraveného stromu z automatického: „Antonín Dvořák, příbuzenstvo“. */
     autoName: (name: string, kind: string) => `${name}, ${kind.toLocaleLowerCase("sk")}`,
@@ -643,7 +645,7 @@ const messages: Translation = {
     zoomIn: "Zväčšiť",
     fitAll: "Celé zobrazenie",
     boxStyle: "Vzhľad boxov…",
-    boxStyleTitle: "Ktoré údaje boxy v tomto zobrazení ukazujú, portréty a popisky sobášov",
+    boxStyleTitle: "Ktoré údaje boxy ukazujú vo všetkých stromoch, portréty a popisky sobášov",
     printExport: "Tlač a export…",
     plusPerson: "+ Osoba…",
     plusComment: "+ Komentár…",

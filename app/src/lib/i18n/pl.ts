@@ -607,6 +607,8 @@ const messages: Translation = {
     newEmpty: "Nowe puste drzewo…",
     myTrees: "Moje drzewa",
     myTreesTitle: "Drzewa ułożone ręcznie: własny układ, komentarze i kolory",
+    rearrange: "Rozmieść ponownie",
+    rearrangeTitle: "Układa te same osoby ponownie według pokoleń, żeby nic się nie nakładało i mieściły się opisy ślubów (kolory i komentarze zostają)",
     doneTitle: "Gotowe, wróć do drzewa automatycznego",
     /** Název ručně upraveného stromu z automatického: „Antonín Dvořák, příbuzenstvo“. */
     autoName: (name: string, kind: string) => `${name}, ${kind.toLocaleLowerCase("pl")}`,
@@ -651,7 +653,7 @@ const messages: Translation = {
     zoomIn: "Powiększ",
     fitAll: "Cały widok",
     boxStyle: "Wygląd ramek…",
-    boxStyleTitle: "Jakie dane pokazują ramki w tym widoku, portrety i opisy ślubów",
+    boxStyleTitle: "Jakie dane pokazują ramki we wszystkich drzewach, portrety i opisy ślubów",
     printExport: "Druk i eksport…",
     plusPerson: "+ Osoba…",
     plusComment: "+ Komentarz…",

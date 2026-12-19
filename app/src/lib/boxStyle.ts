@@ -16,7 +16,7 @@ export type PhotoMode = "color" | "gray" | "none";
 export interface BoxStyle {
   lines: BoxLine[];
   wide: boolean;
-  /** Proměnná šířka boxů: každý box je široký podle svého textu (jen záložka Strom). */
+  /** Proměnná šířka boxů: každý box je široký podle svého textu (výchozí). */
   auto?: boolean;
   photo: PhotoMode;
   /** Šablona popisku svatby (nejvýš dva řádky); prázdná = bez popisku. */
@@ -26,6 +26,7 @@ export interface BoxStyle {
 export const DEFAULT_BOX: BoxStyle = {
   lines: [{ text: "{jméno}" }, { text: "{příjmení}", bold: true }, { text: "{roky}" }],
   wide: false,
+  auto: true,
   photo: "color",
   wedding: [],
 };
@@ -96,16 +97,26 @@ export function normalizeStyle(raw: unknown): BoxStyle {
   return {
     lines: lines.length ? lines : DEFAULT_BOX.lines,
     wide: !!s.wide,
-    auto: !!s.auto,
+    // proměnná šířka je výchozí
+    auto: s.auto === undefined ? true : !!s.auto,
     photo: s.photo === "gray" || s.photo === "none" ? s.photo : "color",
     wedding: Array.isArray(s.wedding) ? s.wedding.filter((l) => typeof l === "string").slice(0, 2) : [],
   };
 }
 
-/** Vzhled boxů záložky Strom (pamatuje si ho okno). */
+/**
+ * Vzhled boxů všech stromů a Mých stromů (pamatuje si ho počítač, platí pro každý rodokmen).
+ * Uložené vzhledy z doby, kdy proměnná šířka nebyla výchozí, ji jednou zapnou.
+ */
 export function savedTreeStyle(): BoxStyle {
   try {
-    return normalizeStyle(JSON.parse(localStorage.getItem("treeBox") ?? "{}"));
+    const style = normalizeStyle(JSON.parse(localStorage.getItem("treeBox") ?? "{}"));
+    if (!localStorage.getItem("treeBoxAuto")) {
+      localStorage.setItem("treeBoxAuto", "1");
+      style.auto = true;
+      if (localStorage.getItem("treeBox")) saveTreeStyle(style);
+    }
+    return style;
   } catch {
     return normalizeStyle({});
   }

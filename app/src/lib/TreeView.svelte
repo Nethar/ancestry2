@@ -24,6 +24,7 @@
   import DropPanel from "./tree/DropPanel.svelte";
   import ZoomCorner from "./tree/ZoomCorner.svelte";
   import TreeAdd from "./tree/TreeAdd.svelte";
+  import { setTreeStyle, treeStyle } from "./tree/treeStyle.svelte";
   import MyTrees from "./tree/MyTrees.svelte";
   import { treeRequest } from "./tree/treeRequest.svelte";
   import type { AddAction } from "./addRelative";
@@ -36,8 +37,6 @@
     loadDetails,
     needsDetails,
     LABEL_LINE,
-    savedTreeStyle,
-    saveTreeStyle,
     unionGap,
     unionLines,
     autoWidths,
@@ -211,7 +210,7 @@
   });
 
   // vzhled boxů (šablona řádků, šířka, portréty, popisky svateb)
-  let boxStyle = $state<BoxStyle>(savedTreeStyle());
+  const boxStyle = $derived<BoxStyle>(treeStyle());
   let editingStyle = $state(false);
   // údaje osob a svazků pro šablonu boxu (načtou se jen chybějící)
   let details = $state<Details>(emptyDetails());
@@ -266,8 +265,7 @@
   const layout = $derived(rawLayout ? decorate(rawLayout, boxStyle, details) : null);
 
   function applyStyle(style: BoxStyle) {
-    boxStyle = style;
-    saveTreeStyle(style);
+    setTreeStyle(style);
     editingStyle = false;
   }
   const boxW = $derived(layout?.boxW ?? BOX_W);
@@ -407,13 +405,6 @@
         { label: t().tree.fitWindow, separator: canAdd, action: fitAll },
       ],
     };
-  }
-
-  /** Místo pro rodiče nad osobou (vlevo či vpravo u stromu na šířku), když žádné nemá. */
-  function parentSlot(n: NodeBox): [number, number] {
-    const w = n.w ?? boxW;
-    if (orientation !== "horizontal") return [n.x, n.y - boxH - 36];
-    return layout?.flipped ? [n.x + w + 50, n.y] : [n.x - w - 50, n.y];
   }
 
   function clickNode(n: NodeBox) {
@@ -672,14 +663,7 @@
           {@const n = layout.nodes.find((m) => m.root)}
           {#if n}
             {@const w = n.w ?? boxW}
-            {#if !n.hasParents}
-              {@const [px, py] = parentSlot(n)}
-              <!-- svelte-ignore a11y_click_events_have_key_events -->
-              <g class="add-slot" transform="translate({px} {py})" role="button" tabindex="-1" data-add="parent" onclick={(e) => { e.stopPropagation(); adding = { id: n.person.id, action: "parent" }; }}>
-                <rect width={w} height={boxH} rx="8" /><text x={w / 2} y={boxH / 2 + 4}>+ {t().personMenu.addParent}</text>
-              </g>
-            {/if}
-            {#each [{ action: "partner" as AddAction, x: n.x + w, y: n.y, title: t().personMenu.addPartner }, { action: "child" as AddAction, x: n.x + w, y: n.y + boxH, title: t().personMenu.addChild }] as h (h.action)}
+            {#each [...(n.hasParents ? [] : [{ action: "parent" as AddAction, x: n.x + w / 2, y: n.y, title: t().personMenu.addParent }]), { action: "partner" as AddAction, x: n.x + w, y: n.y, title: t().personMenu.addPartner }, { action: "child" as AddAction, x: n.x + w, y: n.y + boxH, title: t().personMenu.addChild }] as h (h.action)}
               <!-- svelte-ignore a11y_click_events_have_key_events -->
               <g class="add" transform="translate({h.x} {h.y})" role="button" tabindex="-1" data-add={h.action} onclick={(e) => { e.stopPropagation(); adding = { id: n.person.id, action: h.action }; }}>
                 <circle r="9" /><text y="4">+</text>
@@ -754,10 +738,5 @@
   .add circle { fill: var(--accent); stroke: var(--panel); stroke-width: 2; opacity: 0.85; }
   .add:hover circle { opacity: 1; }
   .add text { text-anchor: middle; font-size: 14px; font-weight: 700; fill: var(--accent-ink); }
-  .add-slot { cursor: pointer; }
-  .add-slot rect { fill: transparent; stroke: var(--border-strong); stroke-dasharray: 5 4; }
-  .add-slot:hover rect { stroke: var(--accent); fill: var(--panel); }
-  .add-slot text { text-anchor: middle; font-size: 12.5px; fill: var(--muted); }
-  .add-slot:hover text { fill: var(--accent); }
   .toggle text { text-anchor: middle; font-size: 13px; font-weight: 600; fill: var(--muted); }
 </style>
